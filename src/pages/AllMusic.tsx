@@ -1,6 +1,6 @@
 // All Music: XC-TableToolbar (filter + count) · sticky header · virtualized XC-TrackRow list over 100k rows.
 // Deferred to Stage 5: View / Sort menus, column resize, selection bar, toolbar density segment, history restore.
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { Virtualizer, elementScroll, observeElementOffset, observeElementRect, type VirtualizerOptions } from "@tanstack/react-virtual";
 import {
   memo,
   useCallback,
@@ -85,13 +85,20 @@ export function AllMusic({ scrollRef }: Props) {
   const [filter, setFilter] = useState("");
   const [view, setView] = useState<ViewInfo | null>(null);
   const [sel, setSel] = useState<Selection>(EMPTY_SEL);
-  const [focusIndex, setFocusIndex] = useState(-1);
+  const [focusIndex, setFocusIndexState] = useState(-1);
+  // Mirror in a ref so key repeats that arrive before a re-render still move from the latest row.
+  const focusRef = useRef(-1);
+  const setFocusIndex = (i: number) => {
+    focusRef.current = i;
+    setFocusIndexState(i);
+  };
   const anchor = useRef(-1);
   const filterRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const cols = useColumns(tableRef);
+  const rangesRef = useRef<RangeStore | null>(null);
   const rowH = useRowHeight();
 
   // Re-render when a block of rows arrives.
@@ -101,7 +108,8 @@ export function AllMusic({ scrollRef }: Props) {
   useEffect(() => {
     let live = true;
     void client.ready.then(() =>
-      client.query({ sort, filter }).then((v) => {
+      // The block at the current scroll position comes back with the view (one round trip).
+      client.query({ sort, filter }, rangesRef.current?.get().first ?? 0).then((v) => {
         if (live && v) setView(v);
       }),
     );
@@ -120,31 +128,21 @@ export function AllMusic({ scrollRef }: Props) {
     if (listRef.current) setScrollMargin(listRef.current.offsetTop);
   }, [view !== null, cols.length]);
 
-  const virtualizer = useVirtualizer({
-    count,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => rowH,
-    overscan: 12,
-    scrollMargin,
-  });
+  // Scrolling does not re-render this component: the virtualizer reports to a small range store,
+  // and only <RowsLayer> re-renders, and only when the range crosses a CHUNK boundary.
+  const ranges = useMemo(createRangeStore, []);
+  rangesRef.current = ranges;
+  const virtualizer = useQuietVirtualizer(
+    { count, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin },
+    (v) => {
+      const items = v.getVirtualItems();
+      const first = items[0]?.index ?? 0;
+      const last = items[items.length - 1]?.index ?? -1;
+      client.ensure(first, last, v.options.count, v.scrollDirection);
+      ranges.set(first, last, v.options.count);
+    },
+  );
   useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
-
-  const items = virtualizer.getVirtualItems();
-  const first = items[0]?.index ?? 0;
-  const last = items[items.length - 1]?.index ?? -1;
-  const dir = virtualizer.scrollDirection;
-  useEffect(() => {
-    if (view) client.ensure(first, last, count, dir);
-  }, [client, view, first, last, count, dir]);
-
-  // S-04: placeholders turn into skeletons only after 300 ms.
-  const missingVisible = items.some((it) => !client.getRow(it.index));
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    if (!missingVisible && view) return setLate(false);
-    const t = window.setTimeout(() => setLate(true), 300);
-    return () => window.clearTimeout(t);
-  }, [missingVisible, view]);
 
   // Ctrl F focuses the filter.
   useEffect(() => {
@@ -206,13 +204,14 @@ export function AllMusic({ scrollRef }: Props) {
   const stableClick = useCallback((e: MouseEvent, index: number, row: TrackRow) => clickRef.current(e, index, row), []);
   const [hoverIndex, setHoverIndex] = useState(-1);
 
-  const pageRows = Math.max(1, items.length - 2 * 12);
+  const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
     const k = e.key;
+    const focusIndex = focusRef.current;
     if (k === "ArrowDown") moveFocus(focusIndex + 1, e.shiftKey);
     else if (k === "ArrowUp") moveFocus(focusIndex - 1, e.shiftKey);
-    else if (k === "PageDown") moveFocus(focusIndex + pageRows, e.shiftKey);
-    else if (k === "PageUp") moveFocus(focusIndex - pageRows, e.shiftKey);
+    else if (k === "PageDown") moveFocus(focusIndex + pageRows(), e.shiftKey);
+    else if (k === "PageUp") moveFocus(focusIndex - pageRows(), e.shiftKey);
     else if (k === "Home") moveFocus(0, e.shiftKey);
     else if (k === "End") moveFocus(count - 1, e.shiftKey);
     else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "a") setSel({ all: true, ids: new Set() });
@@ -292,10 +291,10 @@ export function AllMusic({ scrollRef }: Props) {
           aria-label="All Music tracks"
           aria-rowcount={count + 1}
           aria-multiselectable
-          aria-activedescendant={focusIndex >= 0 && items.some((i) => i.index === focusIndex) ? `tm-row-${focusIndex}` : undefined}
+          aria-activedescendant={focusIndex >= 0 ? `tm-row-${focusIndex}` : undefined}
           tabIndex={0}
           onKeyDown={onGridKey}
-          onFocus={() => focusIndex < 0 && count && setFocusIndex(first)}
+          onFocus={() => focusIndex < 0 && count && setFocusIndex(ranges.get().first)}
         >
           <div className="tm-head" role="row" aria-rowindex={1}>
             {header.map((h) =>
@@ -331,32 +330,136 @@ export function AllMusic({ scrollRef }: Props) {
           ) : null}
 
           <div ref={listRef} className="tm-list" style={{ blockSize: virtualizer.getTotalSize() }}>
-            {!view && late
-              ? Array.from({ length: 12 }, (_, i) => <SkeletonRow key={i} top={i * rowH} />)
-              : items.map((it) => {
-                  const row = client.getRow(it.index);
-                  const top = it.start - scrollMargin;
-                  if (!row) return late ? <SkeletonRow key={it.key} top={top} /> : <div key={it.key} className="tm-row" style={{ translate: `0 ${top}px` }} role="row" aria-rowindex={it.index + 2} aria-busy />;
-                  return (
-                    <Row
-                      key={it.key}
-                      index={it.index}
-                      row={row}
-                      top={top}
-                      selected={isSelected(sel, row.id)}
-                      focused={it.index === focusIndex}
-                      hovered={it.index === hoverIndex}
-                      cols={colKey}
-                      onRowClick={stableClick}
-                      onHover={setHoverIndex}
-                    />
-                  );
-                })}
+            <RowsLayer
+              ranges={ranges}
+              hasView={view !== null}
+              rowH={rowH}
+              sel={sel}
+              focusIndex={focusIndex}
+              hoverIndex={hoverIndex}
+              cols={colKey}
+              onRowClick={stableClick}
+              onHover={setHoverIndex}
+            />
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+// ---------- scroll plumbing ----------
+const CHUNK = 8;
+
+interface Range {
+  first: number;
+  last: number;
+  /** rendered range, widened to CHUNK boundaries */
+  from: number;
+  to: number;
+}
+
+function createRangeStore() {
+  let r: Range = { first: 0, last: -1, from: 0, to: -1 };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => r,
+    set(first: number, last: number, count: number) {
+      const from = Math.max(0, Math.floor(first / CHUNK) * CHUNK);
+      const to = Math.min(count - 1, Math.ceil((last + 1) / CHUNK) * CHUNK - 1);
+      const renderChanged = from !== r.from || to !== r.to;
+      r = renderChanged ? { first, last, from, to } : { ...r, first, last };
+      if (renderChanged) listeners.forEach((l) => l());
+    },
+    subscribe(l: () => void) {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+  };
+}
+type RangeStore = ReturnType<typeof createRangeStore>;
+
+type QuietOptions = Pick<VirtualizerOptions<HTMLElement, Element>, "count" | "getScrollElement" | "estimateSize" | "overscan" | "scrollMargin">;
+
+/** TanStack Virtual without useVirtualizer's re-render on every scroll event: changes go to `onRange`. */
+function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtualizer<HTMLElement, Element>) => void) {
+  const onRangeRef = useRef(onRange);
+  onRangeRef.current = onRange;
+  const [v] = useState(
+    () =>
+      new Virtualizer<HTMLElement, Element>({
+        ...options,
+        observeElementRect,
+        observeElementOffset,
+        scrollToFn: elementScroll,
+        onChange: (inst) => onRangeRef.current(inst),
+      }),
+  );
+  v.setOptions({ ...v.options, ...options, onChange: (inst) => onRangeRef.current(inst) });
+  useLayoutEffect(() => v._didMount(), [v]);
+  useLayoutEffect(() => {
+    const cleanup = v._willUpdate();
+    onRangeRef.current(v); // count / size / margin may have changed without a scroll
+    return cleanup;
+  });
+  return v;
+}
+
+interface RowsLayerProps {
+  ranges: RangeStore;
+  hasView: boolean;
+  rowH: number;
+  sel: Selection;
+  focusIndex: number;
+  hoverIndex: number;
+  cols: string;
+  onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
+  onHover: (index: number) => void;
+}
+
+/** The only part that re-renders while scrolling (on CHUNK boundaries) or when rows arrive. */
+function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover }: RowsLayerProps) {
+  const client = library();
+  const r = useSyncExternalStore(ranges.subscribe, ranges.get);
+  useSyncExternalStore(client.subscribe, client.getVersion);
+
+  // S-04: placeholders turn into skeletons only after 300 ms.
+  let missingVisible = !hasView;
+  for (let i = r.first; i <= r.last && !missingVisible; i++) if (!client.getRow(i)) missingVisible = true;
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!missingVisible) return setLate(false);
+    const t = window.setTimeout(() => setLate(true), 300);
+    return () => window.clearTimeout(t);
+  }, [missingVisible]);
+
+  if (!hasView) return late ? <>{Array.from({ length: 12 }, (_, i) => <SkeletonRow key={i} top={i * rowH} />)}</> : null;
+  const out = [];
+  for (let i = r.from; i <= r.to; i++) {
+    const row = client.getRow(i);
+    const top = i * rowH;
+    if (!row) {
+      out.push(late ? <SkeletonRow key={i} top={top} /> : <div key={i} className="tm-row" style={{ translate: `0 ${top}px` }} role="row" aria-rowindex={i + 2} aria-busy />);
+      continue;
+    }
+    out.push(
+      <Row
+        key={i}
+        index={i}
+        row={row}
+        top={top}
+        selected={isSelected(sel, row.id)}
+        focused={i === focusIndex}
+        hovered={i === hoverIndex}
+        cols={cols}
+        onRowClick={onRowClick}
+        onHover={onHover}
+      />,
+    );
+  }
+  return <>{out}</>;
 }
 
 interface RowProps {

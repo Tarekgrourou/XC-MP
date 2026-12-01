@@ -62,11 +62,12 @@ class LibraryClient {
   }
 
   /** Resolves with the new view, or null if a newer query superseded it (stale results are dropped). */
-  query(q: ViewQuery): Promise<ViewInfo | null> {
+  /** `nearIndex`: the row the user is looking at; its block comes back with the view. */
+  query(q: ViewQuery, nearIndex = 0): Promise<ViewInfo | null> {
     const qid = ++this.qid;
     return new Promise((resolve) => {
       this.queries.set(qid, resolve);
-      this.send({ t: "query", qid, query: q });
+      this.send({ t: "query", qid, query: q, blockStart: Math.floor(Math.max(0, nearIndex) / BLOCK) * BLOCK, n: BLOCK });
     });
   }
 
@@ -79,6 +80,8 @@ class LibraryClient {
     this.lastView = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached };
     this.blocks.clear();
     this.inflight.clear();
+    if (m.rows.length) this.blocks.set(m.rowsStart / BLOCK, m.rows);
+    this.version++;
     resolve({ viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached });
   }
 

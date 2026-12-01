@@ -114,7 +114,7 @@ function filtered(perm: Int32Array, text: string): Int32Array {
   return out.slice(0, k);
 }
 
-function query(qid: number, q: ViewQuery) {
+function query(qid: number, q: ViewQuery, blockStart: number, n: number) {
   const t0 = performance.now();
   const { perm, cached } = sorted(q.sort);
   const t1 = performance.now();
@@ -123,12 +123,13 @@ function query(qid: number, q: ViewQuery) {
   const viewId = nextView++;
   views.set(viewId, view);
   if (views.size > 4) views.delete(views.keys().next().value!);
-  post({ t: "view", qid, viewId, count: view.length, total: lib.n, ms: t2 - t0, sortMs: t1 - t0, filterMs: t2 - t1, sortCached: cached });
+  // The first rows ride along with the view, so a new sort / filter paints after one round trip.
+  const rowsStart = blockStart < view.length ? blockStart : Math.max(0, Math.floor((view.length - 1) / n) * n);
+  const first = buildRows(view, rowsStart, n);
+  post({ t: "view", qid, viewId, count: view.length, total: lib.n, ms: t2 - t0, sortMs: t1 - t0, filterMs: t2 - t1, sortCached: cached, rowsStart, rows: first });
 }
 
-function rows(rid: number, viewId: number, start: number, n: number) {
-  const t0 = performance.now();
-  const view = views.get(viewId);
+function buildRows(view: Int32Array | undefined, start: number, n: number): TrackRow[] {
   const out: TrackRow[] = [];
   if (view) {
     const end = Math.min(view.length, start + n);
@@ -149,6 +150,12 @@ function rows(rid: number, viewId: number, start: number, n: number) {
       out.push(row);
     }
   }
+  return out;
+}
+
+function rows(rid: number, viewId: number, start: number, n: number) {
+  const t0 = performance.now();
+  const out = buildRows(views.get(viewId), start, n);
   post({ t: "rows", rid, viewId, start, rows: out, ms: performance.now() - t0 });
 }
 
@@ -161,7 +168,7 @@ function ids(rid: number, viewId: number, start: number, end: number) {
 self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const m = e.data;
   if (m.t === "init") init(m.count, m.seed);
-  else if (m.t === "query") query(m.qid, m.query);
+  else if (m.t === "query") query(m.qid, m.query, m.blockStart, m.n);
   else if (m.t === "rows") rows(m.rid, m.viewId, m.start, m.n);
   else if (m.t === "ids") ids(m.rid, m.viewId, m.start, m.end);
 };

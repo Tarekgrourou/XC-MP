@@ -31,12 +31,12 @@ export interface TrackRow {
 
 export type WorkerRequest =
   | { t: "init"; seed: number; count: number }
-  | { t: "query"; qid: number; query: ViewQuery }
+  | { t: "query"; qid: number; query: ViewQuery; /** block start whose rows come back with the view */ blockStart: number; n: number }
   | { t: "rows"; rid: number; viewId: number; start: number; n: number }
   | { t: "ids"; rid: number; viewId: number; start: number; end: number };
 
 export type WorkerResponse =
   | { t: "ready"; count: number; genMs: number; rankMs: number }
-  | { t: "view"; qid: number; viewId: number; count: number; total: number; ms: number; sortMs: number; filterMs: number; sortCached: boolean }
+  | { t: "view"; qid: number; viewId: number; count: number; total: number; ms: number; sortMs: number; filterMs: number; sortCached: boolean; rowsStart: number; rows: TrackRow[] }
   | { t: "rows"; rid: number; viewId: number; start: number; rows: TrackRow[]; ms: number }
   | { t: "ids"; rid: number; ids: Int32Array };
