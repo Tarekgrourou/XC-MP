@@ -11,6 +11,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 const outDir = resolve(root, "docs/verification/stage-2");
 const PORT = 9333;
+// Options: --rates 1,4 (default) · --only scroll · --tag name (output bench-<rate>x[-tag].json)
+const arg = (k, d) => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i > 0 ? process.argv[i + 1] : d;
+};
+const RATES = arg("rates", "1,4").split(",").map(Number);
+const ONLY = arg("only", "");
+const TAG = arg("tag", "");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const app = spawn(exe, [], {
@@ -57,17 +65,18 @@ const evaluate = async (expression) => {
 
 mkdirSync(outDir, { recursive: true });
 try {
-  for (const rate of [1, 4]) {
+  for (const rate of RATES) {
     await cdp("Emulation.setCPUThrottlingRate", { rate: 1 });
     await evaluate("location.reload()").catch(() => {});
     await sleep(1500);
     for (let i = 0; i < 40 && !(await evaluate("typeof window.__xcmpRunBench === 'function'").catch(() => false)); i++) await sleep(250);
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
-    const result = await evaluate("window.__xcmpRunBench()");
+    const result = await evaluate(`window.__xcmpRunBench(${ONLY ? JSON.stringify({ only: ONLY }) : ""})`);
     result.cpuThrottle = `${rate}×`;
-    writeFileSync(resolve(outDir, `bench-${rate}x.json`), JSON.stringify(result, null, 2) + "\n");
-    console.log(`  wrote bench-${rate}x.json`);
+    const name = `bench-${rate}x${TAG ? `-${TAG}` : ""}.json`;
+    writeFileSync(resolve(outDir, name), JSON.stringify(result, null, 2) + "\n");
+    console.log(`  wrote ${name}`);
   }
   await cdp("Emulation.setCPUThrottlingRate", { rate: 1 });
 } finally {

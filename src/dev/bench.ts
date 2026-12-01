@@ -83,7 +83,8 @@ function setFilter(value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-export async function run() {
+/** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
+export async function run(opts: { only?: "scroll" } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -118,6 +119,12 @@ export async function run() {
     await scrollPhase("steady 8,000 px/s", steady(8000, 4, -1)),
     await scrollPhase("5 flings (15,000 px/s, decaying)", flings(5)),
   ];
+  if (opts.only === "scroll") {
+    po.disconnect();
+    const result = { env, scroll, only: "scroll" };
+    (window as unknown as { __xcmpBenchResult: unknown }).__xcmpBenchResult = result;
+    return result;
+  }
   const el = $<HTMLElement>(".workspace")!;
   const jumpFill: number[] = [];
   longFrames = [];

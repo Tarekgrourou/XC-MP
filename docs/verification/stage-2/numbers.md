@@ -53,3 +53,16 @@
    - The p50 stays at 8.4 ms and p95 is 25 ms. That pattern points to periodic spikes when a chunk of rows mounts.
    - Untested ideas: CSS containment on rows and the list, fewer elements per row, smaller chunks so rows mount one or two at a time.
 2. **Keystroke → painted is 2–3 frames at 1×** (16–26 ms), against a worker time of 6–10 ms. What's left is one frame for React to commit the input, the worker round trip, and one frame to paint. That's close to the floor for an off-main-thread design.
+
+## Containment check (after the gate, kept)
+
+One capped change: `contain: content` on the row layer (`.tm-list`) and on each row (`.tm-row`). No visual change; I checked the focus ring, hover buttons, heart and badges. Only the 4× scroll test was re-run (single run, [`bench-4x-contain.json`](bench-4x-contain.json)).
+
+| Phase (4×) | Run 3: % > 16.7 ms · p95 | With containment: % > 16.7 ms · p95 |
+|---|---|---|
+| Steady 1,000 px/s | 2.3 % · 16.6 ms | 1.7 % · 8.5 ms |
+| Steady 3,000 px/s | 28.4 % · 25.0 ms | **2.4 % · 16.6 ms** |
+| Steady 8,000 px/s | 15.6 % · 25.0 ms | **2.2 % · 16.6 ms** |
+| 5 flings | 9.7 % · 16.8 ms | 2.5 % · 8.5 ms |
+
+No long animation frames. Kept. This is one run on mock data, so it stays a tracked risk: see [`docs/RISKS.md`](../../RISKS.md) R-01.

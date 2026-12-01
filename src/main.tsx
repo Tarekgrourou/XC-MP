@@ -13,8 +13,8 @@ void hydratePrefs();
 
 // Bench builds only (vite --mode bench); tree-shaken from normal builds.
 if (import.meta.env.VITE_BENCH) {
-  (window as unknown as { __xcmpRunBench: () => Promise<unknown> }).__xcmpRunBench = () =>
-    import("./dev/bench").then((m) => m.run());
+  (window as unknown as { __xcmpRunBench: (o?: { only?: "scroll" }) => Promise<unknown> }).__xcmpRunBench = (o) =>
+    import("./dev/bench").then((m) => m.run(o));
 }
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
