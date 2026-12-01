@@ -7,12 +7,13 @@ use lofty::probe::Probe;
 use lofty::tag::ItemKey;
 use std::path::Path;
 
-/// Extensions treated as audio. DSD (dsf / dff) is audio but not in v1: it becomes an "unsupported" row (S-07).
+/// Extensions treated as audio. DSD (dsf / dff) and Opus are audio but not in v1 (no decoder; RISKS R-06):
+/// they become "unsupported" rows (S-07) with the format from the extension.
 pub const AUDIO_EXT: &[&str] = &[
     "flac", "mp3", "m4a", "mp4", "aac", "alac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff", "aifc", "wv", "ape",
     "dsf", "dff",
 ];
-const NOT_IN_V1: &[&str] = &["dsf", "dff"];
+const NOT_IN_V1: &[&str] = &["dsf", "dff", "opus"];
 
 pub fn is_audio_ext(path: &Path) -> bool {
     path.extension()
@@ -126,6 +127,7 @@ fn ext_codec(path: &Path) -> Option<String> {
     let e = path.extension()?.to_str()?.to_ascii_lowercase();
     Some(match e.as_str() {
         "dsf" | "dff" => "DSD".into(),
+        "opus" => "Opus".into(),
         "m4a" | "mp4" => "M4A".into(),
         other => other.to_ascii_uppercase(),
     })
@@ -261,6 +263,16 @@ mod tests {
         assert_eq!(parse_year("2019-05-03T10:00"), Some(2019));
         for bad in ["2023-04", "abcd", "19xx", "0", "99999", "20O1", ""] {
             assert_eq!(parse_year(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn not_in_v1_formats_are_unsupported_with_their_name() {
+        for (file, name) in [("a.opus", "Opus"), ("b.dsf", "DSD")] {
+            match read(Path::new(file)) {
+                ReadResult::Unsupported { codec, .. } => assert_eq!(codec.as_deref(), Some(name)),
+                other => panic!("{file}: {other:?}"),
+            }
         }
     }
 
