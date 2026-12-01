@@ -1,0 +1,62 @@
+# XC-MP · build status
+
+Updated 2026-12-01, after the Stage 5A gate. Start here in a fresh session.
+
+## Read first
+1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
+2. This file.
+3. `docs/RISKS.md` and `docs/DECISIONS.md`.
+4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
+5. The latest gate: `docs/verification/stage-5a/numbers.md`.
+6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
+
+## Stages
+| Stage | What | State |
+|---|---|---|
+| 0 | Scaffold, token build, fonts, icon sprite, theme / accent / density | Done |
+| 1 | App shell with mock data, breakpoints, resizable panels | Done |
+| 2 | All Music table, virtualized, 100k rows | Done |
+| 3 | Rust library: SQLite + FTS5, scanner, states S-01 to S-10 | Done |
+| 4 | Playback engine (Symphonia + cpal) and queue | Accepted, pending Tarek's physical unplug test (R-07) |
+| 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
+| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Next: plan awaiting approval |
+| 5C | Artists + Artist detail, Home | Planned |
+| 5D | Favorites, Playlists | Planned |
+| 5E | Settings, full RTL + Arabic pass | Planned |
+
+Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
+
+## Open risks (details in `docs/RISKS.md`)
+| ID | Risk | State |
+|---|---|---|
+| R-01 | Scroll under 4× CPU throttle | Closed. Re-checked at 5A: 0.6–2.7 % late frames, no long frames |
+| R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
+| R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
+| R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |
+| R-05 | AAC gapless (Symphonia ignores iTunSMPB) | Accepted for v1 |
+| R-06 | Opus is "Can't play" in v1 | Accepted; re-open if a user library has `.opus` |
+| R-07 | Physical device loss unverified | Open until Tarek's unplug checklist (`verification/stage-4/numbers.md`) |
+
+## Decisions made during the build
+- Design (in `CLAUDE.md`): D-01 ink primary, D-03, D-04, D-07, 13 type roles, no high-contrast theme.
+- B-01 to B-03 (`docs/DECISIONS.md`): no-album-artist albums group by folder + album + year; undecodable tags read as properties only; missing files are flagged, never deleted.
+- Build corrections (`docs/design/CHANGELOG.md`): play bar on `surface.panel` with top border; seek fill always accent; Listening view sorts by last played, newest first.
+- Registry wins over the prototype when they conflict: context menu in README order (no Edit tags, no Remove from library); search keys Enter opens / Ctrl Enter plays; selection bar replaces the toolbar.
+- Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
+- Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
+- Until 5B / 5C: opening an album or artist from search shows All Music filtered to it; Go to album / artist in the context menu is disabled. Add to playlist and Favorites editing arrive in 5D.
+- From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
+- Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
+
+## Tarek runs himself
+- Real-sample scan (`D:\XCMP-RealSample`, read-only) and a cold-cache scan.
+- Physical device unplug test (R-07).
+- Drive type / Defender exclusion check (R-04).
+
+## Useful commands
+- Dev UI with mock data: `npm run dev` (port 1420; no backend, so actions are disabled).
+- Release app for benches and gates: `npx tauri build --no-bundle --config src-tauri/tauri.bench.conf.json`.
+- Backend bench: `src-tauri/target/release/scanbench.exe cold|incremental|search <lib> <db>` (test library `D:\XCMP-TestLib`, throwaway db in a scratch folder; never the user's database).
+- WebView bench: `XCMP_DB=<db> node scripts/bench-webview.mjs --only scroll --rates 1,4 --tag <name> --out <dir>`.
+- Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).
+- Guards: `node scripts/check-styles.mjs`, `npx tsc --noEmit`.
