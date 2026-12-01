@@ -1,0 +1,27 @@
+# Changelog · XC-MP desktop handoff
+
+## v1.0 · 2026-12-01 · UI freeze
+
+Frozen for build. Desktop only (Electron or Tauri). Mobile excluded.
+
+### Included
+- Desktop prototype v5.0, all 16 review screens (presets 50a–50p). The sidebar is unchanged from v5.0.
+- States board S-01 to S-10: first run, first scan, no music found, loading, no results, missing file, unsupported format, scan permission issue, source disconnected, output device lost.
+- RTL board R-01 to R-03: mirroring rules; album detail, albums grid and context menu, and the new Settings › Language & region in English and Arabic.
+- Design system 1.0 RC + v1.1 refinements: tokens, component registry, interaction patterns.
+
+### Token changes in this release (tokens.json)
+- Added surface.hover-raised, surface.pressed-raised (light and dark).
+- Added status.warning-bg (light #FBF3EA, dark #2C2418).
+- Added elevation.elev-3-dark.
+- Added typography np-hero (36/42) and np-title (30/36) for the full-screen player.
+- Prototype skeleton colors aligned to surface.skeleton.
+
+### Decisions
+- RTL is in scope for v1. Metadata aligns to the interface edge; the transport stays LTR.
+- No high-contrast theme on desktop v1.
+- "Format unknown" is never shown. Take the format from the file extension, or hide the badge.
+
+### Open during build
+- Arabic copy review.
+- Mapping the off-scale radius and font sizes (see design-system/v5.0/TOKEN-AUDIT.md).
