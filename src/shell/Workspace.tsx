@@ -4,6 +4,9 @@ import { Button, IconButton } from "../ui/controls";
 import { LIBRARY_COUNTS, RECENT_FAVORITES, formatTime } from "../mock/library";
 import { useRef } from "react";
 import { AllMusic } from "../pages/AllMusic";
+import { useLibraryStatus } from "../library/status";
+import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
+import { showSourcesTab } from "./Sidebar";
 import { PAGE_TITLES, navigate, useNav } from "./nav";
 
 function HomeMock() {
@@ -39,16 +42,34 @@ export function Workspace() {
   const { current } = useNav();
   const title = PAGE_TITLES[current.page];
   const scrollRef = useRef<HTMLElement>(null);
+  const status = useLibraryStatus();
+  // S-01 / S-03 replace the workspace content (title bar, sidebar and playback bar stay).
+  if (status.loaded && status.sources.length === 0) {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <FirstRun />
+      </main>
+    );
+  }
+  const playable = status.sources.reduce((n, s) => n + s.tracks, 0);
+  if (status.loaded && !status.scanning && playable === 0) {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <NoMusicFound onOpenSources={showSourcesTab} />
+      </main>
+    );
+  }
   if (current.page === "all-music") {
     return (
       <main ref={scrollRef} className="workspace" aria-label="Workspace">
-        <AllMusic key="all-music" scrollRef={scrollRef} />
+        <AllMusic key="all-music" scrollRef={scrollRef} banner={<OfflineBanner />} />
       </main>
     );
   }
   return (
     <main ref={scrollRef} className="workspace" aria-label="Workspace">
       <div className="page" key={current.page}>
+        <OfflineBanner />
         <header className="page-header">
           <h1 className="t-title-1">{title}</h1>
           {current.page === "home" ? (

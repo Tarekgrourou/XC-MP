@@ -13,9 +13,12 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { library, type ViewInfo } from "../library/client";
+import { useHideUnavailable } from "../library/status";
+import { ScanStrip } from "../shell/LibraryStates";
 import type { SortKey, SortSpec, TrackRow } from "../library/types";
 import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
@@ -77,9 +80,11 @@ const nf = new Intl.NumberFormat("en");
 
 interface Props {
   scrollRef: RefObject<HTMLElement | null>;
+  /** S-09 banner (rendered at the top of the page). */
+  banner?: ReactNode;
 }
 
-export function AllMusic({ scrollRef }: Props) {
+export function AllMusic({ scrollRef, banner }: Props) {
   const client = library();
   const [sort, setSort] = useState<SortSpec>({ key: "artist", dir: 1 });
   const [filter, setFilter] = useState("");
@@ -104,19 +109,21 @@ export function AllMusic({ scrollRef }: Props) {
   // Re-render when a block of rows arrives.
   useSyncExternalStore(client.subscribe, client.getVersion);
 
-  // Query on sort / filter change. Stale results are dropped by the client.
+  // Query on sort / filter change, and again whenever the library changes (scan progress, rescan).
+  const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
+  const hideUnavailable = useHideUnavailable();
   useEffect(() => {
     let live = true;
     void client.ready.then(() =>
       // The block at the current scroll position comes back with the view (one round trip).
-      client.query({ sort, filter }, rangesRef.current?.get().first ?? 0).then((v) => {
+      client.query({ sort, filter, hideUnavailable }, rangesRef.current?.get().first ?? 0).then((v) => {
         if (live && v) setView(v);
       }),
     );
     return () => {
       live = false;
     };
-  }, [client, sort, filter]);
+  }, [client, sort, filter, hideUnavailable, changed]);
   useEffect(() => {
     setSel(EMPTY_SEL); // a new filter means a different list
     setFocusIndex(-1);
@@ -245,6 +252,7 @@ export function AllMusic({ scrollRef }: Props) {
 
   return (
     <div className="page tm-page">
+      {banner}
       <header className="page-header">
         <h1 className="t-title-1">All Music</h1>
         {view ? <span className="t-meta page-meta">{nf.format(view.total)} tracks</span> : null}
@@ -252,6 +260,8 @@ export function AllMusic({ scrollRef }: Props) {
           <Button variant="secondary" icon="shuffle" size="md">Shuffle</Button>
         </div>
       </header>
+
+      <ScanStrip />
 
       <div className="tm-toolbar" role="toolbar" aria-label="All Music">
         <label className="tm-filter">
@@ -318,13 +328,22 @@ export function AllMusic({ scrollRef }: Props) {
             )}
           </div>
 
-          {view && count === 0 ? (
+          {view && count === 0 && (filter.trim() || hideUnavailable) ? (
             <div className="tm-empty" role="row">
               <div role="gridcell">
-                <p className="t-heading">No matches</p>
-                <p className="t-body tm-empty-note">
-                  No tracks in All Music match “<span dir="auto">{filter.trim()}</span>”.
-                </p>
+                {filter.trim() ? (
+                  <>
+                    <p className="t-heading">No matches</p>
+                    <p className="t-body tm-empty-note">
+                      No tracks in All Music match “<span dir="auto">{filter.trim()}</span>”{hideUnavailable ? " among available tracks" : ""}.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="t-heading">Nothing available</p>
+                    <p className="t-body tm-empty-note">Every track here is on a disconnected source.</p>
+                  </>
+                )}
               </div>
             </div>
           ) : null}
@@ -487,9 +506,10 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       role="row"
       aria-rowindex={index + 2}
       aria-selected={selected}
-      aria-label={row.missing ? `${row.title}, file missing` : undefined}
+      aria-label={row.missing ? `${row.title}, file not found` : row.unsupported ? `${row.title}, can't play` : row.offline ? `${row.title}, source offline` : undefined}
       data-focused={focused || undefined}
       data-missing={row.missing || undefined}
+      data-unavailable={row.unsupported || row.offline || undefined}
       style={{ translate: `0 ${top}px` }}
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       onClick={(e) => onRowClick(e, index, row)}
@@ -497,26 +517,34 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       onPointerLeave={() => onHover(-1)}
     >
       <div role="gridcell" className="tm-lead">
-        {active && !row.missing ? (
+        {active && !row.missing && !row.unsupported && !row.offline ? (
           <IconButton icon="play" label={`Play ${row.title}`} size="xs" look="solid-round" tabIndex={-1} />
         ) : (
           <span className="t-tech tm-index">{nf.format(index + 1)}</span>
         )}
       </div>
       <div role="gridcell" className="tm-title">
-        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label="File missing" /> : null}
+        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label="File not found" /> : null}
+        {row.offline ? <Icon name="drive" size="sm" className="tm-drive" label="Source offline" /> : null}
         <span className="t-body meta tm-text" dir="auto">{row.title}</span>
+        {row.missing ? <span className="t-meta tm-state-note">File not found</span> : null}
       </div>
       {show.includes("artist") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.artist}</div> : null}
       {show.includes("album") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.album ?? ""}</div> : null}
       {show.includes("year") ? <div role="gridcell" className="t-tech tm-sub tm-end">{row.year ?? ""}</div> : null}
       {show.includes("format") ? (
-        <div role="gridcell">{row.format ? <span className="tm-badge t-badge" dir="ltr">{row.format}</span> : null}</div>
+        <div role="gridcell">
+          {row.unsupported ? (
+            <span className="tm-badge tm-badge-warn t-badge">Can’t play{row.format ? ` · ${row.format}` : ""}</span>
+          ) : row.format ? (
+            <span className="tm-badge t-badge" dir="ltr">{row.format}</span>
+          ) : null}
+        </div>
       ) : null}
       <div role="gridcell" className="tm-fav" data-on={row.favorite || undefined}>
         {row.favorite || active ? <Icon name={row.favorite ? "heartf" : "heart"} size="sm" label={row.favorite ? "Favorite" : undefined} /> : null}
       </div>
-      <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{formatTime(row.durationSec)}</div>
+      <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>
       <div role="gridcell" className="tm-more">
         {active || selected ? <IconButton icon="more" label={`More actions for ${row.title}`} size="xs" tabIndex={-1} /> : null}
       </div>

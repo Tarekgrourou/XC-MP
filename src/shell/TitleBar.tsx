@@ -4,6 +4,8 @@ import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/controls";
 import { goBack, goForward, useNav } from "./nav";
 import type { LayoutMode } from "./breakpoints";
+import { healthTone, useHealthText } from "./LibraryStates";
+import { useLibraryStatus } from "../library/status";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
 const appWindow = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
@@ -45,6 +47,9 @@ interface Props {
 
 export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
   const nav = useNav();
+  const health = useHealthText(mode !== "dock");
+  const status = useLibraryStatus();
+  const noLibrary = status.loaded && status.sources.length === 0; // S-01: search disabled
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="tb-history">
@@ -53,10 +58,10 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
       </div>
       <div className="tb-drag" data-tauri-drag-region />
       <button type="button" className="tb-health" aria-label="Library health: scan, sources and issues">
-        <span className="tb-health-dot" aria-hidden />
-        <span className="t-meta">{mode === "dock" ? "Library up to date · scanned 2 min ago" : "Up to date"}</span>
+        <span className="tb-health-dot" data-tone={healthTone(health)} aria-hidden />
+        <span className="t-meta">{health}</span>
       </button>
-      <button type="button" className="tb-search" aria-label="Search library" aria-keyshortcuts="Control+K">
+      <button type="button" className="tb-search" aria-label="Search library" aria-keyshortcuts="Control+K" disabled={noLibrary}>
         <Icon name="search" size="sm" />
         <span className="tb-search-text t-body">Search library</span>
         <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>

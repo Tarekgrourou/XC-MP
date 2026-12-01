@@ -61,6 +61,16 @@
   border-radius: var(--radius-full);
   background: var(--status-success);
 }
+.tb-health-dot[data-tone="busy"] {
+  background: var(--accent);
+}
+.tb-health-dot[data-tone="warn"] {
+  background: var(--status-warning);
+}
+.tb-search:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
 .tb-search {
   /* No width in the registry or dmp50-logic.js: 200 = 5 × space-1000 (noted in CHANGELOG.md). */
   flex: 0 1 calc(var(--space-1000) * 5);
@@ -408,8 +418,27 @@
   flex-direction: column;
   min-inline-size: 0;
 }
-.source-path {
+.source-name {
   color: var(--text-primary);
+}
+.source-issue {
+  color: var(--status-warning);
+}
+.source-actions,
+.source-add {
+  display: flex;
+  gap: var(--space-200);
+  margin-block-start: var(--space-200);
+}
+.source-add {
+  padding-inline: var(--space-200);
+}
+.source-row[data-problem] {
+  background: var(--status-warning-bg);
+  border-radius: var(--radius-md);
+}
+.source-path {
+  color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

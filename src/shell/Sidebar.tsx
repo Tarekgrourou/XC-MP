@@ -1,9 +1,12 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
+import { usingRealLibrary } from "../library/client";
+import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { IconButton, Tabs } from "../ui/controls";
-import { ARTISTS, PINNED, PLAYLISTS, SOURCES, type PinnedKind } from "../mock/library";
+import { ARTISTS, PINNED, PLAYLISTS, type PinnedKind } from "../mock/library";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
 // "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope) and is left out.
@@ -146,8 +149,66 @@ function ArtistTree() {
 
 type LibTab = "artists" | "playlists" | "sources";
 
+// The library pane tab can be opened from elsewhere (S-03 "Open Sources").
+let libTab: LibTab = "artists";
+const libTabListeners = new Set<() => void>();
+const setLibTab = (t: LibTab) => {
+  libTab = t;
+  libTabListeners.forEach((l) => l());
+};
+export const showSourcesTab = () => setLibTab("sources");
+
+const STATUS_TEXT: Record<SourceInfo["status"], string> = { scanning: "Scanning", ok: "Up to date", cant_read: "Can’t read", offline: "Offline" };
+
+function SourceRow({ s }: { s: SourceInfo }) {
+  const problem = s.status === "cant_read" || s.status === "offline";
+  return (
+    <div className="source-row" data-problem={problem || undefined}>
+      <Icon name={s.status === "offline" ? "drive" : "folder"} size="md" />
+      <div className="source-text">
+        <span className="t-body source-name" dir="auto">{sourceName(s.path)}</span>
+        <span className="t-meta source-path" dir="ltr">{s.path}</span>
+        <span className="t-meta source-status">
+          <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "refresh" : "check"} size="xs" />
+          {STATUS_TEXT[s.status]}
+          {s.status !== "cant_read" ? ` · ${s.tracks.toLocaleString("en")} tracks` : ""}
+          {s.unsupported ? ` · ${s.unsupported.toLocaleString("en")} skipped` : ""}
+        </span>
+        {s.status === "cant_read" ? <span className="t-meta source-issue">Permission denied. XC-MP needs access to read this folder.</span> : null}
+        {s.status !== "cant_read" && s.issue ? <span className="t-meta source-issue">{s.issue}</span> : null}
+        {problem ? (
+          <span className="source-actions">
+            <Button variant="secondary" onClick={() => void regrantSource(s)}>{s.status === "offline" ? "Locate…" : "Grant access…"}</Button>
+            <Button variant="ghost" onClick={() => void removeSource(s)}>Remove</Button>
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function SourcesList() {
+  const { sources } = useLibraryStatus();
+  return (
+    <div className="lib-list">
+      {sources.map((s) => (
+        <SourceRow key={s.id} s={s} />
+      ))}
+      {usingRealLibrary ? (
+        <span className="source-add">
+          <Button variant="secondary" icon="plus" onClick={() => void pickAndAddFolder()}>Add folder…</Button>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function LibraryPane() {
-  const [tab, setTab] = useState<LibTab>("artists");
+  const tab = useSyncExternalStore(
+    (l) => (libTabListeners.add(l), () => libTabListeners.delete(l)),
+    () => libTab,
+  );
+  const setTab = setLibTab;
   return (
     <div className="lib-pane">
       <div className="lib-tabs">
@@ -176,22 +237,7 @@ function LibraryPane() {
             ))}
           </div>
         ) : null}
-        {tab === "sources" ? (
-          <div className="lib-list">
-            {SOURCES.map((s) => (
-              <div key={s.id} className="source-row">
-                <Icon name="folder" size="md" />
-                <div className="source-text">
-                  <span className="t-body source-path" dir="ltr">{s.path}</span>
-                  <span className="t-meta source-status">
-                    <Icon name="check" size="xs" />
-                    Up to date · {s.tracks} tracks
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
+        {tab === "sources" ? <SourcesList /> : null}
       </div>
     </div>
   );
