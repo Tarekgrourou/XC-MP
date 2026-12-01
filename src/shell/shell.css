@@ -906,3 +906,79 @@
   /* No width in the registry or dmp50-logic.js: 120 = 3 × space-1000 (noted in CHANGELOG.md). */
   inline-size: calc(var(--space-1000) * 3);
 }
+
+/* Output menu (minimal popover until XC-Menu in Stage 5) · S-10 warning state on the output button */
+.pb-output-wrap {
+  position: relative;
+  min-inline-size: 0;
+}
+.pb-output[data-lost] {
+  color: var(--status-warning);
+}
+.pb-output[data-lost] .pb-output-device {
+  color: var(--status-warning);
+}
+.pb-menu {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: calc(100% + var(--space-200));
+  inset-inline-end: 0;
+  min-inline-size: calc(var(--space-1000) * 6);
+  padding: var(--space-100);
+  border-radius: var(--radius-xl);
+  background: var(--surface-overlay);
+  box-shadow: var(--elev-3);
+  display: flex;
+  flex-direction: column;
+  animation: menu-in var(--duration-std) var(--ease-enter);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+.pb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-align: start;
+}
+.pb-menu-item:hover {
+  background: var(--surface-hover);
+}
+.pb-menu-item[aria-checked="true"] {
+  background: var(--surface-selected);
+}
+.pb-menu-note {
+  margin: 0;
+  padding: var(--space-200);
+  color: var(--text-muted);
+}
+
+/* Toasts sit above the playback bar, centred */
+.toast-host {
+  position: fixed;
+  z-index: 10;
+  inset-inline: 0;
+  inset-block-end: calc(var(--playbar-h) + var(--space-300));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-200);
+  pointer-events: none;
+}
+.toast-host > * {
+  pointer-events: auto;
+}
+
+.queue-remove {
+  opacity: var(--opacity-0);
+}
+.queue-row:hover .queue-remove,
+.queue-remove:focus-visible {
+  opacity: 1;
+}

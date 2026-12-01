@@ -9,6 +9,8 @@ import { RightPanel } from "./RightPanel";
 import { Rail, Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { Workspace } from "./Workspace";
+import { Toasts } from "./Toasts";
+import { installPlaybackShortcuts } from "./shortcuts";
 import "./shell.css";
 
 export function Shell() {
@@ -24,6 +26,7 @@ export function Shell() {
   const closePanel = () => (docked ? setPrefs({ panelOpen: false }) : setDrawerOpen(false));
 
   useEffect(() => installHistoryShortcuts(), []);
+  useEffect(() => installPlaybackShortcuts(), []);
   useEffect(() => {
     if (docked) setDrawerOpen(false);
     if (mode !== "rail") setSidebarOverlay(false);
@@ -82,6 +85,7 @@ export function Shell() {
         ) : null}
       </div>
       <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
+      <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>
   );
 }

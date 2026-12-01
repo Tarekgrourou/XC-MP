@@ -97,7 +97,7 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix 
           >
             {t.icon ? <Icon name={t.icon} size="sm" /> : null}
             <span>{t.label}</span>
-            {t.count !== undefined ? <span className="xc-tab-count t-tech">{t.count}</span> : null}
+            {t.count !== undefined ? <span className="xc-tab-count t-tech">{t.count.toLocaleString("en")}</span> : null}
           </button>
         );
       })}

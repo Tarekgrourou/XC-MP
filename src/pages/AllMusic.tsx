@@ -18,6 +18,7 @@ import {
 } from "react";
 import { library, type ViewInfo } from "../library/client";
 import { useHideUnavailable } from "../library/status";
+import { player, usePlaying } from "../library/player";
 import { ScanStrip } from "../shell/LibraryStates";
 import type { SortKey, SortSpec, TrackRow } from "../library/types";
 import { formatTime } from "../mock/library";
@@ -210,6 +211,13 @@ export function AllMusic({ scrollRef, banner }: Props) {
   clickRef.current = onRowClick;
   const stableClick = useCallback((e: MouseEvent, index: number, row: TrackRow) => clickRef.current(e, index, row), []);
   const [hoverIndex, setHoverIndex] = useState(-1);
+  // Play within this list, in its current sort and filter order (the queue snapshots it)
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const playAt = useCallback((index: number) => {
+    const v = viewRef.current;
+    if (v && index >= 0 && player.available) void player.playView(v.viewId, index, "All Music");
+  }, []);
 
   const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
@@ -232,7 +240,9 @@ export function AllMusic({ scrollRef, banner }: Props) {
         else ids.add(row.id);
         return { all: s.all, ids };
       });
-    } else return; // Enter / double-click play arrives with the engine in Stage 4
+    } else if (k === "Enter") {
+      playAt(focusIndex);
+    } else return;
     e.preventDefault();
   };
 
@@ -359,6 +369,7 @@ export function AllMusic({ scrollRef, banner }: Props) {
               cols={colKey}
               onRowClick={stableClick}
               onHover={setHoverIndex}
+              onPlay={playAt}
             />
           </div>
         </div>
@@ -436,11 +447,13 @@ interface RowsLayerProps {
   cols: string;
   onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
   onHover: (index: number) => void;
+  onPlay: (index: number) => void;
 }
 
 /** The only part that re-renders while scrolling (on CHUNK boundaries) or when rows arrive. */
-function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover }: RowsLayerProps) {
+function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover, onPlay }: RowsLayerProps) {
   const client = library();
+  const playing = usePlaying();
   const r = useSyncExternalStore(ranges.subscribe, ranges.get);
   useSyncExternalStore(client.subscribe, client.getVersion);
 
@@ -473,8 +486,10 @@ function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, o
         focused={i === focusIndex}
         hovered={i === hoverIndex}
         cols={cols}
+        playing={row.id === playing.id && playing.state !== "stopped" ? playing.state : undefined}
         onRowClick={onRowClick}
         onHover={onHover}
+        onPlay={onPlay}
       />,
     );
   }
@@ -490,13 +505,17 @@ interface RowProps {
   hovered: boolean;
   /** Visible optional columns, comma-joined (a string keeps memo comparison cheap). */
   cols: string;
+  /** this row's track is the one playing / paused */
+  playing?: "playing" | "paused";
   onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
   onHover: (index: number) => void;
+  onPlay: (index: number) => void;
 }
 
 /** XC-TrackRow (library context). Memoized: while scrolling only rows that enter the viewport render.
     The play and ⋯ buttons are only mounted on the hovered / focused row (⋯ also on selected rows). */
-const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, onRowClick, onHover }: RowProps) {
+const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, playing, onRowClick, onHover, onPlay }: RowProps) {
+  const playable = !row.missing && !row.unsupported && !row.offline;
   const show = cols.split(",");
   const active = hovered || focused;
   return (
@@ -510,6 +529,8 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       data-focused={focused || undefined}
       data-missing={row.missing || undefined}
       data-unavailable={row.unsupported || row.offline || undefined}
+      data-playing={playing}
+      onDoubleClick={() => playable && onPlay(index)}
       style={{ translate: `0 ${top}px` }}
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       onClick={(e) => onRowClick(e, index, row)}
@@ -517,8 +538,26 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       onPointerLeave={() => onHover(-1)}
     >
       <div role="gridcell" className="tm-lead">
-        {active && !row.missing && !row.unsupported && !row.offline ? (
-          <IconButton icon="play" label={`Play ${row.title}`} size="xs" look="solid-round" tabIndex={-1} />
+        {active && playable && playing !== "playing" ? (
+          <IconButton
+            icon="play"
+            label={`Play ${row.title}`}
+            size="xs"
+            look="solid-round"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPlay(index);
+            }}
+          />
+        ) : playing === "playing" ? (
+          <span className="eq-bars" role="img" aria-label="Playing">
+            <span />
+            <span />
+            <span />
+          </span>
+        ) : playing === "paused" ? (
+          <Icon name="pause" size="xs" className="tm-paused" label="Paused" />
         ) : (
           <span className="t-tech tm-index">{nf.format(index + 1)}</span>
         )}

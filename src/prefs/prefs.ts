@@ -22,6 +22,10 @@ export interface Prefs {
   panelW: number;
   panelOpen: boolean;
   panelTab: PanelTab;
+  /** Playback volume 0…1 (the engine applies a cubic curve) and mute; saved output device (null = system default). */
+  volume: number;
+  muted: boolean;
+  outputId: string | null;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -29,6 +33,9 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   panelW: PANEL_LIMITS.panel.def,
   panelOpen: true,
   panelTab: "queue",
+  volume: 0.7,
+  muted: false,
+  outputId: null,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -59,6 +66,9 @@ function sanitize(p: Partial<Prefs>): Prefs {
     panelW: typeof p.panelW === "number" ? clampWidth("panel", p.panelW) : DEFAULTS.panelW,
     panelOpen: typeof p.panelOpen === "boolean" ? p.panelOpen : DEFAULTS.panelOpen,
     panelTab: pick(p.panelTab, ["queue", "info", "lyrics"] as const, DEFAULTS.panelTab),
+    volume: typeof p.volume === "number" ? Math.min(1, Math.max(0, p.volume)) : DEFAULTS.volume,
+    muted: typeof p.muted === "boolean" ? p.muted : DEFAULTS.muted,
+    outputId: typeof p.outputId === "string" ? p.outputId : null,
   };
 }
 
@@ -102,3 +112,6 @@ export function usePrefs(): Prefs {
     () => state,
   );
 }
+
+/** Current prefs outside React (keyboard shortcuts). */
+export const getPrefs = (): Prefs => state;
