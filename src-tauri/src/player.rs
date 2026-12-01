@@ -88,36 +88,43 @@ impl Resolver {
         self.file(id).is_some_and(|f| f.playable)
     }
 
-    fn item(&self, seq: u64, track_id: i64) -> Option<PlayItem> {
+    fn album_of(&self, id: Option<i64>) -> Option<i64> {
+        let id = id?;
+        let c = self.conn.lock().unwrap();
+        c.query_row("SELECT album_id FROM tracks WHERE id = ?1", params![id], |r| r.get::<_, Option<i64>>(0)).ok().flatten()
+    }
+
+    /// `prev` / `next`: the tracks played just before and after this one (play order), for album ReplayGain.
+    fn item(&self, seq: u64, track_id: i64, prev: Option<i64>, next: Option<i64>) -> Option<PlayItem> {
         let f = self.file(track_id)?;
-        let gain = replaygain(&f.path, *self.rg.lock().unwrap());
+        let mode = *self.rg.lock().unwrap();
+        let album_context = mode == ReplayGainMode::Album && album_neighbours(self.album_of(Some(track_id)), self.album_of(prev), self.album_of(next));
+        let gain = read_rg_tags(&f.path, mode).map_or(1.0, |t| choose_gain(mode, &t, album_context));
         Some(PlayItem { seq, track_id, path: f.path, gain, duration_ms: f.duration_ms })
     }
 }
 
-fn parse_db(s: &str) -> Option<f32> {
-    s.trim().trim_end_matches("dB").trim_end_matches("db").trim().replace('\u{2212}', "-").parse().ok()
+/// Album gain only makes sense while the album plays as an album: the track before or after it in play order
+/// is from the same album. Otherwise (shuffle, a single track from an album, a mixed list) track gain is used.
+pub fn album_neighbours(album: Option<i64>, prev_album: Option<i64>, next_album: Option<i64>) -> bool {
+    album.is_some() && (prev_album == album || next_album == album)
 }
 
-/// Linear gain from ReplayGain tags (read at play time, a few ms; no rescan needed). Capped so that
-/// peak × gain ≤ 1.0. Album mode uses album gain when the file has it, else track gain.
-fn replaygain(path: &Path, mode: ReplayGainMode) -> f32 {
-    use lofty::file::TaggedFileExt;
-    use lofty::tag::ItemKey;
-    if mode == ReplayGainMode::Off {
-        return 1.0;
-    }
-    let opts = lofty::config::ParseOptions::new().read_cover_art(false).read_properties(false);
-    let read = || -> Option<lofty::file::TaggedFile> {
-        let probe = lofty::probe::Probe::open(path).ok()?.options(opts).guess_file_type().ok()?;
-        probe.read().ok()
-    };
-    let Some(f) = read() else { return 1.0 };
-    let Some(tag) = f.primary_tag().or_else(|| f.first_tag()) else { return 1.0 };
-    let get = |k: ItemKey| tag.get_string(k).and_then(parse_db);
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RgTags {
+    pub track_gain: Option<f32>,
+    pub track_peak: Option<f32>,
+    pub album_gain: Option<f32>,
+    pub album_peak: Option<f32>,
+}
+
+/// Linear gain for a track. Album gain only with `album_context` (see `album_neighbours`); falls back to track
+/// gain when the album values are missing. Capped so that peak × gain ≤ 1.0 (no clipping).
+pub fn choose_gain(mode: ReplayGainMode, t: &RgTags, album_context: bool) -> f32 {
     let (g, p) = match mode {
-        ReplayGainMode::Album => (get(ItemKey::ReplayGainAlbumGain).or(get(ItemKey::ReplayGainTrackGain)), get(ItemKey::ReplayGainAlbumPeak).or(get(ItemKey::ReplayGainTrackPeak))),
-        _ => (get(ItemKey::ReplayGainTrackGain), get(ItemKey::ReplayGainTrackPeak)),
+        ReplayGainMode::Off => return 1.0,
+        ReplayGainMode::Album if album_context => (t.album_gain.or(t.track_gain), t.album_peak.or(t.track_peak)),
+        _ => (t.track_gain, t.track_peak),
     };
     let Some(g) = g else { return 1.0 };
     let lin = 10f32.powf(g / 20.0);
@@ -125,6 +132,29 @@ fn replaygain(path: &Path, mode: ReplayGainMode) -> f32 {
         Some(peak) => lin.min(1.0 / peak),
         None => lin,
     }
+}
+
+fn parse_db(s: &str) -> Option<f32> {
+    s.trim().trim_end_matches("dB").trim_end_matches("db").trim().replace('\u{2212}', "-").parse().ok()
+}
+
+/// ReplayGain tags, read at play time (a few ms; no rescan needed).
+fn read_rg_tags(path: &Path, mode: ReplayGainMode) -> Option<RgTags> {
+    use lofty::file::TaggedFileExt;
+    use lofty::tag::ItemKey;
+    if mode == ReplayGainMode::Off {
+        return None;
+    }
+    let opts = lofty::config::ParseOptions::new().read_cover_art(false).read_properties(false);
+    let f = lofty::probe::Probe::open(path).ok()?.options(opts).guess_file_type().ok()?.read().ok()?;
+    let tag = f.primary_tag().or_else(|| f.first_tag())?;
+    let get = |k: ItemKey| tag.get_string(k).and_then(parse_db);
+    Some(RgTags {
+        track_gain: get(ItemKey::ReplayGainTrackGain),
+        track_peak: get(ItemKey::ReplayGainTrackPeak),
+        album_gain: get(ItemKey::ReplayGainAlbumGain),
+        album_peak: get(ItemKey::ReplayGainAlbumPeak),
+    })
 }
 
 struct Shared {
@@ -144,8 +174,12 @@ struct QueueFeed(Arc<Shared>);
 impl Feed for QueueFeed {
     fn next_after(&self, seq: u64) -> Option<PlayItem> {
         let s = &self.0;
-        let next = s.queue.lock().unwrap().next_after(seq, &|id| s.resolver.playable(id));
-        next.and_then(|(seq, id)| s.resolver.item(seq, id))
+        let mut q = s.queue.lock().unwrap();
+        let prev = q.track_of(seq);
+        let (new_seq, id) = q.next_after(seq, &|id| s.resolver.playable(id))?;
+        let following = q.peek_after(new_seq, &|id| s.resolver.playable(id));
+        drop(q);
+        s.resolver.item(new_seq, id, prev, following)
     }
 
     fn unplayable(&self, item: &PlayItem, _reason: &str) {
@@ -208,7 +242,11 @@ impl Player {
     }
 
     fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
-        if let Some(item) = self.s.resolver.item(now.seq, now.track_id) {
+        let (prev, following) = {
+            let q = self.s.queue.lock().unwrap();
+            (q.history.last().copied(), q.peek_after(now.seq, &|id| self.s.resolver.playable(id)))
+        };
+        if let Some(item) = self.s.resolver.item(now.seq, now.track_id, prev, following) {
             set_now_row(&self.s, now.track_id);
             self.engine.play(item, start_ms, paused);
         }
@@ -406,5 +444,39 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
         }
         Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
         Event::OutputRestored { device } => (s.ui)(UiEvent::OutputRestored(device)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn album_gain_needs_a_neighbour_from_the_same_album() {
+        // the album plays in order: neighbours on either side count
+        assert!(album_neighbours(Some(7), Some(7), Some(9)));
+        assert!(album_neighbours(Some(7), None, Some(7)));
+        // a single track from the album between other albums (shuffle, mixed list): no
+        assert!(!album_neighbours(Some(7), Some(3), Some(9)));
+        assert!(!album_neighbours(Some(7), None, None));
+        // no album at all: never
+        assert!(!album_neighbours(None, None, None));
+    }
+
+    #[test]
+    fn chooses_album_or_track_gain() {
+        let t = RgTags { track_gain: Some(-6.0), track_peak: Some(0.5), album_gain: Some(-3.0), album_peak: Some(0.9) };
+        let db = |g: f32| 10f32.powf(g / 20.0);
+        assert_eq!(choose_gain(ReplayGainMode::Off, &t, true), 1.0);
+        assert!((choose_gain(ReplayGainMode::Track, &t, true) - db(-6.0)).abs() < 1e-6);
+        assert!((choose_gain(ReplayGainMode::Album, &t, true) - db(-3.0)).abs() < 1e-6);
+        // album mode without album context falls back to track gain
+        assert!((choose_gain(ReplayGainMode::Album, &t, false) - db(-6.0)).abs() < 1e-6);
+        // album values missing → track gain
+        let only_track = RgTags { album_gain: None, album_peak: None, ..t };
+        assert!((choose_gain(ReplayGainMode::Album, &only_track, true) - db(-6.0)).abs() < 1e-6);
+        // clipping guard: +6 dB on a 0.8 peak is capped to 1 / 0.8
+        let loud = RgTags { track_gain: Some(6.0), track_peak: Some(0.8), ..Default::default() };
+        assert!((choose_gain(ReplayGainMode::Track, &loud, false) - 1.25).abs() < 1e-6);
     }
 }

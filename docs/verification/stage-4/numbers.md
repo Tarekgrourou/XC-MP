@@ -66,7 +66,7 @@
 
 - In the app (screenshot `s10-output-lost.png`) the output button shows "No output" in its warning state.
 - In a simulated loss the device never really leaves, so the 2 s device check sees it present and the toast becomes "\<device\> reconnected · Resume". A real unplug keeps "disconnected" up until the device returns.
-- **The physical unplug is yours to run:** see the checklist below.
+- **The physical unplug is yours to run:** see the checklist below (RISKS R-07).
 
 **Verdict: automated path passes; physical unplug pending.**
 
@@ -95,6 +95,6 @@
 ## Known gaps
 
 - **AAC gapless:** Symphonia has no AAC gapless support (its issue #544), so a small gap is expected between AAC tracks. Logged as RISKS R-05.
-- **Opus:** not in Symphonia 0.6.1. It needs the separate third-party crate `symphonia-opus`, which hasn't been approved. Opus files show "Can't play" for now.
-- **Album ReplayGain mode** uses album gain whenever the file has it. It doesn't yet check that the neighbouring tracks are from the same album.
+- **Opus:** not in Symphonia 0.6.1; `symphonia-opus` declined for v1. Opus files show "Can't play". RISKS R-06.
+- **Album ReplayGain mode** (fixed after the gate): album gain applies only when the track before or after it in play order is from the same album; otherwise track gain. Unit-tested.
 - **"Save as playlist" and queue reordering** are disabled: playlists are Stage 5.

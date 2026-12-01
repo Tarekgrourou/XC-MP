@@ -213,6 +213,32 @@ impl Queue {
         None
     }
 
+    /// Track of a play instance (now or look-ahead).
+    pub fn track_of(&self, seq: u64) -> Option<i64> {
+        if self.now.map(|n| n.seq) == Some(seq) {
+            return self.now.map(|n| n.track_id);
+        }
+        self.prepared.iter().find(|p| p.seq == seq).map(|p| p.track_id)
+    }
+
+    /// What would play after `seq`, without preparing it (album ReplayGain looks one track ahead).
+    pub fn peek_after(&self, seq: u64, playable: &dyn Fn(i64) -> bool) -> Option<i64> {
+        let mut c = self.cursor_after(seq)?;
+        let mut last = self.track_of(seq)?;
+        let limit = self.up_next.len() + self.context.as_ref().map_or(0, |c| c.ids.len()) + 1;
+        for _ in 0..limit {
+            let (id, origin) = self.candidate(&mut c, last)?;
+            if playable(id) {
+                return Some(id);
+            }
+            if origin == Origin::Repeat {
+                return None;
+            }
+            last = id;
+        }
+        None
+    }
+
     /// Playback crossed into `seq` (gapless boundary): commit the look-ahead up to it.
     pub fn advance_to(&mut self, seq: u64) -> bool {
         if self.now.map(|n| n.seq) == Some(seq) {
@@ -391,6 +417,17 @@ mod tests {
         q.next_after(now.seq, ALL);
         assert!(q.add(&[7], true)); // engine must reload
         assert_eq!(q.next_after(now.seq, ALL).unwrap().1, 7);
+    }
+
+    #[test]
+    fn peek_does_not_prepare() {
+        let mut q = Queue::new();
+        let now = q.play_context("L".into(), vec![1, 2, 3], 0).unwrap();
+        assert_eq!(q.peek_after(now.seq, ALL), Some(2));
+        assert!(!q.has_prepared());
+        let (s, _) = q.next_after(now.seq, ALL).unwrap();
+        assert_eq!(q.peek_after(s, ALL), Some(3));
+        assert_eq!(q.track_of(s), Some(2));
     }
 
     #[test]
