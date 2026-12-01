@@ -1,6 +1,8 @@
 import { TokenGallery } from "./dev/TokenGallery";
+import { Shell } from "./shell/Shell";
 
-// Stage 0: the app renders the Token Gallery. The shell replaces it in Stage 1.
+// The Token Gallery stays reachable in dev builds at ?gallery.
 export function App() {
-  return <TokenGallery />;
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("gallery")) return <TokenGallery />;
+  return <Shell />;
 }

@@ -1,0 +1,65 @@
+// XC-TitleBar: back · forward · (drag area) · library health · search (Ctrl K) · queue toggle · settings · window controls.
+import { useEffect, useState } from "react";
+import { Icon } from "../ui/Icon";
+import { IconButton } from "../ui/controls";
+import { goBack, goForward, useNav } from "./nav";
+import type { LayoutMode } from "./breakpoints";
+
+const isTauri = "__TAURI_INTERNALS__" in window;
+const appWindow = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
+
+function WindowControls() {
+  const [maximized, setMaximized] = useState(false);
+  useEffect(() => {
+    if (!isTauri) return;
+    let unlisten: (() => void) | undefined;
+    void appWindow().then(async (w) => {
+      setMaximized(await w.isMaximized());
+      unlisten = await w.onResized(async () => setMaximized(await w.isMaximized()));
+    });
+    return () => unlisten?.();
+  }, []);
+  return (
+    <div className="tb-window">
+      <IconButton icon="min" label="Minimize" size="md" onClick={() => void appWindow().then((w) => w.minimize())} />
+      <IconButton
+        icon={maximized ? "restore" : "max"}
+        label={maximized ? "Restore" : "Maximize"}
+        size="md"
+        onClick={() => void appWindow().then((w) => w.toggleMaximize())}
+      />
+      <IconButton icon="close" label="Close" size="md" onClick={() => void appWindow().then((w) => w.close())} />
+    </div>
+  );
+}
+
+interface Props {
+  mode: LayoutMode;
+  queueOpen: boolean;
+  onToggleQueue: () => void;
+}
+
+export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
+  const nav = useNav();
+  return (
+    <header className="titlebar" data-tauri-drag-region>
+      <div className="tb-history">
+        <IconButton icon="back" label="Back" shortcut="Alt ←" size="md" mirror disabled={!nav.canBack} onClick={goBack} />
+        <IconButton icon="fwd" label="Forward" shortcut="Alt →" size="md" mirror disabled={!nav.canForward} onClick={goForward} />
+      </div>
+      <div className="tb-drag" data-tauri-drag-region />
+      <button type="button" className="tb-health" aria-label="Library health: scan, sources and issues">
+        <span className="tb-health-dot" aria-hidden />
+        <span className="t-meta">{mode === "dock" ? "Library up to date · scanned 2 min ago" : "Up to date"}</span>
+      </button>
+      <button type="button" className="tb-search" aria-label="Search library" aria-keyshortcuts="Control+K">
+        <Icon name="search" size="sm" />
+        <span className="tb-search-text t-body">Search library</span>
+        <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>
+      </button>
+      <IconButton icon="queue" label="Queue" size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
+      <IconButton icon="settings" label="Settings" size="md" />
+      <WindowControls />
+    </header>
+  );
+}

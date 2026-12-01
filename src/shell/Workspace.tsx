@@ -1,0 +1,68 @@
+// Workspace with mock page content. Real pages arrive in Stage 2 (All Music) and Stage 5 (the rest).
+import { Icon } from "../ui/Icon";
+import { Button, IconButton } from "../ui/controls";
+import { LIBRARY_COUNTS, RECENT_FAVORITES, formatTime } from "../mock/library";
+import { PAGE_TITLES, navigate, useNav } from "./nav";
+
+function HomeMock() {
+  return (
+    <section className="ws-section" aria-labelledby="ws-fav">
+      <div className="section-head">
+        <h2 id="ws-fav" className="t-heading">From your Favorites</h2>
+        <span className="t-meta section-note">{RECENT_FAVORITES.length} tracks</span>
+        <Button variant="ghost" className="section-action">See all</Button>
+      </div>
+      <ul className="mock-list">
+        {RECENT_FAVORITES.map((t) => (
+          <li key={t.id} className="mock-row">
+            <div className="mock-row-text">
+              <span className="t-body-strong meta" dir="auto">{t.title}</span>
+              <span className="t-meta mock-row-sub meta" dir="auto">{t.artist}</span>
+            </div>
+            <span className="t-tech mock-row-time" dir="ltr">{formatTime(t.durationSec)}</span>
+            <IconButton icon="play" label={`Play ${t.title}`} size="xs" />
+            <IconButton icon="heartf" label={`Remove ${t.title} from Favorites`} size="xs" className="fav-on" />
+          </li>
+        ))}
+      </ul>
+      <div className="section-actions">
+        <Button variant="secondary" icon="play">Play favorites</Button>
+        <Button variant="secondary" icon="shuffle">Shuffle</Button>
+      </div>
+    </section>
+  );
+}
+
+export function Workspace() {
+  const { current } = useNav();
+  const title = PAGE_TITLES[current.page];
+  return (
+    <main className="workspace" aria-label="Workspace">
+      <div className="page" key={current.page}>
+        <header className="page-header">
+          <h1 className="t-title-1">{title}</h1>
+          {current.page === "home" ? (
+            <span className="t-meta page-meta">
+              {LIBRARY_COUNTS.albums} albums · {LIBRARY_COUNTS.artists} artists · {LIBRARY_COUNTS.tracks} tracks
+            </span>
+          ) : null}
+          <div className="page-actions">
+            <Button variant="secondary" icon="shuffle" size="md">Shuffle library</Button>
+            {current.page !== "all-music" ? (
+              <Button variant="secondary" icon="note" size="md" onClick={() => navigate("all-music")}>All Music</Button>
+            ) : null}
+          </div>
+        </header>
+        {current.page === "home" ? (
+          <HomeMock />
+        ) : (
+          <div className="mock-placeholder">
+            <Icon name="layout" size="xl" />
+            <p className="t-heading">{title}</p>
+            <p className="t-body mock-placeholder-note">Shell mock. This page is built in a later stage.</p>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
