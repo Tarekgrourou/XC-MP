@@ -1,0 +1,119 @@
+//! SQLite: one writer connection (scanner) + read connections (UI queries). WAL so reads never wait on a scan (S-02).
+
+use rusqlite::{Connection, OpenFlags};
+use std::path::Path;
+
+const SCHEMA_VERSION: i32 = 1;
+
+const SCHEMA_V1: &str = r#"
+CREATE TABLE sources(
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'scanning',   -- scanning | ok | cant_read | offline
+  issue TEXT,
+  last_scan INTEGER
+);
+CREATE TABLE artists(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  fold TEXT NOT NULL UNIQUE                  -- case / accent folded identity
+);
+CREATE TABLE genres(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  fold TEXT NOT NULL UNIQUE
+);
+CREATE TABLE albums(
+  id INTEGER PRIMARY KEY,
+  gkey TEXT NOT NULL UNIQUE,                 -- grouping key from the identity cascade
+  title TEXT,                                -- NULL when the files have no album tag
+  album_artist_id INTEGER REFERENCES artists(id),
+  year INTEGER,
+  compilation INTEGER NOT NULL DEFAULT 0,
+  mb_release_group TEXT,
+  folder TEXT NOT NULL
+);
+CREATE TABLE tracks(
+  id INTEGER PRIMARY KEY,
+  source_id INTEGER NOT NULL REFERENCES sources(id),
+  path TEXT NOT NULL UNIQUE,
+  mtime INTEGER NOT NULL,
+  size INTEGER NOT NULL,
+  title TEXT,
+  artist_text TEXT,                          -- display string, artists joined with " / "
+  album_id INTEGER REFERENCES albums(id),
+  disc INTEGER,
+  track_no INTEGER,
+  year INTEGER,
+  genre_id INTEGER REFERENCES genres(id),
+  duration_ms INTEGER,
+  codec TEXT,
+  sample_rate INTEGER,
+  bit_depth INTEGER,
+  bitrate INTEGER,
+  missing INTEGER NOT NULL DEFAULT 0,        -- never deleted automatically (favorites and ids survive)
+  unsupported INTEGER NOT NULL DEFAULT 0,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX tracks_source ON tracks(source_id);
+CREATE INDEX tracks_album ON tracks(album_id, disc, track_no);
+CREATE TABLE track_artists(
+  track_id INTEGER NOT NULL REFERENCES tracks(id),
+  artist_id INTEGER NOT NULL REFERENCES artists(id),
+  pos INTEGER NOT NULL,
+  PRIMARY KEY(track_id, pos)
+);
+CREATE INDEX track_artists_artist ON track_artists(artist_id);
+CREATE TABLE favorites(
+  track_id INTEGER PRIMARY KEY REFERENCES tracks(id),
+  added_at INTEGER NOT NULL
+);
+CREATE VIRTUAL TABLE tracks_fts USING fts5(
+  title, artists, album, album_artist,
+  content='', contentless_delete=1,
+  tokenize='trigram remove_diacritics 1'
+);
+"#;
+
+fn configure(c: &Connection) -> rusqlite::Result<()> {
+    c.pragma_update(None, "journal_mode", "WAL")?;
+    c.pragma_update(None, "synchronous", "NORMAL")?;
+    c.pragma_update(None, "temp_store", "MEMORY")?;
+    c.pragma_update(None, "cache_size", -65536)?; // 64 MB
+    c.pragma_update(None, "mmap_size", 268_435_456i64)?;
+    c.busy_timeout(std::time::Duration::from_secs(5))?;
+    rusqlite::vtab::array::load_module(c)?;
+    Ok(())
+}
+
+/// Opens (and if needed creates / migrates) the library database.
+pub fn open(path: &Path) -> rusqlite::Result<Connection> {
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let c = Connection::open(path)?;
+    configure(&c)?;
+    let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if v < 1 {
+        c.execute_batch(SCHEMA_V1)?;
+        c.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    }
+    Ok(c)
+}
+
+/// A read-only connection for UI queries (concurrent with the scanner's writer under WAL).
+pub fn open_reader(path: &Path) -> rusqlite::Result<Connection> {
+    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    c.pragma_update(None, "cache_size", -32768)?;
+    c.pragma_update(None, "mmap_size", 268_435_456i64)?;
+    c.busy_timeout(std::time::Duration::from_secs(5))?;
+    rusqlite::vtab::array::load_module(&c)?;
+    Ok(c)
+}
+
+pub fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
