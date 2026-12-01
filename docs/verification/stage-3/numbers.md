@@ -53,3 +53,8 @@
 
 1. **Row fetch under load.** The backend and IPC take about 2 ms. The rest of the 11 ms p95 is the reply waiting behind scroll frames on the main thread, with more event-loop hops through Tauri's IPC than the Stage 2 worker had (its p95 was 4.9 ms). The user doesn't see it: rows are prefetched a block ahead and no skeleton appeared in any run. Options if it matters: prefetch two blocks ahead, or stream rows over a Tauri `Channel`.
 2. **Filter path.** Tokens of 3+ characters (not CJK) narrow the candidates through FTS5 trigram. 1–2 character and CJK tokens are checked in memory on those candidates; if there are none, a parallel scan runs over a folded "title · artist · album" string.
+
+## Addendum (after the gate): manifest fix and the first read of fresh files
+
+- The generator manifest now expects the broken UTF-16 MP3s to group by their folder (decision B-01 / B-02 in `docs/DECISIONS.md`). After regenerating the library, `scanbench verify` reports **9,257 albums expected, 9,257 in the database, 0 split, 0 merged**, and 0 field mismatches.
+- **A cold scan run right after the files were written took 63.5 s, which misses the 45 s target.** Running the same scan again straight away took 3.7 s (twice). The difference is the first read of each newly written file, consistent with Windows Defender's on-access scan; the scanner's own work is unchanged. Tracked as RISKS R-04. The earlier 4.0 s figure was measured about 20 minutes after the files were written.

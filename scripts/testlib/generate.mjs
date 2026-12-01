@@ -362,7 +362,11 @@ for (let i = 0; written < COUNT && i < RESERVED; i++) {
     writeFile(p1, flacFile(60, [["TITLE", Buffer.from([0x42, 0x61, 0xff, 0xfe, 0x64])], ["ARTIST", "Broken Text"], ["ALBUM", `Broken text ${i}`], ["ALBUMARTIST", "Broken Text"]], 0));
     const p2 = join(dir, "02 bad utf16.mp3");
     writeFile(p2, Buffer.concat([id3(3, [["TIT2", Buffer.from([1, 0xff, 0xfe, 0x41, 0x00, 0x42])], ["TPE1", textBody(3, "Broken Text")], ["TALB", textBody(3, `Broken text ${i}`)], ["TPE2", textBody(3, "Broken Text")]]), MP3_AUDIO]));
-    manifest.albums.push({ id: ++albumSeq, dir, title: `Broken text ${i}`, paths: [p1, p2], encoding: "invalid" });
+    // The FLAC's tags read (bad bytes are replaced), so it groups by album artist + album.
+    // The MP3's tags can't be decoded at all: it is read with audio properties only and groups by its folder
+    // (cascade step 4). Two albums are expected here, not one.
+    manifest.albums.push({ id: ++albumSeq, dir, title: `Broken text ${i}`, paths: [p1], encoding: "invalid-utf8" });
+    manifest.albums.push({ id: ++albumSeq, dir, title: null, paths: [p2], encoding: "invalid-utf16-untaggable" });
   } else if (k === 6) {
     // path longer than 260 characters
     const deep = join(awk, ...Array.from({ length: 4 }, (_, j) => `Very long folder name number ${j} for testing Windows MAX_PATH handling in the scanner ${i}`));
