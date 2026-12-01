@@ -2,6 +2,8 @@
 // Deferred to Stage 5: View / Sort menus, column resize, selection bar, toolbar density segment, history restore.
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -198,6 +200,12 @@ export function AllMusic({ scrollRef }: Props) {
     else void client.ids(i, i + 1).then((ids) => setSel({ all: false, ids: new Set(ids) }));
   };
 
+  // Stable handler so memoized rows don't re-render on every parent render.
+  const clickRef = useRef(onRowClick);
+  clickRef.current = onRowClick;
+  const stableClick = useCallback((e: MouseEvent, index: number, row: TrackRow) => clickRef.current(e, index, row), []);
+  const [hoverIndex, setHoverIndex] = useState(-1);
+
   const pageRows = Math.max(1, items.length - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
     const k = e.key;
@@ -225,7 +233,7 @@ export function AllMusic({ scrollRef }: Props) {
   const filtered = view !== null && filter.trim() !== "";
   const template = ["var(--control-sm)", "minmax(var(--col-title-min), 2fr)", ...cols.map((c) => c.track), "var(--control-xs)", "var(--col-time-w)", "var(--control-md)"].join(" ");
   const tableStyle = { "--tm-cols": template } as CSSProperties;
-  const show = new Set(cols.map((c) => c.id));
+  const colKey = cols.map((c) => c.id).join(",");
   const header: { key: SortKey | null; label: string; cls: string; col?: OptCol }[] = [
     { key: null, label: "#", cls: "tm-num" },
     { key: "title", label: "Title", cls: "" },
@@ -329,44 +337,19 @@ export function AllMusic({ scrollRef }: Props) {
                   const row = client.getRow(it.index);
                   const top = it.start - scrollMargin;
                   if (!row) return late ? <SkeletonRow key={it.key} top={top} /> : <div key={it.key} className="tm-row" style={{ translate: `0 ${top}px` }} role="row" aria-rowindex={it.index + 2} aria-busy />;
-                  const selected = isSelected(sel, row.id);
                   return (
-                    <div
+                    <Row
                       key={it.key}
-                      id={`tm-row-${it.index}`}
-                      className="tm-row"
-                      role="row"
-                      aria-rowindex={it.index + 2}
-                      aria-selected={selected}
-                      aria-label={row.missing ? `${row.title}, file missing` : undefined}
-                      data-focused={it.index === focusIndex || undefined}
-                      data-missing={row.missing || undefined}
-                      style={{ translate: `0 ${top}px` }}
-                      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
-                      onClick={(e) => onRowClick(e, it.index, row)}
-                    >
-                      <div role="gridcell" className="tm-lead">
-                        <span className="t-tech tm-index">{nf.format(it.index + 1)}</span>
-                        {row.missing ? null : <IconButton icon="play" label={`Play ${row.title}`} size="xs" look="solid-round" className="tm-play" tabIndex={-1} />}
-                      </div>
-                      <div role="gridcell" className="tm-title">
-                        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label="File missing" /> : null}
-                        <span className="t-body meta tm-text" dir="auto">{row.title}</span>
-                      </div>
-                      {show.has("artist") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.artist}</div> : null}
-                      {show.has("album") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.album ?? ""}</div> : null}
-                      {show.has("year") ? <div role="gridcell" className="t-tech tm-sub tm-end">{row.year ?? ""}</div> : null}
-                      {show.has("format") ? (
-                        <div role="gridcell">{row.format ? <span className="tm-badge t-badge" dir="ltr">{row.format}</span> : null}</div>
-                      ) : null}
-                      <div role="gridcell" className="tm-fav" data-on={row.favorite || undefined}>
-                        <Icon name={row.favorite ? "heartf" : "heart"} size="sm" label={row.favorite ? "Favorite" : undefined} />
-                      </div>
-                      <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{formatTime(row.durationSec)}</div>
-                      <div role="gridcell" className="tm-more">
-                        <IconButton icon="more" label={`More actions for ${row.title}`} size="xs" tabIndex={-1} />
-                      </div>
-                    </div>
+                      index={it.index}
+                      row={row}
+                      top={top}
+                      selected={isSelected(sel, row.id)}
+                      focused={it.index === focusIndex}
+                      hovered={it.index === hoverIndex}
+                      cols={colKey}
+                      onRowClick={stableClick}
+                      onHover={setHoverIndex}
+                    />
                   );
                 })}
           </div>
@@ -375,6 +358,68 @@ export function AllMusic({ scrollRef }: Props) {
     </div>
   );
 }
+
+interface RowProps {
+  index: number;
+  row: TrackRow;
+  top: number;
+  selected: boolean;
+  focused: boolean;
+  hovered: boolean;
+  /** Visible optional columns, comma-joined (a string keeps memo comparison cheap). */
+  cols: string;
+  onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
+  onHover: (index: number) => void;
+}
+
+/** XC-TrackRow (library context). Memoized: while scrolling only rows that enter the viewport render.
+    The play and ⋯ buttons are only mounted on the hovered / focused row (⋯ also on selected rows). */
+const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, onRowClick, onHover }: RowProps) {
+  const show = cols.split(",");
+  const active = hovered || focused;
+  return (
+    <div
+      id={`tm-row-${index}`}
+      className="tm-row"
+      role="row"
+      aria-rowindex={index + 2}
+      aria-selected={selected}
+      aria-label={row.missing ? `${row.title}, file missing` : undefined}
+      data-focused={focused || undefined}
+      data-missing={row.missing || undefined}
+      style={{ translate: `0 ${top}px` }}
+      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+      onClick={(e) => onRowClick(e, index, row)}
+      onPointerEnter={() => onHover(index)}
+      onPointerLeave={() => onHover(-1)}
+    >
+      <div role="gridcell" className="tm-lead">
+        {active && !row.missing ? (
+          <IconButton icon="play" label={`Play ${row.title}`} size="xs" look="solid-round" tabIndex={-1} />
+        ) : (
+          <span className="t-tech tm-index">{nf.format(index + 1)}</span>
+        )}
+      </div>
+      <div role="gridcell" className="tm-title">
+        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label="File missing" /> : null}
+        <span className="t-body meta tm-text" dir="auto">{row.title}</span>
+      </div>
+      {show.includes("artist") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.artist}</div> : null}
+      {show.includes("album") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.album ?? ""}</div> : null}
+      {show.includes("year") ? <div role="gridcell" className="t-tech tm-sub tm-end">{row.year ?? ""}</div> : null}
+      {show.includes("format") ? (
+        <div role="gridcell">{row.format ? <span className="tm-badge t-badge" dir="ltr">{row.format}</span> : null}</div>
+      ) : null}
+      <div role="gridcell" className="tm-fav" data-on={row.favorite || undefined}>
+        {row.favorite || active ? <Icon name={row.favorite ? "heartf" : "heart"} size="sm" label={row.favorite ? "Favorite" : undefined} /> : null}
+      </div>
+      <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{formatTime(row.durationSec)}</div>
+      <div role="gridcell" className="tm-more">
+        {active || selected ? <IconButton icon="more" label={`More actions for ${row.title}`} size="xs" tabIndex={-1} /> : null}
+      </div>
+    </div>
+  );
+});
 
 function SkeletonRow({ top }: { top: number }) {
   return (

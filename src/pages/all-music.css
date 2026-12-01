@@ -158,18 +158,6 @@
 .tm-index {
   color: var(--text-muted);
 }
-.tm-play {
-  position: absolute;
-  opacity: var(--opacity-0);
-}
-.tm-row:hover .tm-play,
-.tm-row[data-focused] .tm-play {
-  opacity: 1;
-}
-.tm-row:hover .tm-index:has(+ .tm-play),
-.tm-row[data-focused] .tm-index:has(+ .tm-play) {
-  opacity: var(--opacity-0);
-}
 .tm-title {
   min-inline-size: 0;
   display: flex;
@@ -210,25 +198,13 @@
   display: grid;
   place-items: center;
   color: var(--text-muted);
-  opacity: var(--opacity-0);
 }
 .tm-fav[data-on] {
   color: var(--state-favorite);
-  opacity: 1;
-}
-.tm-row:hover .tm-fav,
-.tm-row[data-focused] .tm-fav {
-  opacity: 1;
 }
 .tm-more {
   display: grid;
   place-items: center;
-  opacity: var(--opacity-0);
-}
-.tm-row:hover .tm-more,
-.tm-row[data-focused] .tm-more,
-.tm-row[aria-selected="true"] .tm-more {
-  opacity: 1;
 }
 
 /* S-04 skeleton (only after 300 ms) */
