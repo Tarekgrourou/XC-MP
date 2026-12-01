@@ -62,6 +62,7 @@
   background: var(--status-success);
 }
 .tb-search {
+  /* No width in the registry or dmp50-logic.js: 200 = 5 × space-1000 (noted in CHANGELOG.md). */
   flex: 0 1 calc(var(--space-1000) * 5);
   min-inline-size: 0;
   display: flex;
@@ -814,6 +815,10 @@
   flex: 1;
   min-inline-size: 0;
 }
+/* Build correction (docs/design/CHANGELOG.md): seek fill is accent at all times. Accent = playback state (D-01). */
+.pb-seek-slider .xc-slider-fill {
+  background: var(--accent);
+}
 .pb-time {
   color: var(--text-secondary);
   white-space: nowrap;
@@ -868,5 +873,6 @@
   gap: var(--space-100);
 }
 .pb-vol-slider {
+  /* No width in the registry or dmp50-logic.js: 120 = 3 × space-1000 (noted in CHANGELOG.md). */
   inline-size: calc(var(--space-1000) * 3);
 }
