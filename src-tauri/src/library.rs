@@ -399,6 +399,21 @@ impl Library {
             return Ok(vec![]);
         }
         let ids: Vec<i64> = view[start..end].iter().map(|p| idx.ids[*p as usize]).collect();
+        self.rows_by_ids(&ids)
+    }
+
+    /// All track ids of a view, in view order (a play context snapshot).
+    pub fn view_ids(&self, view_id: u64) -> Vec<i64> {
+        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
+        let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
+        view.iter().map(|p| idx.ids[*p as usize]).collect()
+    }
+
+    /// Rows for track ids, in the given order (queue panel, now playing).
+    pub fn rows_by_ids(&self, ids: &[i64]) -> rusqlite::Result<Vec<Row>> {
+        if ids.is_empty() {
+            return Ok(vec![]);
+        }
         let values: Rc<Vec<rusqlite::types::Value>> = Rc::new(ids.iter().map(|i| rusqlite::types::Value::Integer(*i)).collect());
         let c = self.reader.lock().unwrap();
         let mut st = c.prepare_cached(
@@ -434,7 +449,8 @@ impl Library {
             };
             by_id.insert(row.id, row);
         }
-        Ok(ids.iter().filter_map(|id| by_id.remove(id)).collect())
+        // get + clone: the same track can appear twice in a queue
+        Ok(ids.iter().filter_map(|id| by_id.get(id).cloned()).collect())
     }
 }
 

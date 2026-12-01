@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 1;
+const SCHEMA_VERSION: i32 = 2;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -75,6 +75,19 @@ CREATE VIRTUAL TABLE tracks_fts USING fts5(
 );
 "#;
 
+/// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
+const SCHEMA_V2: &str = r#"
+CREATE TABLE session(
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE play_events(
+  track_id INTEGER NOT NULL REFERENCES tracks(id),
+  played_at INTEGER NOT NULL
+);
+CREATE INDEX play_events_track ON play_events(track_id, played_at);
+"#;
+
 fn configure(c: &Connection) -> rusqlite::Result<()> {
     c.pragma_update(None, "journal_mode", "WAL")?;
     c.pragma_update(None, "synchronous", "NORMAL")?;
@@ -96,6 +109,11 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if v < 1 {
         c.execute_batch(SCHEMA_V1)?;
+    }
+    if v < 2 {
+        c.execute_batch(SCHEMA_V2)?;
+    }
+    if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
     Ok(c)

@@ -1,6 +1,9 @@
+pub mod audio;
 pub mod db;
 pub mod identity;
 pub mod library;
+pub mod player;
+pub mod queue;
 pub mod scan;
 pub mod tags;
 
@@ -22,6 +25,7 @@ enum ScanJob {
 
 struct AppState {
     lib: Arc<Library>,
+    player: player::Player,
     jobs: Sender<ScanJob>,
     paused: Arc<AtomicBool>,
     progress: Arc<Mutex<Option<Progress>>>,
@@ -116,6 +120,106 @@ fn scan_pause(st: State<AppState>, paused: bool) {
 #[tauri::command]
 fn rescan(st: State<AppState>) -> Res<()> {
     st.jobs.send(ScanJob::All { cold: false }).map_err(err)
+}
+
+// ---------- player (Stage 4) ----------
+
+fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
+    match e {
+        player::UiEvent::State(s) => {
+            let _ = app.emit("player-state", s);
+        }
+        player::UiEvent::QueueChanged => {
+            let _ = app.emit("queue-changed", ());
+        }
+        player::UiEvent::OutputLost(d) => {
+            let _ = app.emit("output-lost", d);
+        }
+        player::UiEvent::OutputRestored(d) => {
+            let _ = app.emit("output-restored", d);
+        }
+        player::UiEvent::Unplayable { title, format } => {
+            let _ = app.emit("track-unplayable", serde_json::json!({ "title": title, "format": format }));
+        }
+    }
+}
+
+#[tauri::command]
+fn player_state(st: State<AppState>) -> player::PlayerState {
+    st.player.state()
+}
+#[tauri::command(rename_all = "camelCase")]
+fn player_play_view(st: State<AppState>, view_id: u64, index: usize, name: String) {
+    st.player.play_view(view_id, index, name);
+}
+#[tauri::command(rename_all = "camelCase")]
+fn player_play_ids(st: State<AppState>, ids: Vec<i64>, index: usize, name: String) {
+    st.player.play_ids(ids, index, name);
+}
+#[tauri::command]
+fn player_toggle(st: State<AppState>) {
+    st.player.toggle();
+}
+#[tauri::command]
+fn player_set_paused(st: State<AppState>, paused: bool) {
+    st.player.set_paused(paused);
+}
+#[tauri::command]
+fn player_seek(st: State<AppState>, ms: u64) {
+    st.player.seek(ms);
+}
+#[tauri::command]
+fn player_next(st: State<AppState>) {
+    st.player.next();
+}
+#[tauri::command]
+fn player_previous(st: State<AppState>) {
+    st.player.previous();
+}
+#[tauri::command]
+fn player_set_volume(st: State<AppState>, volume: f32, muted: bool) {
+    st.player.set_volume(volume, muted);
+}
+#[tauri::command]
+fn player_set_shuffle(st: State<AppState>, on: bool) {
+    st.player.set_shuffle(on);
+}
+#[tauri::command]
+fn player_set_repeat(st: State<AppState>, repeat: queue::Repeat) {
+    st.player.set_repeat(repeat);
+}
+#[tauri::command]
+fn player_outputs(st: State<AppState>) -> Vec<audio::output::DeviceInfo> {
+    st.player.outputs()
+}
+#[tauri::command]
+fn player_set_output(st: State<AppState>, id: Option<String>) {
+    st.player.set_output(id);
+}
+#[tauri::command]
+fn player_set_replaygain(st: State<AppState>, mode: player::ReplayGainMode) {
+    st.player.set_replaygain(mode);
+}
+/// Test hook for the S-10 path (gate test); runs exactly what a real device error runs.
+#[tauri::command]
+fn player_simulate_loss(st: State<AppState>) {
+    st.player.simulate_device_loss();
+}
+#[tauri::command]
+fn queue_view(st: State<AppState>) -> player::QueueView {
+    st.player.queue_view()
+}
+#[tauri::command]
+fn queue_add(st: State<AppState>, ids: Vec<i64>, next: bool) {
+    st.player.add(&ids, next);
+}
+#[tauri::command]
+fn queue_remove(st: State<AppState>, index: usize) {
+    st.player.remove_up_next(index);
+}
+#[tauri::command]
+fn queue_clear(st: State<AppState>) {
+    st.player.clear_up_next();
 }
 
 /// Scan worker: owns the writer connection, runs jobs in order, rebuilds the index and notifies the UI.
@@ -220,10 +324,24 @@ pub fn run() {
                 }
                 let _ = jobs2.send(ScanJob::All { cold: false });
             });
-            app.manage(AppState { lib, jobs, paused, progress });
+            let handle = app.handle().clone();
+            let player = player::Player::start(lib.clone(), None, Box::new(move |e| emit_player(&handle, e)))?;
+            app.manage(AppState { lib, player, jobs, paused, progress });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
+        .on_window_event(|w, e| {
+            // keep the queue and position on exit (restored paused)
+            if let tauri::WindowEvent::CloseRequested { .. } = e {
+                if let Some(st) = w.try_state::<AppState>() {
+                    st.player.save_session();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
+            player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
+            queue_view, queue_add, queue_remove, queue_clear,
+            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

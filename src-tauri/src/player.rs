@@ -1,0 +1,410 @@
+//! Player: queue + engine + library glue. Resolves track ids to files (with ReplayGain), feeds the decoder,
+//! commits gapless boundaries to the queue, records plays, persists the session, and emits UI events.
+
+use crate::audio::engine::{Engine, Event, Feed, PlayItem, Sink, State, Status};
+use crate::audio::output::{self, DeviceInfo};
+use crate::db;
+use crate::library::{Library, Row};
+use crate::queue::{Now, Queue, Repeat};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ReplayGainMode {
+    Off,
+    #[default]
+    Track,
+    Album,
+}
+
+/// What the UI needs to show the playback bar.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerState {
+    pub state: State,
+    pub track: Option<Row>,
+    pub position_ms: u64,
+    pub duration_ms: u64,
+    pub output: Option<DeviceInfo>,
+    pub output_lost: bool,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueView {
+    pub now: Option<Row>,
+    pub up_next: Vec<Row>,
+    pub context_name: Option<String>,
+    pub context_upcoming: Vec<Row>,
+    pub context_remaining: usize,
+    pub history: Vec<Row>,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+}
+
+/// UI events (the Tauri layer emits them).
+pub enum UiEvent {
+    State(PlayerState),
+    QueueChanged,
+    OutputLost(String),
+    OutputRestored(String),
+    /// S-07: shown once per format per session
+    Unplayable { title: String, format: String },
+}
+
+struct Resolver {
+    conn: Mutex<Connection>,
+    rg: Mutex<ReplayGainMode>,
+}
+
+struct TrackFile {
+    path: PathBuf,
+    duration_ms: u64,
+    playable: bool,
+}
+
+impl Resolver {
+    fn file(&self, id: i64) -> Option<TrackFile> {
+        let c = self.conn.lock().unwrap();
+        c.query_row(
+            "SELECT t.path, COALESCE(t.duration_ms, 0), t.missing = 0 AND t.unsupported = 0 AND s.status <> 'offline'
+             FROM tracks t JOIN sources s ON s.id = t.source_id WHERE t.id = ?1",
+            params![id],
+            |r| Ok(TrackFile { path: PathBuf::from(r.get::<_, String>(0)?), duration_ms: r.get::<_, i64>(1)? as u64, playable: r.get(2)? }),
+        )
+        .optional()
+        .ok()
+        .flatten()
+    }
+
+    fn playable(&self, id: i64) -> bool {
+        self.file(id).is_some_and(|f| f.playable)
+    }
+
+    fn item(&self, seq: u64, track_id: i64) -> Option<PlayItem> {
+        let f = self.file(track_id)?;
+        let gain = replaygain(&f.path, *self.rg.lock().unwrap());
+        Some(PlayItem { seq, track_id, path: f.path, gain, duration_ms: f.duration_ms })
+    }
+}
+
+fn parse_db(s: &str) -> Option<f32> {
+    s.trim().trim_end_matches("dB").trim_end_matches("db").trim().replace('\u{2212}', "-").parse().ok()
+}
+
+/// Linear gain from ReplayGain tags (read at play time, a few ms; no rescan needed). Capped so that
+/// peak × gain ≤ 1.0. Album mode uses album gain when the file has it, else track gain.
+fn replaygain(path: &Path, mode: ReplayGainMode) -> f32 {
+    use lofty::file::TaggedFileExt;
+    use lofty::tag::ItemKey;
+    if mode == ReplayGainMode::Off {
+        return 1.0;
+    }
+    let opts = lofty::config::ParseOptions::new().read_cover_art(false).read_properties(false);
+    let read = || -> Option<lofty::file::TaggedFile> {
+        let probe = lofty::probe::Probe::open(path).ok()?.options(opts).guess_file_type().ok()?;
+        probe.read().ok()
+    };
+    let Some(f) = read() else { return 1.0 };
+    let Some(tag) = f.primary_tag().or_else(|| f.first_tag()) else { return 1.0 };
+    let get = |k: ItemKey| tag.get_string(k).and_then(parse_db);
+    let (g, p) = match mode {
+        ReplayGainMode::Album => (get(ItemKey::ReplayGainAlbumGain).or(get(ItemKey::ReplayGainTrackGain)), get(ItemKey::ReplayGainAlbumPeak).or(get(ItemKey::ReplayGainTrackPeak))),
+        _ => (get(ItemKey::ReplayGainTrackGain), get(ItemKey::ReplayGainTrackPeak)),
+    };
+    let Some(g) = g else { return 1.0 };
+    let lin = 10f32.powf(g / 20.0);
+    match p.filter(|p| *p > 0.0) {
+        Some(peak) => lin.min(1.0 / peak),
+        None => lin,
+    }
+}
+
+struct Shared {
+    queue: Mutex<Queue>,
+    resolver: Resolver,
+    lib: Arc<Library>,
+    db_path: PathBuf,
+    last_status: Mutex<Option<Status>>,
+    now_row: Mutex<Option<Row>>,
+    shown_formats: Mutex<HashSet<String>>,
+    session_dirty: Mutex<bool>,
+    ui: Box<dyn Fn(UiEvent) + Send + Sync>,
+}
+
+struct QueueFeed(Arc<Shared>);
+
+impl Feed for QueueFeed {
+    fn next_after(&self, seq: u64) -> Option<PlayItem> {
+        let s = &self.0;
+        let next = s.queue.lock().unwrap().next_after(seq, &|id| s.resolver.playable(id));
+        next.and_then(|(seq, id)| s.resolver.item(seq, id))
+    }
+
+    fn unplayable(&self, item: &PlayItem, _reason: &str) {
+        let s = &self.0;
+        let row = s.lib.rows_by_ids(&[item.track_id]).ok().and_then(|r| r.into_iter().next());
+        let format = row.as_ref().and_then(|r| r.format.clone()).or_else(|| item.path.extension().map(|e| e.to_string_lossy().to_uppercase())).unwrap_or_default();
+        let codec = format.split(' ').next().unwrap_or("").to_string();
+        if s.shown_formats.lock().unwrap().insert(codec.clone()) {
+            (s.ui)(UiEvent::Unplayable { title: row.map(|r| r.title).unwrap_or_default(), format: codec });
+        }
+    }
+}
+
+pub struct Player {
+    engine: Engine,
+    s: Arc<Shared>,
+}
+
+impl Player {
+    pub fn start(lib: Arc<Library>, output_device: Option<String>, ui: Box<dyn Fn(UiEvent) + Send + Sync>) -> rusqlite::Result<Player> {
+        let db_path = lib.db_path().to_path_buf();
+        let conn = db::open_reader(&db_path)?;
+        let s = Arc::new(Shared {
+            queue: Mutex::new(Queue::new()),
+            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track) },
+            lib,
+            db_path,
+            last_status: Mutex::new(None),
+            now_row: Mutex::new(None),
+            shown_formats: Mutex::new(HashSet::new()),
+            session_dirty: Mutex::new(false),
+            ui,
+        });
+        let ev_shared = s.clone();
+        let engine = Engine::start(Sink::Device(output_device), Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
+        let p = Player { engine, s };
+        p.restore_session();
+        // persist the session every few seconds when it changed (and on exit, via `save_session`)
+        let saver = p.s.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(3));
+            if std::mem::take(&mut *saver.session_dirty.lock().unwrap()) {
+                save_session(&saver);
+            }
+        });
+        Ok(p)
+    }
+
+    fn emit_state(&self) {
+        (self.s.ui)(UiEvent::State(state_of(&self.s)));
+    }
+
+    fn changed(&self, reload: bool) {
+        if reload {
+            self.engine.reload();
+        }
+        *self.s.session_dirty.lock().unwrap() = true;
+        (self.s.ui)(UiEvent::QueueChanged);
+        self.emit_state();
+    }
+
+    fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
+        if let Some(item) = self.s.resolver.item(now.seq, now.track_id) {
+            set_now_row(&self.s, now.track_id);
+            self.engine.play(item, start_ms, paused);
+        }
+    }
+
+    /// Double-click / Enter / row Play: play a library view from `index` (the view is snapshotted).
+    pub fn play_view(&self, view_id: u64, index: usize, name: String) {
+        let ids = self.s.lib.view_ids(view_id);
+        self.play_ids(ids, index, name);
+    }
+
+    pub fn play_ids(&self, ids: Vec<i64>, index: usize, name: String) {
+        // Play skips missing / unsupported / offline tracks: start at the first playable one from `index`
+        let start = (index..ids.len()).find(|i| self.s.resolver.playable(ids[*i]));
+        let Some(start) = start else { return };
+        let now = self.s.queue.lock().unwrap().play_context(name, ids, start);
+        if let Some(now) = now {
+            self.start_now(now, 0, false);
+        }
+        self.changed(false);
+    }
+
+    pub fn toggle(&self) {
+        self.engine.toggle();
+    }
+    pub fn set_paused(&self, p: bool) {
+        self.engine.set_paused(p);
+    }
+    pub fn seek(&self, ms: u64) {
+        self.engine.seek(ms);
+        *self.s.session_dirty.lock().unwrap() = true;
+    }
+    pub fn next(&self) {
+        let playing = self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing);
+        let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
+        match now {
+            Some(n) => self.start_now(n, 0, !playing),
+            None => self.engine.stop(),
+        }
+        self.changed(false);
+    }
+    pub fn previous(&self) {
+        let st = self.s.last_status.lock().unwrap().clone();
+        let pos = st.as_ref().map_or(0, |s| s.position_ms);
+        let playing = st.as_ref().is_some_and(|s| s.state == State::Playing);
+        let now = self.s.queue.lock().unwrap().previous(pos);
+        if let Some(n) = now {
+            self.start_now(n, 0, !playing);
+        }
+        self.changed(false);
+    }
+    pub fn set_volume(&self, volume: f32, muted: bool) {
+        self.engine.set_volume(volume, muted);
+    }
+    pub fn set_shuffle(&self, on: bool) {
+        let r = self.s.queue.lock().unwrap().set_shuffle(on);
+        self.changed(r);
+    }
+    pub fn set_repeat(&self, r: Repeat) {
+        let reload = self.s.queue.lock().unwrap().set_repeat(r);
+        self.changed(reload);
+    }
+    pub fn add(&self, ids: &[i64], next: bool) {
+        let reload = self.s.queue.lock().unwrap().add(ids, next);
+        self.changed(reload);
+    }
+    pub fn remove_up_next(&self, index: usize) {
+        let reload = self.s.queue.lock().unwrap().remove_up_next(index);
+        self.changed(reload);
+    }
+    pub fn clear_up_next(&self) {
+        let reload = self.s.queue.lock().unwrap().clear_up_next();
+        self.changed(reload);
+    }
+    pub fn set_output(&self, id: Option<String>) {
+        self.engine.set_output(id);
+    }
+    pub fn outputs(&self) -> Vec<DeviceInfo> {
+        output::list_devices()
+    }
+    pub fn set_replaygain(&self, mode: ReplayGainMode) {
+        *self.s.resolver.rg.lock().unwrap() = mode;
+    }
+    pub fn simulate_device_loss(&self) {
+        self.engine.simulate_device_loss();
+    }
+
+    pub fn state(&self) -> PlayerState {
+        state_of(&self.s)
+    }
+
+    pub fn queue_view(&self) -> QueueView {
+        let q = self.s.queue.lock().unwrap();
+        let rows = |ids: &[i64]| self.s.lib.rows_by_ids(ids).unwrap_or_default();
+        let (upcoming, remaining) = q.upcoming_context(100);
+        let history: Vec<i64> = q.history.iter().rev().take(50).copied().collect();
+        QueueView {
+            now: q.now.and_then(|n| rows(&[n.track_id]).into_iter().next()),
+            up_next: rows(&q.up_next.iter().copied().collect::<Vec<_>>()),
+            context_name: q.context.as_ref().map(|c| c.name.clone()),
+            context_upcoming: rows(&upcoming),
+            context_remaining: remaining,
+            history: rows(&history),
+            shuffle: q.shuffle,
+            repeat: q.repeat,
+        }
+    }
+
+    pub fn save_session(&self) {
+        save_session(&self.s);
+    }
+
+    /// On restore, playback is paused (CLAUDE.md § Playback).
+    fn restore_session(&self) {
+        let Ok(c) = db::open_reader(&self.s.db_path) else { return };
+        let get = |k: &str| c.query_row("SELECT value FROM session WHERE key = ?1", params![k], |r| r.get::<_, String>(0)).optional().ok().flatten();
+        let Some(q) = get("queue").and_then(|j| serde_json::from_str::<Queue>(&j).ok()) else { return };
+        let pos: u64 = get("position_ms").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let mut queue = q;
+        queue.next_seq = queue.next_seq.max(1);
+        let now = queue.now;
+        *self.s.queue.lock().unwrap() = queue;
+        if let Some(n) = now {
+            self.start_now(n, pos, true);
+        }
+        (self.s.ui)(UiEvent::QueueChanged);
+    }
+}
+
+impl Drop for Player {
+    fn drop(&mut self) {
+        save_session(&self.s);
+    }
+}
+
+fn set_now_row(s: &Shared, track_id: i64) {
+    *s.now_row.lock().unwrap() = s.lib.rows_by_ids(&[track_id]).ok().and_then(|r| r.into_iter().next());
+}
+
+fn state_of(s: &Shared) -> PlayerState {
+    let st = s.last_status.lock().unwrap().clone();
+    let q = s.queue.lock().unwrap();
+    PlayerState {
+        state: st.as_ref().map_or(State::Stopped, |x| x.state),
+        track: if q.now.is_some() { s.now_row.lock().unwrap().clone() } else { None },
+        position_ms: st.as_ref().map_or(0, |x| x.position_ms),
+        duration_ms: st.as_ref().map_or(0, |x| x.duration_ms),
+        output: st.as_ref().and_then(|x| x.device.clone()),
+        output_lost: st.as_ref().is_some_and(|x| x.output_lost),
+        shuffle: q.shuffle,
+        repeat: q.repeat,
+    }
+}
+
+fn save_session(s: &Shared) {
+    let json = { serde_json::to_string(&*s.queue.lock().unwrap()).unwrap_or_default() };
+    let pos = s.last_status.lock().unwrap().as_ref().map_or(0, |x| x.position_ms);
+    if let Ok(c) = db::open(&s.db_path) {
+        let _ = c.execute("INSERT OR REPLACE INTO session(key, value) VALUES ('queue', ?1), ('position_ms', ?2)", params![json, pos.to_string()]);
+    }
+}
+
+fn on_engine_event(s: &Arc<Shared>, e: Event) {
+    match e {
+        Event::Status(st) => {
+            let track_changed = s.last_status.lock().unwrap().as_ref().map(|x| x.track_id) != Some(st.track_id);
+            if track_changed && st.track_id != 0 {
+                set_now_row(s, st.track_id);
+            }
+            // the position is part of the session: saved every few seconds while it moves
+            if st.state == State::Playing {
+                *s.session_dirty.lock().unwrap() = true;
+            }
+            *s.last_status.lock().unwrap() = Some(st);
+            (s.ui)(UiEvent::State(state_of(s)));
+        }
+        Event::TrackStarted { seq, track_id } => {
+            let advanced = s.queue.lock().unwrap().advance_to(seq);
+            set_now_row(s, track_id);
+            if advanced {
+                *s.session_dirty.lock().unwrap() = true;
+                (s.ui)(UiEvent::QueueChanged);
+            }
+        }
+        Event::Ended => {
+            s.queue.lock().unwrap().ended();
+            *s.session_dirty.lock().unwrap() = true;
+            (s.ui)(UiEvent::QueueChanged);
+            (s.ui)(UiEvent::State(state_of(s)));
+        }
+        Event::PlayCounted { track_id } => {
+            if let Ok(c) = db::open(&s.db_path) {
+                let _ = c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track_id, db::now_ms()]);
+            }
+        }
+        Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
+        Event::OutputRestored { device } => (s.ui)(UiEvent::OutputRestored(device)),
+    }
+}
