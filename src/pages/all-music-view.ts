@@ -61,8 +61,8 @@ export interface SavedView {
 const DEFAULT_CFG: ViewConfig = { cols: ["artist", "album", "year", "format"], widths: {}, sort: { key: "artist", dir: 1 }, density: null };
 export const BUILTIN: SavedView[] = [
   { id: "default", name: "Default", builtin: "view.default", cfg: DEFAULT_CFG },
-  // dmp50-v2.js tv.views v2 / v3 (Rating dropped: no data in v1)
-  { id: "listening", name: "Listening", builtin: "view.listening", cfg: { cols: ["artist", "album", "plays", "lastPlayed"], widths: {}, sort: { key: "lastPlayed", dir: 1 }, density: "compact" } },
+  // dmp50-v2.js tv.views v2 / v3 (Rating dropped: no data in v1). Listening: newest first (build correction, design CHANGELOG)
+  { id: "listening", name: "Listening", builtin: "view.listening", cfg: { cols: ["artist", "album", "plays", "lastPlayed"], widths: {}, sort: { key: "lastPlayed", dir: -1 }, density: "compact" } },
   { id: "audit", name: "Audit · formats", builtin: "view.audit", cfg: { cols: ["artist", "album", "format", "sampleRate", "bitrate", "size"], widths: {}, sort: { key: "format", dir: 1 }, density: "compact" } },
 ];
 

@@ -21,6 +21,7 @@ Frozen for build. Desktop only (Electron or Tauri). Mobile excluded.
 Decisions made during the build, so the registry and the app do not diverge. Fold into COMPONENT-REGISTRY.md in v1.1.
 - **XC-PlayBar:** background `surface.panel` with a `border.subtle` top border, as the registry says. The v5.0 prototype draws the bar on `surface.window`; the registry wins.
 - **XC-Slider (seek):** fill is `accent` at all times, not `text.primary` with accent only while dragging. Accent marks playback state (D-01). The volume slider keeps the registry rule.
+- **All Music saved view "Listening":** sorted by last played, newest first. The prototype (`dmp50-v2.js`) stores ascending; decided 2026-12-01. Rating is left out of its columns (no ratings in v1).
 
 ### Decisions
 - RTL is in scope for v1. Metadata aligns to the interface edge; the transport stays LTR.

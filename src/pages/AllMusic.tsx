@@ -446,7 +446,17 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
       <ScanStrip />
 
       {selectedCount > 1 ? (
-        <div className="tm-toolbar tm-selbar" role="toolbar" aria-label={t("selection.label")}>
+        <div
+          className="tm-toolbar tm-selbar"
+          role="toolbar"
+          aria-label={t("selection.label")}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.stopPropagation();
+            setSel(EMPTY_SEL);
+            gridRef.current?.focus({ preventScroll: true });
+          }}
+        >
           <span className="t-meta tm-selcount" aria-live="polite">{t("selection.count", { n: selectedCount })}</span>
           <Button variant="primary" icon="play" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.playIds(ids, 0, t("allMusic.title")))}>
             {t("selection.play", { n: selectedCount })}
