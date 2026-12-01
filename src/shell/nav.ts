@@ -1,0 +1,78 @@
+// Page navigation with back / forward history (README § Interactions: History).
+// Scroll / filter / sort restore lands with the real pages (Stage 2 and 5); entries already carry a slot for it.
+import { useSyncExternalStore } from "react";
+
+export type PageId = "home" | "favorites" | "all-music" | "albums" | "artists" | "genres" | "history";
+
+export interface NavEntry {
+  page: PageId;
+  scrollTop?: number;
+}
+
+interface NavState {
+  stack: NavEntry[];
+  index: number;
+}
+
+let state: NavState = { stack: [{ page: "home" }], index: 0 };
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+export function navigate(page: PageId) {
+  if (state.stack[state.index].page === page) return;
+  state = { stack: [...state.stack.slice(0, state.index + 1), { page }], index: state.index + 1 };
+  emit();
+}
+
+export function goBack() {
+  if (state.index === 0) return;
+  state = { ...state, index: state.index - 1 };
+  emit();
+}
+
+export function goForward() {
+  if (state.index >= state.stack.length - 1) return;
+  state = { ...state, index: state.index + 1 };
+  emit();
+}
+
+export function useNav() {
+  const s = useSyncExternalStore(
+    (l) => (listeners.add(l), () => listeners.delete(l)),
+    () => state,
+  );
+  return {
+    current: s.stack[s.index],
+    canBack: s.index > 0,
+    canForward: s.index < s.stack.length - 1,
+  };
+}
+
+/** Alt ← / Alt → and mouse back / forward buttons. Arrow keys are not mirrored by RTL here: Alt ← is always "back". */
+export function installHistoryShortcuts() {
+  const onKey = (e: KeyboardEvent) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowLeft") (e.preventDefault(), goBack());
+    if (e.key === "ArrowRight") (e.preventDefault(), goForward());
+  };
+  const onMouse = (e: MouseEvent) => {
+    if (e.button === 3) (e.preventDefault(), goBack());
+    if (e.button === 4) (e.preventDefault(), goForward());
+  };
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("mouseup", onMouse);
+  return () => {
+    window.removeEventListener("keydown", onKey);
+    window.removeEventListener("mouseup", onMouse);
+  };
+}
+
+export const PAGE_TITLES: Record<PageId, string> = {
+  home: "Home",
+  favorites: "Favorites",
+  "all-music": "All Music",
+  albums: "Albums",
+  artists: "Artists",
+  genres: "Genres",
+  history: "History",
+};

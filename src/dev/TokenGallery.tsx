@@ -15,13 +15,13 @@ function Segmented<K extends keyof Prefs>({ label, k, options }: { label: string
       <span className="t-caption tg-seg-label">{label}</span>
       {options.map((o) => (
         <button
-          key={o}
+          key={String(o)}
           role="radio"
           aria-checked={prefs[k] === o}
           className="tg-seg-btn t-label"
           onClick={() => setPrefs({ [k]: o } as Partial<Prefs>)}
         >
-          {o}
+          {String(o)}
         </button>
       ))}
     </div>

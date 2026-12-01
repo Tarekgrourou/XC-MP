@@ -2,12 +2,14 @@
 // a localStorage mirror lets the first paint use the right theme before the store loads.
 import { useSyncExternalStore } from "react";
 import { TOKENS } from "../styles/token-names";
+import { PANEL_LIMITS, clampWidth } from "../shell/layout-tokens";
 
 export type Theme = "light" | "dark";
 export type Accent = (typeof TOKENS.accents)[number];
 export type Density = (typeof TOKENS.densities)[number];
 export type ArtRadius = (typeof TOKENS.artRadius)[number];
 export type Lang = "en" | "ar";
+export type PanelTab = "queue" | "info" | "lyrics";
 
 export interface Prefs {
   theme: Theme;
@@ -15,9 +17,19 @@ export interface Prefs {
   density: Density;
   artRadius: ArtRadius;
   lang: Lang;
+  /** Remembered widths; the effective width may be smaller while the window is narrow. */
+  sidebarW: number;
+  panelW: number;
+  panelOpen: boolean;
+  panelTab: PanelTab;
 }
 
-const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en" };
+const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
+  sidebarW: PANEL_LIMITS.sidebar.def,
+  panelW: PANEL_LIMITS.panel.def,
+  panelOpen: true,
+  panelTab: "queue",
+};
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
 
@@ -43,6 +55,10 @@ function sanitize(p: Partial<Prefs>): Prefs {
     density: pick(p.density, TOKENS.densities, DEFAULTS.density),
     artRadius: pick(p.artRadius, TOKENS.artRadius, DEFAULTS.artRadius),
     lang: pick(p.lang, ["en", "ar"] as const, DEFAULTS.lang),
+    sidebarW: typeof p.sidebarW === "number" ? clampWidth("sidebar", p.sidebarW) : DEFAULTS.sidebarW,
+    panelW: typeof p.panelW === "number" ? clampWidth("panel", p.panelW) : DEFAULTS.panelW,
+    panelOpen: typeof p.panelOpen === "boolean" ? p.panelOpen : DEFAULTS.panelOpen,
+    panelTab: pick(p.panelTab, ["queue", "info", "lyrics"] as const, DEFAULTS.panelTab),
   };
 }
 
