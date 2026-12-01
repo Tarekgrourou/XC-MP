@@ -157,8 +157,18 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
     virtualizer.scrollToIndex(itemOfRow(Math.floor(j / cols)), { align: "auto" });
-    requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>(`[data-album-index="${j}"]`)?.focus({ preventScroll: true }));
+    pendingFocus.current = j; // focused once its card is rendered (after the scroll)
+    bump((x) => x + 1);
   };
+  const pendingFocus = useRef(-1);
+  useEffect(() => {
+    if (pendingFocus.current < 0) return;
+    const el = gridRef.current?.querySelector<HTMLElement>(`[data-album-index="${pendingFocus.current}"]:not(.al-card-skel)`);
+    if (el) {
+      pendingFocus.current = -1;
+      el.focus({ preventScroll: true });
+    }
+  });
   const jump = (index: number) => {
     virtualizer.scrollToIndex(itemOfRow(Math.floor(index / cols)), { align: "start" });
     setFocus(index);
@@ -181,8 +191,9 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
       const k = e.key.toUpperCase();
       const hit = view.rail.find((r) => r.label === (/[A-Z]/.test(k) ? k : /[0-9]/.test(k) ? "#" : ""));
       if (!hit) return;
-      jump(hit.index);
-      focusCard(hit.index);
+      virtualizer.scrollToIndex(itemOfRow(Math.floor(hit.index / cols)), { align: "start" });
+      setFocus(hit.index);
+      pendingFocus.current = hit.index;
     } else return;
     e.preventDefault();
   };
