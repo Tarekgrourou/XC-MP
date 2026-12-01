@@ -982,3 +982,50 @@
 .queue-remove:focus-visible {
   opacity: 1;
 }
+
+/* S-06 missing-file list (health chip popover, XC-Menu shell) */
+.tb-missing {
+  inline-size: calc(var(--menu-w-min) * 2);
+  padding: var(--space-300);
+  gap: var(--space-200);
+}
+.tb-missing p {
+  margin: 0;
+}
+.tb-missing-body,
+.tb-missing-more {
+  color: var(--text-secondary);
+}
+.tb-missing-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.tb-missing-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--control-lg);
+  border-block-start: var(--border-1) solid var(--border-subtle);
+}
+.tb-missing-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tb-missing-title,
+.tb-missing-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: match-parent;
+}
+.tb-missing-path {
+  color: var(--text-muted);
+}
+.tb-missing-note {
+  color: var(--status-warning);
+}

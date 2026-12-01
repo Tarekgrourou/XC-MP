@@ -1,10 +1,11 @@
 // XC-TitleBar: back · forward · (drag area) · library health · search (Ctrl K) · queue toggle · settings · window controls.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/controls";
 import { goBack, goForward, useNav } from "./nav";
 import type { LayoutMode } from "./breakpoints";
 import { healthTone, useHealthText } from "./LibraryStates";
+import { MissingPopover } from "./MissingPopover";
 import { useLibraryStatus } from "../library/status";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
@@ -50,6 +51,9 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
   const health = useHealthText(mode !== "dock");
   const status = useLibraryStatus();
   const noLibrary = status.loaded && status.sources.length === 0; // S-01: search disabled
+  const missing = status.sources.reduce((n, s) => n + s.missing, 0);
+  const chipRef = useRef<HTMLButtonElement>(null);
+  const [missingOpen, setMissingOpen] = useState(false);
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="tb-history">
@@ -57,7 +61,15 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
         <IconButton icon="fwd" label="Forward" shortcut="Alt →" size="md" mirror disabled={!nav.canForward} onClick={goForward} />
       </div>
       <div className="tb-drag" data-tauri-drag-region />
-      <button type="button" className="tb-health" aria-label="Library health: scan, sources and issues">
+      <button
+        ref={chipRef}
+        type="button"
+        className="tb-health"
+        aria-label="Library health: scan, sources and issues"
+        aria-haspopup={missing > 0 ? "dialog" : undefined}
+        aria-expanded={missing > 0 ? missingOpen : undefined}
+        onClick={() => missing > 0 && setMissingOpen((o) => !o)}
+      >
         <span className="tb-health-dot" data-tone={healthTone(health)} aria-hidden />
         <span className="t-meta">{health}</span>
       </button>
@@ -69,6 +81,7 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
       <IconButton icon="queue" label="Queue" size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
       <IconButton icon="settings" label="Settings" size="md" />
       <WindowControls />
+      {missingOpen && missing > 0 && chipRef.current ? <MissingPopover anchor={chipRef.current} total={missing} onClose={() => setMissingOpen(false)} /> : null}
     </header>
   );
 }
