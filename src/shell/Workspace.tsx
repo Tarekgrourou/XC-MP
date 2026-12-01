@@ -2,6 +2,8 @@
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
 import { LIBRARY_COUNTS, RECENT_FAVORITES, formatTime } from "../mock/library";
+import { useRef } from "react";
+import { AllMusic } from "../pages/AllMusic";
 import { PAGE_TITLES, navigate, useNav } from "./nav";
 
 function HomeMock() {
@@ -36,8 +38,16 @@ function HomeMock() {
 export function Workspace() {
   const { current } = useNav();
   const title = PAGE_TITLES[current.page];
+  const scrollRef = useRef<HTMLElement>(null);
+  if (current.page === "all-music") {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <AllMusic key="all-music" scrollRef={scrollRef} />
+      </main>
+    );
+  }
   return (
-    <main className="workspace" aria-label="Workspace">
+    <main ref={scrollRef} className="workspace" aria-label="Workspace">
       <div className="page" key={current.page}>
         <header className="page-header">
           <h1 className="t-title-1">{title}</h1>
@@ -48,9 +58,7 @@ export function Workspace() {
           ) : null}
           <div className="page-actions">
             <Button variant="secondary" icon="shuffle" size="md">Shuffle library</Button>
-            {current.page !== "all-music" ? (
-              <Button variant="secondary" icon="note" size="md" onClick={() => navigate("all-music")}>All Music</Button>
-            ) : null}
+            <Button variant="secondary" icon="note" size="md" onClick={() => navigate("all-music")}>All Music</Button>
           </div>
         </header>
         {current.page === "home" ? (

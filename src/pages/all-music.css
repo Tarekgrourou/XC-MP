@@ -1,0 +1,260 @@
+/* All Music table · XC-TableToolbar (h 40, gap 8) · XC-TrackTable (header h 28, caption caps, sticky on surface.panel)
+   · XC-TrackRow (h by density, pad 0 4 0 10, gap 12). var() only, logical properties only. */
+
+.tm-page {
+  padding-block-end: 0;
+}
+
+.tm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  block-size: var(--control-lg);
+  margin-block-end: var(--space-100);
+}
+.tm-filter {
+  flex: 0 1 calc(var(--space-1000) * 7);
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-muted);
+}
+.tm-filter:focus-within {
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+}
+.tm-filter input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.tm-filter:has(input:focus-visible) {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.tm-filter input::placeholder {
+  color: var(--text-muted);
+}
+.tm-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.tm-count {
+  min-inline-size: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-count[data-filtered] {
+  color: var(--accent);
+}
+
+/* ---------- grid ---------- */
+.tm-table {
+  min-inline-size: 0;
+}
+.tm-grid {
+  outline: none;
+}
+.tm-head,
+.tm-row {
+  display: grid;
+  grid-template-columns: var(--tm-cols);
+  align-items: center;
+  column-gap: var(--space-300);
+  padding-inline: var(--space-250) var(--space-100);
+}
+.tm-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  block-size: var(--control-sm);
+  background: var(--surface-panel);
+  border-block-end: var(--border-1) solid var(--border-subtle);
+  color: var(--text-muted);
+}
+.tm-hcell {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.tm-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-inline-size: 0;
+  block-size: var(--control-xs);
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  border-radius: var(--radius-sm);
+}
+.tm-sort:hover,
+.tm-hcell[aria-sort] .tm-sort {
+  color: var(--text-primary);
+}
+.tm-asc {
+  scale: 1 -1;
+}
+.tm-end {
+  justify-content: flex-end;
+  text-align: end;
+}
+.tm-num {
+  justify-content: center;
+}
+.tm-sr-only {
+  position: absolute;
+  inline-size: var(--border-1);
+  block-size: var(--border-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tm-list {
+  position: relative;
+}
+.tm-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--row-track);
+  border-radius: var(--radius-md);
+  cursor: default;
+  user-select: none;
+}
+.tm-row:hover {
+  background: var(--surface-hover);
+}
+.tm-row[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+/* Focus ring moves to the active row while the grid has keyboard focus (never removed). */
+.tm-grid:focus-visible .tm-row[data-focused] {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.tm-grid:focus-visible:not(:has(.tm-row[data-focused])) {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+
+.tm-lead {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.tm-index {
+  color: var(--text-muted);
+}
+.tm-play {
+  position: absolute;
+  opacity: var(--opacity-0);
+}
+.tm-row:hover .tm-play,
+.tm-row[data-focused] .tm-play {
+  opacity: 1;
+}
+.tm-row:hover .tm-index:has(+ .tm-play),
+.tm-row[data-focused] .tm-index:has(+ .tm-play) {
+  opacity: var(--opacity-0);
+}
+.tm-title {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
+}
+.tm-text {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-sub {
+  color: var(--text-secondary);
+}
+.tm-row[data-missing] .tm-text,
+.tm-row[data-missing] .tm-sub {
+  opacity: var(--opacity-inactive);
+}
+.tm-warn {
+  color: var(--status-warning);
+  flex: none;
+}
+/* XC-Badge · h 16 · pad 0 5 (→ 4) · radius-sm · surface.raised + border.default ring */
+.tm-badge {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--icon-md);
+  padding-inline: var(--space-100);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+/* XC-Favorite inline: on = state.favorite; off is hidden until hover / focus. */
+.tm-fav {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  opacity: var(--opacity-0);
+}
+.tm-fav[data-on] {
+  color: var(--state-favorite);
+  opacity: 1;
+}
+.tm-row:hover .tm-fav,
+.tm-row[data-focused] .tm-fav {
+  opacity: 1;
+}
+.tm-more {
+  display: grid;
+  place-items: center;
+  opacity: var(--opacity-0);
+}
+.tm-row:hover .tm-more,
+.tm-row[data-focused] .tm-more,
+.tm-row[aria-selected="true"] .tm-more {
+  opacity: 1;
+}
+
+/* S-04 skeleton (only after 300 ms) */
+.tm-skeleton:hover {
+  background: none;
+}
+.tm-bone {
+  block-size: var(--space-250);
+  border-radius: var(--radius-sm);
+  background: var(--surface-skeleton);
+  inline-size: 60%;
+}
+.tm-bone-short {
+  inline-size: 40%;
+}
+
+/* No matches: replaces the rows only; toolbar and header stay. */
+.tm-empty {
+  padding-block: var(--space-1000);
+  text-align: center;
+  color: var(--text-muted);
+}
+.tm-empty p {
+  margin: 0;
+}
+.tm-empty .t-heading {
+  color: var(--text-primary);
+  margin-block-end: var(--space-100);
+}

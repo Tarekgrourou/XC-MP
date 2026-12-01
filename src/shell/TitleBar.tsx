@@ -7,6 +7,10 @@ import type { LayoutMode } from "./breakpoints";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
 const appWindow = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
+// Outside Tauri (browser preview) the window controls do nothing.
+const windowAction = (fn: (w: Awaited<ReturnType<typeof appWindow>>) => Promise<void>) => () => {
+  if (isTauri) void appWindow().then(fn);
+};
 
 function WindowControls() {
   const [maximized, setMaximized] = useState(false);
@@ -21,14 +25,14 @@ function WindowControls() {
   }, []);
   return (
     <div className="tb-window">
-      <IconButton icon="min" label="Minimize" size="md" onClick={() => void appWindow().then((w) => w.minimize())} />
+      <IconButton icon="min" label="Minimize" size="md" onClick={windowAction((w) => w.minimize())} />
       <IconButton
         icon={maximized ? "restore" : "max"}
         label={maximized ? "Restore" : "Maximize"}
         size="md"
-        onClick={() => void appWindow().then((w) => w.toggleMaximize())}
+        onClick={windowAction((w) => w.toggleMaximize())}
       />
-      <IconButton icon="close" label="Close" size="md" onClick={() => void appWindow().then((w) => w.close())} />
+      <IconButton icon="close" label="Close" size="md" onClick={windowAction((w) => w.close())} />
     </div>
   );
 }

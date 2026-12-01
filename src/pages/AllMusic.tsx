@@ -1,0 +1,387 @@
+// All Music: XC-TableToolbar (filter + count) · sticky header · virtualized XC-TrackRow list over 100k rows.
+// Deferred to Stage 5: View / Sort menus, column resize, selection bar, toolbar density segment, history restore.
+import { useVirtualizer } from "@tanstack/react-virtual";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from "react";
+import { library, type ViewInfo } from "../library/client";
+import type { SortKey, SortSpec, TrackRow } from "../library/types";
+import { formatTime } from "../mock/library";
+import { usePrefs } from "../prefs/prefs";
+import { Icon } from "../ui/Icon";
+import { Button, IconButton } from "../ui/controls";
+import "./all-music.css";
+
+// ---------- columns (dmp50-logic.js COLS / DEF.all, ordered per XC-TrackRow anatomy) ----------
+type OptCol = "artist" | "album" | "year" | "format";
+const OPTIONAL: { id: OptCol; label: string; p: number; track: string; min: string }[] = [
+  { id: "artist", label: "Artist", p: 90, track: "minmax(var(--col-artist-min), 1.2fr)", min: "--col-artist-min" },
+  { id: "album", label: "Album", p: 80, track: "minmax(var(--col-album-min), 1.2fr)", min: "--col-album-min" },
+  { id: "year", label: "Year", p: 50, track: "var(--col-year-w)", min: "--col-year-w" },
+  { id: "format", label: "Format", p: 70, track: "var(--col-format-w)", min: "--col-format-w" },
+];
+const FIXED_VARS = ["--control-sm", "--col-title-min", "--control-xs", "--col-time-w", "--control-md"];
+
+const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+
+/** Optional columns drop by priority (COLS.p) when the table is too narrow for their minimum widths. */
+function useColumns(ref: RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return useMemo(() => {
+    if (!width) return OPTIONAL;
+    const gap = cssPx("--space-300");
+    const pad = cssPx("--space-250") + cssPx("--space-100");
+    let cols = [...OPTIONAL];
+    const need = (c: typeof cols) =>
+      pad + [...FIXED_VARS, ...c.map((x) => x.min)].reduce((s, v) => s + cssPx(v), 0) + gap * (FIXED_VARS.length + c.length - 1);
+    while (cols.length && need(cols) > width) {
+      const lowest = cols.reduce((a, b) => (b.p < a.p ? b : a));
+      cols = cols.filter((c) => c !== lowest);
+    }
+    return cols;
+  }, [width]);
+}
+
+function useRowHeight() {
+  const { density } = usePrefs();
+  return useMemo(() => cssPx("--row-track"), [density]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// ---------- selection: explicit ids, or "all in view minus exceptions" ----------
+interface Selection {
+  all: boolean;
+  ids: Set<number>;
+}
+const EMPTY_SEL: Selection = { all: false, ids: new Set() };
+const isSelected = (s: Selection, id: number) => (s.all ? !s.ids.has(id) : s.ids.has(id));
+
+const nf = new Intl.NumberFormat("en");
+
+interface Props {
+  scrollRef: RefObject<HTMLElement | null>;
+}
+
+export function AllMusic({ scrollRef }: Props) {
+  const client = library();
+  const [sort, setSort] = useState<SortSpec>({ key: "artist", dir: 1 });
+  const [filter, setFilter] = useState("");
+  const [view, setView] = useState<ViewInfo | null>(null);
+  const [sel, setSel] = useState<Selection>(EMPTY_SEL);
+  const [focusIndex, setFocusIndex] = useState(-1);
+  const anchor = useRef(-1);
+  const filterRef = useRef<HTMLInputElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const cols = useColumns(tableRef);
+  const rowH = useRowHeight();
+
+  // Re-render when a block of rows arrives.
+  useSyncExternalStore(client.subscribe, client.getVersion);
+
+  // Query on sort / filter change. Stale results are dropped by the client.
+  useEffect(() => {
+    let live = true;
+    void client.ready.then(() =>
+      client.query({ sort, filter }).then((v) => {
+        if (live && v) setView(v);
+      }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [client, sort, filter]);
+  useEffect(() => {
+    setSel(EMPTY_SEL); // a new filter means a different list
+    setFocusIndex(-1);
+  }, [filter]);
+
+  const count = view?.count ?? 0;
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    if (listRef.current) setScrollMargin(listRef.current.offsetTop);
+  }, [view !== null, cols.length]);
+
+  const virtualizer = useVirtualizer({
+    count,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => rowH,
+    overscan: 12,
+    scrollMargin,
+  });
+  useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
+
+  const items = virtualizer.getVirtualItems();
+  const first = items[0]?.index ?? 0;
+  const last = items[items.length - 1]?.index ?? -1;
+  const dir = virtualizer.scrollDirection;
+  useEffect(() => {
+    if (view) client.ensure(first, last, count, dir);
+  }, [client, view, first, last, count, dir]);
+
+  // S-04: placeholders turn into skeletons only after 300 ms.
+  const missingVisible = items.some((it) => !client.getRow(it.index));
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!missingVisible && view) return setLate(false);
+    const t = window.setTimeout(() => setLate(true), 300);
+    return () => window.clearTimeout(t);
+  }, [missingVisible, view]);
+
+  // Ctrl F focuses the filter.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        filterRef.current?.focus();
+        filterRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const onSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
+
+  const selectRange = async (from: number, to: number, additive: boolean) => {
+    const ids = await client.ids(Math.min(from, to), Math.max(from, to) + 1);
+    setSel((s) => {
+      const base = additive && !s.all ? new Set(s.ids) : new Set<number>();
+      ids.forEach((id) => base.add(id));
+      return { all: false, ids: base };
+    });
+  };
+
+  const onRowClick = (e: MouseEvent, index: number, row: TrackRow | undefined) => {
+    if (!row) return;
+    gridRef.current?.focus({ preventScroll: true });
+    setFocusIndex(index);
+    if (e.shiftKey && anchor.current >= 0) return void selectRange(anchor.current, index, e.ctrlKey || e.metaKey);
+    anchor.current = index;
+    if (e.ctrlKey || e.metaKey) {
+      setSel((s) => {
+        const ids = new Set(s.ids);
+        if (ids.has(row.id)) ids.delete(row.id);
+        else ids.add(row.id);
+        return { all: s.all, ids };
+      });
+    } else {
+      setSel({ all: false, ids: new Set([row.id]) });
+    }
+  };
+
+  const moveFocus = (to: number, extend: boolean) => {
+    if (!count) return;
+    const i = Math.max(0, Math.min(count - 1, to));
+    setFocusIndex(i);
+    virtualizer.scrollToIndex(i, { align: "auto" });
+    if (extend && anchor.current >= 0) return void selectRange(anchor.current, i, false);
+    anchor.current = i;
+    const row = client.getRow(i);
+    if (row) setSel({ all: false, ids: new Set([row.id]) });
+    else void client.ids(i, i + 1).then((ids) => setSel({ all: false, ids: new Set(ids) }));
+  };
+
+  const pageRows = Math.max(1, items.length - 2 * 12);
+  const onGridKey = (e: KeyboardEvent) => {
+    const k = e.key;
+    if (k === "ArrowDown") moveFocus(focusIndex + 1, e.shiftKey);
+    else if (k === "ArrowUp") moveFocus(focusIndex - 1, e.shiftKey);
+    else if (k === "PageDown") moveFocus(focusIndex + pageRows, e.shiftKey);
+    else if (k === "PageUp") moveFocus(focusIndex - pageRows, e.shiftKey);
+    else if (k === "Home") moveFocus(0, e.shiftKey);
+    else if (k === "End") moveFocus(count - 1, e.shiftKey);
+    else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "a") setSel({ all: true, ids: new Set() });
+    else if (k === "Escape") setSel(EMPTY_SEL);
+    else if (k === " ") {
+      const row = client.getRow(focusIndex);
+      if (!row) return;
+      setSel((s) => {
+        const ids = new Set(s.ids);
+        if (ids.has(row.id)) ids.delete(row.id);
+        else ids.add(row.id);
+        return { all: s.all, ids };
+      });
+    } else return; // Enter / double-click play arrives with the engine in Stage 4
+    e.preventDefault();
+  };
+
+  const filtered = view !== null && filter.trim() !== "";
+  const template = ["var(--control-sm)", "minmax(var(--col-title-min), 2fr)", ...cols.map((c) => c.track), "var(--control-xs)", "var(--col-time-w)", "var(--control-md)"].join(" ");
+  const tableStyle = { "--tm-cols": template } as CSSProperties;
+  const show = new Set(cols.map((c) => c.id));
+  const header: { key: SortKey | null; label: string; cls: string; col?: OptCol }[] = [
+    { key: null, label: "#", cls: "tm-num" },
+    { key: "title", label: "Title", cls: "" },
+    ...cols.map((c) => ({ key: c.id as SortKey, label: c.label, cls: c.id === "year" ? "tm-end" : "", col: c.id })),
+    { key: null, label: "Favorite", cls: "tm-sr" },
+    { key: "duration", label: "Time", cls: "tm-end" },
+    { key: null, label: "More", cls: "tm-sr" },
+  ];
+  const selectedCount = sel.all ? count - sel.ids.size : sel.ids.size;
+
+  return (
+    <div className="page tm-page">
+      <header className="page-header">
+        <h1 className="t-title-1">All Music</h1>
+        {view ? <span className="t-meta page-meta">{nf.format(view.total)} tracks</span> : null}
+        <div className="page-actions">
+          <Button variant="secondary" icon="shuffle" size="md">Shuffle</Button>
+        </div>
+      </header>
+
+      <div className="tm-toolbar" role="toolbar" aria-label="All Music">
+        <label className="tm-filter">
+          <Icon name="filter" size="sm" />
+          <input
+            ref={filterRef}
+            className="t-body"
+            type="search"
+            placeholder="Filter All Music"
+            aria-label="Filter All Music"
+            aria-keyshortcuts="Control+F"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && filter) {
+                e.stopPropagation();
+                setFilter("");
+              }
+            }}
+          />
+        </label>
+        <span className="t-meta tm-count" data-filtered={filtered || undefined} aria-live="polite">
+          {view
+            ? filtered
+              ? `Filtered · ${nf.format(view.count)} of ${nf.format(view.total)}`
+              : `${nf.format(view.count)} tracks`
+            : ""}
+          {selectedCount > 1 ? ` · ${nf.format(selectedCount)} selected` : ""}
+        </span>
+      </div>
+
+      <div ref={tableRef} className="tm-table" style={tableStyle}>
+        <div
+          ref={gridRef}
+          className="tm-grid"
+          role="grid"
+          aria-label="All Music tracks"
+          aria-rowcount={count + 1}
+          aria-multiselectable
+          aria-activedescendant={focusIndex >= 0 && items.some((i) => i.index === focusIndex) ? `tm-row-${focusIndex}` : undefined}
+          tabIndex={0}
+          onKeyDown={onGridKey}
+          onFocus={() => focusIndex < 0 && count && setFocusIndex(first)}
+        >
+          <div className="tm-head" role="row" aria-rowindex={1}>
+            {header.map((h) =>
+              h.key ? (
+                <div
+                  key={h.label}
+                  role="columnheader"
+                  className={`tm-hcell ${h.cls}`}
+                  aria-sort={sort.key === h.key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}
+                >
+                  <button type="button" className="tm-sort t-caption" onClick={() => onSort(h.key!)}>
+                    <span>{h.label}</span>
+                    {sort.key === h.key ? <Icon name="down" size="xs" className={sort.dir === 1 ? "tm-asc" : undefined} /> : null}
+                  </button>
+                </div>
+              ) : (
+                <div key={h.label} role="columnheader" className={`tm-hcell t-caption ${h.cls}`}>
+                  {h.cls === "tm-sr" ? <span className="tm-sr-only">{h.label}</span> : h.label}
+                </div>
+              ),
+            )}
+          </div>
+
+          {view && count === 0 ? (
+            <div className="tm-empty" role="row">
+              <div role="gridcell">
+                <p className="t-heading">No matches</p>
+                <p className="t-body tm-empty-note">
+                  No tracks in All Music match “<span dir="auto">{filter.trim()}</span>”.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          <div ref={listRef} className="tm-list" style={{ blockSize: virtualizer.getTotalSize() }}>
+            {!view && late
+              ? Array.from({ length: 12 }, (_, i) => <SkeletonRow key={i} top={i * rowH} />)
+              : items.map((it) => {
+                  const row = client.getRow(it.index);
+                  const top = it.start - scrollMargin;
+                  if (!row) return late ? <SkeletonRow key={it.key} top={top} /> : <div key={it.key} className="tm-row" style={{ translate: `0 ${top}px` }} role="row" aria-rowindex={it.index + 2} aria-busy />;
+                  const selected = isSelected(sel, row.id);
+                  return (
+                    <div
+                      key={it.key}
+                      id={`tm-row-${it.index}`}
+                      className="tm-row"
+                      role="row"
+                      aria-rowindex={it.index + 2}
+                      aria-selected={selected}
+                      aria-label={row.missing ? `${row.title}, file missing` : undefined}
+                      data-focused={it.index === focusIndex || undefined}
+                      data-missing={row.missing || undefined}
+                      style={{ translate: `0 ${top}px` }}
+                      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                      onClick={(e) => onRowClick(e, it.index, row)}
+                    >
+                      <div role="gridcell" className="tm-lead">
+                        <span className="t-tech tm-index">{nf.format(it.index + 1)}</span>
+                        {row.missing ? null : <IconButton icon="play" label={`Play ${row.title}`} size="xs" look="solid-round" className="tm-play" tabIndex={-1} />}
+                      </div>
+                      <div role="gridcell" className="tm-title">
+                        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label="File missing" /> : null}
+                        <span className="t-body meta tm-text" dir="auto">{row.title}</span>
+                      </div>
+                      {show.has("artist") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.artist}</div> : null}
+                      {show.has("album") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.album ?? ""}</div> : null}
+                      {show.has("year") ? <div role="gridcell" className="t-tech tm-sub tm-end">{row.year ?? ""}</div> : null}
+                      {show.has("format") ? (
+                        <div role="gridcell">{row.format ? <span className="tm-badge t-badge" dir="ltr">{row.format}</span> : null}</div>
+                      ) : null}
+                      <div role="gridcell" className="tm-fav" data-on={row.favorite || undefined}>
+                        <Icon name={row.favorite ? "heartf" : "heart"} size="sm" label={row.favorite ? "Favorite" : undefined} />
+                      </div>
+                      <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{formatTime(row.durationSec)}</div>
+                      <div role="gridcell" className="tm-more">
+                        <IconButton icon="more" label={`More actions for ${row.title}`} size="xs" tabIndex={-1} />
+                      </div>
+                    </div>
+                  );
+                })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SkeletonRow({ top }: { top: number }) {
+  return (
+    <div className="tm-row tm-skeleton" style={{ translate: `0 ${top}px` }} aria-hidden>
+      <span />
+      <span className="tm-bone" />
+      <span className="tm-bone tm-bone-short" />
+    </div>
+  );
+}
