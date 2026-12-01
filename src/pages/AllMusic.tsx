@@ -28,7 +28,7 @@ import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { Dialog } from "../ui/Dialog";
-import { actions } from "../library/actions";
+import { actions, locateTrack } from "../library/actions";
 import { num, t } from "../i18n";
 import { PropertiesDialog } from "./PropertiesDialog";
 import { COL, updateCurrent, useAllMusicView, type ColDef, type ColId, type ViewConfig } from "./all-music-view";
@@ -350,18 +350,8 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
     [],
   );
   const locate = async (row: TrackRow) => {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const picked = await open({
-      title: t("missing.locateTitle", { title: row.title }),
-      defaultPath: row.path ? row.path.replace(/[\\/][^\\/]*$/, "") : undefined,
-      filters: [{ name: t("audio.files"), extensions: AUDIO_EXTENSIONS }],
-    });
-    if (typeof picked !== "string") return;
-    try {
-      await actions.relink(row.id, picked);
-    } catch (e) {
-      if (String(e).includes("outside-sources")) setNotice(t("missing.outsideSources"));
-    }
+    const r = await locateTrack(row.id, t("missing.locateTitle", { title: row.title }), t("audio.files"), row.path);
+    if (r === "outside") setNotice(t("missing.outsideSources"));
   };
   const locateRef = useRef(locate);
   locateRef.current = locate;
@@ -651,9 +641,6 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
     </div>
   );
 }
-
-/** Extensions offered by Locate… (formats the scanner reads). */
-const AUDIO_EXTENSIONS = ["flac", "mp3", "m4a", "mp4", "aac", "wav", "aif", "aiff", "ogg", "oga"];
 
 // ---------- scroll plumbing ----------
 const CHUNK = 8;

@@ -73,3 +73,23 @@ export const actions = {
   playGroup: (kind: "album" | "artist", id: number, name: string, mode: GroupMode) =>
     invoke<void>("player_play_group", { kind, id, name, mode }),
 };
+
+/** Extensions offered by Locate… (formats the scanner reads). */
+const AUDIO_EXTENSIONS = ["flac", "mp3", "m4a", "mp4", "aac", "wav", "aif", "aiff", "ogg", "oga"];
+
+/** S-06 Locate…: pick the file's new location and relink it. "outside": the file is not under a library folder. */
+export async function locateTrack(id: number, dialogTitle: string, filterName: string, oldPath?: string): Promise<"ok" | "cancel" | "outside" | "error"> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({
+    title: dialogTitle,
+    defaultPath: oldPath ? oldPath.replace(/[\\/][^\\/]*$/, "") : undefined,
+    filters: [{ name: filterName, extensions: AUDIO_EXTENSIONS }],
+  });
+  if (typeof picked !== "string") return "cancel";
+  try {
+    await actions.relink(id, picked);
+    return "ok";
+  } catch (e) {
+    return String(e).includes("outside-sources") ? "outside" : "error";
+  }
+}
