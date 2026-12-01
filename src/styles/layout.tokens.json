@@ -91,6 +91,66 @@
       "$value": "104px",
       "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): format w 104"
     },
+    "col-year-min": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): year min 44"
+    },
+    "col-time-min": {
+      "$type": "dimension",
+      "$value": "48px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): dur (Time) min 48"
+    },
+    "col-format-min": {
+      "$type": "dimension",
+      "$value": "80px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): format min 80"
+    },
+    "col-genre-w": {
+      "$type": "dimension",
+      "$value": "96px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): genre w 96"
+    },
+    "col-bitrate-w": {
+      "$type": "dimension",
+      "$value": "84px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): bitrate w 84"
+    },
+    "col-rate-w": {
+      "$type": "dimension",
+      "$value": "92px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): rate (Sample rate) w 92"
+    },
+    "col-plays-w": {
+      "$type": "dimension",
+      "$value": "48px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): plays w 48"
+    },
+    "col-added-w": {
+      "$type": "dimension",
+      "$value": "96px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): added (Date added) w 96"
+    },
+    "col-last-w": {
+      "$type": "dimension",
+      "$value": "96px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): last (Last played) w 96"
+    },
+    "col-filename-min": {
+      "$type": "dimension",
+      "$value": "170px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): filename min 170, flex 1.4"
+    },
+    "col-path-min": {
+      "$type": "dimension",
+      "$value": "160px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): path min 160, flex 1.4"
+    },
+    "col-size-w": {
+      "$type": "dimension",
+      "$value": "72px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns): size w 72"
+    },
     "menu-w-min": {
       "$type": "dimension",
       "$value": "200px",

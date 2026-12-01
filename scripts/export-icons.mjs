@@ -26,6 +26,18 @@ const out = symbols.map(([, id, body]) => {
   return `<symbol id="xc-${name}" viewBox="0 0 24 24"${attrs}>${body.replace(/\s+stroke-width="[^"]*"/g, "")}</symbol>`;
 });
 
+// Addendum (5A, pending Tarek's confirmation): the All Music density segment draws three line glyphs inline
+// in the prototype (dmp50-workspace.js `dens`); they are not in ds-sprite. Same paths, sprite stroke rules.
+const ADDENDUM = [
+  ["dens-compact", "M5 6h14M5 10h14M5 14h14M5 18h14"],
+  ["dens-balanced", "M5 6.5h14M5 12h14M5 17.5h14"],
+  ["dens-comfortable", "M5 8h14M5 16h14"],
+];
+for (const [name, d] of ADDENDUM) {
+  names.push(name);
+  out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24" stroke-width="${STROKE}"><path d="${d}" fill="none" stroke="currentColor" stroke-linecap="round"/></symbol>`);
+}
+
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><defs>\n${out.join("\n")}\n</defs></svg>\n`;
 mkdirSync(resolve(root, "src/assets"), { recursive: true });
 mkdirSync(resolve(root, "src/ui"), { recursive: true });
