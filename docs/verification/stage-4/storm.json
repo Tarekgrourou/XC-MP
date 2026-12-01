@@ -1,0 +1,28 @@
+{
+  "flac10h": {
+    "responsiveAfter": true,
+    "seekToPositionMs": {
+      "max": 154.59,
+      "n": 300,
+      "p50": 5.76,
+      "p95": 22.27
+    },
+    "seeks": 350,
+    "stateAfter": "Playing",
+    "workingSetMbAfter": 9.6,
+    "workingSetMbBefore": 7.7
+  },
+  "mp3_2h": {
+    "responsiveAfter": true,
+    "seekToPositionMs": {
+      "max": 49.91,
+      "n": 300,
+      "p50": 23.33,
+      "p95": 41.07
+    },
+    "seeks": 350,
+    "stateAfter": "Playing",
+    "workingSetMbAfter": 8.9,
+    "workingSetMbBefore": 8.6
+  }
+}

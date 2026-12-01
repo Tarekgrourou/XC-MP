@@ -1,0 +1,13 @@
+{
+  "device": "Speakers (PRO X 2 LIGHTSPEED)",
+  "deviceWhileLost": "Speakers (PRO X 2 LIGHTSPEED)",
+  "lostDetectedMs": 2.0,
+  "outputLostEvent": true,
+  "outputLostFlag": true,
+  "positionAfterResumeMs": 2054,
+  "positionBeforeMs": 1462,
+  "positionWhileLostMs": 1462,
+  "stateAfterResume": "Playing",
+  "stateWhileLost": "Paused",
+  "stillPausedAfter1s": true
+}
