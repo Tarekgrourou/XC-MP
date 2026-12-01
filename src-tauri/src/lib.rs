@@ -122,6 +122,75 @@ fn rescan(st: State<AppState>) -> Res<()> {
     st.jobs.send(ScanJob::All { cold: false }).map_err(err)
 }
 
+// ---------- library actions (Stage 5A) ----------
+
+#[tauri::command(rename_all = "camelCase")]
+fn library_search(st: State<AppState>, query: String, per_group: usize) -> Res<library::SearchResult> {
+    st.lib.search(&query, per_group).map_err(err)
+}
+
+#[tauri::command]
+fn library_properties(st: State<AppState>, id: i64) -> Res<Option<scan::Properties>> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    scan::properties(&c, id).map_err(err)
+}
+
+/// "Show in folder": Explorer opens the folder with the file selected.
+#[tauri::command]
+fn library_reveal(st: State<AppState>, id: i64) -> Res<()> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    let path: String = c.query_row("SELECT path FROM tracks WHERE id = ?1", [id], |r| r.get(0)).map_err(err)?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // raw_arg: Explorer needs /select,"path" exactly as written
+        std::process::Command::new("explorer").raw_arg(format!("/select,\"{path}\"")).spawn().map_err(err)?;
+    }
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MissingTrack {
+    id: i64,
+    title: String,
+    artist: Option<String>,
+    path: String,
+}
+
+#[tauri::command]
+fn library_missing(st: State<AppState>, limit: usize) -> Res<Vec<MissingTrack>> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    Ok(scan::missing(&c, limit).map_err(err)?.into_iter().map(|(id, title, artist, path)| MissingTrack { id, title, artist, path }).collect())
+}
+
+/// S-06 Locate…: relink a missing track to a file the user picked; the source is then rescanned.
+#[tauri::command(rename_all = "camelCase")]
+fn library_relink(app: tauri::AppHandle, st: State<AppState>, id: i64, path: String) -> Res<()> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    let source = scan::relink(&mut c, id, &path)?;
+    st.lib.rebuild().map_err(err)?;
+    let _ = app.emit("library-changed", st.lib.total());
+    st.jobs.send(ScanJob::Source { id: source, cold: false }).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
+    st.player.shuffle_view(view_id, name);
+}
+
+/// Palette: play (or queue) an album / artist. `mode`: "play" | "next" | "queue".
+#[tauri::command(rename_all = "camelCase")]
+fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String) -> Res<()> {
+    let ids = if kind == "album" { st.lib.album_track_ids(id) } else { st.lib.artist_track_ids(id) }.map_err(err)?;
+    match mode.as_str() {
+        "next" => st.player.add(&ids, true),
+        "queue" => st.player.add(&ids, false),
+        _ => st.player.play_ids(ids, 0, name),
+    }
+    Ok(())
+}
+
 // ---------- player (Stage 4) ----------
 
 fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
@@ -341,6 +410,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear,
+            library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

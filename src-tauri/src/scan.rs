@@ -420,3 +420,85 @@ pub fn relocate_source(c: &mut Connection, id: i64, new_path: &str) -> rusqlite:
     tx.execute("UPDATE sources SET path = ?2, status = 'scanning' WHERE id = ?1", params![id, new_path])?;
     tx.commit()
 }
+
+/// Properties dialog: everything the library knows about one file (only fields that exist are shown).
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Properties {
+    pub id: i64,
+    pub path: String,
+    pub size: i64,
+    pub modified: i64,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub year: Option<i64>,
+    pub genre: Option<String>,
+    pub disc: Option<i64>,
+    pub track_no: Option<i64>,
+    pub duration_ms: Option<i64>,
+    pub codec: Option<String>,
+    pub sample_rate: Option<i64>,
+    pub bit_depth: Option<i64>,
+    pub bitrate: Option<i64>,
+    pub added_at: i64,
+    pub plays: i64,
+    pub last_played: Option<i64>,
+    pub missing: bool,
+    pub unsupported: bool,
+}
+
+pub fn properties(c: &Connection, id: i64) -> rusqlite::Result<Option<Properties>> {
+    c.query_row(
+        "SELECT t.id, t.path, t.size, t.mtime, t.title, t.artist_text, al.title, aa.name, t.year, g.name, t.disc, t.track_no,
+                t.duration_ms, t.codec, t.sample_rate, t.bit_depth, t.bitrate, t.added_at,
+                (SELECT COUNT(*) FROM play_events WHERE track_id = t.id), (SELECT MAX(played_at) FROM play_events WHERE track_id = t.id),
+                t.missing, t.unsupported
+         FROM tracks t LEFT JOIN albums al ON al.id = t.album_id LEFT JOIN artists aa ON aa.id = al.album_artist_id
+         LEFT JOIN genres g ON g.id = t.genre_id WHERE t.id = ?1",
+        params![id],
+        |r| {
+            Ok(Properties {
+                id: r.get(0)?, path: r.get(1)?, size: r.get(2)?, modified: r.get(3)?, title: r.get(4)?, artist: r.get(5)?, album: r.get(6)?,
+                album_artist: r.get(7)?, year: r.get(8)?, genre: r.get(9)?, disc: r.get(10)?, track_no: r.get(11)?, duration_ms: r.get(12)?,
+                codec: r.get(13)?, sample_rate: r.get(14)?, bit_depth: r.get(15)?, bitrate: r.get::<_, Option<i64>>(16)?.filter(|b| *b > 0),
+                added_at: r.get(17)?, plays: r.get(18)?, last_played: r.get(19)?, missing: r.get::<_, i64>(20)? != 0, unsupported: r.get::<_, i64>(21)? != 0,
+            })
+        },
+    )
+    .optional()
+}
+
+/// Missing files (title-bar chip list, S-06).
+pub fn missing(c: &Connection, limit: usize) -> rusqlite::Result<Vec<(i64, String, Option<String>, String)>> {
+    let mut q = c.prepare("SELECT id, COALESCE(title, path), artist_text, path FROM tracks WHERE missing = 1 ORDER BY artist_text, title LIMIT ?1")?;
+    let rows = q.query_map(params![limit as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+    rows.collect()
+}
+
+/// S-06 "Locate…": point a missing track at a file the user picked. The track keeps its id, favorite and play
+/// history. If that file was already scanned as its own (new) track, that newer row is merged into this one.
+/// Returns the source id to rescan, or an error message for the user.
+pub fn relink(c: &mut Connection, id: i64, new_path: &str) -> Result<i64, String> {
+    let sources = sources(c).map_err(|e| e.to_string())?;
+    let lower = new_path.to_lowercase();
+    let src = sources
+        .iter()
+        .filter(|s| lower.starts_with(&s.path.to_lowercase()))
+        .max_by_key(|s| s.path.len())
+        .ok_or("outside-sources")?;
+    let tx = c.transaction().map_err(|e| e.to_string())?;
+    let dup: Option<i64> = tx.query_row("SELECT id FROM tracks WHERE path = ?1 AND id <> ?2", params![new_path, id], |r| r.get(0)).optional().map_err(|e| e.to_string())?;
+    if let Some(d) = dup {
+        tx.execute("INSERT OR IGNORE INTO favorites(track_id, added_at) SELECT ?1, added_at FROM favorites WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
+        tx.execute("UPDATE play_events SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
+        for sql in ["DELETE FROM favorites WHERE track_id = ?1", "DELETE FROM track_artists WHERE track_id = ?1", "DELETE FROM tracks_fts WHERE rowid = ?1", "DELETE FROM tracks WHERE id = ?1"] {
+            tx.execute(sql, params![d]).map_err(|e| e.to_string())?;
+        }
+    }
+    // mtime 0 forces the next scan to re-read this file's tags
+    tx.execute("UPDATE tracks SET path = ?2, source_id = ?3, mtime = 0, missing = 0 WHERE id = ?1", params![id, new_path, src.id]).map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(src.id)
+}

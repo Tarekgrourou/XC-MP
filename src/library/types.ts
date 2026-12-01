@@ -29,6 +29,18 @@ export interface TrackRow {
   format?: string;
   favorite: boolean;
   missing: boolean;
+  genre?: string;
+  /** kbps, absent when unknown */
+  bitrate?: number;
+  /** Hz, absent when unknown */
+  sampleRate?: number;
+  plays?: number;
+  /** ms since epoch */
+  addedAt?: number;
+  lastPlayed?: number;
+  /** bytes */
+  size?: number;
+  path?: string;
   /** Known audio extension the app can't play (S-07); `format` then holds the format name from the extension. */
   unsupported?: boolean;
   /** The track's source is offline (S-09). */

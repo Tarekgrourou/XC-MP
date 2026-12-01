@@ -269,6 +269,22 @@ impl Player {
         self.changed(false);
     }
 
+    /// "Shuffle" / "Shuffle library": shuffle on, start at a random playable track of the view.
+    pub fn shuffle_view(&self, view_id: u64, name: String) {
+        let ids = self.s.lib.view_ids(view_id);
+        if ids.is_empty() {
+            return;
+        }
+        let r = self.s.queue.lock().unwrap().set_shuffle(true);
+        let _ = r;
+        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as usize).unwrap_or(7);
+        let n = ids.len();
+        let start = (0..n).map(|k| (seed + k * 7919) % n).find(|i| self.s.resolver.playable(ids[*i]));
+        if let Some(i) = start {
+            self.play_ids(ids, i, name);
+        }
+    }
+
     pub fn toggle(&self) {
         self.engine.toggle();
     }

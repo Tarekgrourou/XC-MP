@@ -71,6 +71,20 @@ function decodeRows(buf: ArrayBuffer): TrackRow[] {
     if (f & 32) row.album = str();
     if (f & 64) row.format = str();
     if (year) row.year = year;
+    // optional columns (see rows_bin): u32 bitrate · u32 sample rate · u32 plays · f64 added · f64 last played · f64 size · genre? · path
+    const bitrate = v.getUint32(o, true);
+    const sampleRate = v.getUint32(o + 4, true);
+    row.plays = v.getUint32(o + 8, true);
+    row.addedAt = v.getFloat64(o + 12, true);
+    const last = v.getFloat64(o + 20, true);
+    row.size = v.getFloat64(o + 28, true);
+    const hasGenre = v.getUint8(o + 36);
+    o += 37;
+    if (bitrate) row.bitrate = bitrate;
+    if (sampleRate) row.sampleRate = sampleRate;
+    if (last) row.lastPlayed = last;
+    if (hasGenre) row.genre = str();
+    row.path = str();
     rows[i] = row;
   }
   return rows;
