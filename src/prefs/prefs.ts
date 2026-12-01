@@ -28,6 +28,11 @@ export interface Prefs {
   outputId: string | null;
   /** All Music columns, widths, sort and saved views; validated by pages/all-music-view.ts. */
   allMusic: unknown;
+  /** Albums page: sort, direction, format and source filters */
+  albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
+  albumsDir: 1 | -1;
+  albumsFormat: "all" | "flac" | "hiRes" | "lossy";
+  albumsSource: number | null;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -39,6 +44,10 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   muted: false,
   outputId: null,
   allMusic: null,
+  albumsSort: "artist",
+  albumsDir: 1,
+  albumsFormat: "all",
+  albumsSource: null,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -73,6 +82,10 @@ function sanitize(p: Partial<Prefs>): Prefs {
     muted: typeof p.muted === "boolean" ? p.muted : DEFAULTS.muted,
     outputId: typeof p.outputId === "string" ? p.outputId : null,
     allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
+    albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
+    albumsDir: p.albumsDir === -1 ? -1 : 1,
+    albumsFormat: pick(p.albumsFormat, ["all", "flac", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
+    albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
   };
 }
 

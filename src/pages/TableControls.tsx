@@ -51,7 +51,7 @@ export function DensitySegment() {
   );
 }
 
-function ToolButton({ onOpen, title, children, expanded }: { onOpen: (el: HTMLElement) => void; title?: string; children: ReactNode; expanded: boolean }) {
+export function ToolButton({ onOpen, title, children, expanded }: { onOpen: (el: HTMLElement) => void; title?: string; children: ReactNode; expanded: boolean }) {
   return (
     <button type="button" className="tm-tbtn t-meta" title={title} aria-haspopup="menu" aria-expanded={expanded} onClick={(e) => onOpen(e.currentTarget)}>
       {children}

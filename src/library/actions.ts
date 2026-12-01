@@ -60,7 +60,7 @@ export interface SearchResult {
   trackTotal: number;
 }
 
-export type GroupMode = "play" | "next" | "queue";
+export type GroupMode = "play" | "shuffle" | "next" | "queue";
 
 export const actions = {
   available: usingRealLibrary,

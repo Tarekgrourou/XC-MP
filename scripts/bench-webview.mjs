@@ -18,6 +18,7 @@ const arg = (k, d) => {
 };
 const RATES = arg("rates", "1,4").split(",").map(Number);
 const ONLY = arg("only", "");
+const PAGE = arg("page", ""); // albums: the Albums grid instead of All Music
 const TAG = arg("tag", "");
 // --out docs/verification/stage-3 · real library: set XCMP_DB to a populated database before running
 const outDir = resolve(root, arg("out", "docs/verification/stage-2"));
@@ -75,7 +76,8 @@ try {
     await sleep(3000); // let the boot index build / incremental scan settle before measuring
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
-    const result = await evaluate(`window.__xcmpRunBench(${ONLY ? JSON.stringify({ only: ONLY }) : ""})`);
+    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}) };
+    const result = await evaluate(`window.__xcmpRunBench(${JSON.stringify(opts)})`);
     result.cpuThrottle = `${rate}×`;
     const name = `bench-${rate}x${TAG ? `-${TAG}` : ""}.json`;
     writeFileSync(resolve(outDir, name), JSON.stringify(result, null, 2) + "\n");

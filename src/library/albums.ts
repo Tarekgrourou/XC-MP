@@ -1,0 +1,73 @@
+// Albums (Stage 5B): album views, rows, detail and artwork URLs. The Rust side does the work.
+import { useSyncExternalStore } from "react";
+import { library, usingRealLibrary } from "./client";
+import type { TrackRow } from "./types";
+
+const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
+  import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
+
+export type AlbumSortKey = "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
+export type FormatFilter = "all" | "flac" | "hiRes" | "lossy";
+
+export interface AlbumRow {
+  id: number;
+  title: string;
+  artist?: string;
+  artistId?: number;
+  year?: number;
+  tracks: number;
+  durationSec: number;
+  compilation: boolean;
+  offline: boolean;
+}
+
+export interface RailEntry {
+  label: string;
+  index: number;
+}
+
+export interface AlbumView {
+  viewId: number;
+  count: number;
+  total: number;
+  ms: number;
+  railKind: "letters" | "decades" | "none";
+  rail: RailEntry[];
+  rowsStart: number;
+  rows: AlbumRow[];
+}
+
+export interface AlbumTrack extends TrackRow {
+  disc?: number;
+  trackNo?: number;
+}
+
+export interface AlbumDetail extends AlbumRow {
+  genre?: string;
+  format?: string;
+  mixedFormats: boolean;
+  discs: number;
+  missing: number;
+  folder: string;
+  tracksList: AlbumTrack[];
+}
+
+export const albums = {
+  available: usingRealLibrary,
+  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number) =>
+    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n }),
+  rows: (viewId: number, start: number, n: number) => invoke<AlbumRow[]>("albums_rows", { viewId, start, n }),
+  detail: (id: number) => invoke<AlbumDetail | null>("album_detail", { id }),
+};
+
+// ---------- artwork ----------
+// WebView2 serves custom schemes as http://<scheme>.localhost/.
+const ART_BASE = navigator.userAgent.includes("Windows") ? "http://xcart.localhost/album/" : "xcart://localhost/album/";
+
+/** Bumps when the library changes (a scan finished): images that were "not now" are asked for again. */
+export function useArtVersion() {
+  const client = library();
+  return useSyncExternalStore(client.subscribeChanged, client.getChanged);
+}
+
+export const artUrl = (id: number, px: 256 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;

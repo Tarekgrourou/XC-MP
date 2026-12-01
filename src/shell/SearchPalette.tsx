@@ -151,8 +151,14 @@ function Palette({ initial }: { initial: string }) {
   };
   const nameOf = (it: Item) => (it.kind === "track" ? it.row.title : it.kind === "all" ? query.trim() : it.hit.name);
 
-  /** Enter: open the result. Until album / artist pages exist, opening shows All Music filtered to it. */
-  const openItem = (it: Item) => all(it.kind === "all" ? query.trim() : nameOf(it));
+  /** Enter: open the result. Albums open their page; until artist pages exist (5C), an artist or track opens
+      All Music filtered to it. */
+  const openItem = (it: Item) => {
+    if (it.kind === "album") {
+      close();
+      navigate("album", { albumId: it.hit.id });
+    } else all(it.kind === "all" ? query.trim() : nameOf(it));
+  };
   /** Ctrl Enter: play the result. */
   const playItem = (it: Item) => {
     if (!player.available) return;

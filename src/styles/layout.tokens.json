@@ -38,8 +38,8 @@
     },
     "rail-w": {
       "$type": "dimension",
-      "$value": "56px",
-      "$source": "README.md § Shell layout (< 1100 sidebar becomes a 56 px icon rail); INTERACTION-PATTERNS.md:22; COMPONENT-REGISTRY.md:782"
+      "$value": "20px",
+      "$source": "COMPONENT-REGISTRY.md XC-AZRail: w 20"
     },
     "panel-w": {
       "$type": "dimension",
@@ -165,6 +165,26 @@
       "$type": "dimension",
       "$value": "520px",
       "$source": "COMPONENT-REGISTRY.md XC-Overlay dialog sm has no width; 520 assumed. Gap to confirm in v1.1."
+    },
+    "album-card-min": {
+      "$type": "dimension",
+      "$value": "152px",
+      "$source": "COMPONENT-REGISTRY.md XC-AlbumCard: grid (fluid ≥ 152), column min 152; INTERACTION-PATTERNS.md Album grid browsing: card grid (min 152)"
+    },
+    "album-art-full": {
+      "$type": "dimension",
+      "$value": "200px",
+      "$source": "COMPONENT-REGISTRY.md XC-AlbumHeader: full (200 art); INTERACTION-PATTERNS.md Header table: Album artwork 200"
+    },
+    "album-art-compact": {
+      "$type": "dimension",
+      "$value": "112px",
+      "$source": "COMPONENT-REGISTRY.md XC-AlbumHeader: compact (112 art) for split detail and preview"
+    },
+    "disc-heading-h": {
+      "$type": "dimension",
+      "$value": "34px",
+      "$source": "COMPONENT-REGISTRY.md XC-AlbumTracklist: disc heading h 34"
     }
   }
 }

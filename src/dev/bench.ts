@@ -84,7 +84,7 @@ function setFilter(value: string) {
 }
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
-export async function run(opts: { only?: "scroll" } = {}) {
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums" } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -107,7 +107,8 @@ export async function run(opts: { only?: "scroll" } = {}) {
   };
 
   const ready = await client.ready;
-  navigate("all-music");
+  navigate(opts.page ?? "all-music");
+  if (opts.page === "albums") await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
   await painted();
   await sleep(500);
 
@@ -121,7 +122,7 @@ export async function run(opts: { only?: "scroll" } = {}) {
   ];
   if (opts.only === "scroll") {
     po.disconnect();
-    const result = { env, scroll, only: "scroll" };
+    const result = { env, scroll, only: "scroll", page: opts.page ?? "all-music" };
     (window as unknown as { __xcmpBenchResult: unknown }).__xcmpBenchResult = result;
     return result;
   }

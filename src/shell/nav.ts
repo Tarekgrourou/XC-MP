@@ -2,13 +2,15 @@
 // Each entry remembers where its page was (scroll, filter, focused row) so Back returns to the same place.
 import { useSyncExternalStore } from "react";
 
-export type PageId = "home" | "favorites" | "all-music" | "albums" | "artists" | "genres" | "history";
+export type PageId = "home" | "favorites" | "all-music" | "albums" | "album" | "artists" | "genres" | "history";
 
 export interface NavEntry {
   page: PageId;
   scrollTop?: number;
   filter?: string;
   focus?: number;
+  /** album page */
+  albumId?: number;
 }
 
 /** Pages record their state into their own entry while they are shown (no re-render). */
@@ -26,7 +28,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 /** `init` opens the page in a given state (e.g. All Music filtered); it always makes a new history entry. */
-export function navigate(page: PageId, init?: { filter?: string }) {
+export function navigate(page: PageId, init?: { filter?: string; albumId?: number }) {
   if (state.stack[state.index].page === page && !init) return;
   state = { stack: [...state.stack.slice(0, state.index + 1), { page, ...init }], index: state.index + 1 };
   emit();
@@ -81,6 +83,7 @@ export const PAGE_TITLES: Record<PageId, string> = {
   favorites: "Favorites",
   "all-music": "All Music",
   albums: "Albums",
+  album: "Album",
   artists: "Artists",
   genres: "Genres",
   history: "History",

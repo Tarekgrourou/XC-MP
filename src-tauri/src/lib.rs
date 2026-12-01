@@ -265,13 +265,14 @@ fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
     st.player.shuffle_view(view_id, name);
 }
 
-/// Palette: play (or queue) an album / artist. `mode`: "play" | "next" | "queue".
+/// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
 #[tauri::command(rename_all = "camelCase")]
 fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String) -> Res<()> {
     let ids = if kind == "album" { st.lib.album_track_ids(id) } else { st.lib.artist_track_ids(id) }.map_err(err)?;
     match mode.as_str() {
         "next" => st.player.add(&ids, true),
         "queue" => st.player.add(&ids, false),
+        "shuffle" => st.player.shuffle_ids(ids, name),
         _ => st.player.play_ids(ids, 0, name),
     }
     Ok(())

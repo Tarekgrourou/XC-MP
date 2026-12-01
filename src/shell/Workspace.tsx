@@ -4,6 +4,8 @@ import { Button, IconButton } from "../ui/controls";
 import { LIBRARY_COUNTS, RECENT_FAVORITES, formatTime } from "../mock/library";
 import { useRef } from "react";
 import { AllMusic } from "../pages/AllMusic";
+import { AlbumsPage } from "../pages/albums/AlbumsPage";
+import { AlbumPage } from "../pages/albums/AlbumPage";
 import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -67,6 +69,20 @@ export function Workspace() {
     return (
       <main ref={scrollRef} className="workspace" aria-label="Workspace">
         <NoMusicFound onOpenSources={showSourcesTab} />
+      </main>
+    );
+  }
+  if (current.page === "albums") {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <AlbumsPage key={`albums-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "album") {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <AlbumPage key={`album-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

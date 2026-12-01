@@ -20,7 +20,7 @@ import { library, type ViewInfo } from "../library/client";
 import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
 import { ScanStrip } from "../shell/LibraryStates";
-import { saveEntry, type NavEntry } from "../shell/nav";
+import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
 import type { SortKey, TrackRow } from "../library/types";
 import { formatTime } from "../mock/library";
@@ -370,7 +370,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, false)) },
       { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
       sep("s1"),
-      { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: true, hint: t("later.pages") },
+      { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: true, hint: t("later.pages") },
       sep("s2"),
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !live || row.missing, onSelect: () => void actions.reveal(row.id) },
