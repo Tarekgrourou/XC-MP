@@ -58,6 +58,7 @@ fn main() {
         "mutate" => mutate(&lib, &dbp),
         "verify" => verify(&lib, &dbp),
         "search" => search(&dbp),
+        "art" => art(&lib, &dbp),
         "real" => real(&lib),
         "dump" => dump(&lib),
         _ => {
@@ -275,6 +276,84 @@ fn search(dbp: &Path) -> Value {
             "albums": { "count": av.count, "query": album_q, "filters": album_filter, "rows60": pct(album_rows), "detail": pct(album_detail) },
             "filterFts": pct(fts), "filterMemory": pct(mem), "rowFetch200": pct(fetch), "queries": per_query, "sorts": sorts,
             "globalSearch": pct(global), "globalQueries": global_q })
+}
+
+/// 5B: every album through the real thumbnail service (2 threads), checked against <lib>/art-manifest.json.
+/// Pass 1 generates (cold), pass 2 is served from the cache.
+fn art(libdir: &Path, dbp: &Path) -> Value {
+    use std::sync::mpsc;
+    use xcmp_lib::art::{ArtService, Reply};
+    let expect: HashMap<String, Value> = serde_json::from_str(&std::fs::read_to_string(libdir.join("art-manifest.json")).unwrap()).unwrap();
+    let norm = |s: &str| s.replace('/', "\\").to_lowercase();
+    let expect: HashMap<String, Value> = expect.into_iter().map(|(k, v)| (norm(&k), v)).collect();
+    let lib = std::sync::Arc::new(library::Library::open(dbp).unwrap());
+    lib.rebuild().unwrap();
+    let albums: Vec<(i64, String)> = {
+        let c = db::open_reader(dbp).unwrap();
+        let mut st = c.prepare("SELECT id, folder FROM albums ORDER BY id").unwrap();
+        st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(|r| r.unwrap()).collect()
+    };
+    let dir = dbp.with_extension("art");
+    let _ = std::fs::remove_dir_all(&dir);
+    let svc = ArtService::start(lib.clone(), dir, std::sync::Arc::new(|| false));
+    let run = |pass: &str| {
+        let t = Instant::now();
+        let mut out: HashMap<i64, &'static str> = HashMap::new();
+        let mut req_ms = Vec::new();
+        for chunk in albums.chunks(48) {
+            let (tx, rx) = mpsc::channel();
+            for (id, _) in chunk {
+                let (tx, id, t0) = (tx.clone(), *id, Instant::now());
+                svc.request(id, 256, Box::new(move |r| {
+                    let k = match r { Reply::Image(_) => "image", Reply::None => "none", Reply::Later => "later" };
+                    let _ = tx.send((id, k, t0.elapsed().as_secs_f64() * 1000.0));
+                }));
+            }
+            drop(tx);
+            for (id, k, ms) in rx {
+                out.insert(id, k);
+                req_ms.push(ms);
+            }
+        }
+        let wall = t.elapsed().as_secs_f64();
+        (pass.to_string(), out, wall, req_ms)
+    };
+    let (_, first, wall1, _) = run("cold");
+    let made = svc.stats.made.load(std::sync::atomic::Ordering::Relaxed);
+    let made_ms: Vec<f64> = svc.stats.made_us.lock().unwrap().iter().map(|u| *u as f64 / 1000.0).collect();
+    let (_, second, wall2, hit_ms) = run("cached");
+    // check against the manifest (kind recorded in album_art)
+    let kinds: HashMap<i64, String> = {
+        let c = db::open_reader(dbp).unwrap();
+        let mut st = c.prepare("SELECT album_id, kind FROM album_art").unwrap();
+        st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(|r| r.unwrap()).collect()
+    };
+    let (mut ok, mut wrong, mut unlisted) = (0, Vec::new(), 0);
+    let mut cases: HashMap<String, Value> = HashMap::new();
+    for (id, folder) in &albums {
+        let got = kinds.get(id).cloned().unwrap_or_else(|| "?".into());
+        match expect.get(&norm(folder)) {
+            Some(e) => {
+                let want = e["expect"].as_str().unwrap();
+                let case = e["case"].as_str().unwrap();
+                if case != "bulk" {
+                    cases.insert(format!("{case}#{id}"), json!({ "expect": want, "got": got, "reply": first.get(id) }));
+                }
+                if got == want { ok += 1 } else { wrong.push(json!({ "album": id, "folder": folder, "expect": want, "got": got })) }
+            }
+            None => unlisted += 1,
+        }
+    }
+    let count = |m: &HashMap<i64, &str>, k: &str| m.values().filter(|v| **v == k).count();
+    json!({
+        "albums": albums.len(),
+        "cold": { "wallS": (wall1 * 100.0).round() / 100.0, "images": count(&first, "image"), "none": count(&first, "none"), "later": count(&first, "later"),
+                  "made": made, "perThumbMs": pct(made_ms), "thumbsPerS": (made as f64 / wall1 * 10.0).round() / 10.0 },
+        "cached": { "wallS": (wall2 * 100.0).round() / 100.0, "images": count(&second, "image"), "none": count(&second, "none"), "requestMs": pct(hit_ms) },
+        "cacheBytes": svc.cache_bytes(),
+        "manifest": { "ok": ok, "wrong": wrong.len(), "wrongSample": wrong.into_iter().take(10).collect::<Vec<_>>(), "unlisted": unlisted },
+        "edgeCases": cases,
+    })
 }
 
 fn real(dir: &Path) -> Value {
