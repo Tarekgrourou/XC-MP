@@ -85,6 +85,9 @@ function decodeRows(buf: ArrayBuffer): TrackRow[] {
     if (last) row.lastPlayed = last;
     if (hasGenre) row.genre = str();
     row.path = str();
+    const albumId = v.getUint32(o, true);
+    o += 4;
+    if (albumId) row.albumId = albumId;
     rows[i] = row;
   }
   return rows;

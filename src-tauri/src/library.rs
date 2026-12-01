@@ -76,6 +76,8 @@ pub struct Row {
     pub last_played: Option<i64>,
     pub path: String,
     pub size: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub album_id: Option<i64>,
 }
 
 /// A result group entry in the search palette.
@@ -122,7 +124,7 @@ pub struct ViewInfo {
     pub rows: Vec<Row>,
 }
 
-const MISSING: u32 = u32::MAX;
+pub(crate) const MISSING: u32 = u32::MAX;
 
 struct Index {
     ids: Vec<i64>,
@@ -180,7 +182,7 @@ fn collator() -> icu_collator::CollatorBorrowed<'static> {
 }
 
 /// Rank of each value in collation order (equal strings share a rank, None → MISSING).
-fn ranks(values: &[Option<Rc<str>>]) -> Vec<u32> {
+pub(crate) fn ranks(values: &[Option<Rc<str>>]) -> Vec<u32> {
     let c = collator();
     let mut distinct: Vec<Rc<str>> = values.iter().flatten().cloned().collect();
     distinct.sort_unstable();
@@ -362,6 +364,8 @@ pub struct Library {
     reader: Mutex<Connection>,
     index: RwLock<Option<Arc<Index>>>,
     views: Mutex<Views>,
+    albums: RwLock<Option<Arc<crate::albums::AlbumIndex>>>,
+    pub(crate) album_views: Mutex<crate::albums::AlbumViews>,
 }
 
 impl Library {
@@ -373,7 +377,17 @@ impl Library {
             reader: Mutex::new(db::open_reader(db_path)?),
             index: RwLock::new(None),
             views: Mutex::new(Views { next: 1, map: HashMap::new(), order: VecDeque::new() }),
+            albums: RwLock::new(None),
+            album_views: Mutex::new(Default::default()),
         })
+    }
+
+    pub(crate) fn album_index(&self) -> Option<Arc<crate::albums::AlbumIndex>> {
+        self.albums.read().unwrap().clone()
+    }
+
+    pub(crate) fn reader(&self) -> std::sync::MutexGuard<'_, Connection> {
+        self.reader.lock().unwrap()
     }
 
     pub fn db_path(&self) -> &Path {
@@ -383,12 +397,13 @@ impl Library {
     /// Rebuilds the in-memory index (after a scan). Returns the build time in ms and the track count.
     pub fn rebuild(&self) -> rusqlite::Result<(f64, usize)> {
         let t = Instant::now();
-        let idx = {
+        let (idx, albums) = {
             let c = db::open_reader(&self.db_path)?;
-            Index::build(&c)?
+            (Index::build(&c)?, crate::albums::AlbumIndex::build(&c)?)
         };
         let n = idx.ids.len();
         *self.index.write().unwrap() = Some(Arc::new(idx));
+        *self.albums.write().unwrap() = Some(Arc::new(albums));
         Ok((t.elapsed().as_secs_f64() * 1000.0, n))
     }
 
@@ -480,6 +495,7 @@ impl Library {
                 put(&mut b, g);
             }
             put(&mut b, &r.path);
+            b.extend_from_slice(&(r.album_id.unwrap_or(0).max(0) as u32).to_le_bytes());
         }
         Ok(b)
     }
@@ -643,7 +659,7 @@ impl Library {
                     t.missing, t.unsupported, f.track_id IS NOT NULL, s.status = 'offline',
                     g.name, t.added_at, t.size,
                     (SELECT COUNT(*) FROM play_events pe WHERE pe.track_id = t.id),
-                    (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id)
+                    (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id
              FROM tracks t
              LEFT JOIN albums al ON al.id = t.album_id
              LEFT JOIN favorites f ON f.track_id = t.id
@@ -680,6 +696,7 @@ impl Library {
                 plays: r.get(18)?,
                 last_played: r.get(19)?,
                 path: r.get(2)?,
+                album_id: r.get(20)?,
             };
             by_id.insert(row.id, row);
         }

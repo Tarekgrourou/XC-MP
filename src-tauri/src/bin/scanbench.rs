@@ -241,7 +241,38 @@ fn search(dbp: &Path) -> Value {
             }
         }
     }
+    // 5B albums: query per sort (cold then cached), filters, rows, detail.
+    use xcmp_lib::albums::{AlbumSort, FormatFilter};
+    let mut album_q = Vec::new();
+    for key in [AlbumSort::Artist, AlbumSort::Title, AlbumSort::Year, AlbumSort::Added, AlbumSort::LastPlayed, AlbumSort::Plays] {
+        for _ in 0..2 {
+            let v = lib.albums_query(key, 1, FormatFilter::All, None, 0, 120);
+            album_q.push(json!({ "key": format!("{key:?}"), "ms": (v.ms * 100.0).round() / 100.0, "count": v.count, "rail": v.rail.len() }));
+        }
+    }
+    let mut album_filter = Vec::new();
+    for f in [FormatFilter::Flac, FormatFilter::HiRes, FormatFilter::Lossy] {
+        let v = lib.albums_query(AlbumSort::Artist, 1, f, None, 0, 120);
+        album_filter.push(json!({ "filter": format!("{f:?}"), "ms": (v.ms * 100.0).round() / 100.0, "count": v.count }));
+    }
+    let av = lib.albums_query(AlbumSort::Artist, 1, FormatFilter::All, None, 0, 120);
+    let mut album_rows = Vec::new();
+    let mut album_detail = Vec::new();
+    for i in 0..300usize {
+        let start = (i * 7919) % av.count.max(1) / 60 * 60;
+        let t = Instant::now();
+        let rows = lib.albums_rows(av.view_id, start, 60);
+        album_rows.push(t.elapsed().as_secs_f64() * 1000.0);
+        if i < 100 {
+            if let Some(a) = rows.first() {
+                let t = Instant::now();
+                lib.album_detail(a.id).unwrap();
+                album_detail.push(t.elapsed().as_secs_f64() * 1000.0);
+            }
+        }
+    }
     json!({ "indexBuildMs": index_ms, "tracks": n, "firstArtistSortMs": first_sort_ms,
+            "albums": { "count": av.count, "query": album_q, "filters": album_filter, "rows60": pct(album_rows), "detail": pct(album_detail) },
             "filterFts": pct(fts), "filterMemory": pct(mem), "rowFetch200": pct(fetch), "queries": per_query, "sorts": sorts,
             "globalSearch": pct(global), "globalQueries": global_q })
 }

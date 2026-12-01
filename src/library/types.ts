@@ -45,6 +45,8 @@ export interface TrackRow {
   /** bytes */
   size?: number;
   path?: string;
+  /** library album id (Go to album) */
+  albumId?: number;
   /** Known audio extension the app can't play (S-07); `format` then holds the format name from the extension. */
   unsupported?: boolean;
   /** The track's source is offline (S-09). */
