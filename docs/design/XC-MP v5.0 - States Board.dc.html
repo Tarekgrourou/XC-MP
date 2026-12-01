@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<title>XC-MP v5.0 · States</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script src="ds-sprite.js"></script>
+<style>html,body{margin:0;background:#E2E2E6;-webkit-font-smoothing:antialiased}a{color:#315BD6;text-decoration:none}a:hover{text-decoration:underline}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:default}</style>
+</helmet>
+
+<div style="padding:56px 64px 96px; display:flex; flex-direction:column; gap:56px; font-family:'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,sans-serif; color:#1E1F23; font-size:13px; line-height:18px;">
+
+  <header style="max-width:960px; display:flex; flex-direction:column; gap:12px;">
+    <div style="display:flex; gap:16px; font-size:12px; color:#555B66;"><a href="Desktop Music Player - XC-MP v5.0.dc.html">Desktop v5.0 prototype</a></div>
+    <h1 style="margin:0; font-size:28px; line-height:34px; font-weight:600; letter-spacing:-0.012em;">XC-MP v5.0 · States</h1>
+    <p style="margin:0; max-width:720px; color:#454952; text-wrap:pretty;">Empty, loading and error states for the desktop app. Each frame is 960 × 600, the minimum window size. Rules follow the Feedback table in INTERACTION-PATTERNS.md: a state replaces the content area only, uses one heading, one sentence and at most one primary action, and never hides the header or toolbar that can resolve it.</p>
+    <div style="display:flex; flex-wrap:wrap; gap:8px 24px; padding-top:4px; font-size:12px; color:#454952;">
+      <span style="font-weight:600; color:#1E1F23;">RTL rules</span>
+      <span>Layout, navigation and chevrons mirror</span>
+      <span>Transport, progress and times stay LTR</span>
+      <span>Artist and album names keep their own script</span>
+      <span>Western digits</span>
+    </div>
+  </header>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+    <section style="display:flex; flex-direction:column; gap:24px;">
+      <div style="display:flex; align-items:baseline; gap:12px; border-bottom:1px solid #C9CAD0; padding-bottom:8px; max-width:2016px;">
+        <h2 style="margin:0; font-size:20px; line-height:26px; font-weight:600;">{{ g.title }}</h2>
+        <span style="font-size:12px; color:#555B66;">{{ g.sub }}</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:56px 48px;">
+        <sc-for list="{{ g.frames }}" as="f" hint-placeholder-count="2">
+          <div id="{{ f.id }}" style="width:960px; display:flex; flex-direction:column; gap:16px;">
+            <div style="{{ themeStyle }}">
+              <div dir="{{ dir }}" data-screen-label="{{ f.label }}" style="width:960px; height:600px; display:flex; flex-direction:column; background:var(--window); color:var(--t1); border-radius:10px; overflow:hidden; box-shadow:0 0 0 1px rgba(0,0,0,.08), 0 24px 64px rgba(0,0,0,.16); font-size:13px; line-height:18px;">
+
+                <div style="flex:none; height:44px; display:flex; align-items:center; gap:6px; padding:0 10px;">
+                  <span style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--t2);"><svg width="16" height="16" style="transform:{{ flip }};"><use xlinkHref="#i-back"></use></svg></span>
+                  <span style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--dis);"><svg width="16" height="16" style="transform:{{ flip }};"><use xlinkHref="#i-fwd"></use></svg></span>
+                  <span style="padding:0 6px; font-size:12px; color:var(--t2);">{{ f.crumb }}</span>
+                  <span style="flex:1;"></span>
+                  <sc-if value="{{ f.chip.show }}"><span style="display:flex; align-items:center; gap:6px; padding:0 8px; font-size:12px; color:var(--t2);"><span style="width:6px; height:6px; border-radius:3px; background:{{ f.chip.dot }};"></span>{{ f.chip.text }}</span></sc-if>
+                  <span style="width:200px; height:28px; box-sizing:border-box; display:flex; align-items:center; gap:6px; padding:0 8px; border-radius:6px; background:var(--panel); box-shadow:inset 0 0 0 1px var(--border); color:var(--t3); font-size:12px; opacity:{{ f.searchOp }};"><svg width="14" height="14"><use xlinkHref="#i-search"></use></svg><span style="flex:1;">{{ t.search }}</span><span dir="ltr" style="font-size:11px;">Ctrl K</span></span>
+                  <span style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--t2);"><svg width="16" height="16"><use xlinkHref="#i-settings"></use></svg></span>
+                </div>
+
+                <div style="flex:1; min-height:0; display:flex;">
+                  <div style="flex:none; width:48px; display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:4px; color:var(--t2);">
+                    <sc-for list="{{ rail }}" as="r" hint-placeholder-count="7">
+                      <span style="width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; opacity:{{ f.railOp }};"><svg width="16" height="16"><use xlinkHref="{{ r }}"></use></svg></span>
+                    </sc-for>
+                    <span style="flex:1;"></span>
+                    <span style="width:32px; height:32px; margin-bottom:8px; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16"><use xlinkHref="#i-settings"></use></svg></span>
+                  </div>
+
+                  <div style="flex:1; min-width:0; margin-inline-end:8px; background:var(--panel); border-radius:10px; box-shadow:0 0 0 1px var(--border); overflow:hidden; position:relative; display:flex; flex-direction:column;">
+
+                    <sc-if value="{{ f.isFirst }}">
+                      <div style="flex:1; margin:16px; border-radius:10px; box-shadow:inset 0 0 0 1px var(--border2); outline:2px dashed var(--border2); outline-offset:-2px; display:flex; align-items:center; justify-content:center; padding:24px;">
+                        <div style="max-width:440px; display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;">
+                          <span style="width:56px; height:56px; border-radius:10px; background:var(--raised); box-shadow:inset 0 0 0 1px var(--border); display:flex; align-items:center; justify-content:center; color:var(--t2);"><svg width="24" height="24"><use xlinkHref="#i-folder"></use></svg></span>
+                          <h3 style="margin:4px 0 0; font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.015em;">{{ f.t.title }}</h3>
+                          <p style="margin:0; color:var(--t2); text-wrap:pretty;">{{ f.t.body }}</p>
+                          <span style="margin-top:8px; height:32px; display:flex; align-items:center; gap:6px; padding:0 14px; border-radius:6px; background:var(--t1); color:var(--panel); font-weight:600;"><svg width="14" height="14"><use xlinkHref="#i-plus"></use></svg>{{ f.t.primary }}</span>
+                          <span style="font-size:12px; color:var(--t3);">{{ f.t.hint }}</span>
+                          <span dir="ltr" style="margin-top:20px; font-size:11px; line-height:14px; color:var(--t3); letter-spacing:0.02em;">FLAC · ALAC · WAV · AIFF · MP3 · AAC · Ogg Vorbis · Opus</span>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isEmptyLib }}">
+                      <div style="flex:1; display:flex; align-items:center; justify-content:center; padding:24px;">
+                        <div style="max-width:440px; display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;">
+                          <span style="width:56px; height:56px; border-radius:10px; background:var(--raised); box-shadow:inset 0 0 0 1px var(--border); display:flex; align-items:center; justify-content:center; color:var(--t2);"><svg width="24" height="24"><use xlinkHref="#i-disc"></use></svg></span>
+                          <h3 style="margin:4px 0 0; font-size:15px; line-height:20px; font-weight:600;">{{ f.t.title }}</h3>
+                          <p style="margin:0; color:var(--t2); text-wrap:pretty;">{{ f.t.body }}</p>
+                          <p style="margin:0; font-size:12px; color:var(--t3); text-wrap:pretty;">{{ f.t.note }}</p>
+                          <div style="margin-top:8px; display:flex; gap:8px;">
+                            <span style="height:32px; display:flex; align-items:center; gap:6px; padding:0 14px; border-radius:6px; background:var(--t1); color:var(--panel); font-weight:600;"><svg width="14" height="14"><use xlinkHref="#i-plus"></use></svg>{{ f.t.primary }}</span>
+                            <span style="height:32px; display:flex; align-items:center; padding:0 12px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); font-weight:500;">{{ f.t.secondary }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isScan }}">
+                      <div style="flex:1; min-height:0; overflow:hidden; padding:16px; display:flex; flex-direction:column; gap:16px;">
+                        <div style="display:flex; align-items:baseline; gap:8px;"><h3 style="margin:0; font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.015em;">{{ f.t.title }}</h3><span style="font-size:12px; color:var(--t3);">{{ f.t.count }}</span></div>
+                        <div role="status" style="padding:12px; border-radius:8px; background:var(--raised); box-shadow:inset 0 0 0 1px var(--border); display:flex; flex-direction:column; gap:10px;">
+                          <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-weight:600;">{{ f.t.scanTitle }}</span>
+                            <span style="flex:1; font-size:12px; color:var(--t2);">{{ f.t.scanSub }}</span>
+                            <span style="height:28px; display:flex; align-items:center; padding:0 10px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); background:var(--panel); font-size:12px; font-weight:600;">{{ f.t.pause }}</span>
+                          </div>
+                          <div style="height:4px; border-radius:2px; background:var(--border); display:flex;"><div style="width:33%; border-radius:2px; background:var(--acc);"></div></div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:16px 14px;">
+                          <sc-for list="{{ f.tiles }}" as="a" hint-placeholder-count="12">
+                            <div style="display:flex; flex-direction:column; gap:6px;">
+                              <div style="aspect-ratio:1; border-radius:6px; background:{{ a.bg }}; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);"></div>
+                              <sc-if value="{{ a.real }}"><div style="display:flex; flex-direction:column;"><span style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ a.t }}</span><span style="font-size:12px; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ a.a }}</span></div></sc-if>
+                              <sc-if value="{{ a.skel }}"><div style="display:flex; flex-direction:column; gap:6px; padding-top:3px;"><span style="width:80%; height:10px; border-radius:3px; background:var(--hover);"></span><span style="width:55%; height:10px; border-radius:3px; background:var(--hover);"></span></div></sc-if>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isLoad }}">
+                      <div aria-busy="true" style="flex:1; min-height:0; overflow:hidden; padding:16px; display:flex; flex-direction:column; gap:20px;">
+                        <div style="display:flex; gap:20px;">
+                          <div style="flex:none; width:172px; height:172px; border-radius:6px; background:var(--hover);"></div>
+                          <div style="flex:1; display:flex; flex-direction:column; gap:12px; padding-top:20px;">
+                            <span style="width:22%; height:10px; border-radius:3px; background:var(--hover);"></span>
+                            <span style="width:46%; height:26px; border-radius:4px; background:var(--hover);"></span>
+                            <span style="width:28%; height:14px; border-radius:3px; background:var(--hover);"></span>
+                            <span style="width:52%; height:10px; border-radius:3px; background:var(--hover);"></span>
+                            <div style="display:flex; gap:8px; margin-top:16px;"><span style="width:84px; height:32px; border-radius:6px; background:var(--hover);"></span><span style="width:96px; height:32px; border-radius:6px; background:var(--hover);"></span></div>
+                          </div>
+                        </div>
+                        <div style="display:flex; flex-direction:column;">
+                          <sc-for list="{{ skelRows }}" as="w" hint-placeholder-count="7">
+                            <div style="height:36px; display:flex; align-items:center; gap:16px; padding:0 10px; border-bottom:1px solid var(--border);"><span style="width:12px; height:10px; border-radius:3px; background:var(--hover);"></span><span style="width:{{ w }}; height:10px; border-radius:3px; background:var(--hover);"></span><span style="flex:1;"></span><span style="width:30px; height:10px; border-radius:3px; background:var(--hover);"></span></div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isNoRes }}">
+                      <div style="flex:1; min-height:0; padding:16px; display:flex; flex-direction:column; gap:12px;">
+                        <div style="display:flex; align-items:baseline; gap:8px;"><h3 style="margin:0; font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.015em;">{{ f.t.title }}</h3><span style="font-size:12px; color:var(--t3);">{{ f.t.count }}</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <span style="width:220px; height:28px; box-sizing:border-box; display:flex; align-items:center; gap:6px; padding:0 8px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--acc); color:var(--t1); font-size:12px;"><svg width="14" height="14" style="color:var(--t3);"><use xlinkHref="#i-filter"></use></svg><span style="flex:1;">nocturne</span><svg width="12" height="12" style="color:var(--t3);"><use xlinkHref="#i-close"></use></svg></span>
+                          <span style="height:28px; display:flex; align-items:center; gap:6px; padding:0 6px 0 10px; border-radius:6px; background:var(--accbg); color:var(--acc); font-size:12px; font-weight:600;">{{ f.t.chipText }}<svg width="12" height="12"><use xlinkHref="#i-close"></use></svg></span>
+                          <span style="flex:1;"></span>
+                          <span style="display:flex; gap:2px; padding:2px; border-radius:8px; background:var(--raised); box-shadow:inset 0 0 0 1px var(--border);"><span style="width:28px; height:24px; border-radius:6px; background:var(--panel); box-shadow:0 1px 2px rgba(0,0,0,.12); display:flex; align-items:center; justify-content:center;"><svg width="14" height="14"><use xlinkHref="#i-grid"></use></svg></span><span style="width:28px; height:24px; display:flex; align-items:center; justify-content:center; color:var(--t2);"><svg width="14" height="14"><use xlinkHref="#i-list"></use></svg></span></span>
+                        </div>
+                        <div role="status" style="flex:1; display:flex; align-items:center; justify-content:center; padding-bottom:40px;">
+                          <div style="max-width:420px; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center;">
+                            <svg width="24" height="24" style="color:var(--t2);"><use xlinkHref="#i-search"></use></svg>
+                            <span style="font-size:15px; line-height:20px; font-weight:600;">{{ f.t.empty }}</span>
+                            <span style="color:var(--t2); text-wrap:pretty;">{{ f.t.emptySub }}</span>
+                            <div style="margin-top:6px; display:flex; align-items:center; gap:12px;">
+                              <span style="height:32px; display:flex; align-items:center; padding:0 12px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); font-weight:600;">{{ f.t.primary }}</span>
+                              <span style="color:var(--acc); font-weight:500;">{{ f.t.secondary }}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isOffline }}">
+                      <div role="status" style="flex:none; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; background:var(--warnbg); border-bottom:1px solid var(--border);">
+                        <svg width="16" height="16" style="flex:none; color:var(--warn);"><use xlinkHref="#i-drive"></use></svg>
+                        <span style="flex:1; text-wrap:pretty;">{{ f.t.banner }}</span>
+                        <span style="height:28px; display:flex; align-items:center; padding:0 10px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); background:var(--panel); font-size:12px; font-weight:600;">{{ f.t.primary }}</span>
+                        <span style="height:28px; display:flex; align-items:center; padding:0 8px; font-size:12px; font-weight:500; color:var(--t2);">{{ f.t.secondary }}</span>
+                      </div>
+                      <div style="flex:1; min-height:0; overflow:hidden; padding:16px; display:flex; flex-direction:column; gap:16px;">
+                        <div style="display:flex; align-items:baseline; gap:8px;"><h3 style="margin:0; font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.015em;">{{ f.t.title }}</h3><span style="font-size:12px; color:var(--t3);">{{ f.t.count }}</span></div>
+                        <div style="display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:16px 14px;">
+                          <sc-for list="{{ f.tiles }}" as="a" hint-placeholder-count="12">
+                            <div title="{{ a.tip }}" style="display:flex; flex-direction:column; gap:6px; opacity:{{ a.op }};">
+                              <div style="aspect-ratio:1; border-radius:6px; background:{{ a.bg }}; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); position:relative;">
+                                <sc-if value="{{ a.off }}"><span style="position:absolute; inset-block-end:6px; inset-inline-start:6px; width:22px; height:22px; border-radius:11px; background:#FFFFFF; color:#202124; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,.18);"><svg width="12" height="12"><use xlinkHref="#i-drive"></use></svg></span></sc-if>
+                              </div>
+                              <div style="display:flex; flex-direction:column;"><span style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ a.t }}</span><span style="font-size:12px; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ a.a }}</span></div>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isTracks }}">
+                      <div style="flex:1; min-height:0; overflow:hidden; padding:16px; display:flex; flex-direction:column; gap:16px;">
+                        <div style="display:flex; gap:16px; align-items:flex-end;">
+                          <div style="flex:none; width:96px; height:96px; border-radius:6px; background:#1C1A16; box-shadow:0 0 0 1px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.12);"></div>
+                          <div style="display:flex; flex-direction:column; gap:4px; padding-bottom:2px;">
+                            <span style="font-size:12px; color:var(--t3);">{{ f.t.genre }}</span>
+                            <span style="font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.015em;">Ghosts</span>
+                            <span style="font-size:15px; line-height:20px; font-weight:600; color:var(--t2);">Hania Rani</span>
+                          </div>
+                        </div>
+                        <div style="display:flex; flex-direction:column;">
+                          <div style="height:28px; display:flex; align-items:center; gap:12px; padding:0 10px; border-bottom:1px solid var(--border); font-size:11px; font-weight:600; letter-spacing:0.04em; color:var(--t3);"><span style="width:20px; text-align:center;">#</span><span style="flex:1;">{{ t.colTitle }}</span><span>{{ t.colTime }}</span></div>
+                          <sc-for list="{{ f.rows }}" as="r" hint-placeholder-count="7">
+                            <div style="min-height:36px; display:flex; align-items:center; gap:12px; padding:0 4px 0 10px; padding-inline:10px 4px; border-bottom:1px solid var(--border); background:{{ r.bg }};">
+                              <span style="width:20px; display:flex; justify-content:center; font-size:12px; color:{{ r.numColor }}; font-variant-numeric:tabular-nums;">
+                                <sc-if value="{{ r.showNum }}">{{ r.n }}</sc-if>
+                                <sc-if value="{{ r.miss }}"><svg width="14" height="14" style="color:var(--warn);"><use xlinkHref="#i-warn"></use></svg></sc-if>
+                                <sc-if value="{{ r.playing }}"><svg width="14" height="14" style="color:var(--acc);"><use xlinkHref="#i-speaker"></use></svg></sc-if>
+                              </span>
+                              <span style="flex:1; min-width:0; display:flex; align-items:center; gap:10px;">
+                                <span style="color:{{ r.titleColor }}; font-weight:{{ r.weight }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ r.title }}</span>
+                                <sc-if value="{{ r.miss }}"><span style="font-size:12px; color:var(--warn); font-weight:500;">{{ t.notFound }}</span><span style="height:24px; display:flex; align-items:center; padding:0 8px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); font-size:12px; font-weight:600;">{{ t.locate }}</span></sc-if>
+                                <sc-if value="{{ r.unsup }}"><span style="height:20px; display:flex; align-items:center; padding:0 6px; border-radius:4px; box-shadow:inset 0 0 0 1px var(--border2); font-size:11px; font-weight:600; letter-spacing:0.02em; color:var(--t2);">{{ t.cantPlay }}</span></sc-if>
+                              </span>
+                              <span dir="ltr" style="width:44px; text-align:end; padding-inline-end:6px; font-size:12px; color:{{ r.numColor }}; font-variant-numeric:tabular-nums;">{{ r.time }}</span>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.isSources }}">
+                      <div style="flex:1; min-height:0; padding:16px; display:flex; flex-direction:column; gap:16px;">
+                        <div style="display:flex; flex-direction:column; gap:4px;"><h3 style="margin:0; font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.015em;">{{ f.t.title }}</h3><span style="color:var(--t2);">{{ f.t.sub }}</span></div>
+                        <div style="border-radius:8px; box-shadow:inset 0 0 0 1px var(--border); display:flex; flex-direction:column;">
+                          <sc-for list="{{ f.sources }}" as="s" hint-placeholder-count="3">
+                            <div style="display:flex; flex-direction:column; gap:8px; padding:12px; border-bottom:1px solid var(--border); background:{{ s.bg }};">
+                              <div style="display:flex; align-items:center; gap:12px;">
+                                <span style="width:32px; height:32px; border-radius:6px; background:var(--raised); box-shadow:inset 0 0 0 1px var(--border); display:flex; align-items:center; justify-content:center; color:var(--t2);"><svg width="16" height="16"><use xlinkHref="{{ s.icon }}"></use></svg></span>
+                                <div style="flex:1; min-width:0; display:flex; flex-direction:column;"><span style="font-weight:500;">{{ s.name }}</span><span dir="ltr" style="font-size:12px; color:var(--t3); text-align:start; unicode-bidi:plaintext;">{{ s.path }}</span></div>
+                                <span style="font-size:12px; color:var(--t3); font-variant-numeric:tabular-nums;">{{ s.files }}</span>
+                                <span style="display:flex; align-items:center; gap:6px; font-size:12px; color:{{ s.stColor }}; font-weight:500;"><span style="width:6px; height:6px; border-radius:3px; background:{{ s.stColor }};"></span>{{ s.status }}</span>
+                              </div>
+                              <sc-if value="{{ s.err }}">
+                                <div style="display:flex; align-items:center; gap:10px; padding-inline-start:44px;">
+                                  <span style="flex:1; font-size:12px; color:var(--t2); text-wrap:pretty;">{{ s.msg }}</span>
+                                  <span style="height:28px; display:flex; align-items:center; padding:0 10px; border-radius:6px; background:var(--t1); color:var(--panel); font-size:12px; font-weight:600;">{{ s.action }}</span>
+                                  <span style="height:28px; display:flex; align-items:center; padding:0 8px; font-size:12px; font-weight:500; color:var(--t2);">{{ s.action2 }}</span>
+                                </div>
+                              </sc-if>
+                            </div>
+                          </sc-for>
+                        </div>
+                        <span style="align-self:flex-start; height:32px; display:flex; align-items:center; gap:6px; padding:0 12px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); font-weight:600;"><svg width="14" height="14"><use xlinkHref="#i-plus"></use></svg>{{ f.t.add }}</span>
+                      </div>
+                    </sc-if>
+
+                    <sc-if value="{{ f.toast.show }}">
+                      <div style="position:absolute; left:0; right:0; bottom:16px; display:flex; justify-content:center; pointer-events:none;">
+                        <div role="status" style="display:flex; align-items:center; gap:12px; padding:8px 8px 8px 12px; padding-inline:12px 8px; border-radius:10px; background:var(--panel); box-shadow:0 12px 32px rgba(20,20,30,.16), 0 0 0 1px var(--border2);">
+                          <svg width="18" height="18" style="flex:none; color:var(--warn);"><use xlinkHref="{{ f.toast.icon }}"></use></svg>
+                          <span style="max-width:420px; text-wrap:pretty;">{{ f.toast.text }}</span>
+                          <span style="height:28px; display:flex; align-items:center; padding:0 10px; border-radius:6px; box-shadow:inset 0 0 0 1px var(--border2); font-size:12px; font-weight:600;">{{ f.toast.action }}</span>
+                          <span style="width:24px; height:24px; display:flex; align-items:center; justify-content:center; color:var(--t3);"><svg width="12" height="12"><use xlinkHref="#i-close"></use></svg></span>
+                        </div>
+                      </div>
+                    </sc-if>
+                  </div>
+                </div>
+
+                <div style="flex:none; height:64px; display:flex; align-items:center; gap:16px; padding:0 16px;">
+                  <div style="width:200px; display:flex; align-items:center; gap:10px; min-width:0;">
+                    <span style="flex:none; width:44px; height:44px; border-radius:4px; background:{{ f.bar.art }}; box-shadow:inset 0 0 0 1px var(--border); display:flex; align-items:center; justify-content:center; color:var(--t3);"><sc-if value="{{ f.bar.idle }}"><svg width="16" height="16"><use xlinkHref="#i-disc"></use></svg></sc-if></span>
+                    <div style="min-width:0; display:flex; flex-direction:column;"><span style="font-weight:600; color:{{ f.bar.titleColor }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ f.bar.title }}</span><span style="font-size:12px; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ f.bar.artist }}</span></div>
+                  </div>
+                  <div dir="ltr" style="flex:1; min-width:0; display:flex; align-items:center; gap:14px; opacity:{{ f.bar.op }};">
+                    <svg width="16" height="16" style="color:var(--t2);"><use xlinkHref="#i-shuffle"></use></svg>
+                    <svg width="16" height="16"><use xlinkHref="#i-prev"></use></svg>
+                    <span style="width:36px; height:36px; border-radius:18px; background:var(--t1); color:var(--panel); display:flex; align-items:center; justify-content:center;"><svg width="16" height="16"><use xlinkHref="{{ f.bar.ppIcon }}"></use></svg></span>
+                    <svg width="16" height="16"><use xlinkHref="#i-next"></use></svg>
+                    <svg width="16" height="16" style="color:var(--t2);"><use xlinkHref="#i-repeat"></use></svg>
+                    <span style="font-size:12px; color:var(--t3); font-variant-numeric:tabular-nums;">{{ f.bar.pos }}</span>
+                    <span style="flex:1; height:4px; border-radius:2px; background:var(--border); display:flex;"><span style="width:{{ f.bar.pct }}; border-radius:2px; background:var(--acc);"></span></span>
+                    <span style="font-size:12px; color:var(--t3); font-variant-numeric:tabular-nums;">{{ f.bar.rem }}</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:10px; color:var(--t2);">
+                    <span title="{{ f.bar.outTip }}" style="height:28px; display:flex; align-items:center; gap:6px; padding:0 6px; border-radius:6px; color:{{ f.bar.outColor }}; background:{{ f.bar.outBg }}; font-size:12px; font-weight:600;"><svg width="16" height="16"><use xlinkHref="{{ f.bar.outIcon }}"></use></svg>{{ f.bar.outLabel }}</span>
+                    <svg width="16" height="16"><use xlinkHref="#i-queue"></use></svg>
+                    <svg width="16" height="16"><use xlinkHref="#i-vol"></use></svg>
+                    <span style="width:64px; height:4px; border-radius:2px; background:var(--border); display:flex;"><span style="width:70%; border-radius:2px; background:var(--t1);"></span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:200px repeat(3, minmax(0,1fr)); gap:24px; padding:0 4px; font-size:12px; line-height:17px; color:#3E424A;">
+              <div style="display:flex; flex-direction:column; gap:4px;"><span style="align-self:flex-start; padding:1px 6px; border-radius:4px; background:#1E1F23; color:#FFFFFF; font-size:11px; font-weight:600; letter-spacing:0.02em;">{{ f.id }}</span><span style="font-size:15px; line-height:20px; font-weight:600; color:#1E1F23;">{{ f.name }}</span></div>
+              <div style="display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; font-weight:600; letter-spacing:0.04em; color:#646A74;">TRIGGER</span><span style="text-wrap:pretty;">{{ f.spec.trigger }}</span></div>
+              <div style="display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; font-weight:600; letter-spacing:0.04em; color:#646A74;">BEHAVIOUR</span><span style="text-wrap:pretty;">{{ f.spec.rule }}</span></div>
+              <div style="display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; font-weight:600; letter-spacing:0.04em; color:#646A74;">ACTIONS</span><span style="text-wrap:pretty;">{{ f.spec.actions }}</span></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;direction&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ltr&quot;,&quot;rtl&quot;],&quot;default&quot;:&quot;ltr&quot;,&quot;tsType&quot;:&quot;'ltr'|'rtl'&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const rtl = (this.props.direction ?? 'ltr') === 'rtl';
+    const dark = (this.props.theme ?? 'light') === 'dark';
+    const L = (en, ar) => (rtl ? ar : en);
+    const C = dark
+      ? { window: '#0F0F11', panel: '#19191C', raised: '#202024', hover: '#26262B', border: '#2A2A30', border2: '#3B3B43', t1: '#F3F3F5', t2: '#ADADB7', t3: '#93939D', dis: '#5F6069', acc: '#86A0F5', accbg: '#2F3447', warn: '#F0A44B', warnbg: '#2C2418', err: '#FF7A6B', ok: '#4CC27F' }
+      : { window: '#ECECEF', panel: '#FFFFFF', raised: '#F6F6F8', hover: '#F1F1F4', border: '#E3E3E8', border2: '#D0D0D7', t1: '#202124', t2: '#555B66', t3: '#646A74', dis: '#A2A6AD', acc: '#315BD6', accbg: '#E8EDFA', warn: '#A35407', warnbg: '#FBF3EA', err: '#C42B1C', ok: '#27794A' };
+    const themeStyle = {}; Object.keys(C).forEach(k => { themeStyle['--' + k] = C[k]; });
+    const sep = rtl ? ' ‹ ' : ' › ';
+    const crumb = (...p) => p.join(sep);
+
+    const ALB = [
+      ['Ghosts', 'Hania Rani', '#1C1A16'], ['In Rainbows', 'Radiohead', '#C9B79C'], ['The Blue Notebooks', 'Max Richter', '#5D6B7A'], ['Promises', 'Floating Points', '#A34E3B'],
+      ['Ágætis byrjun', 'Sigur Rós', '#E3D9C6'], ['Bloom', 'Beach House', '#3F5E4E'], ['Felt', 'Nils Frahm', '#7C6A9A'], ['Blue Lines', 'Massive Attack', '#1F3A5F'],
+      ['Music Has the Right to Children', 'Boards of Canada', '#D8A84E'], ['Re:member', 'Ólafur Arnalds', '#B8C4C9'], ['Spaces', 'Nils Frahm', '#6E4B3A'], ['Immunity', 'Jon Hopkins', '#9AA67C']
+    ];
+    const scanTiles = ALB.map((a, i) => i < 5 ? { real: true, skel: false, t: a[0], a: a[1], bg: a[2] } : { real: false, skel: true, bg: C.hover });
+    const offIdx = [2, 5, 6, 9];
+    const offTiles = ALB.map((a, i) => { const off = offIdx.includes(i); return { t: a[0], a: a[1], bg: a[2], off, op: off ? 0.5 : 1, tip: off ? L('Unavailable · Vinyl rips is disconnected', 'غير متاح · Vinyl rips غير متصل') : '' }; });
+
+    const TR = [['Oltre Terra', '2:40'], ['Hello', '5:08'], ["Don't Break My Heart", '5:22'], ['24.03', '4:13'], ['Dancing With Ghosts', '4:59'], ['A Day in Never', '4:26'], ['Whispering House', '3:47']];
+    const rows = (miss, unsup, playing) => TR.map((r, i) => {
+      const m = i === miss, u = i === unsup, p = i === playing;
+      return { n: i + 1, title: r[0], time: r[1], miss: m, unsup: u, playing: p, showNum: !m && !p,
+        titleColor: m || u ? C.t3 : (p ? C.acc : C.t1), numColor: p ? C.acc : C.t3, weight: p ? 600 : 400, bg: p ? C.accbg : 'transparent' };
+    });
+
+    const idleBar = { idle: true, art: C.raised, title: L('Nothing playing', 'لا يوجد تشغيل'), titleColor: C.t3, artist: '', op: 0.4, ppIcon: '#i-play', pos: '0:00', rem: '0:00', pct: '0%', outIcon: '#i-speaker', outColor: C.t2, outBg: 'transparent', outLabel: '', outTip: '' };
+    const bar = (title, pos, rem, pct, playing, extra) => Object.assign({ idle: false, art: '#1C1A16', title, titleColor: C.t1, artist: 'Hania Rani', op: 1, ppIcon: playing ? '#i-pause' : '#i-play', pos, rem, pct, outIcon: '#i-speaker', outColor: C.t2, outBg: 'transparent', outLabel: '', outTip: L('Output: USB DAC', 'المخرج: USB DAC') }, extra || {});
+    const noChip = { show: false };
+    const noToast = { show: false };
+    const base = { isFirst: false, isEmptyLib: false, isScan: false, isLoad: false, isNoRes: false, isOffline: false, isTracks: false, isSources: false, railOp: 1, searchOp: 1, chip: noChip, toast: noToast, tiles: [], rows: [], sources: [] };
+    const F = o => { const f = Object.assign({}, base, o); f.label = f.id + ' ' + f.name; return f; };
+
+    const groups = [
+      { title: 'Onboarding', sub: 'No library yet, first scan, nothing found', frames: [
+        F({ id: 'S-01', name: 'First run', isFirst: true, railOp: 0.4, searchOp: 0.5, crumb: L('Library', 'المكتبة'), bar: idleBar,
+          t: { title: L('Add your music', 'أضف موسيقاك'), body: L('Choose the folders that hold your music. XC-MP reads files where they are and never moves or changes them.', 'اختر المجلدات التي تحتوي على موسيقاك. يقرأ XC-MP الملفات في أماكنها ولا ينقلها أو يعدّلها أبدًا.'), primary: L('Add folder…', 'إضافة مجلد…'), hint: L('Or drop a folder anywhere in this window', 'أو اسحب مجلدًا وأفلته في أي مكان في هذه النافذة') },
+          spec: { trigger: 'No sources configured (fresh install, or every source removed).', rule: 'Replaces the workspace. Rail destinations and search are disabled; Settings stays available. The whole window is a drop target.', actions: 'Add folder… opens the system folder picker. Dropping a folder adds it and starts S-02.' } }),
+        F({ id: 'S-02', name: 'First scan', isScan: true, crumb: L('Library', 'المكتبة'), bar: idleBar, tiles: scanTiles,
+          chip: { show: true, dot: C.acc, text: L('Scanning… 33%', 'جارٍ الفحص… 33%') },
+          t: { title: L('Library', 'المكتبة'), count: L('212 albums so far', '212 ألبومًا حتى الآن'), scanTitle: L('Scanning Music', 'جارٍ فحص Music'), scanSub: L('1,284 of about 3,900 files', '1,284 من نحو 3,900 ملف'), pause: L('Pause', 'إيقاف مؤقت') },
+          spec: { trigger: 'A new source is added and its files are being read.', rule: 'The library is usable during the scan. Albums appear as their tags are read; unread slots show skeletons. The total is an estimate until the folder walk finishes.', actions: 'Pause / Resume. Found albums can be played immediately. Progress also shows in the title-bar chip.' } }),
+        F({ id: 'S-03', name: 'No music found', isEmptyLib: true, crumb: L('Library', 'المكتبة'), bar: idleBar,
+          chip: { show: true, dot: C.warn, text: L('Scan finished', 'اكتمل الفحص') },
+          t: { title: L('No music found', 'لم يتم العثور على موسيقى'), body: L('XC-MP scanned 3 folders in Music and found no audio files it can play.', 'فحص XC-MP ثلاثة مجلدات في Music ولم يجد ملفات صوتية يمكنه تشغيلها.'), note: L('41 files were skipped because their format is not supported.', 'تم تخطي 41 ملفًا لأن صيغتها غير مدعومة.'), primary: L('Add another folder…', 'إضافة مجلد آخر…'), secondary: L('Open Sources', 'فتح المصادر') },
+          spec: { trigger: 'Scan complete with 0 playable files.', rule: 'Say what was checked. If files were skipped, give the count so the folder is not reported as empty when it is not.', actions: 'Add another folder… (primary). Open Sources lists skipped files by format.' } })
+      ] },
+      { title: 'Loading & results', sub: 'Waiting for content, filters that match nothing', frames: [
+        F({ id: 'S-04', name: 'Loading', isLoad: true, crumb: crumb(L('Artists', 'الفنانون'), 'Hania Rani', 'Ghosts'), bar: bar('Hello', '1:43', '−3:25', '34%', true),
+          spec: { trigger: 'Page content not ready after 300 ms (cold cache, slow drive).', rule: 'Skeleton matches the final layout: artwork, header lines, actions, rows. No spinner. Under 300 ms show nothing to avoid a flash.', actions: 'None. Navigation and playback stay live.' } }),
+        F({ id: 'S-05', name: 'No results', isNoRes: true, crumb: L('Albums', 'الألبومات'), bar: bar('Hello', '1:43', '−3:25', '34%', true),
+          t: { title: L('Albums', 'الألبومات'), count: L('0 of 1,048', '0 من 1,048'), chipText: L('Genre: Jazz', 'النوع: جاز'), empty: L('No albums match “nocturne” in Jazz', 'لا توجد ألبومات تطابق “nocturne” في جاز'), emptySub: L('Clear the genre filter, or search the whole library.', 'امسح عامل تصفية النوع، أو ابحث في المكتبة كلها.'), primary: L('Clear filters', 'مسح عوامل التصفية'), secondary: L('Search whole library', 'البحث في المكتبة كلها') },
+          spec: { trigger: 'A filter or search returns 0 items in the current view.', rule: 'Header, count and toolbar stay visible so the filter can be changed in place. The sentence names every active filter.', actions: 'Clear filters resets this view only. Search whole library opens global search with the same text.' } })
+      ] },
+      { title: 'Errors & recovery', sub: 'Files, formats, sources and devices', frames: [
+        F({ id: 'S-06', name: 'Missing file', isTracks: true, crumb: crumb(L('Artists', 'الفنانون'), 'Hania Rani', 'Ghosts'), rows: rows(2, -1, 1), bar: bar('Hello', '1:43', '−3:25', '34%', true),
+          chip: { show: true, dot: C.warn, text: L('1 missing file', 'ملف واحد مفقود') }, t: { genre: L('Ambient / Modern classical', 'Ambient / Modern classical') },
+          spec: { trigger: 'The file path no longer resolves, found on play or on rescan.', rule: 'The row keeps its place but cannot be played. Play and Shuffle skip it. The title-bar chip counts missing files across the library.', actions: 'Locate… opens a file picker and relinks the track. The chip opens a list of all missing files.' } }),
+        F({ id: 'S-07', name: 'Unsupported format', isTracks: true, crumb: crumb(L('Artists', 'الفنانون'), 'Hania Rani', 'Ghosts'), rows: rows(-1, 3, 4), bar: bar('Dancing With Ghosts', '0:04', '−4:55', '2%', true),
+          toast: { show: true, icon: '#i-warn', text: L('Skipped “24.03”. DSD (.dsf) files are not supported.', 'تم تخطي “24.03”. ملفات DSD ‏(.dsf) غير مدعومة.'), action: L('Details', 'التفاصيل') }, t: { genre: 'Ambient / Modern classical' },
+          spec: { trigger: 'The decoder rejects a file during playback.', rule: 'Playback moves to the next track. The toast shows once per format per session; the row keeps a “Can’t play” badge. The format name comes from the file extension when tags are missing, never “Format unknown”.', actions: 'Details opens Properties for the file. The toast closes after 8 s or on ×.' } }),
+        F({ id: 'S-08', name: 'Scan issue', isSources: true, crumb: crumb(L('Settings', 'الإعدادات'), L('Sources', 'المصادر')), bar: bar('Hello', '1:43', '−3:25', '34%', true),
+          chip: { show: true, dot: C.warn, text: L('Scan finished · 1 issue', 'اكتمل الفحص · مشكلة واحدة') },
+          t: { title: L('Sources', 'المصادر'), sub: L('Folders XC-MP watches for music.', 'المجلدات التي يراقبها XC-MP بحثًا عن الموسيقى.'), add: L('Add folder…', 'إضافة مجلد…') },
+          sources: [
+            { icon: '#i-folder', name: 'Music', path: '~/Music', files: '3,904', status: L('Up to date', 'محدّث'), stColor: C.ok, err: false, bg: 'transparent' },
+            { icon: '#i-drive', name: 'Vinyl rips', path: '/Volumes/SSD/Vinyl', files: '2,140', status: L('Up to date', 'محدّث'), stColor: C.ok, err: false, bg: 'transparent' },
+            { icon: '#i-folder', name: 'Downloads', path: '~/Downloads/Albums', files: '—', status: L('Can’t read', 'تتعذر القراءة'), stColor: C.err, err: true, bg: C.raised, msg: L('Permission denied. XC-MP needs access to read this folder.', 'تم رفض الإذن. يحتاج XC-MP إلى إذن لقراءة هذا المجلد.'), action: L('Grant access…', 'منح الإذن…'), action2: L('Remove', 'إزالة') }
+          ],
+          spec: { trigger: 'The OS denies read access to a source folder.', rule: 'Other sources finish scanning. The issue stays in the title-bar chip until it is resolved or the source is removed.', actions: 'Grant access… re-opens the folder picker so the OS records permission. Remove drops the source; its tracks leave the library.' } }),
+        F({ id: 'S-09', name: 'Source disconnected', isOffline: true, crumb: L('Albums', 'الألبومات'), tiles: offTiles, bar: bar('Hello', '1:43', '−3:25', '34%', true),
+          chip: { show: true, dot: C.warn, text: L('1 source offline', 'مصدر واحد غير متصل') },
+          t: { title: L('Albums', 'الألبومات'), count: '1,048', banner: L('Vinyl rips is disconnected. 214 albums are unavailable until the drive is reconnected.', 'مصدر Vinyl rips غير متصل. 214 ألبومًا غير متاحة حتى يُعاد توصيل القرص.'), primary: L('Locate…', 'تحديد الموقع…'), secondary: L('Hide unavailable', 'إخفاء غير المتاح') },
+          spec: { trigger: 'A source’s volume is unmounted (external drive, network share).', rule: 'Banner at the top of the workspace on every page. Offline items stay in place at 50 % with a drive badge; they keep favorites and playlist positions. Clears on reconnect.', actions: 'Locate… lets the user point to the new mount path. Hide unavailable filters offline items until reconnect.' } }),
+        F({ id: 'S-10', name: 'Output device lost', isTracks: true, crumb: crumb(L('Artists', 'الفنانون'), 'Hania Rani', 'Ghosts'), rows: rows(-1, -1, 1), t: { genre: 'Ambient / Modern classical' },
+          bar: bar('Hello', '1:43', '−3:25', '34%', false, { outColor: C.warn, outBg: C.warnbg, outIcon: '#i-warn', outLabel: L('No output', 'لا يوجد مخرج'), outTip: L('USB DAC disconnected', 'تم فصل USB DAC') }),
+          toast: { show: true, icon: '#i-speaker', text: L('USB DAC disconnected. Playback paused.', 'تم فصل USB DAC. توقف التشغيل مؤقتًا.'), action: L('Choose output', 'اختيار المخرج') },
+          spec: { trigger: 'The active audio device is removed or fails.', rule: 'Playback pauses at the current position. XC-MP never switches to another device on its own. The output button stays in the warning state until a device is chosen.', actions: 'Choose output opens the output menu. If the same device returns, the toast changes to “USB DAC reconnected · Resume”.' } })
+      ] }
+    ];
+
+    return {
+      groups, themeStyle,
+      dir: rtl ? 'rtl' : 'ltr', flip: rtl ? 'scaleX(-1)' : 'none',
+      rail: ['#i-pin', '#i-home', '#i-heart', '#i-note', '#i-disc', '#i-user', '#i-playlists', '#i-history'],
+      skelRows: ['38%', '22%', '46%', '30%', '41%', '26%', '34%'],
+      t: { search: L('Search library', 'ابحث في المكتبة'), colTitle: L('TITLE', 'العنوان'), colTime: L('TIME', 'المدة'), notFound: L('File not found', 'الملف غير موجود'), locate: L('Locate…', 'تحديد الموقع…'), cantPlay: L('CAN’T PLAY · DSD', 'لا يمكن التشغيل · DSD') }
+    };
+  }
+}
+</script>
+</body>
+</html>
