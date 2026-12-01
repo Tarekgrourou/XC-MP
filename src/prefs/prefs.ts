@@ -26,6 +26,8 @@ export interface Prefs {
   volume: number;
   muted: boolean;
   outputId: string | null;
+  /** All Music columns, widths, sort and saved views; validated by pages/all-music-view.ts. */
+  allMusic: unknown;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -36,6 +38,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   volume: 0.7,
   muted: false,
   outputId: null,
+  allMusic: null,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -69,6 +72,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     volume: typeof p.volume === "number" ? Math.min(1, Math.max(0, p.volume)) : DEFAULTS.volume,
     muted: typeof p.muted === "boolean" ? p.muted : DEFAULTS.muted,
     outputId: typeof p.outputId === "string" ? p.outputId : null,
+    allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
   };
 }
 

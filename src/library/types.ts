@@ -1,7 +1,11 @@
 // Library view protocol. Stage 2 serves it from a Web Worker; Stage 3 moves it to Rust/SQLite
 // (Rust keeps the sorted id list per view and fetches rows by id, so random index access never needs OFFSET).
 
-export type SortKey = "title" | "artist" | "album" | "year" | "duration" | "format";
+export type SortKey =
+  | "title" | "artist" | "album" | "year" | "duration" | "format"
+  | "genre" | "bitrate" | "sampleRate" | "plays" | "added" | "lastPlayed" | "filename" | "path" | "size"
+  /** artist → album → disc → track; no column shows a sort arrow */
+  | "library";
 export type SortDir = 1 | -1;
 
 export interface SortSpec {

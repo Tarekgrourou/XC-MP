@@ -23,6 +23,17 @@ export const en = {
   "density.balanced": "Balanced rows",
   "density.comfortable": "Comfortable rows",
 
+  // ---------- track rows ----------
+  "row.play": "Play {title}",
+  "row.playing": "Playing",
+  "row.paused": "Paused",
+  "row.offline": "Source offline",
+  "row.cantPlay": "Can’t play",
+  "row.cantPlayFormat": "Can’t play · {format}",
+  "row.aria.missing": "{title}, file not found",
+  "row.aria.unsupported": "{title}, can’t play",
+  "row.aria.offline": "{title}, source offline",
+
   // ---------- columns ----------
   "col.index": "#",
   "col.title": "Title",
@@ -47,6 +58,10 @@ export const en = {
   // ---------- View / Sort / Columns menus ----------
   "view.button": "View",
   "view.modified": "modified",
+  "view.modifiedLabel": "· modified",
+  "view.tip": "Saved views: columns, widths, sort and density",
+  "view.listening": "Listening",
+  "view.audit": "Audit · formats",
   "view.menu.heading": "Views · All Music",
   "view.default": "Default",
   "view.saveAs": "Save current as…",
@@ -67,6 +82,9 @@ export const en = {
   "columns.button": "Columns",
   "columns.menu.heading": "Columns",
   "columns.reset": "Reset columns",
+  "columns.tip": "Choose columns",
+  "columns.hidden": { one: "Columns · {n} hidden", other: "Columns · {n} hidden" },
+  "columns.hiddenTip": "Hidden at this width: {list}",
   "columns.hint.mouse": "Headers: drag the edge to resize, double-click to fit",
   "columns.hint.keyboard": "Focused header: Shift ← → size, Ctrl Shift ← → move",
 
