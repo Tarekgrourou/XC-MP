@@ -11,9 +11,12 @@
     "build": "node scripts/check-styles.mjs && tsc && vite build",
     "check:styles": "node scripts/check-styles.mjs",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:bench": "npm run gen && node scripts/check-styles.mjs && tsc && vite build --mode bench",
+    "bench:webview": "node scripts/bench-webview.mjs"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.14.31",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-store": "^2",
     "react": "^19.1.0",

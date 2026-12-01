@@ -1,17 +1,95 @@
 {
   "$description": "Shell dimensions missing from design-system/tokens.json. Each value cites its source in the frozen v1.0 package (paths relative to docs/design/). Gap to merge into tokens.json in v1.1; see CHANGELOG.md. Breakpoints are not here: they live only in src/shell/breakpoints.ts because var() cannot be used in media queries.",
   "layout": {
-    "titlebar-h": { "$type": "dimension", "$value": "44px", "$source": "README.md § Shell layout (Title bar 44 px); INTERACTION-PATTERNS.md:11 (h 44); COMPONENT-REGISTRY.md:830 (h 44)" },
-    "playbar-h": { "$type": "dimension", "$value": "76px", "$source": "INTERACTION-PATTERNS.md:15 (Playback bar h 76)" },
-    "transport-w": { "$type": "dimension", "$value": "480px", "$source": "README.md § Shell layout (center transport column 480 px at ≥ 1280); COMPONENT-REGISTRY.md:873" },
-    "transport-w-narrow": { "$type": "dimension", "$value": "400px", "$source": "README.md § Shell layout (else 400); COMPONENT-REGISTRY.md:880 (Center 400 below 1280)" },
-    "sidebar-w": { "$type": "dimension", "$value": "248px", "$source": "README.md § Shell layout (248 px default); INTERACTION-PATTERNS.md:12" },
-    "sidebar-w-min": { "$type": "dimension", "$value": "200px", "$source": "README.md § Shell layout (resizable 200–360); INTERACTION-PATTERNS.md:12" },
-    "sidebar-w-max": { "$type": "dimension", "$value": "360px", "$source": "README.md § Shell layout (resizable 200–360); INTERACTION-PATTERNS.md:12" },
-    "rail-w": { "$type": "dimension", "$value": "56px", "$source": "README.md § Shell layout (< 1100 sidebar becomes a 56 px icon rail); INTERACTION-PATTERNS.md:22; COMPONENT-REGISTRY.md:782" },
-    "panel-w": { "$type": "dimension", "$value": "320px", "$source": "README.md § Shell layout (Right panel 320 px default); COMPONENT-REGISTRY.md:704 (w 320)" },
-    "panel-w-min": { "$type": "dimension", "$value": "280px", "$source": "README.md § Shell layout (resizable 280–440); COMPONENT-REGISTRY.md:704 (280–440)" },
-    "panel-w-max": { "$type": "dimension", "$value": "440px", "$source": "README.md § Shell layout (resizable 280–440); COMPONENT-REGISTRY.md:704 (280–440)" },
-    "workspace-w-min": { "$type": "dimension", "$value": "560px", "$source": "README.md § Shell layout (never under 560 px); INTERACTION-PATTERNS.md:13, :27" }
+    "titlebar-h": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$source": "README.md § Shell layout (Title bar 44 px); INTERACTION-PATTERNS.md:11 (h 44); COMPONENT-REGISTRY.md:830 (h 44)"
+    },
+    "playbar-h": {
+      "$type": "dimension",
+      "$value": "76px",
+      "$source": "INTERACTION-PATTERNS.md:15 (Playback bar h 76)"
+    },
+    "transport-w": {
+      "$type": "dimension",
+      "$value": "480px",
+      "$source": "README.md § Shell layout (center transport column 480 px at ≥ 1280); COMPONENT-REGISTRY.md:873"
+    },
+    "transport-w-narrow": {
+      "$type": "dimension",
+      "$value": "400px",
+      "$source": "README.md § Shell layout (else 400); COMPONENT-REGISTRY.md:880 (Center 400 below 1280)"
+    },
+    "sidebar-w": {
+      "$type": "dimension",
+      "$value": "248px",
+      "$source": "README.md § Shell layout (248 px default); INTERACTION-PATTERNS.md:12"
+    },
+    "sidebar-w-min": {
+      "$type": "dimension",
+      "$value": "200px",
+      "$source": "README.md § Shell layout (resizable 200–360); INTERACTION-PATTERNS.md:12"
+    },
+    "sidebar-w-max": {
+      "$type": "dimension",
+      "$value": "360px",
+      "$source": "README.md § Shell layout (resizable 200–360); INTERACTION-PATTERNS.md:12"
+    },
+    "rail-w": {
+      "$type": "dimension",
+      "$value": "56px",
+      "$source": "README.md § Shell layout (< 1100 sidebar becomes a 56 px icon rail); INTERACTION-PATTERNS.md:22; COMPONENT-REGISTRY.md:782"
+    },
+    "panel-w": {
+      "$type": "dimension",
+      "$value": "320px",
+      "$source": "README.md § Shell layout (Right panel 320 px default); COMPONENT-REGISTRY.md:704 (w 320)"
+    },
+    "panel-w-min": {
+      "$type": "dimension",
+      "$value": "280px",
+      "$source": "README.md § Shell layout (resizable 280–440); COMPONENT-REGISTRY.md:704 (280–440)"
+    },
+    "panel-w-max": {
+      "$type": "dimension",
+      "$value": "440px",
+      "$source": "README.md § Shell layout (resizable 280–440); COMPONENT-REGISTRY.md:704 (280–440)"
+    },
+    "workspace-w-min": {
+      "$type": "dimension",
+      "$value": "560px",
+      "$source": "README.md § Shell layout (never under 560 px); INTERACTION-PATTERNS.md:13, :27"
+    },
+    "col-title-min": {
+      "$type": "dimension",
+      "$value": "180px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): title min 180, flex 2"
+    },
+    "col-artist-min": {
+      "$type": "dimension",
+      "$value": "110px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): artist min 110, flex 1.2"
+    },
+    "col-album-min": {
+      "$type": "dimension",
+      "$value": "110px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): album min 110, flex 1.2"
+    },
+    "col-year-w": {
+      "$type": "dimension",
+      "$value": "52px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): year w 52"
+    },
+    "col-time-w": {
+      "$type": "dimension",
+      "$value": "56px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): dur (Time) w 56"
+    },
+    "col-format-w": {
+      "$type": "dimension",
+      "$value": "104px",
+      "$source": "docs/design/dmp50-logic.js COLS (All Music columns, DEF.all): format w 104"
+    }
   }
 }
