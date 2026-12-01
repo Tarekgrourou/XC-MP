@@ -1,0 +1,88 @@
+// Persisted UI preferences (README § State). The Tauri store is the source of truth;
+// a localStorage mirror lets the first paint use the right theme before the store loads.
+import { useSyncExternalStore } from "react";
+import { TOKENS } from "../styles/token-names";
+
+export type Theme = "light" | "dark";
+export type Accent = (typeof TOKENS.accents)[number];
+export type Density = (typeof TOKENS.densities)[number];
+export type ArtRadius = (typeof TOKENS.artRadius)[number];
+export type Lang = "en" | "ar";
+
+export interface Prefs {
+  theme: Theme;
+  accent: Accent;
+  density: Density;
+  artRadius: ArtRadius;
+  lang: Lang;
+}
+
+const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en" };
+const CACHE_KEY = "xcmp.prefs";
+const STORE_FILE = "prefs.json";
+
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+function readCache(): Prefs {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? sanitize(JSON.parse(raw)) : DEFAULTS;
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+function pick<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(v as T) ? (v as T) : fallback;
+}
+
+function sanitize(p: Partial<Prefs>): Prefs {
+  return {
+    theme: pick(p.theme, ["light", "dark"] as const, DEFAULTS.theme),
+    accent: pick(p.accent, TOKENS.accents, DEFAULTS.accent),
+    density: pick(p.density, TOKENS.densities, DEFAULTS.density),
+    artRadius: pick(p.artRadius, TOKENS.artRadius, DEFAULTS.artRadius),
+    lang: pick(p.lang, ["en", "ar"] as const, DEFAULTS.lang),
+  };
+}
+
+let state: Prefs = readCache();
+const listeners = new Set<() => void>();
+
+export function applyPrefs(p: Prefs = state) {
+  const el = document.documentElement;
+  el.dataset.theme = p.theme;
+  el.dataset.accent = p.accent;
+  el.dataset.density = p.density;
+  el.dataset.artRadius = p.artRadius;
+  el.lang = p.lang;
+  el.dir = p.lang === "ar" ? "rtl" : "ltr";
+}
+
+async function storeHandle() {
+  const { load } = await import("@tauri-apps/plugin-store");
+  return load(STORE_FILE, { autoSave: 200, defaults: {} });
+}
+
+export function setPrefs(patch: Partial<Prefs>) {
+  state = sanitize({ ...state, ...patch });
+  applyPrefs(state);
+  localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+  listeners.forEach((l) => l());
+  if (isTauri) void storeHandle().then((s) => s.set("prefs", state));
+}
+
+/** Reconcile with the Tauri store once at startup (it wins over the cache). */
+export async function hydratePrefs() {
+  if (!isTauri) return;
+  const s = await storeHandle();
+  const saved = await s.get<Partial<Prefs>>("prefs");
+  if (saved) setPrefs(saved);
+}
+
+export function usePrefs(): Prefs {
+  return useSyncExternalStore(
+    (l) => (listeners.add(l), () => listeners.delete(l)),
+    () => state,
+  );
+}
