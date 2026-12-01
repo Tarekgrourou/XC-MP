@@ -25,9 +25,10 @@ let state: NavState = { stack: [{ page: "home" }], index: 0 };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-export function navigate(page: PageId) {
-  if (state.stack[state.index].page === page) return;
-  state = { stack: [...state.stack.slice(0, state.index + 1), { page }], index: state.index + 1 };
+/** `init` opens the page in a given state (e.g. All Music filtered); it always makes a new history entry. */
+export function navigate(page: PageId, init?: { filter?: string }) {
+  if (state.stack[state.index].page === page && !init) return;
+  state = { stack: [...state.stack.slice(0, state.index + 1), { page, ...init }], index: state.index + 1 };
   emit();
 }
 
@@ -50,6 +51,7 @@ export function useNav() {
   );
   return {
     current: s.stack[s.index],
+    index: s.index,
     canBack: s.index > 0,
     canForward: s.index < s.stack.length - 1,
   };

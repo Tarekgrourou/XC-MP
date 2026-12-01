@@ -50,7 +50,7 @@ function HomeMock() {
 }
 
 export function Workspace() {
-  const { current } = useNav();
+  const { current, index } = useNav();
   const title = PAGE_TITLES[current.page];
   const scrollRef = useRef<HTMLElement>(null);
   const status = useLibraryStatus();
@@ -73,7 +73,7 @@ export function Workspace() {
   if (current.page === "all-music") {
     return (
       <main ref={scrollRef} className="workspace" aria-label="Workspace">
-        <AllMusic key="all-music" entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
+        <AllMusic key={`all-music-${index}`} entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
       </main>
     );
   }

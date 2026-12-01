@@ -6,6 +6,8 @@ import { goBack, goForward, useNav } from "./nav";
 import type { LayoutMode } from "./breakpoints";
 import { healthTone, useHealthText } from "./LibraryStates";
 import { MissingPopover } from "./MissingPopover";
+import { openSearch } from "./SearchPalette";
+import { t } from "../i18n";
 import { useLibraryStatus } from "../library/status";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
@@ -73,9 +75,9 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
         <span className="tb-health-dot" data-tone={healthTone(health)} aria-hidden />
         <span className="t-meta">{health}</span>
       </button>
-      <button type="button" className="tb-search" aria-label="Search library" aria-keyshortcuts="Control+K" disabled={noLibrary}>
+      <button type="button" className="tb-search" aria-label={t("search.placeholder")} aria-keyshortcuts="Control+K" disabled={noLibrary} onClick={() => openSearch()}>
         <Icon name="search" size="sm" />
-        <span className="tb-search-text t-body">Search library</span>
+        <span className="tb-search-text t-body">{t("search.placeholder")}</span>
         <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>
       </button>
       <IconButton icon="queue" label="Queue" size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />

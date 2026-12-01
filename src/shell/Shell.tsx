@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { setPrefs, usePrefs } from "../prefs/prefs";
 import { useBreakpoint } from "./breakpoints";
 import { installHistoryShortcuts } from "./nav";
+import { SearchPalette, installSearchShortcut } from "./SearchPalette";
 import { PlayBar } from "./PlayBar";
 import { ResizeHandle } from "./ResizeHandle";
 import { RightPanel } from "./RightPanel";
@@ -26,6 +27,7 @@ export function Shell() {
   const closePanel = () => (docked ? setPrefs({ panelOpen: false }) : setDrawerOpen(false));
 
   useEffect(() => installHistoryShortcuts(), []);
+  useEffect(() => installSearchShortcut(), []);
   useEffect(() => installPlaybackShortcuts(), []);
   useEffect(() => {
     if (docked) setDrawerOpen(false);
@@ -85,6 +87,7 @@ export function Shell() {
         ) : null}
       </div>
       <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
+      <SearchPalette />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>
   );

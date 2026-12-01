@@ -21,6 +21,7 @@ import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
 import { ScanStrip } from "../shell/LibraryStates";
 import { saveEntry, type NavEntry } from "../shell/nav";
+import { openSearch } from "../shell/SearchPalette";
 import type { SortKey, TrackRow } from "../library/types";
 import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
@@ -586,6 +587,9 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
                     <p className="t-body tm-empty-note">
                       {t(hideUnavailable ? "allMusic.empty.noMatch.bodyHidden" : "allMusic.empty.noMatch.body", { query: filter.trim() })}
                     </p>
+                    <Button variant="secondary" icon="search" onClick={() => openSearch(filter.trim())}>
+                      {t("allMusic.empty.searchAll")}
+                    </Button>
                   </>
                 ) : (
                   <>

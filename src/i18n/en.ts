@@ -14,6 +14,7 @@ export const en = {
   "allMusic.empty.noMatch.title": "No matches",
   "allMusic.empty.noMatch.body": "No tracks in All Music match “{query}”.",
   "allMusic.empty.noMatch.bodyHidden": "No available tracks in All Music match “{query}”.",
+  "allMusic.empty.searchAll": "Search whole library",
   "allMusic.empty.allHidden.title": "Nothing available",
   "allMusic.empty.allHidden.body": "Every track here is on a disconnected source.",
   "allMusic.grid.label": "All Music tracks",
@@ -169,6 +170,7 @@ export const en = {
   "search.noResults.title": "No results",
   "search.noResults.body": "Nothing in your library matches “{query}”.",
   "search.esc": "Esc",
+  "search.context": "Search",
 
   // ---------- units ----------
   "unit.kbps": "{n} kbps",
