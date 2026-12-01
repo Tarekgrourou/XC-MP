@@ -25,6 +25,11 @@ import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
+import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
+import { Dialog } from "../ui/Dialog";
+import { actions } from "../library/actions";
+import { t } from "../i18n";
+import { PropertiesDialog } from "./PropertiesDialog";
 import "./all-music.css";
 
 // ---------- columns (dmp50-logic.js COLS / DEF.all, ordered per XC-TrackRow anatomy) ----------
@@ -219,6 +224,72 @@ export function AllMusic({ scrollRef, banner }: Props) {
     if (v && index >= 0 && player.available) void player.playView(v.viewId, index, "All Music");
   }, []);
 
+  // ---------- row context menu (README order) · Properties · S-06 Locate… ----------
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; opener: HTMLElement | null; row: TrackRow } | null>(null);
+  const [propsId, setPropsId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  const countRef = useRef(count);
+  countRef.current = count;
+  /** The context menu acts on the selection when the row is part of it, else on the row alone. */
+  const targetIds = async (row: TrackRow): Promise<number[]> => {
+    const s = selRef.current;
+    if (!isSelected(s, row.id)) return [row.id];
+    if (!s.all) return [...s.ids];
+    const all = await client.ids(0, countRef.current);
+    return all.filter((id) => !s.ids.has(id));
+  };
+  const openContext = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => {
+    setSel((s) => (isSelected(s, row.id) ? s : { all: false, ids: new Set([row.id]) }));
+    setFocusIndex(index);
+    anchor.current = index;
+    setCtx({ at, opener: opener ?? gridRef.current, row });
+  };
+  const ctxRef = useRef(openContext);
+  ctxRef.current = openContext;
+  const stableContext = useCallback(
+    (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => ctxRef.current(at, opener, index, row),
+    [],
+  );
+  const locate = async (row: TrackRow) => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({
+      title: t("missing.locateTitle", { title: row.title }),
+      defaultPath: row.path ? row.path.replace(/[\\/][^\\/]*$/, "") : undefined,
+      filters: [{ name: t("audio.files"), extensions: AUDIO_EXTENSIONS }],
+    });
+    if (typeof picked !== "string") return;
+    try {
+      await actions.relink(row.id, picked);
+    } catch (e) {
+      if (String(e).includes("outside-sources")) setNotice(t("missing.outsideSources"));
+    }
+  };
+  const locateRef = useRef(locate);
+  locateRef.current = locate;
+  const stableLocate = useCallback((row: TrackRow) => void locateRef.current(row), []);
+
+  const contextEntries = (row: TrackRow): MenuEntry[] => {
+    const n = isSelected(sel, row.id) ? Math.max(1, selectedCount) : 1;
+    const single = n === 1;
+    const live = actions.available;
+    const sep = (id: string): MenuEntry => ({ kind: "separator", id });
+    return [
+      ...(single ? [] : [{ kind: "heading", id: "head", label: t("ctx.heading.many", { n }) } as MenuEntry]),
+      ...(single && row.missing ? [{ id: "locate", label: t("missing.locate"), icon: "folder", disabled: !live, onSelect: () => void locate(row) } as MenuEntry, sep("s0")] : []),
+      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, true)) },
+      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, false)) },
+      { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+      sep("s1"),
+      { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: true, hint: t("later.pages") },
+      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: true, hint: t("later.pages") },
+      sep("s2"),
+      { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !live || row.missing, onSelect: () => void actions.reveal(row.id) },
+      { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !live, onSelect: () => setPropsId(row.id) },
+    ];
+  };
+
   const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
     const k = e.key;
@@ -242,6 +313,11 @@ export function AllMusic({ scrollRef, banner }: Props) {
       });
     } else if (k === "Enter") {
       playAt(focusIndex);
+    } else if (k === "ContextMenu" || (k === "F10" && e.shiftKey)) {
+      const row = client.getRow(focusIndex);
+      const el = document.getElementById(`tm-row-${focusIndex}`);
+      if (!row || !el) return;
+      openContext({ rect: el.getBoundingClientRect(), align: "end" }, gridRef.current, focusIndex, row);
     } else return;
     e.preventDefault();
   };
@@ -370,13 +446,38 @@ export function AllMusic({ scrollRef, banner }: Props) {
               onRowClick={stableClick}
               onHover={setHoverIndex}
               onPlay={playAt}
+              onContext={stableContext}
+              onLocate={stableLocate}
             />
           </div>
         </div>
       </div>
+
+      {ctx ? (
+        <Menu
+          entries={contextEntries(ctx.row)}
+          anchor={ctx.at}
+          label={t("ctx.label", { name: ctx.row.title })}
+          onClose={() => setCtx(null)}
+          returnFocus={ctx.opener}
+        />
+      ) : null}
+      {propsId !== null ? <PropertiesDialog id={propsId} onClose={() => setPropsId(null)} /> : null}
+      {notice ? (
+        <Dialog
+          title={t("missing.locate")}
+          onClose={() => setNotice(null)}
+          actions={<Button variant="primary" onClick={() => setNotice(null)} data-autofocus>{t("action.close")}</Button>}
+        >
+          <p className="t-body">{notice}</p>
+        </Dialog>
+      ) : null}
     </div>
   );
 }
+
+/** Extensions offered by Locate… (formats the scanner reads). */
+const AUDIO_EXTENSIONS = ["flac", "mp3", "m4a", "mp4", "aac", "wav", "aif", "aiff", "ogg", "oga"];
 
 // ---------- scroll plumbing ----------
 const CHUNK = 8;
@@ -448,10 +549,13 @@ interface RowsLayerProps {
   onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
   onHover: (index: number) => void;
   onPlay: (index: number) => void;
+  onContext: ContextFn;
+  onLocate: (row: TrackRow) => void;
 }
+type ContextFn = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => void;
 
 /** The only part that re-renders while scrolling (on CHUNK boundaries) or when rows arrive. */
-function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover, onPlay }: RowsLayerProps) {
+function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover, onPlay, onContext, onLocate }: RowsLayerProps) {
   const client = library();
   const playing = usePlaying();
   const r = useSyncExternalStore(ranges.subscribe, ranges.get);
@@ -490,6 +594,8 @@ function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, o
         onRowClick={onRowClick}
         onHover={onHover}
         onPlay={onPlay}
+        onContext={onContext}
+        onLocate={onLocate}
       />,
     );
   }
@@ -510,11 +616,13 @@ interface RowProps {
   onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
   onHover: (index: number) => void;
   onPlay: (index: number) => void;
+  onContext: ContextFn;
+  onLocate: (row: TrackRow) => void;
 }
 
 /** XC-TrackRow (library context). Memoized: while scrolling only rows that enter the viewport render.
     The play and ⋯ buttons are only mounted on the hovered / focused row (⋯ also on selected rows). */
-const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, playing, onRowClick, onHover, onPlay }: RowProps) {
+const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, playing, onRowClick, onHover, onPlay, onContext, onLocate }: RowProps) {
   const playable = !row.missing && !row.unsupported && !row.offline;
   const show = cols.split(",");
   const active = hovered || focused;
@@ -536,6 +644,10 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       onClick={(e) => onRowClick(e, index, row)}
       onPointerEnter={() => onHover(index)}
       onPointerLeave={() => onHover(-1)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onContext({ x: e.clientX, y: e.clientY }, null, index, row);
+      }}
     >
       <div role="gridcell" className="tm-lead">
         {active && playable && playing !== "playing" ? (
@@ -566,7 +678,20 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
         {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label="File not found" /> : null}
         {row.offline ? <Icon name="drive" size="sm" className="tm-drive" label="Source offline" /> : null}
         <span className="t-body meta tm-text" dir="auto">{row.title}</span>
-        {row.missing ? <span className="t-meta tm-state-note">File not found</span> : null}
+        {row.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}
+        {row.missing && active ? (
+          <button
+            type="button"
+            className="tm-locate t-meta"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              onLocate(row);
+            }}
+          >
+            {t("missing.locate")}
+          </button>
+        ) : null}
       </div>
       {show.includes("artist") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.artist}</div> : null}
       {show.includes("album") ? <div role="gridcell" className="t-body meta tm-text tm-sub" dir="auto">{row.album ?? ""}</div> : null}
@@ -585,7 +710,17 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       </div>
       <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>
       <div role="gridcell" className="tm-more">
-        {active || selected ? <IconButton icon="more" label={`More actions for ${row.title}`} size="xs" tabIndex={-1} /> : null}
+        {active || selected ? <IconButton
+            icon="more"
+            label={t("ctx.label", { name: row.title })}
+            size="xs"
+            tabIndex={-1}
+            aria-haspopup="menu"
+            onClick={(e) => {
+              e.stopPropagation();
+              onContext({ rect: e.currentTarget.getBoundingClientRect(), align: "end" }, e.currentTarget, index, row);
+            }}
+          /> : null}
       </div>
     </div>
   );

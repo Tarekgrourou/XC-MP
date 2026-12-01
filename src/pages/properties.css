@@ -1,0 +1,31 @@
+/* Properties dialog: label / value pairs in sections. */
+.xc-props-section + .xc-props-section {
+  margin-block-start: var(--space-400);
+}
+.xc-props-head {
+  margin: 0 0 var(--space-150);
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.xc-props {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-400);
+  row-gap: var(--space-150);
+}
+.xc-props-row {
+  display: contents;
+}
+.xc-props dt {
+  color: var(--text-secondary);
+}
+.xc-props dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  /* values align to the interface edge, not the text edge */
+  text-align: match-parent;
+  user-select: text;
+}
