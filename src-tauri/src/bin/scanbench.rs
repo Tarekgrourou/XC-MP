@@ -1,0 +1,263 @@
+//! Headless Stage 3 bench and verifier.
+//!   scanbench cold        <lib> <db>   fresh database, cold scan, index build
+//!   scanbench incremental <lib> <db>   boot scan with no changes
+//!   scanbench mutate      <lib> <db>   retag 100, add 200, delete 50 (test library only), then incremental scan
+//!   scanbench verify      <lib> <db>   compare the database with <lib>/manifest.json
+//!   scanbench search      <lib> <db>   filter / search and row-fetch timings
+//!   scanbench real        <dir>        read every file in a real folder (read-only) and report failures
+use rusqlite::params;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::time::Instant;
+use xcmp_lib::{db, library, scan, tags};
+
+fn pct(mut v: Vec<f64>) -> Value {
+    if v.is_empty() {
+        return json!({ "n": 0 });
+    }
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let q = |p: f64| (v[((p * v.len() as f64) as usize).min(v.len() - 1)] * 100.0).round() / 100.0;
+    json!({ "n": v.len(), "p50": q(0.5), "p95": q(0.95), "p99": q(0.99), "max": q(1.0) })
+}
+
+fn is_testlib(lib: &Path) -> bool {
+    lib.join(".xcmp-testlib").exists()
+}
+
+fn music_root(lib: &Path) -> PathBuf {
+    if lib.join("Music").exists() { lib.join("Music") } else { lib.to_path_buf() }
+}
+
+fn scan(dbp: &Path, lib: &Path, cold: bool) -> Value {
+    let mut c = db::open(dbp).unwrap();
+    let root = music_root(lib);
+    let id = scan::add_source(&c, &root.to_string_lossy()).unwrap();
+    let paused = AtomicBool::new(false);
+    let stats = scan::scan_source(&mut c, id, &root, cold, &paused, &|_| {}).unwrap();
+    drop(c);
+    let lib_ = library::Library::open(dbp).unwrap();
+    let (index_ms, n) = lib_.rebuild().unwrap();
+    json!({ "stats": stats, "indexBuildMs": index_ms, "indexedTracks": n })
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let cmd = args.get(1).map(String::as_str).unwrap_or("");
+    let lib = PathBuf::from(args.get(2).cloned().unwrap_or_default());
+    let dbp = PathBuf::from(args.get(3).cloned().unwrap_or_else(|| "scanbench.db".into()));
+    let out = match cmd {
+        "cold" => {
+            for ext in ["", "-wal", "-shm"] {
+                let _ = std::fs::remove_file(format!("{}{ext}", dbp.display()));
+            }
+            scan(&dbp, &lib, true)
+        }
+        "incremental" => scan(&dbp, &lib, false),
+        "mutate" => mutate(&lib, &dbp),
+        "verify" => verify(&lib, &dbp),
+        "search" => search(&dbp),
+        "real" => real(&lib),
+        "dump" => dump(&lib),
+        _ => {
+            eprintln!("usage: scanbench cold|incremental|mutate|verify|search <lib> <db> · scanbench real <dir>");
+            std::process::exit(2);
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&out).unwrap());
+}
+
+fn verify(lib: &Path, dbp: &Path) -> Value {
+    let m: Value = serde_json::from_str(&std::fs::read_to_string(lib.join("manifest.json")).unwrap()).unwrap();
+    let c = db::open_reader(dbp).unwrap();
+    let locked = lib.join("Locked").to_string_lossy().to_string();
+
+    struct T { id: i64, album: Option<i64>, unsupported: bool, year: Option<i32>, disc: Option<u32>, track: Option<u32> }
+    let mut by_path: HashMap<String, T> = HashMap::new();
+    {
+        let mut q = c.prepare("SELECT path, id, album_id, unsupported, year, disc, track_no FROM tracks").unwrap();
+        let rows = q.query_map([], |r| Ok((r.get::<_, String>(0)?, T { id: r.get(1)?, album: r.get(2)?, unsupported: r.get::<_, i64>(3)? != 0, year: r.get(4)?, disc: r.get(5)?, track: r.get(6)? }))).unwrap();
+        for r in rows { let (p, t) = r.unwrap(); by_path.insert(p, t); }
+    }
+    let mut artists: HashMap<i64, Vec<String>> = HashMap::new();
+    {
+        let mut q = c.prepare("SELECT ta.track_id, a.name FROM track_artists ta JOIN artists a ON a.id = ta.artist_id ORDER BY ta.track_id, ta.pos").unwrap();
+        for r in q.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).unwrap() {
+            let (t, a) = r.unwrap();
+            artists.entry(t).or_default().push(a);
+        }
+    }
+    let tracks_db = by_path.iter().filter(|(p, t)| !t.unsupported && !p.starts_with(&locked)).count();
+    let unsupported_db = by_path.values().filter(|t| t.unsupported).count();
+
+    // Albums: every intended album → exactly one album id; different intended albums → different ids.
+    let (mut split, mut not_found, mut merged) = (Vec::new(), 0usize, 0usize);
+    let mut owner: HashMap<i64, i64> = HashMap::new();
+    for a in m["albums"].as_array().unwrap() {
+        let mut ids = HashSet::new();
+        for p in a["paths"].as_array().unwrap() {
+            match by_path.get(p.as_str().unwrap()) {
+                Some(t) => { ids.insert(t.album); }
+                None => not_found += 1,
+            }
+        }
+        if ids.len() > 1 { split.push(a["dir"].clone()); }
+        for id in ids.into_iter().flatten() {
+            let intended = a["id"].as_i64().unwrap();
+            if let Some(prev) = owner.insert(id, intended) { if prev != intended { merged += 1; } }
+        }
+    }
+    let albums_db: i64 = c.query_row("SELECT COUNT(*) FROM albums WHERE folder NOT LIKE ?1 || '%'", params![locked], |r| r.get(0)).unwrap();
+
+    // Field checks: artists (split), year (malformed → NULL), disc / track.
+    let (mut artist_bad, mut year_bad, mut num_bad, mut checked) = (Vec::new(), Vec::new(), 0usize, 0usize);
+    for ch in m["checks"].as_array().unwrap() {
+        let Some(t) = by_path.get(ch["path"].as_str().unwrap()) else { continue };
+        checked += 1;
+        let want = dedupe(ch["artists"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect());
+        let got = artists.get(&t.id).cloned().unwrap_or_default();
+        if got != want && artist_bad.len() < 10 { artist_bad.push(json!({ "path": ch["path"], "format": ch["format"], "want": want, "got": got })); }
+        if got != want { /* counted below */ }
+        let want_year = ch["year"].as_i64().map(|y| y as i32);
+        if t.year != want_year && year_bad.len() < 10 { year_bad.push(json!({ "path": ch["path"], "want": want_year, "got": t.year })); }
+        if t.disc != ch["disc"].as_u64().map(|d| d as u32) || t.track != ch["track"].as_u64().map(|d| d as u32) { num_bad += 1; }
+    }
+    let artist_mismatch = m["checks"].as_array().unwrap().iter().filter(|ch| {
+        by_path.get(ch["path"].as_str().unwrap()).is_some_and(|t| {
+            let want = dedupe(ch["artists"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect());
+            artists.get(&t.id).cloned().unwrap_or_default() != want
+        })
+    }).count();
+    let year_mismatch = m["checks"].as_array().unwrap().iter().filter(|ch| by_path.get(ch["path"].as_str().unwrap()).is_some_and(|t| t.year != ch["year"].as_i64().map(|y| y as i32))).count();
+
+    json!({
+        "tracks": { "expected": m["expected"]["tracks"], "db": tracks_db },
+        "unsupported": { "expected": m["expected"]["unsupported"], "db": unsupported_db },
+        "albums": { "expected": m["expected"]["albums"], "db": albums_db, "intendedAlbumsSplit": split.len(), "intendedAlbumsMerged": merged, "pathsNotInDb": not_found, "splitExamples": split.iter().take(5).collect::<Vec<_>>() },
+        "fieldChecks": { "checked": checked, "artistMismatches": artist_mismatch, "yearMismatches": year_mismatch, "discTrackMismatches": num_bad, "artistExamples": artist_bad, "yearExamples": year_bad },
+    })
+}
+
+/// The generator can list the same guest twice; the scanner (correctly) keeps each artist once.
+fn dedupe(v: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    v.into_iter().filter(|a| seen.insert(a.to_lowercase())).collect()
+}
+
+fn mutate(lib: &Path, dbp: &Path) -> Value {
+    assert!(is_testlib(lib), "refusing to modify a folder without the .xcmp-testlib marker");
+    use lofty::config::WriteOptions;
+    use lofty::file::TaggedFileExt;
+    use lofty::prelude::*;
+    let root = music_root(lib);
+    let mut flacs: Vec<PathBuf> = walkdir::WalkDir::new(&root).into_iter().filter_map(Result::ok)
+        .filter(|e| e.path().extension().is_some_and(|x| x == "flac") && !e.path().to_string_lossy().contains("Awkward"))
+        .map(|e| e.into_path()).collect();
+    flacs.sort();
+    let step = flacs.len() / 400;
+    let (retag, rest): (Vec<_>, Vec<_>) = flacs.iter().step_by(step).take(350).enumerate().partition(|(i, _)| *i < 100);
+    let (copy, delete): (Vec<_>, Vec<_>) = rest.into_iter().partition(|(i, _)| *i < 300);
+    for (_, p) in &retag {
+        let mut f = lofty::read_from_path(p).unwrap();
+        if let Some(tag) = f.primary_tag_mut() { tag.set_title("Retagged by scanbench".into()); }
+        f.save_to_path(p, WriteOptions::default()).unwrap();
+    }
+    let added_dir = root.join("Added by scanbench");
+    std::fs::create_dir_all(&added_dir).unwrap();
+    for (i, p) in &copy { std::fs::copy(p, added_dir.join(format!("{i:03} copy.flac"))).unwrap(); }
+    for (_, p) in &delete { std::fs::remove_file(p).unwrap(); }
+    let r = scan(dbp, lib, false);
+    let c = db::open_reader(dbp).unwrap();
+    let retitled: i64 = c.query_row("SELECT COUNT(*) FROM tracks WHERE title = 'Retagged by scanbench'", [], |r| r.get(0)).unwrap();
+    let missing: i64 = c.query_row("SELECT COUNT(*) FROM tracks WHERE missing = 1", [], |r| r.get(0)).unwrap();
+    json!({ "changes": { "retagged": retag.len(), "added": copy.len(), "deleted": delete.len() }, "scan": r, "after": { "tracksWithNewTitle": retitled, "tracksMarkedMissing": missing } })
+}
+
+fn search(dbp: &Path) -> Value {
+    let lib = library::Library::open(dbp).unwrap();
+    let (index_ms, n) = lib.rebuild().unwrap();
+    let sort = library::SortSpec { key: library::SortKey::Artist, dir: 1 };
+    let t = Instant::now();
+    lib.query(sort, "", false, 0, 200).unwrap();
+    let first_sort_ms = t.elapsed().as_secs_f64() * 1000.0;
+    let queries = [
+        "lantern", "harbour", "salt road", "ghost", "okafor", "eloise", "velvet signal", "the", "sea", "glass house",
+        "storm", "collection", "greatest hits", "box", "ليل", "مدينة", "夜", "風", "a", "gh", "lo", "sun/moon", "ac/dc", "zzzz",
+        "rain frost", "night radio", "copper", "kestrel", "island", "marble city",
+    ];
+    let mut fts = Vec::new();
+    let mut mem = Vec::new();
+    let mut per_query = Vec::new();
+    for round in 0..7 {
+        for q in queries {
+            let t = Instant::now();
+            let v = lib.query(sort, q, false, 0, 200).unwrap();
+            let total = t.elapsed().as_secs_f64() * 1000.0;
+            if v.filter_path == "fts" { fts.push(total) } else { mem.push(total) }
+            if round == 0 { per_query.push(json!({ "q": q, "path": v.filter_path, "matches": v.count, "ms": (total * 100.0).round() / 100.0 })); }
+        }
+    }
+    // Row fetch: random 200-row windows of the full view.
+    let v = lib.query(sort, "", false, 0, 200).unwrap();
+    let mut fetch = Vec::new();
+    let mut seed = 12345u64;
+    for _ in 0..500 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let start = ((seed >> 33) as usize) % v.count.max(1);
+        let start = start / 200 * 200;
+        let t = Instant::now();
+        let rows = lib.rows(v.view_id, start, 200).unwrap();
+        assert!(!rows.is_empty());
+        fetch.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
+    // Sort columns (cold, then cached).
+    let mut sorts = Vec::new();
+    for key in [library::SortKey::Title, library::SortKey::Album, library::SortKey::Year, library::SortKey::Duration, library::SortKey::Format] {
+        for _ in 0..2 {
+            let v = lib.query(library::SortSpec { key, dir: 1 }, "", false, 0, 200).unwrap();
+            sorts.push(json!({ "key": format!("{key:?}"), "cached": v.sort_cached, "sortMs": (v.sort_ms * 100.0).round() / 100.0 }));
+        }
+    }
+    json!({ "indexBuildMs": index_ms, "tracks": n, "firstArtistSortMs": first_sort_ms,
+            "filterFts": pct(fts), "filterMemory": pct(mem), "rowFetch200": pct(fetch), "queries": per_query, "sorts": sorts })
+}
+
+fn real(dir: &Path) -> Value {
+    let mut by_codec: HashMap<String, usize> = HashMap::new();
+    let mut failures = Vec::new();
+    let (mut n, mut no_title, mut no_artist, mut no_album, mut bad_year) = (0, 0, 0, 0, 0);
+    let t = Instant::now();
+    for e in walkdir::WalkDir::new(dir).into_iter().filter_map(Result::ok) {
+        if !e.file_type().is_file() || !tags::is_audio_ext(e.path()) { continue; }
+        n += 1;
+        match tags::read(e.path()) {
+            tags::ReadResult::Ok(p) => {
+                *by_codec.entry(p.codec.clone().unwrap_or_else(|| "?".into())).or_default() += 1;
+                if p.title.is_none() { no_title += 1 }
+                if p.artists.is_empty() { no_artist += 1 }
+                if p.album.is_none() { no_album += 1 }
+                if p.year.is_none() { bad_year += 1 }
+            }
+            tags::ReadResult::Unsupported { codec, reason } => failures.push(json!({ "path": e.path().to_string_lossy(), "codec": codec, "reason": reason })),
+        }
+    }
+    json!({ "files": n, "ms": t.elapsed().as_millis(), "byCodec": by_codec, "failures": failures,
+            "missingFields": { "title": no_title, "artist": no_artist, "album": no_album, "yearMissingOrMalformed": bad_year } })
+}
+
+/// Every tag item lofty returns for one file (debugging tag reads).
+fn dump(path: &Path) -> Value {
+    use lofty::file::TaggedFileExt;
+    let f = lofty::probe::Probe::open(path).unwrap().guess_file_type().unwrap().read();
+    match f {
+        Ok(f) => {
+            let tags: Vec<Value> = f.tags().iter().map(|t| json!({
+                "type": format!("{:?}", t.tag_type()),
+                "items": t.items().map(|i| json!([format!("{:?}", i.key()), format!("{:?}", i.value())])).collect::<Vec<_>>()
+            })).collect();
+            json!({ "fileType": format!("{:?}", f.file_type()), "tags": tags, "parsed": format!("{:?}", tags::read(path)) })
+        }
+        Err(e) => json!({ "error": e.to_string(), "parsed": format!("{:?}", tags::read(path)) }),
+    }
+}
