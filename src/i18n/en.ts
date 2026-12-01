@@ -92,6 +92,7 @@ export const en = {
   "selection.count": { one: "{n} track selected", other: "{n} tracks selected" },
   "selection.play": { one: "Play {n}", other: "Play {n}" },
   "selection.clear": "Clear selection",
+  "selection.favorite": "Add to Favorites",
   "selection.label": "Selection",
 
   // ---------- context menu ----------
@@ -185,5 +186,6 @@ export const en = {
   "action.rename": "Rename",
   "action.close": "Close",
   "later.playlists": "Playlists arrive in a later update",
+  "later.favorites": "Favorites editing arrives in a later update",
   "later.pages": "Album and artist pages arrive in a later update",
 } satisfies Catalogue;

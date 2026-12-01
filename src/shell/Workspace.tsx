@@ -62,7 +62,7 @@ export function Workspace() {
   if (current.page === "all-music") {
     return (
       <main ref={scrollRef} className="workspace" aria-label="Workspace">
-        <AllMusic key="all-music" scrollRef={scrollRef} banner={<OfflineBanner />} />
+        <AllMusic key="all-music" entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
       </main>
     );
   }

@@ -56,6 +56,13 @@
 .tm-count[data-filtered] {
   color: var(--accent);
 }
+.tm-selcount {
+  flex: none;
+  margin-inline-end: var(--space-100);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
 .tm-spacer {
   flex: 1;
   min-inline-size: 0;

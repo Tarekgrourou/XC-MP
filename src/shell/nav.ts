@@ -1,5 +1,5 @@
 // Page navigation with back / forward history (README § Interactions: History).
-// Scroll / filter / sort restore lands with the real pages (Stage 2 and 5); entries already carry a slot for it.
+// Each entry remembers where its page was (scroll, filter, focused row) so Back returns to the same place.
 import { useSyncExternalStore } from "react";
 
 export type PageId = "home" | "favorites" | "all-music" | "albums" | "artists" | "genres" | "history";
@@ -7,6 +7,13 @@ export type PageId = "home" | "favorites" | "all-music" | "albums" | "artists" |
 export interface NavEntry {
   page: PageId;
   scrollTop?: number;
+  filter?: string;
+  focus?: number;
+}
+
+/** Pages record their state into their own entry while they are shown (no re-render). */
+export function saveEntry(entry: NavEntry, patch: Omit<Partial<NavEntry>, "page">) {
+  Object.assign(entry, patch);
 }
 
 interface NavState {

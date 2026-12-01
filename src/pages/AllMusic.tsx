@@ -20,6 +20,7 @@ import { library, type ViewInfo } from "../library/client";
 import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
 import { ScanStrip } from "../shell/LibraryStates";
+import { saveEntry, type NavEntry } from "../shell/nav";
 import type { SortKey, TrackRow } from "../library/types";
 import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
@@ -89,17 +90,20 @@ const isSelected = (s: Selection, id: number) => (s.all ? !s.ids.has(id) : s.ids
 const nf = new Intl.NumberFormat("en");
 
 interface Props {
+  /** history entry: scroll, filter and focused row are restored from it (Back / Forward) */
+  entry: NavEntry;
   scrollRef: RefObject<HTMLElement | null>;
   /** S-09 banner (rendered at the top of the page). */
   banner?: ReactNode;
 }
 
-export function AllMusic({ scrollRef, banner }: Props) {
+export function AllMusic({ entry, scrollRef, banner }: Props) {
   const client = library();
   const viewState = useAllMusicView();
   const cfg = viewState.current;
   const sort = cfg.sort;
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(entry.filter ?? "");
+  const restored = useRef(!entry.scrollTop);
   const [view, setView] = useState<ViewInfo | null>(null);
   const [sel, setSel] = useState<Selection>(EMPTY_SEL);
   const [focusIndex, setFocusIndexState] = useState(-1);
@@ -131,7 +135,7 @@ export function AllMusic({ scrollRef, banner }: Props) {
     let live = true;
     void client.ready.then(() =>
       // The block at the current scroll position comes back with the view (one round trip).
-      client.query({ sort, filter, hideUnavailable }, rangesRef.current?.get().first ?? 0).then((v) => {
+      client.query({ sort, filter, hideUnavailable }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH)).then((v) => {
         if (live && v) setView(v);
       }),
     );
@@ -139,16 +143,31 @@ export function AllMusic({ scrollRef, banner }: Props) {
       live = false;
     };
   }, [client, sort, filter, hideUnavailable, changed]);
+  const firstFilter = useRef(true);
   useEffect(() => {
+    saveEntry(entry, { filter });
+    if (firstFilter.current) {
+      // restored from history: keep the focused row
+      firstFilter.current = false;
+      if (entry.focus !== undefined && entry.focus >= 0) setFocusIndex(entry.focus);
+      return;
+    }
     setSel(EMPTY_SEL); // a new filter means a different list
     setFocusIndex(-1);
-  }, [filter]);
+  }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => saveEntry(entry, { focus: focusIndex }), [entry, focusIndex]);
 
   const count = view?.count ?? 0;
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
     if (listRef.current) setScrollMargin(listRef.current.offsetTop);
   }, [view !== null, cols.length]);
+  // History restore: once the list has its height, scroll back to where this entry was.
+  useLayoutEffect(() => {
+    if (restored.current || !view || !scrollRef.current) return;
+    restored.current = true;
+    scrollRef.current.scrollTop = entry.scrollTop ?? 0;
+  });
 
   // Scrolling does not re-render this component: the virtualizer reports to a small range store,
   // and only <RowsLayer> re-renders, and only when the range crosses a CHUNK boundary.
@@ -162,6 +181,7 @@ export function AllMusic({ scrollRef, banner }: Props) {
       const last = items[items.length - 1]?.index ?? -1;
       client.ensure(first, last, v.options.count, v.scrollDirection);
       ranges.set(first, last, v.options.count);
+      if (restored.current) saveEntry(entry, { scrollTop: scrollRef.current?.scrollTop ?? 0 });
     },
   );
   useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
@@ -309,9 +329,13 @@ export function AllMusic({ scrollRef, banner }: Props) {
   const targetIds = async (row: TrackRow): Promise<number[]> => {
     const s = selRef.current;
     if (!isSelected(s, row.id)) return [row.id];
-    if (!s.all) return [...s.ids];
+    return selectionIds();
+  };
+  /** Selected ids in list order (for Play N / queue actions). */
+  const selectionIds = async (): Promise<number[]> => {
+    const s = selRef.current;
     const all = await client.ids(0, countRef.current);
-    return all.filter((id) => !s.ids.has(id));
+    return all.filter((id) => isSelected(s, id));
   };
   const openContext = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => {
     setSel((s) => (isSelected(s, row.id) ? s : { all: false, ids: new Set([row.id]) }));
@@ -430,6 +454,28 @@ export function AllMusic({ scrollRef, banner }: Props) {
 
       <ScanStrip />
 
+      {selectedCount > 1 ? (
+        <div className="tm-toolbar tm-selbar" role="toolbar" aria-label={t("selection.label")}>
+          <span className="t-meta tm-selcount" aria-live="polite">{t("selection.count", { n: selectedCount })}</span>
+          <Button variant="primary" icon="play" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.playIds(ids, 0, t("allMusic.title")))}>
+            {t("selection.play", { n: selectedCount })}
+          </Button>
+          <Button variant="secondary" icon="pnext" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, true))}>
+            {t("ctx.playNext")}
+          </Button>
+          <Button variant="secondary" icon="addq" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, false))}>
+            {t("ctx.addToQueue")}
+          </Button>
+          <Button variant="secondary" icon="playlists" disabled title={t("later.playlists")}>
+            {t("ctx.addToPlaylist")}
+          </Button>
+          <Button variant="secondary" icon="heart" disabled title={t("later.favorites")}>
+            {t("selection.favorite")}
+          </Button>
+          <span className="tm-spacer" />
+          <IconButton icon="close" size="sm" label={t("selection.clear")} aria-keyshortcuts="Escape" onClick={() => setSel(EMPTY_SEL)} />
+        </div>
+      ) : (
       <div className="tm-toolbar" role="toolbar" aria-label={t("allMusic.toolbar.label")}>
         <label className="tm-filter">
           <Icon name="filter" size="sm" />
@@ -463,6 +509,7 @@ export function AllMusic({ scrollRef, banner }: Props) {
         <SortButton sort={sort} />
         <ColumnsButton cols={cfg.cols} dropped={dropped} />
       </div>
+      )}
 
       <div ref={tableRef} className="tm-table" style={tableStyle}>
         <div
