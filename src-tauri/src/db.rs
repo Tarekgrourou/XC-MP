@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 3;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -76,6 +76,20 @@ CREATE VIRTUAL TABLE tracks_fts USING fts5(
 "#;
 
 /// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
+/// v3 (Stage 5B): artwork source per album, so thumbnails regenerate when their source changes.
+/// kind: 'folder' | 'embedded' | 'none'. src_* identify the source file (cache key = path + size + mtime);
+/// for 'none', probe = folder mtime + newest track mtime, re-checked before looking again.
+const SCHEMA_V3: &str = r#"
+CREATE TABLE IF NOT EXISTS album_art(
+  album_id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL,
+  src_path TEXT,
+  src_size INTEGER,
+  src_mtime INTEGER,
+  probe INTEGER NOT NULL DEFAULT 0
+);
+"#;
+
 const SCHEMA_V2: &str = r#"
 CREATE TABLE session(
   key TEXT PRIMARY KEY,
@@ -112,6 +126,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 2 {
         c.execute_batch(SCHEMA_V2)?;
+    }
+    if v < 3 {
+        c.execute_batch(SCHEMA_V3)?;
     }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;

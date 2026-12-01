@@ -1,4 +1,5 @@
 pub mod albums;
+pub mod art;
 pub mod audio;
 pub mod db;
 pub mod identity;
@@ -22,6 +23,72 @@ enum ScanJob {
     /// Boot / manual rescan of every source (incremental unless `cold`).
     All { cold: bool },
     Source { id: i64, cold: bool },
+}
+
+static ART: std::sync::OnceLock<Arc<art::ArtService>> = std::sync::OnceLock::new();
+
+/// `xcart://localhost/album/<id>?s=<px>` (WebView2: `http://xcart.localhost/album/<id>?s=<px>`).
+/// 200 JPEG · 404 no art (disc placeholder) · 503 not now (scan running / queue full: ask again later).
+fn art_protocol(req: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+    let uri = req.uri();
+    let id = uri.path().trim_end_matches('/').rsplit('/').next().and_then(|s| s.parse::<i64>().ok());
+    let px = uri.query().and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("s="))).and_then(|s| s.parse::<u32>().ok()).unwrap_or(256);
+    let respond = move |status: u16, body: Vec<u8>, cache: &str| {
+        let r = tauri::http::Response::builder()
+            .status(status)
+            .header("Content-Type", if status == 200 { "image/jpeg" } else { "text/plain" })
+            .header("Cache-Control", cache)
+            .header("Access-Control-Allow-Origin", "*")
+            .body(body)
+            .unwrap();
+        responder.respond(r);
+    };
+    let (Some(id), Some(svc)) = (id, ART.get()) else { return respond(404, vec![], "no-store") };
+    svc.request(
+        id,
+        px,
+        Box::new(move |reply| match reply {
+            art::Reply::Image(b) => respond(200, b, "max-age=300"),
+            art::Reply::None => respond(404, vec![], "max-age=60"),
+            art::Reply::Later => respond(503, vec![], "no-store"),
+        }),
+    );
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ArtStats {
+    made: u64,
+    hits: u64,
+    none: u64,
+    dropped: u64,
+    later: u64,
+    made_ms_p50: f64,
+    made_ms_p95: f64,
+    made_ms_max: f64,
+    cache_bytes: u64,
+    cache_dir: String,
+}
+
+#[tauri::command]
+fn art_stats() -> Option<ArtStats> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let s = ART.get()?;
+    let mut us = s.stats.made_us.lock().unwrap().clone();
+    us.sort_unstable();
+    let pct = |p: f64| if us.is_empty() { 0.0 } else { us[((us.len() - 1) as f64 * p) as usize] as f64 / 1000.0 };
+    Some(ArtStats {
+        made: s.stats.made.load(Relaxed),
+        hits: s.stats.hits.load(Relaxed),
+        none: s.stats.none.load(Relaxed),
+        dropped: s.stats.dropped.load(Relaxed),
+        later: s.stats.later.load(Relaxed),
+        made_ms_p50: pct(0.5),
+        made_ms_p95: pct(0.95),
+        made_ms_max: pct(1.0),
+        cache_bytes: s.cache_bytes(),
+        cache_dir: s.cache_dir().to_string_lossy().to_string(),
+    })
 }
 
 struct AppState {
@@ -397,12 +464,20 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
         .setup(|app| {
             let path = db_path(app);
             let lib = Arc::new(Library::open(&path)?);
             let paused = Arc::new(AtomicBool::new(false));
             let progress = Arc::new(Mutex::new(None));
             let jobs = spawn_scanner(app.handle().clone(), lib.clone(), paused.clone(), progress.clone());
+            let art_dir = match std::env::var("XCMP_DB") {
+                // throwaway databases get their own artwork cache next to them
+                Ok(_) => path.with_extension("art"),
+                Err(_) => app.path().app_cache_dir().unwrap_or_else(|_| PathBuf::from(".")).join("art"),
+            };
+            let prog = progress.clone();
+            let _ = ART.set(art::ArtService::start(lib.clone(), art_dir, Arc::new(move || prog.lock().unwrap().is_some())));
             *WATCH_TX.lock().unwrap() = Some(jobs.clone());
             // Index first (the UI can query right away), then the incremental boot scan.
             let (lib2, handle, jobs2) = (lib.clone(), app.handle().clone(), jobs.clone());
@@ -429,7 +504,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear,
-            albums_query, albums_rows, album_detail,
+            albums_query, albums_rows, album_detail, art_stats,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())
