@@ -73,6 +73,12 @@ fn library_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Re
     Ok(RowsReply { view_id, start, rows, ms: t.elapsed().as_secs_f64() * 1000.0 })
 }
 
+/// Binary row window for the scroll path (see Library::rows_bin).
+#[tauri::command(rename_all = "camelCase")]
+fn library_rows_bin(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Res<tauri::ipc::Response> {
+    st.lib.rows_bin(view_id, start, n).map(tauri::ipc::Response::new).map_err(err)
+}
+
 #[tauri::command(rename_all = "camelCase")]
 fn library_ids(st: State<AppState>, view_id: u64, start: usize, end: usize) -> Vec<i64> {
     st.lib.ids(view_id, start, end)
@@ -217,7 +223,7 @@ pub fn run() {
             app.manage(AppState { lib, jobs, paused, progress });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![library_status, library_query, library_rows, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
+        .invoke_handler(tauri::generate_handler![library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

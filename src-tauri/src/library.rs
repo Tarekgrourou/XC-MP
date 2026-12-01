@@ -64,7 +64,7 @@ pub struct ViewInfo {
     pub sort_ms: f64,
     pub filter_ms: f64,
     pub sort_cached: bool,
-    /// "fts" | "memory" | "none"
+    /// "fts" | "fts+memory" | "memory" | "none"
     pub filter_path: &'static str,
     pub rows_start: usize,
     pub rows: Vec<Row>,
@@ -85,9 +85,8 @@ struct Index {
     track: Vec<u32>,
     /// source offline (S-09)
     offline: Vec<bool>,
-    title_fold: Vec<String>,
-    artist_fold: Vec<String>,
-    album_fold: Vec<String>,
+    /// "title \u{1} artist \u{1} album", folded. The separator keeps a token from matching across fields.
+    all_fold: Vec<String>,
     sorts: Mutex<HashMap<(SortKey, i8), Arc<Vec<u32>>>>,
 }
 
@@ -166,11 +165,10 @@ impl Index {
             offline.push(r.get::<_, bool>(13)?);
         }
         let pos_of = ids.iter().enumerate().map(|(i, id)| (*id, i as u32)).collect();
-        let f = |v: &Vec<Option<Rc<str>>>| v.iter().map(|s| s.as_deref().map(fold).unwrap_or_default()).collect::<Vec<_>>();
+        let f = |v: &Option<Rc<str>>| v.as_deref().map(fold).unwrap_or_default();
+        let all_fold = (0..ids.len()).map(|i| format!("{}\u{1}{}\u{1}{}", f(&titles[i]), f(&artists[i]), f(&albums[i]))).collect();
         Ok(Index {
-            title_fold: f(&titles),
-            artist_fold: f(&artists),
-            album_fold: f(&albums),
+            all_fold,
             title_rank: ranks(&titles),
             artist_rank: ranks(&artists),
             album_rank: ranks(&albums),
@@ -268,13 +266,18 @@ impl Library {
     }
 
     fn filter(&self, idx: &Index, perm: &Arc<Vec<u32>>, text: &str) -> rusqlite::Result<(Arc<Vec<u32>>, &'static str)> {
+        use rayon::prelude::*;
         let tokens: Vec<String> = fold(text).split_whitespace().map(str::to_string).collect();
         if tokens.is_empty() {
             return Ok((perm.clone(), "none"));
         }
-        let use_fts = tokens.iter().all(|t| t.chars().count() >= 3 && !is_cjk(t));
-        if use_fts {
-            let q = tokens.iter().map(|t| format!("\"{}\"", t.replace('"', "\"\""))).collect::<Vec<_>>().join(" AND ");
+        // Tokens the trigram index can answer (3+ chars, not CJK) narrow the candidates through FTS5;
+        // the rest (1–2 chars, CJK) are checked in memory, on the candidates only.
+        let (long, short): (Vec<&String>, Vec<&String>) = tokens.iter().partition(|t| t.chars().count() >= 3 && !is_cjk(t));
+        let candidates: Option<Vec<bool>> = if long.is_empty() {
+            None
+        } else {
+            let q = long.iter().map(|t| format!("\"{}\"", t.replace('"', "\"\""))).collect::<Vec<_>>().join(" AND ");
             let c = self.reader.lock().unwrap();
             let mut st = c.prepare_cached("SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?1")?;
             let mut hit = vec![false; idx.ids.len()];
@@ -283,18 +286,58 @@ impl Library {
                     hit[*p as usize] = true;
                 }
             }
-            Ok((Arc::new(perm.iter().copied().filter(|p| hit[*p as usize]).collect()), "fts"))
+            Some(hit)
+        };
+        let path = match (&candidates, short.is_empty()) {
+            (Some(_), true) => "fts",
+            (Some(_), false) => "fts+memory",
+            (None, _) => "memory",
+        };
+        let keep = |p: u32| {
+            let p = p as usize;
+            candidates.as_ref().is_none_or(|h| h[p]) && short.iter().all(|t| idx.all_fold[p].contains(t.as_str()))
+        };
+        let out: Vec<u32> = if candidates.is_some() && short.is_empty() {
+            perm.iter().copied().filter(|p| keep(*p)).collect()
         } else {
-            let out = perm
-                .iter()
-                .copied()
-                .filter(|&p| {
-                    let p = p as usize;
-                    tokens.iter().all(|t| idx.title_fold[p].contains(t.as_str()) || idx.artist_fold[p].contains(t.as_str()) || idx.album_fold[p].contains(t.as_str()))
-                })
-                .collect();
-            Ok((Arc::new(out), "memory"))
+            perm.par_iter().copied().filter(|p| keep(*p)).collect()
+        };
+        Ok((Arc::new(out), path))
+    }
+
+    /// Rows for a view window as compact binary (little-endian), decoded in the UI; skips the JSON cost on the
+    /// scroll path. Per row: u32 id · u32 duration_ms · u16 year (0 = none) · u8 flags · strings
+    /// (u16 byte length + UTF-8): title, then artist / album / format when their flag is set.
+    pub fn rows_bin(&self, view_id: u64, start: usize, n: usize) -> rusqlite::Result<Vec<u8>> {
+        let rows = self.rows(view_id, start, n)?;
+        let mut b = Vec::with_capacity(rows.len() * 96 + 4);
+        b.extend_from_slice(&(rows.len() as u32).to_le_bytes());
+        fn put(b: &mut Vec<u8>, s: &str) {
+            let mut end = s.len().min(u16::MAX as usize);
+            while !s.is_char_boundary(end) {
+                end -= 1;
+            }
+            b.extend_from_slice(&(end as u16).to_le_bytes());
+            b.extend_from_slice(&s.as_bytes()[..end]);
         }
+        for r in &rows {
+            b.extend_from_slice(&(r.id as u32).to_le_bytes());
+            b.extend_from_slice(&((r.duration_sec * 1000.0).round() as u32).to_le_bytes());
+            b.extend_from_slice(&(r.year.unwrap_or(0).clamp(0, u16::MAX as i32) as u16).to_le_bytes());
+            let flags = (r.favorite as u8)
+                | (r.missing as u8) << 1
+                | (r.unsupported as u8) << 2
+                | (r.offline as u8) << 3
+                | (r.artist.is_some() as u8) << 4
+                | (r.album.is_some() as u8) << 5
+                | (r.format.is_some() as u8) << 6;
+            b.push(flags);
+            put(&mut b, &r.title);
+            for s in [&r.artist, &r.album, &r.format].into_iter().flatten() {
+                put(&mut b, s);
+            }
+        }
+        Ok(b)
     }
 
     pub fn query(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
-const outDir = resolve(root, "docs/verification/stage-2");
+
 const PORT = 9333;
 // Options: --rates 1,4 (default) · --only scroll · --tag name (output bench-<rate>x[-tag].json)
 const arg = (k, d) => {
@@ -19,6 +19,8 @@ const arg = (k, d) => {
 const RATES = arg("rates", "1,4").split(",").map(Number);
 const ONLY = arg("only", "");
 const TAG = arg("tag", "");
+// --out docs/verification/stage-3 · real library: set XCMP_DB to a populated database before running
+const outDir = resolve(root, arg("out", "docs/verification/stage-2"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const app = spawn(exe, [], {
@@ -70,6 +72,7 @@ try {
     await evaluate("location.reload()").catch(() => {});
     await sleep(1500);
     for (let i = 0; i < 40 && !(await evaluate("typeof window.__xcmpRunBench === 'function'").catch(() => false)); i++) await sleep(250);
+    await sleep(3000); // let the boot index build / incremental scan settle before measuring
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
     const result = await evaluate(`window.__xcmpRunBench(${ONLY ? JSON.stringify({ only: ONLY }) : ""})`);

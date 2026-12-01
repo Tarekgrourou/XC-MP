@@ -2,6 +2,7 @@
 name = "xcmp"
 version = "0.1.0"
 description = "XC-MP desktop music player"
+default-run = "xcmp"
 edition = "2024"
 
 [lib]

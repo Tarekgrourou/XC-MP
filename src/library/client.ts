@@ -43,6 +43,39 @@ interface Backend {
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export const usingRealLibrary = isTauri && !import.meta.env.VITE_MOCK;
 
+const utf8 = new TextDecoder();
+
+/** Decodes Library::rows_bin (src-tauri/src/library.rs): u32 count, then per row u32 id · u32 duration_ms ·
+    u16 year · u8 flags · u16-length UTF-8 strings (title, then artist / album / format when flagged). */
+function decodeRows(buf: ArrayBuffer): TrackRow[] {
+  const v = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+  let o = 0;
+  const str = () => {
+    const len = v.getUint16(o, true);
+    const s = utf8.decode(bytes.subarray(o + 2, o + 2 + len));
+    o += 2 + len;
+    return s;
+  };
+  const n = v.getUint32(o, true);
+  o += 4;
+  const rows: TrackRow[] = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const id = v.getUint32(o, true);
+    const durationMs = v.getUint32(o + 4, true);
+    const year = v.getUint16(o + 8, true);
+    const f = v.getUint8(o + 10);
+    o += 11;
+    const row: TrackRow = { id, title: str(), durationSec: durationMs / 1000, favorite: !!(f & 1), missing: !!(f & 2), unsupported: !!(f & 4), offline: !!(f & 8) };
+    if (f & 16) row.artist = str();
+    if (f & 32) row.album = str();
+    if (f & 64) row.format = str();
+    if (year) row.year = year;
+    rows[i] = row;
+  }
+  return rows;
+}
+
 class TauriBackend implements Backend {
   readonly ready = Promise.resolve({ count: 0 });
   private invoke = import("@tauri-apps/api/core").then((m) => m.invoke);
@@ -51,7 +84,9 @@ class TauriBackend implements Backend {
     return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
   }
   async rows(viewId: number, start: number, n: number) {
-    return (await this.invoke)<{ rows: TrackRow[]; ms: number }>("library_rows", { viewId, start, n });
+    const t = performance.now();
+    const buf = await (await this.invoke)<ArrayBuffer>("library_rows_bin", { viewId, start, n });
+    return { rows: decodeRows(buf), ms: performance.now() - t };
   }
   async ids(viewId: number, start: number, end: number) {
     return (await this.invoke)<number[]>("library_ids", { viewId, start, end });
