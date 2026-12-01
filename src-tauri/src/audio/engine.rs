@@ -1,0 +1,730 @@
+//! Playback engine: control thread (owns the device, COM MTA) + decoder thread (producer) + audio callback
+//! (consumer, `output::Renderer`). See the Stage 4 plan.
+//!
+//! Track boundaries and positions: the decoder pushes a `Marker` whenever it starts writing a track
+//! (or restarts after a seek), stamped with the absolute output frame it starts at. The callback counts
+//! frames played. Current track and position = the last marker at or before the played frame.
+
+use super::convert::Converter;
+use super::decode::Source;
+use super::output::{self, DeviceInfo, Output, Renderer, Shared};
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// One play of one track. `seq` is unique per play instance (the same track played twice gets two seqs).
+#[derive(Debug, Clone)]
+pub struct PlayItem {
+    pub seq: u64,
+    pub track_id: i64,
+    pub path: PathBuf,
+    /// Linear ReplayGain factor (1.0 = none)
+    pub gain: f32,
+    pub duration_ms: u64,
+}
+
+/// What plays after a track (the queue). Called on the decoder thread when a track's file ends.
+pub trait Feed: Send + Sync {
+    fn next_after(&self, seq: u64) -> Option<PlayItem>;
+    /// A file could not be opened or decoded (S-07): the queue should skip it.
+    fn unplayable(&self, item: &PlayItem, reason: &str);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum State {
+    Stopped,
+    Playing,
+    Paused,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub state: State,
+    pub seq: u64,
+    pub track_id: i64,
+    pub position_ms: u64,
+    pub duration_ms: u64,
+    pub device: Option<DeviceInfo>,
+    /// S-10: the output device was lost; playback is paused until the user acts.
+    pub output_lost: bool,
+    pub underruns: u64,
+}
+
+#[derive(Debug, Clone)]
+pub enum Event {
+    Status(Status),
+    /// Playback crossed into a new track (gapless boundary or user action).
+    TrackStarted { seq: u64, track_id: i64 },
+    /// The queue ran out.
+    Ended,
+    /// The play-count rule was met for this play (50 % of duration or 4 minutes).
+    PlayCounted { track_id: i64 },
+    OutputLost { device: String },
+    OutputRestored { device: String },
+}
+
+pub enum Sink {
+    /// A real device (None = system default).
+    Device(Option<String>),
+    /// Capture for tests: no device. `realtime` paces rendering like a device clock; otherwise it renders as
+    /// fast as the decoder allows (offline).
+    Capture { rate: u32, channels: usize, out: Arc<std::sync::Mutex<Vec<f32>>>, realtime: bool },
+}
+
+enum Cmd {
+    Play { item: PlayItem, start_ms: u64, paused: bool },
+    Toggle,
+    SetPaused(bool),
+    Seek(u64),
+    Stop,
+    Reload,
+    SetGain(f32),
+    SetOutput(Option<String>),
+    Status(Sender<Status>),
+    SimulateDeviceLoss,
+    Shutdown,
+}
+
+/// Where a track (or a restart after a seek) begins in the output stream. `item: None` = the queue ended here.
+#[derive(Clone, Debug)]
+struct Marker {
+    frame: u64,
+    item: Option<Arc<PlayItem>>,
+    start_ms: u64,
+}
+
+impl Marker {
+    fn seq(&self) -> u64 {
+        self.item.as_ref().map_or(u64::MAX, |i| i.seq)
+    }
+}
+
+enum DecCmd {
+    Attach { prod: rtrb::Producer<f32>, markers: rtrb::Producer<Marker>, rate: u32, channels: usize, written: u64 },
+    Play { item: PlayItem, start_ms: u64 },
+    Stop,
+    Shutdown,
+}
+
+pub struct Engine {
+    tx: Sender<Cmd>,
+}
+
+impl Engine {
+    pub fn start(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + Send>) -> Engine {
+        let (tx, rx) = channel();
+        std::thread::Builder::new()
+            .name("xcmp-audio-control".into())
+            .spawn(move || control_thread(sink, feed, events, rx))
+            .expect("spawn audio control thread");
+        Engine { tx }
+    }
+    pub fn play(&self, item: PlayItem, start_ms: u64, paused: bool) {
+        let _ = self.tx.send(Cmd::Play { item, start_ms, paused });
+    }
+    pub fn toggle(&self) {
+        let _ = self.tx.send(Cmd::Toggle);
+    }
+    pub fn set_paused(&self, p: bool) {
+        let _ = self.tx.send(Cmd::SetPaused(p));
+    }
+    pub fn seek(&self, ms: u64) {
+        let _ = self.tx.send(Cmd::Seek(ms));
+    }
+    pub fn stop(&self) {
+        let _ = self.tx.send(Cmd::Stop);
+    }
+    /// The queue changed after the next track was already pre-decoded: restart the current track at its
+    /// current position so the decoder asks for the (new) next track again.
+    pub fn reload(&self) {
+        let _ = self.tx.send(Cmd::Reload);
+    }
+    /// Volume 0…1 (cubic curve), muted → 0.
+    pub fn set_volume(&self, volume: f32, muted: bool) {
+        let g = if muted { 0.0 } else { volume.clamp(0.0, 1.0).powi(3) };
+        let _ = self.tx.send(Cmd::SetGain(g));
+    }
+    pub fn set_output(&self, id: Option<String>) {
+        let _ = self.tx.send(Cmd::SetOutput(id));
+    }
+    pub fn status(&self) -> Option<Status> {
+        let (tx, rx) = channel();
+        self.tx.send(Cmd::Status(tx)).ok()?;
+        rx.recv_timeout(Duration::from_secs(2)).ok()
+    }
+    /// Test hook: runs the exact path a real device error takes (S-10).
+    pub fn simulate_device_loss(&self) {
+        let _ = self.tx.send(Cmd::SimulateDeviceLoss);
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        let _ = self.tx.send(Cmd::Shutdown);
+    }
+}
+
+// ------------------------------------------------------------------------------------------------
+// decoder thread
+
+fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>) {
+    let mut prod: Option<rtrb::Producer<f32>> = None;
+    let mut markers: Option<rtrb::Producer<Marker>> = None;
+    let (mut out_rate, mut out_ch) = (48_000u32, 2usize);
+    let mut written: u64 = 0;
+    let mut cur: Option<(PlayItem, Source)> = None;
+    let mut conv: Option<Converter> = None;
+    let mut pending: Vec<f32> = Vec::new(); // converted samples not yet in the ring
+
+    // returns false on Shutdown
+    let handle = |cmd: DecCmd,
+                      prod: &mut Option<rtrb::Producer<f32>>,
+                      markers: &mut Option<rtrb::Producer<Marker>>,
+                      cur: &mut Option<(PlayItem, Source)>,
+                      conv: &mut Option<Converter>,
+                      pending: &mut Vec<f32>,
+                      written: &mut u64,
+                      out_rate: &mut u32,
+                      out_ch: &mut usize|
+     -> bool {
+        match cmd {
+            DecCmd::Attach { prod: p, markers: m, rate, channels, written: w } => {
+                *prod = Some(p);
+                *markers = Some(m);
+                *out_rate = rate;
+                *out_ch = channels;
+                *written = w;
+                *cur = None;
+                *conv = None;
+                pending.clear();
+            }
+            DecCmd::Play { item, start_ms } => {
+                // everything already buffered is stale
+                shared.skip_until.store(*written, Ordering::Release);
+                pending.clear();
+                *conv = None;
+                *cur = None;
+                match Source::open(&item.path) {
+                    Ok(mut src) => {
+                        let frame = start_ms * src.rate as u64 / 1000;
+                        let ok = frame == 0 || src.seek(frame).is_ok();
+                        if ok {
+                            if let Some(m) = markers.as_mut() {
+                                let _ = m.push(Marker { frame: *written, item: Some(Arc::new(item.clone())), start_ms });
+                            }
+                            shared.producing.store(true, Ordering::Relaxed);
+                            *cur = Some((item, src));
+                        } else {
+                            feed.unplayable(&item, "seek failed");
+                        }
+                    }
+                    Err(e) => feed.unplayable(&item, &e),
+                }
+            }
+            DecCmd::Stop => {
+                shared.skip_until.store(*written, Ordering::Release);
+                pending.clear();
+                *cur = None;
+                *conv = None;
+                shared.producing.store(false, Ordering::Relaxed);
+            }
+            DecCmd::Shutdown => return false,
+        }
+        true
+    };
+
+    loop {
+        // commands first (non-blocking while decoding, blocking while idle)
+        let cmd = if cur.is_some() || !pending.is_empty() { rx.try_recv().ok() } else { rx.recv().ok().or(Some(DecCmd::Shutdown)) };
+        if let Some(c) = cmd {
+            if !handle(c, &mut prod, &mut markers, &mut cur, &mut conv, &mut pending, &mut written, &mut out_rate, &mut out_ch) {
+                return;
+            }
+            continue;
+        }
+        let Some(p) = prod.as_mut() else {
+            std::thread::sleep(Duration::from_millis(5));
+            continue;
+        };
+        // 1. push what's pending; wait (briefly) while the ring is full
+        if !pending.is_empty() {
+            let (done, _) = p.push_partial_slice(&pending);
+            let n = done.len() / out_ch * out_ch;
+            if n > 0 {
+                written += (n / out_ch) as u64;
+                pending.drain(..n);
+            }
+            if !pending.is_empty() {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            continue;
+        }
+        // 2. decode more
+        let Some((item, src)) = cur.as_mut() else { continue };
+        if conv.as_ref().is_none_or(|c| !c.accepts(src.rate, src.channels)) {
+            if let Some(mut old) = conv.take() {
+                pending.extend_from_slice(old.finish());
+            }
+            match Converter::new(src.rate, src.channels, out_rate, out_ch) {
+                Ok(c) => conv = Some(c),
+                Err(e) => {
+                    feed.unplayable(item, &e);
+                    cur = None;
+                    continue;
+                }
+            }
+            if !pending.is_empty() {
+                continue;
+            }
+        }
+        let c = conv.as_mut().expect("converter");
+        c.set_input_channels(src.channels);
+        match src.next() {
+            Ok(Some(samples)) => {
+                let gain = item.gain;
+                pending.extend_from_slice(c.push(samples, gain));
+            }
+            res => {
+                if let Err(e) = res {
+                    // a decode failure mid-file: treat as the end of this file
+                    feed.unplayable(item, &e);
+                }
+                // 3. end of file: gapless hand-off to the next item
+                let prev_seq = item.seq;
+                let mut next = feed.next_after(prev_seq);
+                let mut opened: Option<(PlayItem, Source)> = None;
+                while let Some(n) = next.take() {
+                    match Source::open(&n.path) {
+                        Ok(s) => {
+                            opened = Some((n, s));
+                            break;
+                        }
+                        Err(e) => {
+                            feed.unplayable(&n, &e);
+                            next = feed.next_after(n.seq);
+                        }
+                    }
+                }
+                match opened {
+                    Some((n, s)) => {
+                        // a rate change drains the old resampler first; same rate continues seamlessly
+                        if !c.accepts(s.rate, s.channels) {
+                            let tail = conv.take().map(|mut c| c.finish().to_vec()).unwrap_or_default();
+                            pending.extend_from_slice(&tail);
+                        }
+                        let boundary = written + (pending.len() / out_ch) as u64;
+                        if let Some(m) = markers.as_mut() {
+                            let _ = m.push(Marker { frame: boundary, item: Some(Arc::new(n.clone())), start_ms: 0 });
+                        }
+                        cur = Some((n, s));
+                    }
+                    None => {
+                        let tail = conv.take().map(|mut c| c.finish().to_vec()).unwrap_or_default();
+                        pending.extend_from_slice(&tail);
+                        let end = written + (pending.len() / out_ch) as u64;
+                        if let Some(m) = markers.as_mut() {
+                            let _ = m.push(Marker { frame: end, item: None, start_ms: 0 });
+                        }
+                        cur = None;
+                        shared.producing.store(false, Ordering::Relaxed);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------
+// control thread
+
+#[cfg(windows)]
+fn com_mta() {
+    // A long-lived MTA thread owns the device enumerator (cpal#1302: an STA owner thread exiting crashes
+    // later COM calls). cpal's own STA request then returns RPC_E_CHANGED_MODE, which it accepts.
+    unsafe {
+        windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32);
+    }
+}
+#[cfg(not(windows))]
+fn com_mta() {}
+
+const RING_SECONDS: f32 = 1.0;
+const COUNT_CAP_MS: u64 = 240_000;
+
+struct Ctl {
+    shared: Arc<Shared>,
+    dec: Sender<DecCmd>,
+    markers: Option<rtrb::Consumer<Marker>>,
+    queue: VecDeque<Marker>,
+    current: Option<Marker>,
+    output: Option<Output>,
+    capture: Option<(u32, usize, Arc<std::sync::Mutex<Vec<f32>>>)>,
+    capture_renderer: Option<Renderer>,
+    rate: u32,
+    channels: usize,
+    want_device: Option<String>,
+    state: State,
+    lost: Option<DeviceInfo>,
+    lost_position: u64,
+    restored_sent: bool,
+    gain: f32,
+    // the item to restart from (resume after loss, reload, device change)
+    last_item: Option<PlayItem>,
+    counted_seq: u64,
+    played_in_seq: u64,
+    last_played: u64,
+}
+
+impl Ctl {
+    fn playing_item(&self) -> Option<&Arc<PlayItem>> {
+        self.current.as_ref().and_then(|m| m.item.as_ref())
+    }
+
+    fn position_ms(&self) -> u64 {
+        let played = self.shared.played.load(Ordering::Acquire);
+        match &self.current {
+            Some(m) if m.item.is_some() => m.start_ms + played.saturating_sub(m.frame) * 1000 / self.rate.max(1) as u64,
+            _ => 0,
+        }
+    }
+
+    fn status(&self) -> Status {
+        let it = self.playing_item();
+        Status {
+            state: self.state,
+            seq: it.map_or(0, |i| i.seq),
+            track_id: it.map_or(0, |i| i.track_id),
+            position_ms: self.position_ms().min(it.map_or(0, |i| i.duration_ms.max(1))),
+            duration_ms: it.map_or(0, |i| i.duration_ms),
+            device: self.output.as_ref().map(|o| o.device.clone()).or_else(|| self.lost.clone()),
+            output_lost: self.lost.is_some(),
+            underruns: self.shared.underruns.load(Ordering::Relaxed),
+        }
+    }
+
+    /// (Re)open the sink and hand a fresh ring buffer to the decoder.
+    fn open_sink(&mut self) -> Result<(), String> {
+        self.output = None;
+        let (rate, channels) = if let Some((r, c, _)) = &self.capture {
+            (*r, *c)
+        } else {
+            let (device, info, rate, ch) = output::open_device(self.want_device.as_deref())?;
+            let (prod, cons) = rtrb::RingBuffer::<f32>::new((rate as f32 * RING_SECONDS) as usize * ch);
+            self.attach(prod, rate, ch);
+            let renderer = Renderer::new(cons, self.shared.clone(), rate, ch);
+            self.output = Some(output::start_stream(device, info, rate, ch, renderer, self.shared.clone())?);
+            return Ok(());
+        };
+        let (prod, cons) = rtrb::RingBuffer::<f32>::new((rate as f32 * RING_SECONDS) as usize * channels);
+        self.attach(prod, rate, channels);
+        self.capture_renderer = Some(Renderer::new(cons, self.shared.clone(), rate, channels));
+        Ok(())
+    }
+
+    fn attach(&mut self, prod: rtrb::Producer<f32>, rate: u32, channels: usize) {
+        let (mp, mc) = rtrb::RingBuffer::<Marker>::new(256);
+        self.markers = Some(mc);
+        self.queue.clear();
+        self.current = None;
+        self.rate = rate;
+        self.channels = channels;
+        self.shared.device_error.store(false, Ordering::Release);
+        let written = self.shared.played.load(Ordering::Acquire);
+        self.shared.skip_until.store(written, Ordering::Release);
+        let _ = self.dec.send(DecCmd::Attach { prod, markers: mp, rate, channels, written });
+    }
+}
+
+fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + Send>, rx: Receiver<Cmd>) {
+    com_mta();
+    let shared = Arc::new(Shared::default());
+    shared.set_gain(1.0);
+    shared.paused.store(true, Ordering::Relaxed);
+    let (dtx, drx) = channel();
+    {
+        let (shared, feed) = (shared.clone(), feed.clone());
+        std::thread::Builder::new()
+            .name("xcmp-decoder".into())
+            .spawn(move || decoder_thread(drx, shared, feed))
+            .expect("spawn decoder thread");
+    }
+    let mut capture_realtime = false;
+    let (want_device, capture) = match sink {
+        Sink::Device(id) => (id, None),
+        Sink::Capture { rate, channels, out, realtime } => {
+            capture_realtime = realtime;
+            (None, Some((rate, channels, out)))
+        }
+    };
+    let mut c = Ctl {
+        shared: shared.clone(),
+        dec: dtx,
+        markers: None,
+        queue: VecDeque::new(),
+        current: None,
+        output: None,
+        capture,
+        capture_renderer: None,
+        rate: 48_000,
+        channels: 2,
+        want_device,
+        state: State::Stopped,
+        lost: None,
+        lost_position: 0,
+        restored_sent: false,
+        gain: 1.0,
+        last_item: None,
+        counted_seq: 0,
+        played_in_seq: 0,
+        last_played: 0,
+    };
+    let mut last_status = Instant::now();
+    let mut last_device_check = Instant::now();
+    let mut capture_buf: Vec<f32> = Vec::new();
+    let capture_t0 = Instant::now();
+    let mut capture_rendered: u64 = 0;
+
+    loop {
+        let tick = if c.capture.is_some() { Duration::from_millis(0) } else { Duration::from_millis(25) };
+        let got = rx.recv_timeout(tick);
+        let state_cmd = matches!(&got, Ok(Cmd::Play { .. } | Cmd::Toggle | Cmd::SetPaused(_) | Cmd::Seek(_) | Cmd::Stop | Cmd::Reload));
+        match got {
+            Ok(cmd) => match cmd {
+                Cmd::Shutdown => {
+                    let _ = c.dec.send(DecCmd::Shutdown);
+                    return;
+                }
+                Cmd::Play { item, start_ms, paused } => {
+                    if c.output.is_none() && c.capture_renderer.is_none() && c.lost.is_none() {
+                        if let Err(e) = c.open_sink() {
+                            // the chosen device isn't there: S-10 instead of falling back to another one
+                            log_err(&format!("open output: {e}"));
+                            let id = c.want_device.clone().unwrap_or_default();
+                            c.lost = Some(DeviceInfo { id, name: "Output device".into(), is_default: false });
+                            c.restored_sent = false;
+                            events(Event::OutputLost { device: "Output device".into() });
+                        }
+                    }
+                    c.last_item = Some(item.clone());
+                    c.counted_seq = 0;
+                    c.played_in_seq = 0;
+                    c.shared.paused.store(paused || c.lost.is_some(), Ordering::Relaxed);
+                    c.state = if paused || c.lost.is_some() { State::Paused } else { State::Playing };
+                    let _ = c.dec.send(DecCmd::Play { item, start_ms });
+                }
+                Cmd::Toggle | Cmd::SetPaused(_) => {
+                    let pause = match cmd {
+                        Cmd::SetPaused(p) => p,
+                        _ => c.state == State::Playing,
+                    };
+                    if !pause && c.lost.is_some() {
+                        // Resume after S-10: reopen the chosen device, restart at the saved position
+                        let lost = c.lost.take();
+                        if c.open_sink().is_err() {
+                            c.lost = lost;
+                            continue; // still gone: stay paused (S-10 stays up)
+                        }
+                        if let Some(item) = c.last_item.clone() {
+                            let _ = c.dec.send(DecCmd::Play { item, start_ms: c.lost_position });
+                        }
+                    }
+                    if c.last_item.is_some() {
+                        c.shared.paused.store(pause, Ordering::Relaxed);
+                        c.state = if pause { State::Paused } else { State::Playing };
+                    }
+                }
+                Cmd::Seek(ms) => {
+                    let item = c.playing_item().map(|i| (**i).clone()).or_else(|| c.last_item.clone());
+                    if let Some(item) = item {
+                        let ms = if item.duration_ms > 0 { ms.min(item.duration_ms.saturating_sub(1)) } else { ms };
+                        if c.lost.is_some() {
+                            c.lost_position = ms;
+                        } else {
+                            let _ = c.dec.send(DecCmd::Play { item, start_ms: ms });
+                        }
+                    }
+                }
+                Cmd::Reload => {
+                    if let Some(item) = c.playing_item().map(|i| (**i).clone()) {
+                        let pos = c.position_ms();
+                        let _ = c.dec.send(DecCmd::Play { item, start_ms: pos });
+                    }
+                }
+                Cmd::Stop => {
+                    let _ = c.dec.send(DecCmd::Stop);
+                    c.shared.paused.store(true, Ordering::Relaxed);
+                    c.state = State::Stopped;
+                    c.current = None;
+                    c.last_item = None;
+                }
+                Cmd::SetGain(g) => {
+                    c.gain = g;
+                    c.shared.set_gain(g);
+                }
+                Cmd::SetOutput(id) => {
+                    c.want_device = id;
+                    let resume_at = if c.lost.is_some() { c.lost_position } else { c.position_ms() };
+                    let item = c.playing_item().map(|i| (**i).clone()).or_else(|| c.last_item.clone());
+                    // choosing an output after S-10 does not start playback by itself
+                    let keep_paused = c.state != State::Playing || c.lost.is_some();
+                    let lost = c.lost.take();
+                    match c.open_sink() {
+                        Ok(()) => {
+                            if let Some(item) = item {
+                                let _ = c.dec.send(DecCmd::Play { item, start_ms: resume_at });
+                            }
+                            c.shared.paused.store(keep_paused, Ordering::Relaxed);
+                            if keep_paused && c.state == State::Playing {
+                                c.state = State::Paused;
+                            }
+                        }
+                        Err(e) => {
+                            log_err(&format!("set output: {e}"));
+                            c.lost = lost.or_else(|| Some(DeviceInfo { id: c.want_device.clone().unwrap_or_default(), name: "Output device".into(), is_default: false }));
+                            c.restored_sent = false;
+                            events(Event::OutputLost { device: c.lost.as_ref().map_or_else(String::new, |d| d.name.clone()) });
+                        }
+                    }
+                    events(Event::Status(c.status()));
+                }
+                Cmd::Status(tx) => {
+                    let _ = tx.send(c.status());
+                }
+                Cmd::SimulateDeviceLoss => {
+                    c.shared.device_error.store(true, Ordering::Release);
+                }
+            },
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => {
+                let _ = c.dec.send(DecCmd::Shutdown);
+                return;
+            }
+        }
+
+        // capture sink: render as fast as the decoder fills the ring
+        if let (Some((_, ch, out)), Some(r)) = (c.capture.as_ref(), c.capture_renderer.as_mut()) {
+            let ch = *ch;
+            let avail = r.cons.slots() / ch;
+            let ended = c.queue.back().is_some_and(|m| m.item.is_none()) || c.current.as_ref().is_some_and(|m| m.item.is_none());
+            // real-time pacing: never get ahead of a device clock
+            let budget = if capture_realtime {
+                let due = (capture_t0.elapsed().as_secs_f64() * c.rate as f64) as u64;
+                due.saturating_sub(capture_rendered) as usize
+            } else {
+                usize::MAX
+            };
+            if avail > 0 && budget > 0 && !shared.paused.load(Ordering::Relaxed) {
+                let frames = avail.min(4096).min(budget);
+                capture_rendered += frames as u64;
+                capture_buf.resize(frames * ch, 0.0);
+                let n = r.render(&mut capture_buf);
+                out.lock().unwrap().extend_from_slice(&capture_buf[..n * ch]);
+            } else if !ended {
+                if capture_realtime {
+                    capture_rendered = capture_rendered.max(((capture_t0.elapsed().as_secs_f64() * c.rate as f64) as u64).saturating_sub(4096));
+                }
+                std::thread::sleep(Duration::from_micros(200));
+            }
+        }
+
+        // markers → current track, gapless boundaries
+        if let Some(mc) = c.markers.as_mut() {
+            while let Ok(m) = mc.pop() {
+                c.queue.push_back(m);
+            }
+        }
+        let played = c.shared.played.load(Ordering::Acquire);
+        let skip = c.shared.skip_until.load(Ordering::Acquire);
+        // the newest marker at or before the played frame is what's playing; markers passed over by a flush
+        // produce no events
+        let _ = skip;
+        let mut newest: Option<Marker> = None;
+        while c.queue.front().is_some_and(|m| m.frame <= played) {
+            newest = c.queue.pop_front();
+        }
+        if let Some(m) = newest {
+            let new_track = c.current.as_ref().is_none_or(|cur| cur.seq() != m.seq());
+            c.current = Some(m.clone());
+            match &m.item {
+                None => {
+                    if new_track {
+                        c.state = State::Stopped;
+                        c.shared.paused.store(true, Ordering::Relaxed);
+                        events(Event::Ended);
+                    }
+                }
+                Some(item) => {
+                    c.last_item = Some((**item).clone());
+                    if new_track {
+                        c.counted_seq = 0;
+                        c.played_in_seq = 0;
+                        events(Event::TrackStarted { seq: item.seq, track_id: item.track_id });
+                    }
+                }
+            }
+            events(Event::Status(c.status()));
+        }
+
+        // play count: frames actually played in this play instance (seeking forward doesn't count)
+        let delta = played.saturating_sub(c.last_played);
+        c.last_played = played;
+        if let Some(item) = c.playing_item().cloned() {
+            if c.counted_seq != item.seq {
+                c.played_in_seq += delta;
+                let need_ms = (item.duration_ms / 2).min(COUNT_CAP_MS).max(1);
+                if c.played_in_seq * 1000 / c.rate.max(1) as u64 >= need_ms {
+                    c.counted_seq = item.seq;
+                    events(Event::PlayCounted { track_id: item.track_id });
+                }
+            }
+        }
+
+        // S-10: device lost → pause, keep the position, never switch devices
+        if c.shared.device_error.swap(false, Ordering::AcqRel) && c.output.is_some() {
+            c.lost_position = c.position_ms();
+            let dev = c.output.take().map(|o| o.device);
+            let _ = c.dec.send(DecCmd::Stop);
+            c.shared.paused.store(true, Ordering::Relaxed);
+            if c.state == State::Playing {
+                c.state = State::Paused;
+            }
+            let name = dev.as_ref().map_or("Output device".to_string(), |d| d.name.clone());
+            c.lost = dev.or_else(|| Some(DeviceInfo { id: String::new(), name: name.clone(), is_default: false }));
+            c.restored_sent = false;
+            events(Event::OutputLost { device: name });
+            events(Event::Status(c.status()));
+        }
+        if c.capture.is_none() && last_device_check.elapsed() >= Duration::from_secs(2) {
+            last_device_check = Instant::now();
+            let devices = output::list_devices();
+            if let Some(o) = c.output.as_ref() {
+                // device gone without an error callback, or (System default mode) Windows changed the default
+                let gone = !devices.iter().any(|d| d.id == o.device.id);
+                let default_moved = c.want_device.is_none() && devices.iter().any(|d| d.is_default && d.id != o.device.id);
+                if gone || default_moved {
+                    c.shared.device_error.store(true, Ordering::Release);
+                }
+            } else if let Some(lost) = c.lost.as_ref() {
+                if !c.restored_sent && devices.iter().any(|d| d.id == lost.id) {
+                    c.restored_sent = true;
+                    events(Event::OutputRestored { device: lost.name.clone() });
+                }
+            }
+        }
+
+        // report play / pause / seek / stop right away; while playing, also at 10 Hz
+        if state_cmd || (c.state == State::Playing && last_status.elapsed() >= Duration::from_millis(100)) {
+            last_status = Instant::now();
+            events(Event::Status(c.status()));
+        }
+    }
+}
+
+fn log_err(msg: &str) {
+    eprintln!("[xcmp audio] {msg}");
+}
