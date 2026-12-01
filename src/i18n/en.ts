@@ -180,6 +180,10 @@ export const en = {
   "unit.gb": "{n} GB",
   "unit.never": "Never",
 
+  // ---------- Home ----------
+  "home.shuffleLibrary": "Shuffle library",
+  "home.libraryContext": "Library",
+
   // ---------- shared ----------
   "action.cancel": "Cancel",
   "action.delete": "Delete",

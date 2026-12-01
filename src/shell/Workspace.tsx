@@ -8,6 +8,17 @@ import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
 import { PAGE_TITLES, navigate, useNav } from "./nav";
+import { library } from "../library/client";
+import { actions } from "../library/actions";
+import { t } from "../i18n";
+
+/** Shuffle the whole library (available tracks, library order as the base). */
+async function shuffleLibrary() {
+  const client = library();
+  await client.ready;
+  const v = await client.query({ sort: { key: "library", dir: 1 }, filter: "", hideUnavailable: true });
+  if (v && v.count) await actions.shuffleView(v.viewId, t("home.libraryContext"));
+}
 
 function HomeMock() {
   return (
@@ -78,7 +89,9 @@ export function Workspace() {
             </span>
           ) : null}
           <div className="page-actions">
-            <Button variant="secondary" icon="shuffle" size="md">Shuffle library</Button>
+            <Button variant="secondary" icon="shuffle" size="md" disabled={!actions.available} onClick={() => void shuffleLibrary()}>
+              {t("home.shuffleLibrary")}
+            </Button>
             <Button variant="secondary" icon="note" size="md" onClick={() => navigate("all-music")}>All Music</Button>
           </div>
         </header>
