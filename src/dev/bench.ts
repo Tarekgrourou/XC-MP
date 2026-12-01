@@ -173,7 +173,7 @@ export async function run(opts: { only?: "scroll" } = {}) {
   const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
   const result = {
     env,
-    generation: { rows: ready.count, generateMs: +ready.genMs.toFixed(1), indexMs: +ready.rankMs.toFixed(1) },
+    generation: { rows: ready.count, generateMs: ready.genMs ?? null, indexMs: ready.rankMs ?? null },
     scroll,
     jumps: { count: jumpFill.length, jumpToFilledMs: stats(jumpFill), longAnimationFrames: jumpLongFrames },
     fetch: { blocks: fetches.length, roundTripMs: stats(fetches.map((f) => f.roundTrip)), workerMs: stats(fetches.map((f) => f.worker)) },

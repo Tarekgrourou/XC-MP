@@ -11,15 +11,17 @@ export interface SortSpec {
 
 export interface ViewQuery {
   sort: SortSpec;
-  /** Raw filter text; folded (lowercase, accent-free) in the worker. */
+  /** Raw filter text; folded (lowercase, accent-free) in the backend. */
   filter: string;
+  /** S-09 "Hide unavailable": leave out tracks whose source is offline. */
+  hideUnavailable?: boolean;
 }
 
 /** One row as the UI needs it. Optional fields are absent when the library does not have them. */
 export interface TrackRow {
   id: number;
   title: string;
-  artist: string;
+  artist?: string;
   album?: string;
   year?: number;
   durationSec: number;
@@ -27,6 +29,10 @@ export interface TrackRow {
   format?: string;
   favorite: boolean;
   missing: boolean;
+  /** Known audio extension the app can't play (S-07); `format` then holds the format name from the extension. */
+  unsupported?: boolean;
+  /** The track's source is offline (S-09). */
+  offline?: boolean;
 }
 
 export type WorkerRequest =

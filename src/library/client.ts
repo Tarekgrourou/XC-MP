@@ -1,5 +1,9 @@
 // Main-thread side of the library: one view at a time, rows cached in 200-row blocks,
 // one block prefetched ahead in the scroll direction. Records fetch timings for the bench.
+//
+// Two backends behind one interface:
+//   TauriBackend  real library (Rust: SQLite + scanner), used inside the app
+//   WorkerBackend 100k generated rows in a Web Worker (browser preview, or VITE_MOCK=1)
 import type { TrackRow, ViewQuery, WorkerRequest, WorkerResponse } from "./types";
 
 export const BLOCK = 200;
@@ -15,87 +19,133 @@ export interface ViewInfo {
   sortCached: boolean;
 }
 
+interface ViewReply extends ViewInfo {
+  rowsStart: number;
+  rows: TrackRow[];
+}
+
 export interface FetchSample {
   /** request → rows applied on the main thread */
   roundTrip: number;
-  /** time spent building the rows inside the worker */
+  /** time spent building the rows in the backend */
   worker: number;
 }
 
-class LibraryClient {
+interface Backend {
+  readonly ready: Promise<{ count: number; genMs?: number; rankMs?: number }>;
+  query(q: ViewQuery, blockStart: number, n: number): Promise<ViewReply>;
+  rows(viewId: number, start: number, n: number): Promise<{ rows: TrackRow[]; ms: number }>;
+  ids(viewId: number, start: number, end: number): Promise<ArrayLike<number>>;
+  /** Library content changed (scan progress, rescan). */
+  onChanged(fn: () => void): void;
+}
+
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const usingRealLibrary = isTauri && !import.meta.env.VITE_MOCK;
+
+class TauriBackend implements Backend {
+  readonly ready = Promise.resolve({ count: 0 });
+  private invoke = import("@tauri-apps/api/core").then((m) => m.invoke);
+
+  async query(q: ViewQuery, blockStart: number, n: number) {
+    return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
+  }
+  async rows(viewId: number, start: number, n: number) {
+    return (await this.invoke)<{ rows: TrackRow[]; ms: number }>("library_rows", { viewId, start, n });
+  }
+  async ids(viewId: number, start: number, end: number) {
+    return (await this.invoke)<number[]>("library_ids", { viewId, start, end });
+  }
+  onChanged(fn: () => void) {
+    void import("@tauri-apps/api/event").then(({ listen }) => listen("library-changed", () => fn()));
+  }
+}
+
+class WorkerBackend implements Backend {
   private worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   readonly ready: Promise<{ count: number; genMs: number; rankMs: number }>;
-  private qid = 0;
-  private rid = 0;
-  private queries = new Map<number, (v: ViewInfo | null) => void>();
-  private idWaits = new Map<number, (ids: Int32Array) => void>();
-  private sent = new Map<number, number>(); // rid → send time
-  private viewId = 0;
-  private blocks = new Map<number, TrackRow[]>();
-  private inflight = new Set<number>();
-  private listeners = new Set<() => void>();
-  readonly fetchSamples: FetchSample[] = [];
-  private version = 0;
-  /** Last applied view (bench reads worker sort / filter timings from it). */
-  lastView: ViewInfo | null = null;
-  /** Changes whenever rows arrive; for useSyncExternalStore. */
-  readonly getVersion = () => this.version;
+  private id = 0;
+  private waits = new Map<number, (m: WorkerResponse) => void>();
 
   constructor() {
     this.ready = new Promise((resolve) => {
       this.worker.addEventListener("message", (e: MessageEvent<WorkerResponse>) => {
         const m = e.data;
-        if (m.t === "ready") resolve(m);
-        else if (m.t === "view") this.onView(m);
-        else if (m.t === "rows") this.onRows(m);
-        else if (m.t === "ids") {
-          this.idWaits.get(m.rid)?.(m.ids);
-          this.idWaits.delete(m.rid);
-        }
+        if (m.t === "ready") return resolve(m);
+        const key = m.t === "view" ? m.qid : m.rid;
+        this.waits.get(key)?.(m);
+        this.waits.delete(key);
       });
     });
-    this.send({ t: "init", seed: 20261201, count: 100_000 });
+    this.post({ t: "init", seed: 20261201, count: 100_000 });
   }
-
-  private send(m: WorkerRequest) {
+  private post(m: WorkerRequest) {
     this.worker.postMessage(m);
   }
+  private wait<T extends WorkerResponse>(id: number) {
+    return new Promise<T>((r) => this.waits.set(id, r as (m: WorkerResponse) => void));
+  }
+  async query(q: ViewQuery, blockStart: number, n: number) {
+    const qid = ++this.id;
+    const p = this.wait<Extract<WorkerResponse, { t: "view" }>>(qid);
+    this.post({ t: "query", qid, query: q, blockStart, n });
+    return p;
+  }
+  async rows(viewId: number, start: number, n: number) {
+    const rid = ++this.id;
+    const p = this.wait<Extract<WorkerResponse, { t: "rows" }>>(rid);
+    this.post({ t: "rows", rid, viewId, start, n });
+    return p;
+  }
+  async ids(viewId: number, start: number, end: number) {
+    const rid = ++this.id;
+    const p = this.wait<Extract<WorkerResponse, { t: "ids" }>>(rid);
+    this.post({ t: "ids", rid, viewId, start, end });
+    return (await p).ids;
+  }
+  onChanged() {}
+}
 
-  /** Resolves with the new view, or null if a newer query superseded it (stale results are dropped). */
-  /** `nearIndex`: the row the user is looking at; its block comes back with the view. */
-  query(q: ViewQuery, nearIndex = 0): Promise<ViewInfo | null> {
-    const qid = ++this.qid;
-    return new Promise((resolve) => {
-      this.queries.set(qid, resolve);
-      this.send({ t: "query", qid, query: q, blockStart: Math.floor(Math.max(0, nearIndex) / BLOCK) * BLOCK, n: BLOCK });
+class LibraryClient {
+  private backend: Backend = usingRealLibrary ? new TauriBackend() : new WorkerBackend();
+  readonly ready = this.backend.ready;
+  private qid = 0;
+  private viewId = 0;
+  private blocks = new Map<number, TrackRow[]>();
+  private inflight = new Set<number>();
+  private listeners = new Set<() => void>();
+  private changeListeners = new Set<() => void>();
+  readonly fetchSamples: FetchSample[] = [];
+  private version = 0;
+  /** Last applied view (bench reads sort / filter timings from it). */
+  lastView: ViewInfo | null = null;
+  /** Changes whenever rows arrive; for useSyncExternalStore. */
+  readonly getVersion = () => this.version;
+  private changed = 0;
+  /** Changes whenever the library content changes (scan); views re-query on it. */
+  readonly getChanged = () => this.changed;
+
+  constructor() {
+    this.backend.onChanged(() => {
+      this.changed++;
+      this.changeListeners.forEach((l) => l());
     });
   }
 
-  private onView(m: Extract<WorkerResponse, { t: "view" }>) {
-    const resolve = this.queries.get(m.qid);
-    this.queries.delete(m.qid);
-    if (!resolve) return;
-    if (m.qid !== this.qid) return resolve(null);
+  /** Resolves with the new view, or null if a newer query superseded it (stale results are dropped).
+      `nearIndex`: the row the user is looking at; its block comes back with the view. */
+  async query(q: ViewQuery, nearIndex = 0): Promise<ViewInfo | null> {
+    const qid = ++this.qid;
+    const m = await this.backend.query(q, Math.floor(Math.max(0, nearIndex) / BLOCK) * BLOCK, BLOCK);
+    if (qid !== this.qid) return null;
+    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached };
     this.viewId = m.viewId;
-    this.lastView = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached };
+    this.lastView = info;
     this.blocks.clear();
     this.inflight.clear();
     if (m.rows.length) this.blocks.set(m.rowsStart / BLOCK, m.rows);
     this.version++;
-    resolve({ viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached });
-  }
-
-  private onRows(m: Extract<WorkerResponse, { t: "rows" }>) {
-    const sentAt = this.sent.get(m.rid);
-    this.sent.delete(m.rid);
-    if (m.viewId !== this.viewId) return;
-    const b = m.start / BLOCK;
-    this.inflight.delete(b);
-    this.blocks.set(b, m.rows);
-    if (this.blocks.size > MAX_BLOCKS) this.blocks.delete(this.blocks.keys().next().value!);
-    this.version++;
-    if (sentAt !== undefined) this.fetchSamples.push({ roundTrip: performance.now() - sentAt, worker: m.ms });
-    this.listeners.forEach((l) => l());
+    return info;
   }
 
   getRow(index: number): TrackRow | undefined {
@@ -114,27 +164,30 @@ class LibraryClient {
     if (direction === "backward" && first > 0) want.push(first - 1);
     for (const b of want) {
       if (this.blocks.has(b)) {
-        // refresh recency
-        const rows = this.blocks.get(b)!;
+        const rows = this.blocks.get(b)!; // refresh recency
         this.blocks.delete(b);
         this.blocks.set(b, rows);
         continue;
       }
       if (this.inflight.has(b)) continue;
       this.inflight.add(b);
-      const rid = ++this.rid;
-      this.sent.set(rid, performance.now());
-      this.send({ t: "rows", rid, viewId: this.viewId, start: b * BLOCK, n: BLOCK });
+      const viewId = this.viewId;
+      const sentAt = performance.now();
+      void this.backend.rows(viewId, b * BLOCK, BLOCK).then((r) => {
+        if (viewId !== this.viewId) return;
+        this.inflight.delete(b);
+        this.blocks.set(b, r.rows);
+        if (this.blocks.size > MAX_BLOCKS) this.blocks.delete(this.blocks.keys().next().value!);
+        this.version++;
+        this.fetchSamples.push({ roundTrip: performance.now() - sentAt, worker: r.ms });
+        this.listeners.forEach((l) => l());
+      });
     }
   }
 
   /** Track ids for a view range (selection ranges over rows that may not be loaded). */
-  ids(start: number, end: number): Promise<Int32Array> {
-    const rid = ++this.rid;
-    return new Promise((resolve) => {
-      this.idWaits.set(rid, resolve);
-      this.send({ t: "ids", rid, viewId: this.viewId, start, end });
-    });
+  ids(start: number, end: number): Promise<number[]> {
+    return this.backend.ids(this.viewId, start, end).then((a) => Array.from(a));
   }
 
   readonly subscribe = (fn: () => void) => {
@@ -143,9 +196,16 @@ class LibraryClient {
       this.listeners.delete(fn);
     };
   };
+
+  readonly subscribeChanged = (fn: () => void) => {
+    this.changeListeners.add(fn);
+    return () => {
+      this.changeListeners.delete(fn);
+    };
+  };
 }
 
-// One client (and one worker) per page, even if a module is loaded twice (HMR, dynamic import).
+// One client per page, even if a module is loaded twice (HMR, dynamic import).
 const g = globalThis as unknown as { __xcmpLibrary?: LibraryClient };
 export const library = () => (g.__xcmpLibrary ??= new LibraryClient());
 export type { LibraryClient };

@@ -1,0 +1,135 @@
+// Library status for the shell: sources, scan progress, counts. Fed by Tauri events
+// ("scan-progress", "library-changed"); the mock backend reports one fake source.
+import { useSyncExternalStore } from "react";
+import { usingRealLibrary } from "./client";
+
+export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline";
+
+export interface SourceInfo {
+  id: number;
+  path: string;
+  status: SourceStatus;
+  issue?: string | null;
+  tracks: number;
+  missing: number;
+  unsupported: number;
+  albums: number;
+  lastScan?: number | null;
+}
+
+export interface ScanProgress {
+  sourceId: number;
+  phase: "walking" | "reading" | "finishing" | "done";
+  found: number;
+  read: number;
+  toRead: number;
+}
+
+export interface LibraryStatus {
+  loaded: boolean;
+  total: number;
+  sources: SourceInfo[];
+  scanning: ScanProgress | null;
+  paused: boolean;
+}
+
+let state: LibraryStatus = usingRealLibrary
+  ? { loaded: false, total: 0, sources: [], scanning: null, paused: false }
+  : {
+      loaded: true,
+      total: 100_000,
+      sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }],
+      scanning: null,
+      paused: false,
+    };
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+const invoke = () => import("@tauri-apps/api/core").then((m) => m.invoke);
+
+export async function refreshStatus() {
+  if (!usingRealLibrary) return;
+  const s = await (await invoke())<Omit<LibraryStatus, "loaded">>("library_status");
+  state = { ...s, loaded: true };
+  emit();
+}
+
+let started = false;
+function start() {
+  if (started || !usingRealLibrary) return;
+  started = true;
+  void refreshStatus();
+  void import("@tauri-apps/api/event").then(({ listen }) => {
+    void listen<ScanProgress>("scan-progress", (e) => {
+      state = { ...state, scanning: e.payload.phase === "done" ? null : e.payload };
+      emit();
+      if (e.payload.phase === "done") void refreshStatus();
+    });
+    void listen("library-changed", () => void refreshStatus());
+  });
+}
+
+export function useLibraryStatus(): LibraryStatus {
+  start();
+  return useSyncExternalStore(
+    (l) => (listeners.add(l), () => listeners.delete(l)),
+    () => state,
+  );
+}
+
+// ---------- actions ----------
+export const sourceName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
+export async function pickAndAddFolder() {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const dir = await open({ directory: true, multiple: false });
+  if (typeof dir === "string") await addFolder(dir);
+}
+
+export async function addFolder(path: string) {
+  await (await invoke())("source_add", { path });
+  await refreshStatus();
+}
+
+export async function setScanPaused(paused: boolean) {
+  await (await invoke())("scan_pause", { paused });
+  state = { ...state, paused };
+  emit();
+}
+
+/** S-08 "Remove": explicit, confirmed with the number of tracks that leave the library. */
+export async function removeSource(s: SourceInfo) {
+  const { ask } = await import("@tauri-apps/plugin-dialog");
+  const n = s.tracks + s.unsupported;
+  const ok = await ask(
+    `Remove “${sourceName(s.path)}” from the library? ${n.toLocaleString("en")} track${n === 1 ? "" : "s"} will leave the library, with their favorites. Files on disk are not touched.`,
+    { title: "Remove source", kind: "warning", okLabel: "Remove", cancelLabel: "Cancel" },
+  );
+  if (!ok) return;
+  await (await invoke())("source_remove", { id: s.id });
+  await refreshStatus();
+}
+
+/** S-08 "Grant access…" re-opens the picker on that folder; S-09 "Locate…" points a source at its new path. */
+export async function regrantSource(s: SourceInfo) {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const dir = await open({ directory: true, multiple: false, defaultPath: s.path });
+  if (typeof dir !== "string") return;
+  if (dir === s.path) await (await invoke())("rescan");
+  else await (await invoke())("source_relocate", { id: s.id, newPath: dir });
+  await refreshStatus();
+}
+
+// ---------- S-09 "Hide unavailable" (session only) ----------
+let hideUnavailable = false;
+const hideListeners = new Set<() => void>();
+export function setHideUnavailable(v: boolean) {
+  hideUnavailable = v;
+  hideListeners.forEach((l) => l());
+}
+export function useHideUnavailable() {
+  return useSyncExternalStore(
+    (l) => (hideListeners.add(l), () => hideListeners.delete(l)),
+    () => hideUnavailable,
+  );
+}
