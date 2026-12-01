@@ -5,3 +5,14 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+dist-ssr/
+*.local
+src-tauri/target/
+src-tauri/gen/schemas
+# generated at build time
+src/styles/tokens.css
+src/assets/icons.svg
+src/ui/icon-names.ts
+src/styles/fonts.css
+src/assets/fonts/
+src/styles/token-names.ts
