@@ -68,23 +68,24 @@ export function PropertiesDialog({ id, onClose }: { id: number; onClose: () => v
 
   return (
     <Dialog title={p?.title ? `${t("props.title")} · ${p.title}` : t("props.title")} onClose={onClose} size="lg" actions={<Button variant="primary" onClick={onClose} data-autofocus>{t("props.close")}</Button>}>
-      {sections.map(([head, fields]) => {
-        const shown = fields.filter(([, v]) => v !== null && v !== undefined && v !== "");
-        if (!shown.length) return null;
-        return (
-          <section key={head} className="xc-props-section">
-            <h3 className="t-caption xc-props-head">{t(head)}</h3>
-            <dl className="xc-props">
+      {/* one grid for all sections, so values line up */}
+      <dl className="xc-props">
+        {sections.map(([head, fields]) => {
+          const shown = fields.filter(([, v]) => v !== null && v !== undefined && v !== "");
+          if (!shown.length) return null;
+          return (
+            <div key={head} className="xc-props-section" role="group" aria-label={t(head)}>
+              <div className="t-caption xc-props-head" aria-hidden>{t(head)}</div>
               {shown.map(([k, v, dir]) => (
                 <div key={k} className="xc-props-row">
                   <dt className="t-meta">{t(k)}</dt>
                   <dd className="t-body" dir={dir}>{v}</dd>
                 </div>
               ))}
-            </dl>
-          </section>
-        );
-      })}
+            </div>
+          );
+        })}
+      </dl>
     </Dialog>
   );
 }

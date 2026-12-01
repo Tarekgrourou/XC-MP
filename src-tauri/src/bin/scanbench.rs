@@ -219,8 +219,31 @@ fn search(dbp: &Path) -> Value {
             sorts.push(json!({ "key": format!("{key:?}"), "cached": v.sort_cached, "sortMs": (v.sort_ms * 100.0).round() / 100.0 }));
         }
     }
+    // 5A sort columns (cold, then cached).
+    for key in [library::SortKey::Genre, library::SortKey::Bitrate, library::SortKey::SampleRate, library::SortKey::Plays, library::SortKey::Added,
+                library::SortKey::LastPlayed, library::SortKey::Filename, library::SortKey::Path, library::SortKey::Size, library::SortKey::Library] {
+        for _ in 0..2 {
+            let v = lib.query(library::SortSpec { key, dir: 1 }, "", false, 0, 200).unwrap();
+            sorts.push(json!({ "key": format!("{key:?}"), "cached": v.sort_cached, "sortMs": (v.sort_ms * 100.0).round() / 100.0 }));
+        }
+    }
+    // 5A global search (Ctrl K): grouped artists / albums / tracks, 5 per group, ranked.
+    let mut global = Vec::new();
+    let mut global_q = Vec::new();
+    for round in 0..7 {
+        for q in queries {
+            let t = Instant::now();
+            let r = lib.search(q, 5).unwrap();
+            let ms = t.elapsed().as_secs_f64() * 1000.0;
+            global.push(ms);
+            if round == 0 {
+                global_q.push(json!({ "q": q, "artists": r.artists.len(), "albums": r.albums.len(), "tracks": r.track_total, "ms": (ms * 100.0).round() / 100.0 }));
+            }
+        }
+    }
     json!({ "indexBuildMs": index_ms, "tracks": n, "firstArtistSortMs": first_sort_ms,
-            "filterFts": pct(fts), "filterMemory": pct(mem), "rowFetch200": pct(fetch), "queries": per_query, "sorts": sorts })
+            "filterFts": pct(fts), "filterMemory": pct(mem), "rowFetch200": pct(fetch), "queries": per_query, "sorts": sorts,
+            "globalSearch": pct(global), "globalQueries": global_q })
 }
 
 fn real(dir: &Path) -> Value {

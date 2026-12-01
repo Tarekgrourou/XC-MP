@@ -1,9 +1,13 @@
 /* Properties dialog: label / value pairs in sections. */
-.xc-props-section + .xc-props-section {
-  margin-block-start: var(--space-400);
+.xc-props-section {
+  display: contents;
+}
+.xc-props-section + .xc-props-section .xc-props-head {
+  margin-block-start: var(--space-300);
 }
 .xc-props-head {
-  margin: 0 0 var(--space-150);
+  grid-column: 1 / -1;
+  margin: 0;
   color: var(--text-muted);
   letter-spacing: var(--type-caption-tracking);
   text-transform: var(--type-caption-transform);
