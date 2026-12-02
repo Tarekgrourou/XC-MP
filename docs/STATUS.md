@@ -54,6 +54,9 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Physical device unplug test (R-07).
 - Drive type / Defender exclusion check (R-04).
 
+## Test hooks
+Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBench`, `__xcmpNavigate` and `__xcmpSetPrefs` for the gate scripts. **Checked 2026-12-02: none of them, and no bench chunk, is in the normal build** (`npm run build` → `dist/`, which `tauri build` embeds); the same search finds them in a bench-mode build. Re-check with: `npm run build` then search `dist/assets` for `__xcmp`.
+
 ## Useful commands
 - Dev UI with mock data: `npm run dev` (port 1420; no backend, so actions are disabled).
 - Release app for benches and gates: `npx tauri build --no-bundle --config src-tauri/tauri.bench.conf.json`.
