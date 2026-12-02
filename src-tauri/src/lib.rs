@@ -356,8 +356,9 @@ fn fav_restore(app: tauri::AppHandle, st: State<AppState>, kind: collections::Fa
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn favorites_overview(st: State<AppState>, per_shelf: usize) -> Res<collections::FavOverview> {
-    st.lib.favorites_overview(per_shelf).map_err(err)
+fn favorites_overview(st: State<AppState>) -> Res<collections::FavOverview> {
+    // prototype shelves: 6 recently favorited · 5 most played · 8 albums · 6 artists
+    st.lib.favorites_overview(6, 5, 8, 6).map_err(err)
 }
 
 /// Favorites → Tracks: a track view scoped to favorites (same sort / filter / rows API as All Music).
@@ -440,6 +441,18 @@ fn playlist_move(app: tauri::AppHandle, st: State<AppState>, id: i64, from: Vec<
     let first = st.lib.playlist_move(id, &from, to).map_err(err)?;
     collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
     Ok(first)
+}
+
+/// Track ids of an album / artist / playlist / the favorites, in play order ("Add to playlist" on a group).
+#[tauri::command(rename_all = "camelCase")]
+fn group_track_ids(st: State<AppState>, kind: String, id: i64) -> Res<Vec<i64>> {
+    match kind.as_str() {
+        "album" => st.lib.album_track_ids(id),
+        "playlist" => st.lib.playlist_track_ids(id),
+        "favorites" => st.lib.favorite_track_ids(),
+        _ => st.lib.artist_track_ids(id),
+    }
+    .map_err(err)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -557,6 +570,11 @@ fn queue_remove(st: State<AppState>, index: usize) {
     st.player.remove_up_next(index);
 }
 #[tauri::command]
+fn queue_move(st: State<AppState>, from: usize, to: usize) {
+    st.player.move_up_next(from, to);
+}
+
+#[tauri::command(rename_all = "camelCase")]
 fn queue_clear(st: State<AppState>) {
     st.player.clear_up_next();
 }
@@ -687,7 +705,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
-            queue_view, queue_add, queue_remove, queue_clear,
+            queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
             albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,

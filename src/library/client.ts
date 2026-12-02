@@ -109,6 +109,7 @@ class TauriBackend implements Backend {
   })();
 
   async query(q: ViewQuery, blockStart: number, n: number) {
+    if (q.scope === "favorites") return (await this.invoke)<ViewReply>("favorites_query", { sort: q.sort, filter: q.filter, blockStart, n });
     return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
   }
   async rows(viewId: number, start: number, n: number) {
@@ -246,6 +247,15 @@ class LibraryClient {
         this.listeners.forEach((l) => l());
       });
     }
+  }
+
+  /** A loaded row by track id (favorite toggles decide from the rows they can see). */
+  peek(id: number): TrackRow | undefined {
+    for (const b of this.blocks.values()) {
+      const r = b.find((x) => x.id === id);
+      if (r) return r;
+    }
+    return undefined;
   }
 
   /** Track ids for a view range (selection ranges over rows that may not be loaded). */

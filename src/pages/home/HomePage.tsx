@@ -2,6 +2,7 @@
 // Favorites · Artists you came back to → New in your library · Rediscover → Your whole library.
 // Every section comes from play history and dates the library has; a section with nothing to show is skipped.
 // Customize Home (order / hide) arrives with Settings in 5E.
+import { useFavVersion } from "../../library/collections";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { albums, homeData, type AlbumRow, type HomeData, type Unfinished } from "../../library/albums";
 import { actions } from "../../library/actions";
@@ -42,7 +43,7 @@ async function resume(u: Unfinished, from: number) {
   );
 }
 
-function Section({ id, title, note, action, children, className }: { id: string; title: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ id, title, note, action, children, className }: { id: string; title: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`ho-section ${className ?? ""}`} aria-labelledby={`ho-${id}`}>
       <div className="section-head">
@@ -59,6 +60,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
   void entry;
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
+  const favs = useFavVersion(); // From your Favorites follows changes made elsewhere
   const [h, setH] = useState<HomeData | null>(null);
   const [ctx, setCtx] = useState<{ x: number; y: number; items: MenuEntry[]; label: string; opener: HTMLElement } | null>(null);
   useEffect(() => {
@@ -67,7 +69,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
     return () => {
       live = false;
     };
-  }, [client, changed]);
+  }, [client, changed, favs]);
   const albumCtx = (e: React.MouseEvent, a: AlbumRow) => {
     e.preventDefault();
     setCtx({ x: e.clientX, y: e.clientY, items: albumMenu(a), label: t("ctx.label", { name: a.title }), opener: e.currentTarget as HTMLElement });

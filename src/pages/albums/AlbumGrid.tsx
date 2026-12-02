@@ -1,6 +1,8 @@
 // A small album card grid (artist discography, Home shelves): fluid columns (min 152), the inline preview as a
 // full-width row under the clicked card's row, arrows between cards. For short lists only; the Albums page
 // uses the virtualized grid.
+import { actions } from "../../library/actions";
+import { playlistMenuEntry } from "../../library/playlist-menu";
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { AlbumRow } from "../../library/albums";
 import { useArtVersion } from "../../library/albums";
@@ -21,7 +23,7 @@ export function albumMenu(a: AlbumRow): MenuEntry[] {
     { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => playAlbum(a, "play") },
     { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(a, "next") },
     { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(a, "queue") },
-    { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+    playlistMenuEntry(a.tracks, () => actions.groupIds("album", a.id), off),
     { kind: "separator", id: "s" },
     { id: "open", label: t("album.open"), icon: "disc", shortcut: "Ctrl ↵", onSelect: () => navigate("album", { albumId: a.id }) },
     { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },

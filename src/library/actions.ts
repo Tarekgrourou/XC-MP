@@ -70,7 +70,9 @@ export const actions = {
   relink: (id: number, path: string) => invoke<void>("library_relink", { id, path }),
   search: (query: string, perGroup: number) => invoke<SearchResult>("library_search", { query, perGroup }),
   shuffleView: (viewId: number, name: string) => invoke<void>("player_shuffle_view", { viewId, name }),
-  playGroup: (kind: "album" | "artist", id: number, name: string, mode: GroupMode) =>
+  /** Track ids of an album / artist / playlist / the favorites, in play order. */
+  groupIds: (kind: "album" | "artist" | "playlist" | "favorites", id: number) => invoke<number[]>("group_track_ids", { kind, id }),
+  playGroup: (kind: "album" | "artist" | "playlist" | "favorites", id: number, name: string, mode: GroupMode) =>
     invoke<void>("player_play_group", { kind, id, name, mode }),
 };
 

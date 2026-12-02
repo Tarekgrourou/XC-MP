@@ -19,6 +19,8 @@ export interface ViewQuery {
   filter: string;
   /** S-09 "Hide unavailable": leave out tracks whose source is offline. */
   hideUnavailable?: boolean;
+  /** Favorites → Tracks (5D) */
+  scope?: "favorites";
 }
 
 /** One row as the UI needs it. Optional fields are absent when the library does not have them. */

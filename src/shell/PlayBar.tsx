@@ -1,6 +1,7 @@
 // XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · queue · volume.
 // Driven by the Rust engine (src/library/player.ts). The browser preview has no engine and shows mock data.
 // Listening modes (mini / full screen) are left out until approved (CLAUDE.md § v1 scope).
+import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
@@ -102,15 +103,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             <span className="t-meta pb-artist">Nothing playing</span>
           )}
         </div>
-        {track ? (
-          <IconButton
-            icon={track.favorite ? "heartf" : "heart"}
-            label="Favorite"
-            size="sm"
-            className={track.favorite ? "fav-on" : "fav-off"}
-            aria-pressed={track.favorite}
-          />
-        ) : null}
+        {track ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
       </div>
 
       {/* Transport, seek and times never mirror (README § RTL). */}

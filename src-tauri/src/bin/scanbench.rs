@@ -584,9 +584,9 @@ fn collections_bench(dbp: &Path) -> Value {
     let prev = lib.fav_set(FavKind::Album, &albums[..5], false).unwrap();
     lib.fav_restore(FavKind::Album, &albums[..5], &prev).unwrap();
     let overview_ms = time(20, &mut || {
-        lib.favorites_overview(12).unwrap();
+        lib.favorites_overview(6, 5, 8, 6).unwrap();
     });
-    let ov = lib.favorites_overview(12).unwrap();
+    let ov = lib.favorites_overview(6, 5, 8, 6).unwrap();
     checks.push(("overview counts 5000 / 200 / 50".into(), ov.tracks == 5000 && ov.albums == 200 && ov.artists == 50));
     checks.push(("overview mosaic has 4 albums".into(), ov.mosaic.len() == 4));
     let mut fq = 0;

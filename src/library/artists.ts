@@ -14,6 +14,8 @@ export interface ArtistRow {
   albums: number;
   tracks: number;
   plays: number;
+  /** in Favorites (5D) */
+  favorite: boolean;
 }
 
 export interface ArtistView {
@@ -35,6 +37,7 @@ export interface ArtistDetail {
   /** "top": by plays · "tracks": no play history yet, first 10 in album order */
   listKind: "top" | "tracks";
   list: TrackRow[];
+  favorite: boolean;
 }
 
 export const artists = {

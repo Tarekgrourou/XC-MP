@@ -48,6 +48,15 @@ function Art({ id, px, version, className }: Props) {
   );
 }
 
+/** The disc placeholder on surface.raised, for a slot with no album (mosaics). */
+export function DiscPlaceholder() {
+  return (
+    <span className="xc-art" data-state="none" aria-hidden>
+      <Icon name="disc" size="lg" className="xc-art-ph" />
+    </span>
+  );
+}
+
 /** Grid cards: version from the page. */
 export function AlbumArt(props: Props) {
   return <Art key={`${props.id}:${props.px}:${props.version}`} {...props} />;

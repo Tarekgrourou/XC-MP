@@ -318,7 +318,7 @@
 }
 .tl-row {
   display: grid;
-  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--col-time-w);
+  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--control-xs) var(--col-time-w);
   align-items: center;
   column-gap: var(--space-300);
   min-block-size: var(--row-track);
@@ -328,7 +328,15 @@
   cursor: default;
 }
 .tl[data-mixed] .tl-row {
-  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--col-format-w) var(--col-time-w);
+  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--col-format-w) var(--control-xs) var(--col-time-w);
+}
+/* XC-Favorite inline: off is hidden until the row is hovered or focused (space stays reserved: no shift). */
+.tl-fav {
+  display: grid;
+  place-items: center;
+}
+.tl-row:not(:hover):not(:focus):not(:focus-within) .tl-fav .fav-off {
+  visibility: hidden;
 }
 .tl-row:hover {
   background: var(--surface-hover);

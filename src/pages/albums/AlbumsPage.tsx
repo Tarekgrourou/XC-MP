@@ -1,6 +1,9 @@
 // Albums (screen 03 / 04): directory header (count, Sort · Format · Source) → card grid (fluid, min 152),
 // virtualized by row, with the inline preview as its own row under the clicked card's row → A–Z / decade rail
 // on the inline-end edge (hidden below 1100). Grid only in v1: the Grid / List / Split switch is hidden.
+import { actions } from "../../library/actions";
+import { playlistMenuEntry } from "../../library/playlist-menu";
+import { useFavVersion } from "../../library/collections";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { albums, useArtVersion, type AlbumRow, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
@@ -38,12 +41,14 @@ const FORMATS: { key: FormatFilter; label: MessageKey }[] = [
 ];
 const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "…"];
 
-export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
+export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; scope?: "favorites" }) {
   const client = library();
   const prefs = usePrefs();
   const { mode } = useBreakpoint();
   const status = useLibraryStatus();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
+  const favVersion = useFavVersion();
+  const favKey = scope ? favVersion : 0;
   const artVersion = useArtVersion();
   const [view, setView] = useState<AlbumView | null>(null);
   const blocks = useRef(new Map<number, AlbumRow[]>());
@@ -59,7 +64,7 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
   useEffect(() => {
     let live = true;
     void client.ready.then(() =>
-      albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK).then((v) => {
+      (scope ? albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK) : albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK)).then((v) => {
         if (!live) return;
         blocks.current = new Map([[0, v.rows]]);
         pending.current.clear();
@@ -69,7 +74,7 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
     return () => {
       live = false;
     };
-  }, [client, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed]);
+  }, [client, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scope, favKey]);
   const getAlbum = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = useCallback(
     (from: number, to: number) => {
@@ -208,7 +213,7 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
       { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => playAlbum(a, "play") },
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(a, "next") },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(a, "queue") },
-      { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+      playlistMenuEntry(a.tracks, () => actions.groupIds("album", a.id), off),
       { kind: "separator", id: "s" },
       { id: "open", label: t("album.open"), icon: "disc", shortcut: "Ctrl ↵", onSelect: () => open(a) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },
@@ -239,7 +244,7 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
 
   return (
     <div className="page al-page-grid">
-      <header className="page-header">
+      {scope ? null : <header className="page-header">
         <h1 className="t-title-1">{t("albums.title")}</h1>
         {view ? (
           <span className="t-meta page-meta" data-filtered={filtered || undefined}>
@@ -262,7 +267,7 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
             <span className="tm-tbtn-val al-src-val" dir="auto">{sourceName ?? t("albums.source.allShort")}</span>
           </ToolButton>
         </div>
-      </header>
+      </header>}
       {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("sort.button")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
       {fmtMenu.state ? <Menu entries={fmtEntries} anchor={fmtMenu.state.anchor} label={t("albums.format.button")} onClose={fmtMenu.close} returnFocus={fmtMenu.state.opener} /> : null}
       {srcMenu.state ? <Menu entries={srcEntries} anchor={srcMenu.state.anchor} label={t("albums.source.button")} onClose={srcMenu.close} returnFocus={srcMenu.state.opener} /> : null}

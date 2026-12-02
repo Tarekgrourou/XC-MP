@@ -85,12 +85,23 @@ pub struct FavOverview {
     pub albums: u32,
     pub artists: u32,
     pub duration_sec: f64,
+    /// Overview "Recently favorited": tracks, albums and artists together, newest first
+    pub recent: Vec<RecentFav>,
+    /// Overview "Most played favorites": favorite tracks by play count (played at least once)
+    pub most_played: Vec<Row>,
     /// newest first
-    pub recent_tracks: Vec<Row>,
     pub recent_albums: Vec<AlbumRow>,
     pub recent_artists: Vec<ArtistRow>,
     /// header mosaic: up to 4 album ids
     pub mosaic: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum RecentFav {
+    Track(Row),
+    Album(AlbumRow),
+    Artist(ArtistRow),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -203,8 +214,8 @@ impl Library {
                 };
                 prev.push(get.query_row(params![k], |r| r.get::<_, i64>(0)).optional()?);
                 if on {
-                    // later items get later stamps, so "newest first" keeps the selection's order reversed-stable
-                    ins.execute(params![k, now + i as i64])?;
+                    // one millisecond apart, the last one now: "newest first" keeps the selection's order, never in the future
+                    ins.execute(params![k, now - (keys.len() - 1 - i) as i64])?;
                 } else {
                     del.execute(params![k])?;
                 }
@@ -303,32 +314,55 @@ impl Library {
     }
 
     /// Favorites page header and Overview shelves.
-    pub fn favorites_overview(&self, per_shelf: usize) -> R<FavOverview> {
-        let (tracks, duration_ms, albums, artists, track_ids, mosaic_src) = {
+    pub fn favorites_overview(&self, recent_n: usize, most_n: usize, albums_n: usize, artists_n: usize) -> R<FavOverview> {
+        let (tracks, duration_ms, albums, artists, recent_keys, most_ids, mosaic_src) = {
             let c = self.reader();
             let (tracks, duration_ms): (i64, Option<i64>) =
                 c.query_row("SELECT COUNT(*), SUM(t.duration_ms) FROM favorites f JOIN tracks t ON t.id = f.track_id", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
             let albums: i64 = c.query_row("SELECT COUNT(*) FROM fav_albums f JOIN albums al ON al.gkey = f.gkey", [], |r| r.get(0))?;
             let artists: i64 = c.query_row("SELECT COUNT(*) FROM fav_artists f JOIN artists ar ON ar.fold = f.fold", [], |r| r.get(0))?;
-            let track_ids: Vec<i64> = c
-                .prepare_cached("SELECT track_id FROM favorites ORDER BY added_at DESC LIMIT ?1")?
-                .query_map(params![per_shelf as i64], |r| r.get(0))?
+            // newest favorites of every kind: 0 track · 1 album · 2 artist
+            let recent_keys: Vec<(u8, i64)> = c
+                .prepare_cached(
+                    "SELECT k, id FROM (
+                       SELECT 0 AS k, f.track_id AS id, f.added_at AS at FROM favorites f JOIN tracks t ON t.id = f.track_id
+                       UNION ALL SELECT 1, al.id, f.added_at FROM fav_albums f JOIN albums al ON al.gkey = f.gkey
+                       UNION ALL SELECT 2, ar.id, f.added_at FROM fav_artists f JOIN artists ar ON ar.fold = f.fold)
+                     ORDER BY at DESC LIMIT ?1",
+                )?
+                .query_map(params![recent_n as i64], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<R<_>>()?;
+            let most_ids: Vec<i64> = c
+                .prepare_cached(
+                    "SELECT f.track_id FROM favorites f JOIN play_events p ON p.track_id = f.track_id
+                     GROUP BY f.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT ?1",
+                )?
+                .query_map(params![most_n as i64], |r| r.get(0))?
                 .collect::<R<_>>()?;
             // mosaic: albums of the newest favorite tracks, then favorite albums
             let mosaic_src: Vec<i64> = c
                 .prepare_cached("SELECT t.album_id FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.album_id IS NOT NULL ORDER BY f.added_at DESC LIMIT 200")?
                 .query_map([], |r| r.get(0))?
                 .collect::<R<_>>()?;
-            (tracks, duration_ms, albums, artists, track_ids, mosaic_src)
+            (tracks, duration_ms, albums, artists, recent_keys, most_ids, mosaic_src)
         };
-        let album_ids = self.favorite_album_ids(per_shelf as i64)?;
-        let recent_albums = match self.album_index() {
-            Some(ai) => {
-                let favs = self.favs.read().unwrap();
-                album_ids.iter().filter_map(|a| ai.get(*a, &favs)).collect()
-            }
-            None => vec![],
-        };
+        let ai = self.album_index();
+        let favs = self.favs.read().unwrap().clone();
+        let album_row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs));
+        let album_ids = self.favorite_album_ids(albums_n.max(4) as i64)?;
+        let recent_albums: Vec<AlbumRow> = album_ids.iter().take(albums_n).filter_map(|a| album_row(*a)).collect();
+        // recent: resolve each kind in one call, keep the order
+        let rt: Vec<i64> = recent_keys.iter().filter(|k| k.0 == 0).map(|k| k.1).collect();
+        let ra: Vec<i64> = recent_keys.iter().filter(|k| k.0 == 2).map(|k| k.1).collect();
+        let (track_rows, artist_rows) = (self.rows_by_ids(&rt)?, self.artist_rows(&ra)?);
+        let recent: Vec<RecentFav> = recent_keys
+            .iter()
+            .filter_map(|(k, id)| match k {
+                0 => track_rows.iter().find(|r| r.id == *id).cloned().map(RecentFav::Track),
+                1 => album_row(*id).map(RecentFav::Album),
+                _ => artist_rows.iter().find(|r| r.id == *id).cloned().map(RecentFav::Artist),
+            })
+            .collect();
         let mut mosaic: Vec<i64> = Vec::new();
         for a in mosaic_src.iter().chain(album_ids.iter()) {
             if !mosaic.contains(a) {
@@ -343,9 +377,10 @@ impl Library {
             albums: albums as u32,
             artists: artists as u32,
             duration_sec: duration_ms.unwrap_or(0) as f64 / 1000.0,
-            recent_tracks: self.rows_by_ids(&track_ids)?,
+            recent,
+            most_played: self.rows_by_ids(&most_ids)?,
             recent_albums,
-            recent_artists: self.artist_rows(&self.favorite_artist_ids(per_shelf as i64)?)?,
+            recent_artists: self.artist_rows(&self.favorite_artist_ids(artists_n as i64)?)?,
             mosaic,
         })
     }

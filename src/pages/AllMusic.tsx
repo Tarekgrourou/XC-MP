@@ -27,7 +27,8 @@ import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
-import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
+import { Menu, useMenu, type MenuAnchor, type MenuEntry, type MenuItem } from "../ui/Menu";
+import { playlistMenuEntry } from "../library/playlist-menu";
 import { Dialog } from "../ui/Dialog";
 import { actions, locateTrack } from "../library/actions";
 import { num, t } from "../i18n";
@@ -35,6 +36,8 @@ import { PropertiesDialog } from "./PropertiesDialog";
 import { COL, updateCurrent, useAllMusicView, type ColDef, type ColId, type ViewConfig } from "./all-music-view";
 import { ColumnsButton, DensitySegment, SortButton, ViewButton, columnsEntries } from "./TableControls";
 import { formatDate, formatKbps, formatKhz, formatSize } from "../i18n/format";
+import { isFav, toggleFavorites, useFav, useFavVersion } from "../library/collections";
+import { FavoriteButton } from "../ui/Favorite";
 import "./all-music.css";
 
 // ---------- columns (all-music-view.ts) ----------
@@ -96,9 +99,11 @@ interface Props {
   scrollRef: RefObject<HTMLElement | null>;
   /** S-09 banner (rendered at the top of the page). */
   banner?: ReactNode;
+  /** Favorites → Tracks: favorite tracks only, without the page header (the Favorites header is above). */
+  scope?: "favorites";
 }
 
-export function AllMusic({ entry, scrollRef, banner }: Props) {
+export function AllMusic({ entry, scrollRef, banner, scope }: Props) {
   const client = library();
   const viewState = useAllMusicView();
   const cfg = viewState.current;
@@ -132,18 +137,20 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
   // Query on sort / filter change, and again whenever the library changes (scan progress, rescan).
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const hideUnavailable = useHideUnavailable();
+  const favVersion = useFavVersion();
+  const favKey = scope ? favVersion : 0; // a scoped view follows favorite changes
   useEffect(() => {
     let live = true;
     void client.ready.then(() =>
       // The block at the current scroll position comes back with the view (one round trip).
-      client.query({ sort, filter, hideUnavailable }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH)).then((v) => {
+      client.query({ sort, filter, hideUnavailable, scope }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH)).then((v) => {
         if (live && v) setView(v);
       }),
     );
     return () => {
       live = false;
     };
-  }, [client, sort, filter, hideUnavailable, changed]);
+  }, [client, sort, filter, hideUnavailable, changed, scope, favKey]);
   const firstFilter = useRef(true);
   useEffect(() => {
     saveEntry(entry, { filter });
@@ -322,6 +329,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
   const [ctx, setCtx] = useState<{ at: MenuAnchor; opener: HTMLElement | null; row: TrackRow } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const plMenu = useMenu();
   const selRef = useRef(sel);
   selRef.current = sel;
   const countRef = useRef(count);
@@ -368,7 +376,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
       ...(single && row.missing ? [{ id: "locate", label: t("missing.locate"), icon: "folder", disabled: !live, onSelect: () => void locate(row) } as MenuEntry, sep("s0")] : []),
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, true)) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, false)) },
-      { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+      playlistMenuEntry(n, () => targetIds(row)),
       sep("s1"),
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !row.artistId, onSelect: () => row.artistId && navigate("artist", { artistId: row.artistId }) },
@@ -377,6 +385,14 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !live, onSelect: () => setPropsId(row.id) },
     ];
   };
+
+  /** F and the selection bar: the selection when the row is part of it, else the focused row. Any loaded
+      row that is off turns them all on; otherwise all go off. */
+  const favoriteTargets = async (row: TrackRow | undefined) => {
+    const ids = row ? [row.id] : await selectionIds();
+    return ids.map((id) => ({ id, favorite: (id === row?.id ? row.favorite : client.peek(id)?.favorite) ?? true }));
+  };
+  const favoriteSelection = (row?: TrackRow) => void favoriteTargets(row).then((items) => toggleFavorites("track", items));
 
   const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
@@ -401,6 +417,10 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
       });
     } else if (k === "Enter") {
       playAt(focusIndex);
+    } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const row = client.getRow(focusIndex);
+      if (!row || !actions.available) return;
+      favoriteSelection(selectedCount > 1 && isSelected(sel, row.id) ? undefined : row);
     } else if (k === "ContextMenu" || (k === "F10" && e.shiftKey)) {
       const row = client.getRow(focusIndex);
       const el = document.getElementById(`tm-row-${focusIndex}`);
@@ -427,7 +447,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
   return (
     <div className="page tm-page">
       {banner}
-      <header className="page-header">
+      {scope ? null : <header className="page-header">
         <h1 className="t-title-1">{t("allMusic.title")}</h1>
         {view ? <span className="t-meta page-meta">{t("allMusic.meta.tracks", { n: view.total })}</span> : null}
         <div className="page-actions">
@@ -441,7 +461,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
             {t("allMusic.shuffle")}
           </Button>
         </div>
-      </header>
+      </header>}
 
       <ScanStrip />
 
@@ -467,12 +487,19 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
           <Button variant="secondary" icon="addq" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, false))}>
             {t("ctx.addToQueue")}
           </Button>
-          <Button variant="secondary" icon="playlists" disabled title={t("later.playlists")}>
+          <Button variant="secondary" icon="playlists" disabled={!actions.available} aria-haspopup="menu" onClick={(e) => plMenu.openFromButton(e.currentTarget)}>
             {t("ctx.addToPlaylist")}
           </Button>
-          <Button variant="secondary" icon="heart" disabled title={t("later.favorites")}>
-            {t("selection.favorite")}
-          </Button>
+          {plMenu.state ? (
+            <Menu
+              entries={(playlistMenuEntry(selectedCount, selectionIds) as MenuItem).submenu!}
+              anchor={plMenu.state.anchor}
+              label={t("ctx.addToPlaylist")}
+              onClose={plMenu.close}
+              returnFocus={plMenu.state.opener}
+            />
+          ) : null}
+          <SelectionFavorite sel={sel} count={selectedCount} disabled={!actions.available} onClick={() => favoriteSelection()} />
           <span className="tm-spacer" />
           <IconButton icon="close" size="sm" label={t("selection.clear")} aria-keyshortcuts="Escape" onClick={() => setSel(EMPTY_SEL)} />
         </div>
@@ -817,9 +844,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       {show.map((id) => (
         <Cell key={id} id={id as ColId} row={row} />
       ))}
-      <div role="gridcell" className="tm-fav" data-on={row.favorite || undefined}>
-        {row.favorite || active ? <Icon name={row.favorite ? "heartf" : "heart"} size="sm" label={row.favorite ? t("col.favorite") : undefined} /> : null}
-      </div>
+      <RowFavorite row={row} active={active} />
       <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>
       <div role="gridcell" className="tm-more">
         {active || selected ? <IconButton
@@ -897,5 +922,30 @@ function SkeletonRow({ top }: { top: number }) {
       <span className="tm-bone" />
       <span className="tm-bone tm-bone-short" />
     </div>
+  );
+}
+
+/** XC-Favorite inline: on = state.favorite, always shown; off appears on the hovered / focused row only. */
+function RowFavorite({ row, active }: { row: TrackRow; active: boolean }) {
+  const on = useFav("track", row.id, row.favorite);
+  return (
+    <div role="gridcell" className="tm-fav" data-on={on || undefined}>
+      {on || active ? <FavoriteButton kind="track" id={row.id} on={row.favorite} name={row.title} size="xs" tabIndex={-1} disabled={!actions.available || row.offline} /> : null}
+    </div>
+  );
+}
+
+/** Selection bar: "Add N to Favorites", or "Remove N" when every loaded selected row already is one. */
+function SelectionFavorite({ sel, count, disabled, onClick }: { sel: Selection; count: number; disabled: boolean; onClick: () => void }) {
+  useFavVersion();
+  const client = library();
+  const allOn = !sel.all && sel.ids.size > 0 && [...sel.ids].every((id) => {
+    const r = client.peek(id);
+    return r !== undefined && isFav("track", id, r.favorite);
+  });
+  return (
+    <Button variant="secondary" icon={allOn ? "heartf" : "heart"} disabled={disabled} aria-keyshortcuts="F" onClick={onClick}>
+      {t(allOn ? "selection.favorite.off" : "selection.favorite.on", { n: count })}
+    </Button>
   );
 }

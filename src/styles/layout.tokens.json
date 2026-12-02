@@ -235,6 +235,16 @@
       "$type": "dimension",
       "$value": "1320px",
       "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): Home content max width 1320"
+    },
+    "mosaic-art": {
+      "$type": "dimension",
+      "$value": "160px",
+      "$source": "INTERACTION-PATTERNS.md § Headers (Collection and Playlist headers: mosaic 160, 2 × 2)"
+    },
+    "tab-underline-h": {
+      "$type": "dimension",
+      "$value": "36px",
+      "$source": "COMPONENT-REGISTRY.md XC-Tabs (underline: page level, h36)"
     }
   }
 }

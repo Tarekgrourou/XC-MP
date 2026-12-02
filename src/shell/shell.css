@@ -435,6 +435,19 @@
 .az-letter:hover {
   background: var(--surface-hover);
 }
+/* Playlists tab: "New playlist…" above the virtualized list */
+.pl-side {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pl-side-new {
+  padding: 0 var(--space-200) var(--space-100);
+}
+.pl-side-list {
+  padding-inline: var(--space-200);
+}
 .lib-list {
   overflow-y: auto;
   padding: 0 var(--space-200) var(--space-200);
@@ -618,6 +631,20 @@
 }
 .fav-off {
   color: var(--text-muted);
+}
+/* XC-Favorite chip (artwork, read-only): filled heart on a panel disc, top end corner. */
+.fav-chip {
+  position: absolute;
+  inset-block-start: var(--space-100);
+  inset-inline-end: var(--space-100);
+  display: grid;
+  place-items: center;
+  padding: var(--space-050);
+  border-radius: var(--radius-full);
+  border: var(--border-1) solid var(--border-subtle);
+  background: var(--surface-panel);
+  color: var(--state-favorite);
+  pointer-events: none;
 }
 
 /* ---------- Right panel ---------- */

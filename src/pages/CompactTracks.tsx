@@ -1,5 +1,8 @@
 // Compact track list (INTERACTION-PATTERNS: preview, artist top tracks): lead (# / play) · title · album · time.
 // Plays the list in its order; context menu as everywhere (README order).
+import { playlistMenuEntry } from "../library/playlist-menu";
+import { FavoriteButton } from "../ui/Favorite";
+import { isFav, setFavorites } from "../library/collections";
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { TrackRow } from "../library/types";
 import { actions } from "../library/actions";
@@ -18,7 +21,7 @@ export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntr
   return [
     { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add([tr.id], true) },
     { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add([tr.id], false) },
-    { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+    playlistMenuEntry(1, [tr.id], tr.offline),
     { kind: "separator", id: "s1" },
     { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !tr.albumId, onSelect: () => tr.albumId && navigate("album", { albumId: tr.albumId }) },
     { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
@@ -50,6 +53,10 @@ export function CompactTracks({ tracks, context, label }: { tracks: TrackRow[]; 
     if (e.key === "ArrowDown") go(at + 1);
     else if (e.key === "ArrowUp") go(at - 1);
     else if (e.key === "Enter" && at >= 0) playAt(Number(rows[at].dataset.tlRow));
+    else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
+      const tr = tracks[Number(rows[at].dataset.tlRow)];
+      void setFavorites("track", [tr.id], !isFav("track", tr.id, tr.favorite));
+    }
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && at >= 0) {
       const i = Number(rows[at].dataset.tlRow);
       setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, tr: tracks[i], opener: rows[at] });
@@ -115,6 +122,9 @@ export function CompactTracks({ tracks, context, label }: { tracks: TrackRow[]; 
                     <span className="t-body tl-ellipsis" dir="auto">{tr.title}</span>
                     {tr.album ? <span className="t-meta tl-muted tl-ellipsis" dir="auto">{tr.album}</span> : null}
                   </span>
+                </div>
+                <div role="gridcell" className="tl-fav">
+                  <FavoriteButton kind="track" id={tr.id} on={tr.favorite} name={tr.title} size="xs" tabIndex={-1} disabled={!actions.available || tr.offline} />
                 </div>
                 <div role="gridcell" className="t-tech tl-time" dir="ltr">{tr.durationSec > 0 ? formatTime(tr.durationSec) : ""}</div>
               </div>

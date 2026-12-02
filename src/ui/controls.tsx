@@ -59,10 +59,12 @@ interface TabsProps<T extends string> {
   onChange: (v: T) => void;
   tabs: { value: T; label: string; icon?: IconName; count?: number }[];
   idPrefix: string;
+  /** panel (segmented, sidebar / right panel) · underline (page level, h 36) */
+  look?: "panel" | "underline";
 }
 
-/** Panel tabs: segmented, equal width, h 32. Arrow keys move selection (← → Home End). */
-export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix }: TabsProps<T>) {
+/** XC-Tabs. Arrow keys move selection (← → Home End). */
+export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix, look = "panel" }: TabsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent, i: number) => {
     const rtl = document.documentElement.dir === "rtl";
@@ -77,7 +79,7 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix 
     refs.current[next]?.focus();
   };
   return (
-    <div className="xc-tabs" role="tablist" aria-label={label}>
+    <div className="xc-tabs" role="tablist" aria-label={label} data-look={look}>
       {tabs.map((t, i) => {
         const selected = t.value === value;
         return (

@@ -3,6 +3,7 @@ import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
 import { dismissToast, player, useToasts } from "../library/player";
 import { OutputLostToast } from "./LibraryStates";
+import { t as tr } from "../i18n";
 
 export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
   const toasts = useToasts();
@@ -12,6 +13,24 @@ export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
       {toasts.map((t) =>
         t.kind === "output-lost" ? (
           <OutputLostToast key={t.id} device={t.device} onChoose={onChooseOutput} onClose={() => dismissToast(t.id)} />
+        ) : t.kind === "info" ? (
+          <div key={t.id} className="ls-toast" role="status">
+            <Icon name="check" size="sm" />
+            <span className="t-body">{t.text}</span>
+            {t.action ? (
+              <Button
+                variant="secondary"
+                icon="undo"
+                onClick={() => {
+                  t.action!.run();
+                  dismissToast(t.id);
+                }}
+              >
+                {t.action.label}
+              </Button>
+            ) : null}
+            <IconButton icon="close" label={tr("toast.dismiss")} size="xs" onClick={() => dismissToast(t.id)} />
+          </div>
         ) : t.kind === "output-restored" ? (
           <div key={t.id} className="ls-toast" role="status">
             <Icon name="check" size="sm" />

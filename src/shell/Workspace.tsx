@@ -1,4 +1,4 @@
-// Workspace: routes the current history entry to its page. Favorites, Genres and History are still shell mocks.
+// Workspace: routes the current history entry to its page. Genres and History are still shell mocks.
 import { Icon } from "../ui/Icon";
 import { useRef } from "react";
 import { AllMusic } from "../pages/AllMusic";
@@ -7,6 +7,7 @@ import { AlbumPage } from "../pages/albums/AlbumPage";
 import { ArtistsPage } from "../pages/artists/ArtistsPage";
 import { HomePage } from "../pages/home/HomePage";
 import { ArtistPage } from "../pages/artists/ArtistPage";
+import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -46,6 +47,14 @@ export function Workspace() {
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <OfflineBanner />
         <HomePage key={`home-${index}`} entry={current} />
+      </main>
+    );
+  }
+  if (current.page === "favorites") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+        <OfflineBanner />
+        <FavoritesPage key={`favorites-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

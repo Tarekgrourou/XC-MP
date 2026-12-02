@@ -155,6 +155,34 @@
   color: var(--text-muted);
 }
 
+/* XC-Tabs · underline look: page level, h 36, label 12, accent indicator 1.5; scrolls horizontally when short */
+.xc-tabs[data-look="underline"] {
+  gap: var(--space-300);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border-block-end: var(--border-1) solid var(--border-subtle);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.xc-tabs[data-look="underline"] .xc-tab {
+  flex: none;
+  block-size: var(--tab-underline-h);
+  border-radius: 0;
+  padding-inline: 0;
+  margin-block-end: calc(var(--border-1) * -1);
+  border-block-end: var(--border-1-5) solid transparent;
+}
+.xc-tabs[data-look="underline"] .xc-tab[aria-selected="true"] {
+  background: none;
+  box-shadow: none;
+  border-block-end-color: var(--accent);
+}
+.xc-tabs[data-look="underline"] .xc-tab:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+
 /* XC-Slider · track 4 · thumb 12 (hover / drag) · hit 24 · fill text.primary, accent while dragging */
 .xc-slider {
   position: relative;

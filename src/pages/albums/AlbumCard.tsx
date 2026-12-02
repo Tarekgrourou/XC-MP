@@ -5,6 +5,7 @@ import type { AlbumRow } from "../../library/albums";
 import { t } from "../../i18n";
 import { IconButton } from "../../ui/controls";
 import { AlbumArt } from "./AlbumArt";
+import { FavoriteChip } from "../../ui/Favorite";
 
 export interface CardHandlers {
   toggle: (i: number, a: AlbumRow) => void;
@@ -88,6 +89,7 @@ export const Card = memo(function Card({ index, a, focused, expanded, handlers, 
     >
       <span className="al-card-art">
         <AlbumArt id={a.id} px={256} version={artVersion} />
+        <FavoriteChip kind="album" id={a.id} on={a.favorite} />
         {a.offline || !(hot || hasFocus) ? null : (
           <IconButton
             icon="play"

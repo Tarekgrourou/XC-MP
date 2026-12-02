@@ -1,6 +1,9 @@
 // XC-AlbumTracklist: album order (not sortable), track number first, disc headings when > 1 disc, footer.
 // Artist only on compilations when it differs; format per row only when the album mixes formats.
 // Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
+import { playlistMenuEntry } from "../../library/playlist-menu";
+import { FavoriteButton } from "../../ui/Favorite";
+import { isFav, setFavorites } from "../../library/collections";
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { AlbumDetail, AlbumTrack } from "../../library/albums";
 import { actions } from "../../library/actions";
@@ -59,6 +62,10 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(rows.length - 1);
     else if (e.key === "Enter" && at >= 0) playAt(Number(rows[at].dataset.tlRow));
+    else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
+      const tr = list[Number(rows[at].dataset.tlRow)];
+      void setFavorites("track", [tr.id], !isFav("track", tr.id, tr.favorite));
+    }
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && at >= 0) {
       const i = Number(rows[at].dataset.tlRow);
       setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, tr: list[i], opener: rows[at] });
@@ -72,7 +79,7 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
     return [
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add([tr.id], true) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add([tr.id], false) },
-      { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+      playlistMenuEntry(1, [tr.id], tr.offline),
       { kind: "separator", id: "s1" },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
       { kind: "separator", id: "s2" },
@@ -153,6 +160,9 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
         {album.mixedFormats ? (
           <div role="gridcell">{tr.format ? <span className="tm-badge t-badge" dir="ltr">{tr.unsupported ? t("row.cantPlayFormat", { format: tr.format }) : tr.format}</span> : null}</div>
         ) : null}
+        <div role="gridcell" className="tl-fav">
+          <FavoriteButton kind="track" id={tr.id} on={tr.favorite} name={tr.title} size="xs" tabIndex={-1} disabled={!actions.available || tr.offline} />
+        </div>
         <div role="gridcell" className="t-tech tl-time" dir="ltr">{tr.durationSec > 0 ? formatTime(tr.durationSec) : ""}</div>
       </div>
     );

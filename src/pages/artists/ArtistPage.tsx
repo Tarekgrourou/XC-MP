@@ -2,6 +2,8 @@
 // aligned per D-03) → discography (own albums, grouped by year; no release types: the library has none) →
 // Top tracks (by plays) or, with no play history, the first 10 tracks in album order labelled "Tracks".
 // Works with an empty discography (featured-only artists).
+import { playlistMenuEntry } from "../../library/playlist-menu";
+import { FavoriteButton } from "../../ui/Favorite";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import { artists, type ArtistDetail } from "../../library/artists";
@@ -97,7 +99,7 @@ function ArtistHeader({ artist }: { artist: ArtistDetail }) {
   const more: MenuEntry[] = [
     { id: "next", label: t("album.playNext"), icon: "pnext", disabled: off, onSelect: () => play("next") },
     { id: "queue", label: t("album.addToQueue"), icon: "addq", disabled: off, onSelect: () => play("queue") },
-    { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+    playlistMenuEntry(artist.tracks, () => actions.groupIds("artist", artist.id)),
   ];
   const counts = t("artist.counts", { albums: t("artists.row.albums", { n: artist.albums.length }), tracks: t("artists.row.tracks", { n: artist.tracks }) });
   return (
@@ -118,7 +120,7 @@ function ArtistHeader({ artist }: { artist: ArtistDetail }) {
           <IconButton icon="pnext" size="md" label={t("album.playNext")} disabled={off} onClick={() => play("next")} />
           <IconButton icon="addq" size="md" label={t("album.addToQueue")} disabled={off} onClick={() => play("queue")} />
           <span className="al-actions-div" aria-hidden />
-          <IconButton icon="heart" size="md" label={t("album.favorite")} disabled title={t("later.favorites")} />
+          <FavoriteButton kind="artist" id={artist.id} on={artist.favorite} name={artist.name} size="md" disabled={!actions.available} />
           <IconButton icon="pin" size="md" label={t("album.pin")} disabled title={t("later.update")} />
           <IconButton icon="more" size="md" label={t("album.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
           {menu.state ? <Menu entries={more} anchor={menu.state.anchor} label={t("album.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}

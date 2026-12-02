@@ -1,6 +1,8 @@
 // Artists (screen 06): directory header (count · filter · Sort) → virtualized XC-DirectoryRow list of album
 // artists → A–Z rail for the Name sort (hidden below 1100). List only in v1: the Grid / List / Split switch is
 // hidden (build correction). Featured-only artists are reached through search and "Go to artist".
+import { playlistMenuEntry } from "../../library/playlist-menu";
+import { favorites as favoritesApi, useFavVersion } from "../../library/collections";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { artists, type ArtistRow, type ArtistSortKey, type ArtistView } from "../../library/artists";
 import { library } from "../../library/client";
@@ -26,22 +28,24 @@ const SORTS: { key: ArtistSortKey; label: MessageKey }[] = [
   { key: "added", label: "artists.sort.added" },
 ];
 
-export function artistMenu(a: { id: number; name: string }): MenuEntry[] {
+export function artistMenu(a: { id: number; name: string; tracks?: number }): MenuEntry[] {
   return [
     { id: "play", label: t("album.play"), icon: "play", onSelect: () => void import("../../library/actions").then((m) => m.actions.playGroup("artist", a.id, a.name, "play")) },
     { id: "next", label: t("ctx.playNext"), icon: "pnext", onSelect: () => void import("../../library/actions").then((m) => m.actions.playGroup("artist", a.id, a.name, "next")) },
     { id: "queue", label: t("ctx.addToQueue"), icon: "addq", onSelect: () => void import("../../library/actions").then((m) => m.actions.playGroup("artist", a.id, a.name, "queue")) },
-    { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+    playlistMenuEntry(a.tracks ?? 0, () => import("../../library/actions").then((m) => m.actions.groupIds("artist", a.id))),
     { kind: "separator", id: "s" },
     { id: "open", label: t("ctx.goToArtist"), icon: "user", onSelect: () => navigate("artist", { artistId: a.id }) },
   ];
 }
 
-export function ArtistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
+export function ArtistsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; scope?: "favorites" }) {
   const client = library();
   const prefs = usePrefs();
   const { mode } = useBreakpoint();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
+  const favVersion = useFavVersion();
+  const favKey = scope ? favVersion : 0;
   const [filter, setFilter] = useState(entry.filter ?? "");
   const [view, setView] = useState<ArtistView | null>(null);
   const blocks = useRef(new Map<number, ArtistRow[]>());
@@ -55,9 +59,10 @@ export function ArtistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
   useEffect(() => {
     let live = true;
     void client.ready.then(() =>
-      artists.query(prefs.artistsSort, prefs.artistsDir, filter, 0, BLOCK).then((v) => {
+      (scope ? favoriteArtistsView(filter) : artists.query(prefs.artistsSort, prefs.artistsDir, filter, 0, BLOCK)).then((v) => {
         if (!live) return;
-        blocks.current = new Map([[0, v.rows]]);
+        // a favorites view arrives whole: split it into blocks so nothing is fetched while scrolling
+        blocks.current = new Map(scope ? Array.from({ length: Math.ceil(v.rows.length / BLOCK) }, (_, b) => [b, v.rows.slice(b * BLOCK, (b + 1) * BLOCK)]) : [[0, v.rows]]);
         pending.current.clear();
         setView(v);
       }),
@@ -65,7 +70,7 @@ export function ArtistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
     return () => {
       live = false;
     };
-  }, [client, prefs.artistsSort, prefs.artistsDir, filter, changed]);
+  }, [client, prefs.artistsSort, prefs.artistsDir, filter, changed, scope, favKey]);
   useEffect(() => saveEntry(entry, { filter, focus }), [entry, filter, focus]);
   const getArtist = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = (from: number, to: number) => {
@@ -130,7 +135,7 @@ export function ArtistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
     else if (e.key === "Home") focusRow(0);
     else if (e.key === "End") focusRow(count - 1);
     else if (e.key === "Enter" && a) navigate("artist", { artistId: a.id });
-    else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && prefs.artistsSort === "name" && view) {
+    else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && (scope !== undefined || prefs.artistsSort === "name") && view) {
       const k = e.key.toUpperCase();
       const hit = view.rail.find((r) => r.label === (/[A-Z]/.test(k) ? k : /[0-9]/.test(k) ? "#" : ""));
       if (!hit) return;
@@ -151,11 +156,11 @@ export function ArtistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
     { id: "desc", label: t("sort.descending"), checked: prefs.artistsDir === -1, onSelect: () => setPrefs({ artistsDir: -1 }) },
   ];
   const filtered = view !== null && filter.trim() !== "";
-  const showRail = mode !== "rail" && view !== null && prefs.artistsSort === "name" && !filtered && count > 0;
+  const showRail = mode !== "rail" && view !== null && (scope !== undefined || prefs.artistsSort === "name") && !filtered && count > 0;
 
   return (
     <div className="page ar-page">
-      <header className="page-header">
+      {scope ? null : <header className="page-header">
         <h1 className="t-title-1">{t("artists.title")}</h1>
         {view ? (
           <span className="t-meta page-meta" data-filtered={filtered || undefined}>
@@ -188,7 +193,7 @@ export function ArtistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
             </span>
           </ToolButton>
         </div>
-      </header>
+      </header>}
       {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("sort.button")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
 
       <div className="al-body">
@@ -282,3 +287,26 @@ const ArtistItem = memo(function ArtistItem({ index, a, top, focused, handlers }
     </div>
   );
 });
+
+/** Favorites → Artists: every favorite artist by name, as a whole view (with its A–Z rail). */
+async function favoriteArtistsView(filter: string): Promise<ArtistView> {
+  const all = await favoritesApi.artists();
+  const q = fold(filter.trim());
+  const rows = q ? all.filter((a) => fold(a.name).includes(q)) : all;
+  const rail: { label: string; index: number }[] = [];
+  rows.forEach((a, i) => {
+    const l = railLetter(a.name);
+    if (!rail.some((r) => r.label === l)) rail.push({ label: l, index: i });
+  });
+  return { viewId: -1, count: rows.length, total: all.length, ms: 0, rail, rowsStart: 0, rows };
+}
+
+const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Same buckets as the backend rail: A–Z (accents folded), "#" for digits and symbols, "…" for other scripts. */
+function railLetter(name: string) {
+  const c = fold(name).trim()[0];
+  if (!c) return "#";
+  if (/[a-z]/.test(c)) return c.toUpperCase();
+  return c.charCodeAt(0) < 128 ? "#" : "…";
+}

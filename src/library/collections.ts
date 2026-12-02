@@ -1,0 +1,184 @@
+// Stage 5D: favorites (tracks, albums, artists), playlists and pins. App database only, never file tags.
+// The backend owns the data; this module sends commands, shows the toast with Undo, and keeps a small override
+// map so every cached row (table blocks, tracklists, shelves, the play bar) shows a change at once.
+import { useSyncExternalStore } from "react";
+import { usingRealLibrary } from "./client";
+import { pushInfoToast } from "./player";
+import { t } from "../i18n";
+import type { TrackRow } from "./types";
+import type { AlbumRow } from "./albums";
+import type { ArtistRow } from "./artists";
+
+const invoke = <T,>(cmd: string, args?: Record<string, unknown>) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
+
+export type FavKind = "track" | "album" | "artist";
+
+// ---------- change feed ----------
+const over: Record<FavKind, Map<number, boolean>> = { track: new Map(), album: new Map(), artist: new Map() };
+let favVersion = 0;
+let playlistsVersion = 0;
+let pinsVersion = 0;
+/** Playlist ids whose items changed (the open playlist page re-fetches its rows). */
+let itemsChanged: { id: number; n: number } = { id: 0, n: 0 };
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+function applyFav(kind: FavKind, ids: number[], on: boolean[]) {
+  ids.forEach((id, i) => over[kind].set(id, on[i]));
+  favVersion++;
+  emit();
+}
+
+let started = false;
+function start() {
+  if (started || !usingRealLibrary) return;
+  started = true;
+  void import("@tauri-apps/api/event").then(({ listen }) =>
+    listen<{ what: string; detail: { kind?: FavKind; ids?: number[]; on?: boolean[]; id?: number; items?: boolean } | null }>("collections-changed", (e) => {
+      const { what, detail } = e.payload;
+      if (what === "favorites" && detail?.kind && detail.ids && detail.on) applyFav(detail.kind, detail.ids, detail.on);
+      else if (what === "playlists") {
+        playlistsVersion++;
+        if (detail?.items && detail.id) itemsChanged = { id: detail.id, n: itemsChanged.n + 1 };
+        emit();
+      } else if (what === "pins") {
+        pinsVersion++;
+        emit();
+      }
+    }),
+  );
+}
+
+const subscribe = (l: () => void) => {
+  start();
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
+// ---------- favorites ----------
+
+/** Current state of a favorite: the latest change this session, else what the row says. */
+export function isFav(kind: FavKind, id: number, base: boolean): boolean {
+  return over[kind].get(id) ?? base;
+}
+
+/** Re-renders when any favorite changes; returns the current state of one item. */
+export function useFav(kind: FavKind, id: number, base: boolean): boolean {
+  useSyncExternalStore(subscribe, () => favVersion);
+  return isFav(kind, id, base);
+}
+
+/** Re-renders on any favorite change (lists that read `isFav` per row). */
+export const useFavVersion = () => useSyncExternalStore(subscribe, () => favVersion);
+
+const TOAST: Record<FavKind, { on: Parameters<typeof t>[0]; off: Parameters<typeof t>[0] }> = {
+  track: { on: "fav.added.tracks", off: "fav.removed.tracks" },
+  album: { on: "fav.added.albums", off: "fav.removed.albums" },
+  artist: { on: "fav.added.artists", off: "fav.removed.artists" },
+};
+
+/** Adds or removes favorites, then a toast with Undo (INTERACTION-PATTERNS: Favorite actions). */
+export async function setFavorites(kind: FavKind, ids: number[], on: boolean) {
+  if (!ids.length) return;
+  const before = ids.map((id) => over[kind].get(id));
+  applyFav(kind, ids, ids.map(() => on)); // at once; the backend event confirms
+  if (!usingRealLibrary) return;
+  let prev: (number | null)[];
+  try {
+    prev = await invoke<(number | null)[]>("fav_set", { kind, ids, on });
+  } catch {
+    ids.forEach((id, i) => (before[i] === undefined ? over[kind].delete(id) : over[kind].set(id, before[i]!)));
+    favVersion++;
+    emit();
+    return;
+  }
+  pushInfoToast({
+    text: t(on ? TOAST[kind].on : TOAST[kind].off, { n: ids.length }),
+    action: { label: t("toast.undo"), run: () => void invoke("fav_restore", { kind, ids, prev }) },
+  });
+}
+
+/** F / the selection bar: if any item is off, all go on; else all go off. */
+export function toggleFavorites(kind: FavKind, items: { id: number; favorite: boolean }[]) {
+  const anyOff = items.some((r) => !isFav(kind, r.id, r.favorite));
+  return setFavorites(kind, items.map((r) => r.id), anyOff);
+}
+
+export type RecentFav = ({ kind: "track" } & TrackRow) | ({ kind: "album" } & AlbumRow) | ({ kind: "artist" } & ArtistRow);
+
+export interface FavOverview {
+  tracks: number;
+  albums: number;
+  artists: number;
+  durationSec: number;
+  /** "Recently favorited": tracks, albums and artists together, newest first */
+  recent: RecentFav[];
+  /** "Most played favorites" */
+  mostPlayed: TrackRow[];
+  recentAlbums: AlbumRow[];
+  recentArtists: ArtistRow[];
+  mosaic: number[];
+}
+
+export const favorites = {
+  overview: () => invoke<FavOverview>("favorites_overview"),
+  artists: () => invoke<ArtistRow[]>("favorite_artists"),
+};
+
+// ---------- playlists ----------
+
+export interface PlaylistInfo {
+  id: number;
+  name: string;
+  description?: string;
+  tracks: number;
+  durationSec: number;
+  missing: number;
+  createdAt: number;
+  updatedAt: number;
+  mosaic?: number[];
+}
+
+export type PlaylistRow = TrackRow & { pos: number };
+
+export interface RemovedItem {
+  pos: number;
+  trackId: number;
+  addedAt: number;
+}
+
+export const playlists = {
+  list: () => invoke<PlaylistInfo[]>("playlists_list"),
+  detail: (id: number) => invoke<PlaylistInfo | null>("playlist_detail", { id }),
+  rows: (id: number, start: number, n: number) => invoke<PlaylistRow[]>("playlist_rows", { id, start, n }),
+  create: (name: string, ids: number[]) => invoke<number>("playlist_create", { name, ids }),
+  rename: (id: number, name: string, description?: string) => invoke<void>("playlist_rename", { id, name, description: description ?? null }),
+  setDeleted: (id: number, deleted: boolean) => invoke<void>("playlist_delete", { id, deleted }),
+  add: (id: number, ids: number[], at?: number) => invoke<number>("playlist_add", { id, ids, at: at ?? null }),
+  remove: (id: number, positions: number[]) => invoke<RemovedItem[]>("playlist_remove", { id, positions }),
+  restore: (id: number, items: RemovedItem[]) => invoke<void>("playlist_restore", { id, items }),
+  move: (id: number, from: number[], to: number) => invoke<number>("playlist_move", { id, from, to }),
+};
+
+/** Re-renders when any playlist (or its items) changes. */
+export const usePlaylistsVersion = () => useSyncExternalStore(subscribe, () => playlistsVersion);
+export const usePlaylistItemsChanged = () => useSyncExternalStore(subscribe, () => itemsChanged);
+
+// ---------- pins ----------
+
+export interface PinInfo {
+  kind: "album" | "artist" | "playlist";
+  id: number;
+  name: string;
+  sub?: string;
+}
+
+export const pins = {
+  list: () => invoke<PinInfo[]>("pins_list"),
+  set: (kind: PinInfo["kind"], id: number, on: boolean) => invoke<void>("pin_set", { kind, id, on }),
+  reorder: (order: [PinInfo["kind"], number][]) => invoke<void>("pins_reorder", { order }),
+};
+
+export const usePinsVersion = () => useSyncExternalStore(subscribe, () => pinsVersion);

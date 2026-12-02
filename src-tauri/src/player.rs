@@ -336,6 +336,10 @@ impl Player {
         let reload = self.s.queue.lock().unwrap().remove_up_next(index);
         self.changed(reload);
     }
+    pub fn move_up_next(&self, from: usize, to: usize) {
+        let reload = self.s.queue.lock().unwrap().move_up_next(from, to);
+        self.changed(reload);
+    }
     pub fn clear_up_next(&self) {
         let reload = self.s.queue.lock().unwrap().clear_up_next();
         self.changed(reload);

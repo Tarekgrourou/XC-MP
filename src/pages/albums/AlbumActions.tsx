@@ -1,10 +1,12 @@
 // XC-ActionGroup for albums. full: Play (primary, ink) · Shuffle | Play next · Add to queue | Favorite · Pin · More.
-// compact (preview): Play + icon buttons. Favorite and Pin arrive with 5D (disabled with a hint until then).
+// compact (preview): Play + icon buttons.
+import { playlistMenuEntry } from "../../library/playlist-menu";
 import { actions, type GroupMode } from "../../library/actions";
 import { player } from "../../library/player";
 import type { AlbumRow } from "../../library/albums";
 import { t } from "../../i18n";
 import { Button, IconButton } from "../../ui/controls";
+import { FavoriteButton } from "../../ui/Favorite";
 import { useMenu, Menu, type MenuEntry } from "../../ui/Menu";
 
 export function playAlbum(a: AlbumRow, mode: GroupMode) {
@@ -19,7 +21,7 @@ export function AlbumActions({ album, compact = false }: { album: AlbumRow; comp
   const more: MenuEntry[] = [
     { id: "next", label: t("album.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(album, "next") },
     { id: "queue", label: t("album.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(album, "queue") },
-    { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
+    playlistMenuEntry(album.tracks, () => actions.groupIds("album", album.id), album.offline),
   ];
   return (
     <div className="al-actions" role="toolbar" aria-label={t("album.actions")} data-compact={compact || undefined}>
@@ -37,7 +39,7 @@ export function AlbumActions({ album, compact = false }: { album: AlbumRow; comp
       <IconButton icon="pnext" size={size} label={t("album.playNext")} disabled={off} onClick={() => playAlbum(album, "next")} />
       <IconButton icon="addq" size={size} label={t("album.addToQueue")} disabled={off} onClick={() => playAlbum(album, "queue")} />
       {compact ? null : <span className="al-actions-div" aria-hidden />}
-      <IconButton icon="heart" size={size} label={t("album.favorite")} disabled title={t("later.favorites")} />
+      <FavoriteButton kind="album" id={album.id} on={album.favorite} name={album.title} size={size} disabled={!actions.available} />
       {compact ? null : (
         <>
           <IconButton icon="pin" size={size} label={t("album.pin")} disabled title={t("later.update")} />

@@ -317,6 +317,18 @@ impl Queue {
         self.invalidate()
     }
 
+    /// Up next reorder (Alt ↑ / Alt ↓, Move up / Move down): the entry at `from` goes before the one now at `to`
+    /// (`to` = length: the end). Drops the look-ahead like any other Up next change.
+    pub fn move_up_next(&mut self, from: usize, to: usize) -> bool {
+        if from >= self.up_next.len() {
+            return false;
+        }
+        let id = self.up_next.remove(from).unwrap();
+        let at = if to > from { to - 1 } else { to }.min(self.up_next.len());
+        self.up_next.insert(at, id);
+        self.invalidate()
+    }
+
     pub fn clear_up_next(&mut self) -> bool {
         self.up_next.clear();
         self.invalidate()
@@ -356,6 +368,18 @@ impl Queue {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn up_next_moves() {
+        let mut q = super::Queue::new();
+        q.add(&[1, 2, 3, 4], false);
+        q.move_up_next(0, 2); // Alt ↓ on the first
+        assert_eq!(q.up_next.iter().copied().collect::<Vec<_>>(), vec![2, 1, 3, 4]);
+        q.move_up_next(3, 2); // Alt ↑ on the last
+        assert_eq!(q.up_next.iter().copied().collect::<Vec<_>>(), vec![2, 1, 4, 3]);
+        q.move_up_next(9, 0); // out of range: no change
+        assert_eq!(q.up_next.len(), 4);
+    }
+
     use super::*;
     const ALL: &dyn Fn(i64) -> bool = &|_| true;
 
