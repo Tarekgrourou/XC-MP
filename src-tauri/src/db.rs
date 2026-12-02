@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 3;
+const SCHEMA_VERSION: i32 = 4;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -76,6 +76,9 @@ CREATE VIRTUAL TABLE tracks_fts USING fts5(
 "#;
 
 /// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
+/// v4 (Stage 5C): Home looks at play history by date window.
+const SCHEMA_V4: &str = "CREATE INDEX IF NOT EXISTS play_events_time ON play_events(played_at);";
+
 /// v3 (Stage 5B): artwork source per album, so thumbnails regenerate when their source changes.
 /// kind: 'folder' | 'embedded' | 'none'. src_* identify the source file (cache key = path + size + mtime);
 /// for 'none', probe = folder mtime + newest track mtime, re-checked before looking again.
@@ -129,6 +132,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 3 {
         c.execute_batch(SCHEMA_V3)?;
+    }
+    if v < 4 {
+        c.execute_batch(SCHEMA_V4)?;
     }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;

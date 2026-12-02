@@ -59,6 +59,8 @@ fn main() {
         "verify" => verify(&lib, &dbp),
         "search" => search(&dbp),
         "art" => art(&lib, &dbp),
+        "seed-history" => seed_history(&dbp),
+        "home" => home_bench(&dbp),
         "real" => real(&lib),
         "dump" => dump(&lib),
         _ => {
@@ -387,6 +389,79 @@ fn art(libdir: &Path, dbp: &Path) -> Value {
         "manifest": { "ok": ok, "wrong": wrong.len(), "wrongSample": wrong.into_iter().take(10).collect::<Vec<_>>(), "unlisted": unlisted },
         "edgeCases": cases,
     })
+}
+
+/// 5C test data: dated play events so every Home section has something to show. Throwaway databases only:
+/// refuses the app's own database (under com.xcmp.desktop) and any database not in a temp / scratch folder.
+fn seed_history(dbp: &Path) -> Value {
+    let p = dbp.to_string_lossy().to_lowercase().replace('\\', "/");
+    if p.contains("com.xcmp.desktop") || !(p.contains("/temp/") || p.contains("scratch")) {
+        eprintln!("seed-history: refusing {p}: throwaway databases only (temp / scratch folders)");
+        std::process::exit(3);
+    }
+    let c = db::open(dbp).unwrap();
+    let now = db::now_ms();
+    let day = 86_400_000i64;
+    // albums in album-id order with their tracks in album order
+    let mut st = c.prepare("SELECT album_id, id FROM tracks WHERE album_id IS NOT NULL AND missing = 0 AND unsupported = 0 ORDER BY album_id, COALESCE(disc, 1), track_no, path").unwrap();
+    let mut albums: Vec<(i64, Vec<i64>)> = Vec::new();
+    for r in st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))).unwrap() {
+        let (a, t) = r.unwrap();
+        match albums.last_mut() {
+            Some((id, v)) if *id == a => v.push(t),
+            _ => albums.push((a, vec![t])),
+        }
+    }
+    let albums: Vec<(i64, Vec<i64>)> = albums.into_iter().filter(|(_, v)| v.len() >= 4).collect();
+    let tx = c.unchecked_transaction().unwrap();
+    let mut n = 0usize;
+    let mut ins = |t: i64, at: i64| {
+        tx.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![t, at]).unwrap();
+        n += 1;
+    };
+    let pick = |k: usize| &albums[(k * 7919) % albums.len()];
+    // unfinished this week: 4 albums, stopped partway, 1–5 days ago
+    for k in 0..4 {
+        let (_, tr) = pick(k);
+        let stop = tr.len() / 2;
+        for (i, t) in tr.iter().take(stop).enumerate() {
+            ins(*t, now - (k as i64 + 1) * day + i as i64 * 240_000);
+        }
+    }
+    // heavy rotation: 10 albums played fully several times over the last 25 days
+    for k in 4..14 {
+        let (_, tr) = pick(k);
+        for rep in 0..(14 - k) {
+            for (i, t) in tr.iter().enumerate() {
+                ins(*t, now - ((rep * 2 + 7) as i64) * day + i as i64 * 240_000);
+            }
+        }
+    }
+    // rediscover: 8 albums last played 200–600 days ago
+    for k in 14..22 {
+        let (_, tr) = pick(k);
+        for (i, t) in tr.iter().enumerate() {
+            ins(*t, now - (200 + (k as i64 - 14) * 50) * day + i as i64 * 240_000);
+        }
+    }
+    drop(ins);
+    tx.commit().unwrap();
+    json!({ "playEvents": n, "albumsWithHistory": 22 })
+}
+
+fn home_bench(dbp: &Path) -> Value {
+    let lib = library::Library::open(dbp).unwrap();
+    lib.rebuild().unwrap();
+    let mut ms = Vec::new();
+    let mut last = None;
+    for _ in 0..20 {
+        let t = Instant::now();
+        last = Some(lib.home().unwrap());
+        ms.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
+    let h = last.unwrap();
+    json!({ "homeMs": pct(ms), "cont": h.cont.is_some(), "unfinished": h.unfinished.len(), "rotation": h.rotation.len(), "favorites": h.favorites.len(),
+            "artistsBack": h.artists_back.len(), "added": h.added.len(), "addedTotal": h.added_total, "rediscover": h.rediscover.len(), "plays30": h.plays30 })
 }
 
 fn real(dir: &Path) -> Value {

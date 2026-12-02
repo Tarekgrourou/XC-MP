@@ -28,7 +28,8 @@ export function albumMenu(a: AlbumRow): MenuEntry[] {
   ];
 }
 
-export function AlbumGrid({ albums, label }: { albums: AlbumRow[]; label: string }) {
+/** `minVar`: the card minimum width token (152 by default; Home's New in your library uses 140). */
+export function AlbumGrid({ albums, label, minVar = "--album-card-min" }: { albums: AlbumRow[]; label: string; minVar?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [expanded, setExpanded] = useState<{ id: number; index: number } | null>(null);
@@ -43,10 +44,10 @@ export function AlbumGrid({ albums, label }: { albums: AlbumRow[]; label: string
     return () => ro.disconnect();
   }, []);
   const cols = useMemo(() => {
-    const min = cssPx("--album-card-min");
+    const min = cssPx(minVar);
     const gap = cssPx("--space-300");
     return Math.max(1, Math.floor((width + gap) / (min + gap)));
-  }, [width]);
+  }, [width, minVar]);
 
   const handlers = useRef<CardHandlers>(null as unknown as CardHandlers);
   handlers.current = {

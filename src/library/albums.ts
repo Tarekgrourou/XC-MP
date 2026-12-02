@@ -71,3 +71,29 @@ export function useArtVersion() {
 }
 
 export const artUrl = (id: number, px: 256 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
+
+// ---------- Home (Stage 5C) ----------
+export interface Unfinished extends AlbumRow {
+  /** 1-based position of the next track */
+  at: number;
+  nextTitle: string;
+  lastPlayed: number;
+}
+export interface HomeData {
+  ms: number;
+  now: number;
+  tracks: number;
+  albums: number;
+  artists: number;
+  plays30: number;
+  cont?: Unfinished;
+  unfinished: Unfinished[];
+  rotation: (AlbumRow & { plays: number })[];
+  favorites: TrackRow[];
+  favoritesTotal: number;
+  artistsBack: { id: number; name: string; plays: number; albums: number }[];
+  added: (AlbumRow & { when: number })[];
+  addedTotal: number;
+  rediscover: (AlbumRow & { when: number })[];
+}
+export const homeData = () => invoke<HomeData>("home_data");

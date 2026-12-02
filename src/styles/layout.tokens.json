@@ -190,6 +190,51 @@
       "$type": "dimension",
       "$value": "128px",
       "$source": "COMPONENT-REGISTRY.md XC-ArtistCard: header (128) circle; INTERACTION-PATTERNS.md Header table: Artist avatar 128 circle or monogram"
+    },
+    "home-cont-art": {
+      "$type": "dimension",
+      "$value": "160px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): continue-listening artwork 160"
+    },
+    "home-cont-min": {
+      "$type": "dimension",
+      "$value": "340px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): continue card grid auto-fit minmax(340, 1fr)"
+    },
+    "home-group-min": {
+      "$type": "dimension",
+      "$value": "360px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): section groups auto-fit minmax(360, 1fr)"
+    },
+    "home-rot-min": {
+      "$type": "dimension",
+      "$value": "300px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): Heavy rotation rows auto-fill minmax(300, 1fr)"
+    },
+    "home-card-min": {
+      "$type": "dimension",
+      "$value": "140px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): New in your library cards auto-fill minmax(140, 1fr)"
+    },
+    "home-row-art": {
+      "$type": "dimension",
+      "$value": "40px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): row artwork / avatar 40 (unfinished, rotation, artists)"
+    },
+    "home-progress-w": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): unfinished progress strip 44"
+    },
+    "home-bar-w": {
+      "$type": "dimension",
+      "$value": "64px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): artists play bar 64"
+    },
+    "home-max-w": {
+      "$type": "dimension",
+      "$value": "1320px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html, Home (data-part=home): Home content max width 1320"
     }
   }
 }
