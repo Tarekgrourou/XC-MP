@@ -21,7 +21,15 @@ Frozen for build. Desktop only (Electron or Tauri). Mobile excluded.
 Decisions made during the build, so the registry and the app do not diverge. Fold into COMPONENT-REGISTRY.md in v1.1.
 - **XC-PlayBar:** background `surface.panel` with a `border.subtle` top border, as the registry says. The v5.0 prototype draws the bar on `surface.window`; the registry wins.
 - **XC-Slider (seek):** fill is `accent` at all times, not `text.primary` with accent only while dragging. Accent marks playback state (D-01). The volume slider keeps the registry rule.
+- **Albums view switch:** v1 builds the Grid view only; the Grid / List / Split switch in the Albums directory header is hidden (decided 2026-12-02). List and Split can follow with the Artists split view.
+- **Albums Format filter:** All · FLAC · Hi-Res (above 48 kHz or above 16-bit) · Lossy. DSD is dropped (not in v1).
+- **Album artwork source:** folder image first, then the embedded cover of the first readable track (the next track if the first is missing or unreadable). Decided 2026-12-02.
+- **Artwork fit (approved 2026-12-02):** artwork uses *contain*: shown whole, centred on `surface.raised`, never cropped, in the album grid, the preview and the album header. The registry and `components.json` are silent on artwork fit; this fills that gap.
 - **All Music saved view "Listening":** sorted by last played, newest first. The prototype (`dmp50-v2.js`) stores ascending; decided 2026-12-01. Rating is left out of its columns (no ratings in v1).
+
+### To merge into COMPONENT-REGISTRY.md in v1.1
+- Artwork fit rule (contain): XC-AlbumCard, XC-AlbumPreview, XC-AlbumHeader.
+- The build corrections above.
 
 ### Decisions
 - RTL is in scope for v1. Metadata aligns to the interface edge; the transport stays LTR.

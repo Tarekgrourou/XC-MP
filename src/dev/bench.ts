@@ -108,8 +108,10 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums"
 
   const ready = await client.ready;
   navigate(opts.page ?? "all-music");
-  if (opts.page === "albums") await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
-  await painted();
+  if (opts.page === "albums") {
+    await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
+    await frame();
+  } else await painted();
   await sleep(500);
 
   // ---- scroll ----

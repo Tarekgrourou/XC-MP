@@ -13,8 +13,11 @@ void hydratePrefs();
 
 // Bench builds only (vite --mode bench); tree-shaken from normal builds.
 if (import.meta.env.VITE_BENCH) {
-  (window as unknown as { __xcmpRunBench: (o?: { only?: "scroll" }) => Promise<unknown> }).__xcmpRunBench = (o) =>
+  (window as unknown as { __xcmpRunBench: (o?: { only?: "scroll"; page?: "all-music" | "albums" }) => Promise<unknown> }).__xcmpRunBench = (o) =>
     import("./dev/bench").then((m) => m.run(o));
+  // gate scripts open pages directly (e.g. a given album)
+  void import("./shell/nav").then((m) => ((window as unknown as { __xcmpNavigate: typeof m.navigate }).__xcmpNavigate = m.navigate));
+  void import("./prefs/prefs").then((m) => ((window as unknown as { __xcmpSetPrefs: typeof m.setPrefs }).__xcmpSetPrefs = m.setPrefs));
 }
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
