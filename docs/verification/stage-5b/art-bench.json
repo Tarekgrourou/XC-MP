@@ -5,13 +5,13 @@
     "images": 5039,
     "none": 4218,
     "requestMs": {
-      "max": 37.39,
+      "max": 7.53,
       "n": 9257,
-      "p50": 0.65,
-      "p95": 0.95,
+      "p50": 0.63,
+      "p95": 0.91,
       "p99": 1.16
     },
-    "wallS": 6.44
+    "wallS": 6.23
   },
   "cold": {
     "images": 5039,
@@ -19,14 +19,20 @@
     "made": 5039,
     "none": 4218,
     "perThumbMs": {
-      "max": 95.63,
+      "max": 92.12,
       "n": 5039,
-      "p50": 21.73,
-      "p95": 40.0,
-      "p99": 46.07
+      "p50": 18.03,
+      "p95": 35.14,
+      "p99": 40.58
     },
-    "thumbsPerS": 47.8,
-    "wallS": 105.42
+    "thumbsPerS": 70.2,
+    "wallS": 71.77
+  },
+  "duringScan": {
+    "cacheBytes": 0,
+    "later": 26,
+    "made": 0,
+    "requests": 40
   },
   "edgeCases": {
     "big3000#1130": {

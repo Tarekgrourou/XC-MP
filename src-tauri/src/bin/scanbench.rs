@@ -295,7 +295,21 @@ fn art(libdir: &Path, dbp: &Path) -> Value {
     };
     let dir = dbp.with_extension("art");
     let _ = std::fs::remove_dir_all(&dir);
-    let svc = ArtService::start(lib.clone(), dir, std::sync::Arc::new(|| false));
+    // "Never during a library scan": while the scan flag is up, requests answer "later" and nothing is made.
+    let scanning = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let flag = scanning.clone();
+    let svc = ArtService::start(lib.clone(), dir, std::sync::Arc::new(move || flag.load(std::sync::atomic::Ordering::Relaxed)));
+    let during_scan = {
+        let (tx, rx) = mpsc::channel();
+        for (id, _) in albums.iter().take(40) {
+            let tx = tx.clone();
+            svc.request(*id, 256, Box::new(move |r| { let _ = tx.send(matches!(r, Reply::Later)); }));
+        }
+        drop(tx);
+        let later = rx.iter().filter(|l| *l).count();
+        json!({ "requests": 40, "later": later, "made": svc.stats.made.load(std::sync::atomic::Ordering::Relaxed), "cacheBytes": svc.cache_bytes() })
+    };
+    scanning.store(false, std::sync::atomic::Ordering::Relaxed);
     let run = |pass: &str| {
         let t = Instant::now();
         let mut out: HashMap<i64, &'static str> = HashMap::new();
@@ -347,6 +361,7 @@ fn art(libdir: &Path, dbp: &Path) -> Value {
     let count = |m: &HashMap<i64, &str>, k: &str| m.values().filter(|v| **v == k).count();
     json!({
         "albums": albums.len(),
+        "duringScan": during_scan,
         "cold": { "wallS": (wall1 * 100.0).round() / 100.0, "images": count(&first, "image"), "none": count(&first, "none"), "later": count(&first, "later"),
                   "made": made, "perThumbMs": pct(made_ms), "thumbsPerS": (made as f64 / wall1 * 10.0).round() / 10.0 },
         "cached": { "wallS": (wall2 * 100.0).round() / 100.0, "images": count(&second, "image"), "none": count(&second, "none"), "requestMs": pct(hit_ms) },
