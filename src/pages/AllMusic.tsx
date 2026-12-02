@@ -1,6 +1,6 @@
 // All Music: XC-TableToolbar (filter · count · density · View · Sort · Columns) · sticky header with sort,
 // resize (drag edge, double-click fit, Shift ← →) and move (drag, Ctrl Shift ← →) · virtualized XC-TrackRow list.
-import { Virtualizer, elementScroll, observeElementOffset, observeElementRect, type VirtualizerOptions } from "@tanstack/react-virtual";
+import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../ui/quiet-virtual";
 import {
   memo,
   useCallback,
@@ -172,7 +172,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
 
   // Scrolling does not re-render this component: the virtualizer reports to a small range store,
   // and only <RowsLayer> re-renders, and only when the range crosses a CHUNK boundary.
-  const ranges = useMemo(createRangeStore, []);
+  const ranges = useMemo(() => createRangeStore(CHUNK), []);
   rangesRef.current = ranges;
   const virtualizer = useQuietVirtualizer(
     { count, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin },
@@ -656,64 +656,8 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
   );
 }
 
-// ---------- scroll plumbing ----------
+// ---------- scroll plumbing (ui/quiet-virtual.ts) ----------
 const CHUNK = 8;
-
-interface Range {
-  first: number;
-  last: number;
-  /** rendered range, widened to CHUNK boundaries */
-  from: number;
-  to: number;
-}
-
-function createRangeStore() {
-  let r: Range = { first: 0, last: -1, from: 0, to: -1 };
-  const listeners = new Set<() => void>();
-  return {
-    get: () => r,
-    set(first: number, last: number, count: number) {
-      const from = Math.max(0, Math.floor(first / CHUNK) * CHUNK);
-      const to = Math.min(count - 1, Math.ceil((last + 1) / CHUNK) * CHUNK - 1);
-      const renderChanged = from !== r.from || to !== r.to;
-      r = renderChanged ? { first, last, from, to } : { ...r, first, last };
-      if (renderChanged) listeners.forEach((l) => l());
-    },
-    subscribe(l: () => void) {
-      listeners.add(l);
-      return () => {
-        listeners.delete(l);
-      };
-    },
-  };
-}
-type RangeStore = ReturnType<typeof createRangeStore>;
-
-type QuietOptions = Pick<VirtualizerOptions<HTMLElement, Element>, "count" | "getScrollElement" | "estimateSize" | "overscan" | "scrollMargin">;
-
-/** TanStack Virtual without useVirtualizer's re-render on every scroll event: changes go to `onRange`. */
-function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtualizer<HTMLElement, Element>) => void) {
-  const onRangeRef = useRef(onRange);
-  onRangeRef.current = onRange;
-  const [v] = useState(
-    () =>
-      new Virtualizer<HTMLElement, Element>({
-        ...options,
-        observeElementRect,
-        observeElementOffset,
-        scrollToFn: elementScroll,
-        onChange: (inst) => onRangeRef.current(inst),
-      }),
-  );
-  v.setOptions({ ...v.options, ...options, onChange: (inst) => onRangeRef.current(inst) });
-  useLayoutEffect(() => v._didMount(), [v]);
-  useLayoutEffect(() => {
-    const cleanup = v._willUpdate();
-    onRangeRef.current(v); // count / size / margin may have changed without a scroll
-    return cleanup;
-  });
-  return v;
-}
 
 interface RowsLayerProps {
   ranges: RangeStore;

@@ -105,16 +105,11 @@
   position: relative;
   margin-block-end: var(--space-100);
 }
+/* mounted only on the hovered / focused card */
 .al-card-play {
   position: absolute;
   inset-block-end: var(--space-200);
   inset-inline-end: var(--space-200);
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-std);
-}
-.al-card:hover .al-card-play,
-.al-card:focus-within .al-card-play,
-.al-card-play:focus-visible {
   opacity: var(--opacity-overlay);
 }
 .al-card-title,
@@ -414,4 +409,8 @@
   margin: var(--space-300) 0 0;
   padding-inline: var(--space-100);
   color: var(--text-muted);
+}
+
+.al-sizer {
+  pointer-events: none;
 }

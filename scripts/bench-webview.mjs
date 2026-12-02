@@ -19,6 +19,7 @@ const arg = (k, d) => {
 const RATES = arg("rates", "1,4").split(",").map(Number);
 const ONLY = arg("only", "");
 const PAGE = arg("page", ""); // albums: the Albums grid instead of All Music
+const BLOCK_ART = process.argv.includes("--block-art"); // diagnostic: no artwork requests (isolates image cost)
 const TAG = arg("tag", "");
 // --out docs/verification/stage-3 · real library: set XCMP_DB to a populated database before running
 const outDir = resolve(root, arg("out", "docs/verification/stage-2"));
@@ -74,6 +75,10 @@ try {
     await sleep(1500);
     for (let i = 0; i < 40 && !(await evaluate("typeof window.__xcmpRunBench === 'function'").catch(() => false)); i++) await sleep(250);
     await sleep(3000); // let the boot index build / incremental scan settle before measuring
+    if (BLOCK_ART) {
+      await cdp("Network.enable");
+      await cdp("Network.setBlockedURLs", { urls: ["*xcart.localhost*"] });
+    }
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
     const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}) };

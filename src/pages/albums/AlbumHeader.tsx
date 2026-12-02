@@ -6,7 +6,7 @@ import type { AlbumDetail } from "../../library/albums";
 import { t } from "../../i18n";
 import { navigate } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
-import { AlbumArt } from "./AlbumArt";
+import { AlbumArtLive } from "./AlbumArt";
 import { AlbumActions } from "./AlbumActions";
 import { formatLength } from "./AlbumTracklist";
 
@@ -15,7 +15,7 @@ export function AlbumHeader({ album, compact = false, aside }: { album: AlbumDet
   const facts = [album.year ? String(album.year) : null, t("album.tracks", { n: album.tracks }), formatLength(album.durationSec)].filter(Boolean).join(" · ");
   return (
     <header className="al-head" data-compact={compact || undefined}>
-      <AlbumArt id={album.id} px={compact ? 256 : 600} className="al-head-art" />
+      <AlbumArtLive id={album.id} px={compact ? 256 : 600} className="al-head-art" />
       <div className="al-head-text">
         {album.genre && !compact ? <span className="t-caption al-eyebrow" dir="auto">{album.genre}</span> : null}
         <Title className={compact ? "t-title-2 al-title al-title-1line" : "t-display al-title"} dir="auto" title={album.title}>
