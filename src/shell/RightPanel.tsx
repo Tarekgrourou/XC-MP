@@ -1,5 +1,6 @@
 // XC-RightPanel: Queue · Info · Lyrics. Docked at ≥ 1440, overlay drawer below.
 import { useState } from "react";
+import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, Tabs } from "../ui/controls";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
@@ -293,16 +294,6 @@ function InfoTab() {
             </div>
           ))}
       </dl>
-    </div>
-  );
-}
-
-function LyricsTab() {
-  return (
-    <div className="rp-scroll rp-empty">
-      <Icon name="lyrics" size="xl" />
-      <p className="t-heading">No lyrics</p>
-      <p className="t-body rp-empty-note">This track has no lyrics in its tags or folder.</p>
     </div>
   );
 }

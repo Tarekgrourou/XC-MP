@@ -61,6 +61,7 @@ fn main() {
         "art" => art(&lib, &dbp),
         "seed-history" => seed_history(&dbp),
         "home" => home_bench(&dbp),
+        "lyrics" => lyrics_check(&lib),
         "real" => real(&lib),
         "dump" => dump(&lib),
         _ => {
@@ -447,6 +448,31 @@ fn seed_history(dbp: &Path) -> Value {
     drop(ins);
     tx.commit().unwrap();
     json!({ "playEvents": n, "albumsWithHistory": 22 })
+}
+
+/// 5C: every lyrics fixture through the real reader, checked against <lib>/lyrics-manifest.json.
+fn lyrics_check(libdir: &Path) -> Value {
+    let m: HashMap<String, String> = serde_json::from_str(&std::fs::read_to_string(libdir.join("lyrics-manifest.json")).unwrap()).unwrap();
+    let (mut ok, mut wrong, mut ms) = (0, Vec::new(), Vec::new());
+    for (path, case) in &m {
+        let t = Instant::now();
+        let l = xcmp_lib::lyrics::read(Path::new(path));
+        ms.push(t.elapsed().as_secs_f64() * 1000.0);
+        let got = match &l {
+            None => "none",
+            Some(l) if l.synced => "synced",
+            Some(_) => "plain",
+        };
+        let want = match case.as_str() {
+            "lrc" | "lrc-offset-tags" => "synced",
+            "empty" => "none",
+            _ => "plain",
+        };
+        if got == want { ok += 1 } else { wrong.push(json!({ "path": path, "case": case, "got": got })) }
+    }
+    // a file without lyrics, and a missing file
+    let none = xcmp_lib::lyrics::read(Path::new("Z:/does/not/exist.flac")).is_none();
+    json!({ "files": m.len(), "ok": ok, "wrong": wrong, "readMs": pct(ms), "missingFileIsNone": none })
 }
 
 fn home_bench(dbp: &Path) -> Value {
