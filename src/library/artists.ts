@@ -43,4 +43,5 @@ export const artists = {
     invoke<ArtistView>("artists_query", { sort, dir, filter, blockStart, n }),
   rows: (viewId: number, start: number, n: number) => invoke<ArtistRow[]>("artists_rows", { viewId, start, n }),
   detail: (id: number) => invoke<ArtistDetail | null>("artist_detail", { id }),
+  albums: (id: number) => invoke<AlbumRow[]>("artist_albums", { id }),
 };

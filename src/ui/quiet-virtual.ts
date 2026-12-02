@@ -22,8 +22,15 @@ export function createRangeStore(chunk: number) {
       const from = Math.max(0, Math.floor(first / chunk) * chunk);
       const to = Math.min(count - 1, Math.ceil((last + 1) / chunk) * chunk - 1);
       const renderChanged = from !== r.from || to !== r.to;
-      r = renderChanged ? { first, last, from, to } : { ...r, first, last };
-      if (renderChanged) listeners.forEach((l) => l());
+      if (renderChanged) {
+        r = { first, last, from, to };
+        listeners.forEach((l) => l());
+      } else {
+        // same snapshot object: useSyncExternalStore must not see a change when nothing it renders changed
+        // (a new object here loops when the store's reader also drives the virtualizer)
+        r.first = first;
+        r.last = last;
+      }
     },
     /** re-render the layer without a range change (e.g. item sizes changed) */
     touch() {

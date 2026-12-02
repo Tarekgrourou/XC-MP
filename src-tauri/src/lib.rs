@@ -2,6 +2,7 @@ pub mod albums;
 pub mod art;
 pub mod artists;
 pub mod home;
+pub mod lyrics;
 pub mod audio;
 pub mod db;
 pub mod identity;
@@ -225,6 +226,24 @@ fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Ve
 #[tauri::command]
 fn artist_detail(st: State<AppState>, id: i64) -> Res<Option<artists::ArtistDetail>> {
     st.lib.artist_detail(id).map_err(err)
+}
+
+#[tauri::command]
+fn artist_albums(st: State<AppState>, id: i64) -> Res<Vec<albums::AlbumRow>> {
+    st.lib.artist_albums(id).map_err(err)
+}
+
+/// Lyrics for the current track (embedded only). Off the command thread: reading tags touches the file.
+#[tauri::command]
+async fn track_lyrics(st: State<'_, AppState>, id: i64) -> Res<Option<lyrics::Lyrics>> {
+    let db = st.lib.db_path().to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || {
+        let c = db::open_reader(&db).map_err(err)?;
+        let path: Option<String> = c.query_row("SELECT path FROM tracks WHERE id = ?1 AND missing = 0", [id], |r| r.get(0)).ok();
+        Ok(path.and_then(|p| lyrics::read(std::path::Path::new(&p))))
+    })
+    .await
+    .map_err(err)?
 }
 
 #[tauri::command]
@@ -529,7 +548,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear,
-            albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, home_data,
+            albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())

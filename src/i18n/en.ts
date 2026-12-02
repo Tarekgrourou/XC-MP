@@ -247,6 +247,12 @@ export const en = {
   "artists.sort.recent": "Recently played",
   "artists.sort.added": "Date added",
   "artists.list.label": "Artists",
+  "tree.label": "Artists and their albums",
+  "tree.note": "Albums per artist",
+  "tree.expand": "Show albums of {name}",
+  "tree.collapse": "Hide albums of {name}",
+  "tree.rail": "Jump to letter",
+  "tree.letter": { one: "{letter}, {n} artist", other: "{letter}, {n} artists" },
   "artists.row.albums": { one: "{n} album", other: "{n} albums" },
   "artists.row.tracks": { one: "{n} track", other: "{n} tracks" },
   "artists.empty.title": "No artists",
@@ -262,6 +268,13 @@ export const en = {
   "artist.notFound": "This artist is no longer in the library.",
   "artist.unknownYear": "Year unknown",
   "artist.actions": "Artist actions",
+
+  // ---------- Lyrics (right panel) ----------
+  "lyrics.nothing": "Nothing playing",
+  "lyrics.none.title": "No lyrics for this track",
+  "lyrics.none.body": "Add an .lrc file next to the audio file, or embed lyrics in its tags.",
+  "lyrics.synced": "Synced lyrics · {title}",
+  "lyrics.label": "Lyrics of {title}",
 
   // ---------- Home ----------
   "home.shuffleLibrary": "Shuffle library",

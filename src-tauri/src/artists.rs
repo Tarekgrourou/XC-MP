@@ -194,6 +194,19 @@ impl Library {
         view[start..end].iter().map(|p| idx.rows[*p as usize].clone()).collect()
     }
 
+    /// Sidebar tree children: an artist's own albums, oldest first (albums without a year last).
+    pub fn artist_albums(&self, id: i64) -> rusqlite::Result<Vec<AlbumRow>> {
+        let ids: Vec<i64> = {
+            let c = self.reader();
+            let v = c.prepare_cached("SELECT id FROM albums WHERE album_artist_id = ?1")?.query_map(params![id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+            v
+        };
+        let Some(ai) = self.album_index() else { return Ok(vec![]) };
+        let mut out: Vec<AlbumRow> = ids.iter().filter_map(|a| ai.row(*a).cloned()).collect();
+        out.sort_by(|a, b| a.year.unwrap_or(i32::MAX).cmp(&b.year.unwrap_or(i32::MAX)).then(a.title.cmp(&b.title)));
+        Ok(out)
+    }
+
     /// Artist page. Works for any artist id (album artist or featured-only).
     pub fn artist_detail(&self, id: i64) -> rusqlite::Result<Option<ArtistDetail>> {
         let (name, album_ids, top, ordered, tracks) = {

@@ -341,7 +341,8 @@
 }
 .lib-note {
   margin: 0;
-  padding-inline: var(--space-200);
+  /* sits above the tree's scroll area: tree padding + row padding */
+  padding-inline: var(--space-400);
   padding-block-end: var(--space-100);
   color: var(--text-muted);
 }
@@ -362,6 +363,41 @@
   text-align: start;
 }
 .tree-row:hover {
+  background: var(--surface-hover);
+}
+.tree-row[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+.tree-row:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+/* virtualized tree: rows sit at their offset inside the body */
+.tree-body {
+  position: relative;
+}
+.tree-vrow {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: var(--row-sidebar);
+  contain: layout style;
+}
+.lib-letter.tree-vrow {
+  display: flex;
+  align-items: flex-end;
+  padding-block: 0 var(--space-050);
+}
+.tree-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+  margin-inline-start: calc(var(--space-100) * -1);
+  border-radius: var(--radius-sm);
+}
+.tree-toggle:hover {
   background: var(--surface-hover);
 }
 .tree-chev {
@@ -1028,4 +1064,46 @@
 }
 .tb-missing-note {
   color: var(--status-warning);
+}
+
+/* Lyrics tab: timed lines follow playback (prototype); plain text otherwise */
+.lyr {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-300) var(--space-400) var(--space-1000);
+  overscroll-behavior: contain;
+  outline: none;
+}
+.lyr:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.lyr-caption {
+  margin-block-end: var(--space-250);
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.lyr-line {
+  line-height: var(--space-600);
+  text-wrap: pretty;
+  text-align: match-parent;
+  color: var(--text-secondary);
+  transition: color var(--duration-slow) var(--ease-std);
+}
+.lyr-line[data-state="on"] {
+  color: var(--text-primary);
+}
+.lyr-line[data-state="past"] {
+  color: var(--text-muted);
+}
+.lyr-line[data-gap] {
+  margin-block-start: var(--space-250);
+}
+.lyr-plain {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: var(--space-600);
+  color: var(--text-primary);
+  text-align: match-parent;
 }

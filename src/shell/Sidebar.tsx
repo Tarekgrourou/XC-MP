@@ -1,12 +1,13 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
 import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { IconButton, Tabs } from "../ui/controls";
-import { ARTISTS, PINNED, PLAYLISTS, type PinnedKind } from "../mock/library";
+import { PINNED, PLAYLISTS, type PinnedKind } from "../mock/library";
+import { ArtistTree } from "./ArtistTree";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
 // "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope) and is left out.
@@ -72,77 +73,6 @@ function Pinned() {
             </button>
           ))
         : null}
-    </div>
-  );
-}
-
-function ArtistTree() {
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([ARTISTS[3].id]));
-  const groups = useMemo(() => {
-    const sorted = [...ARTISTS].sort((a, b) => a.name.localeCompare(b.name));
-    const map = new Map<string, typeof ARTISTS>();
-    for (const a of sorted) {
-      const letter = a.name.replace(/^The\s+/i, "")[0].toUpperCase();
-      map.set(letter, [...(map.get(letter) ?? []), a]);
-    }
-    return [...map.entries()];
-  }, []);
-  const toggle = (id: string) =>
-    setExpanded((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-  return (
-    <div className="lib-tree-wrap">
-      <div className="lib-tree" role="tree" aria-label="Library tree">
-        <p className="lib-note t-meta">Albums per artist</p>
-        {groups.map(([letter, artists]) => (
-          <div key={letter} role="group" aria-label={letter} id={`lib-letter-${letter}`}>
-            <div className="lib-letter t-caption" aria-hidden>{letter}</div>
-            {artists.map((a) => {
-              const isOpen = expanded.has(a.id);
-              return (
-                <div key={a.id}>
-                  <button
-                    type="button"
-                    role="treeitem"
-                    aria-expanded={isOpen}
-                    className="tree-row"
-                    onClick={() => toggle(a.id)}
-                  >
-                    <Icon name={isOpen ? "down" : "chev"} size="xs" className={isOpen ? "tree-chev" : "tree-chev mirror"} />
-                    <span className="tree-label t-body meta" dir="auto">{a.name}</span>
-                    <span className="tree-count t-tech">{a.albums.length}</span>
-                  </button>
-                  {isOpen
-                    ? a.albums.map((al) => (
-                        <button key={al.id} type="button" role="treeitem" className="tree-row tree-child">
-                          <span className="tree-label t-body meta" dir="auto">{al.title}</span>
-                          {al.year ? <span className="tree-count t-tech">{al.year}</span> : null}
-                        </button>
-                      ))
-                    : null}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <nav className="az-rail" aria-label="Jump to letter">
-        {groups.map(([letter, artists]) => (
-          <button
-            key={letter}
-            type="button"
-            className="az-letter t-badge"
-            aria-label={`${letter}, ${artists.length} artist${artists.length > 1 ? "s" : ""}`}
-            onClick={() => document.getElementById(`lib-letter-${letter}`)?.scrollIntoView({ block: "start" })}
-          >
-            {letter}
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }
