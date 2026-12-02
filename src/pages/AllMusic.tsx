@@ -371,7 +371,7 @@ export function AllMusic({ entry, scrollRef, banner }: Props) {
       { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
       sep("s1"),
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
-      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: true, hint: t("later.pages") },
+      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !row.artistId, onSelect: () => row.artistId && navigate("artist", { artistId: row.artistId }) },
       sep("s2"),
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !live || row.missing, onSelect: () => void actions.reveal(row.id) },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !live, onSelect: () => setPropsId(row.id) },

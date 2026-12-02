@@ -22,8 +22,13 @@ export function AlbumHeader({ album, compact = false, aside }: { album: AlbumDet
           {album.title}
         </Title>
         {album.artist ? (
-          // Artist pages arrive in 5C: until then the link opens All Music filtered to the artist.
-          <button type="button" className={`al-artist ${compact ? "t-body-strong" : "t-heading"}`} dir="auto" onClick={() => navigate("all-music", { filter: album.artist })}>
+          <button
+            type="button"
+            className={`al-artist ${compact ? "t-body-strong" : "t-heading"}`}
+            dir="auto"
+            disabled={!album.artistId}
+            onClick={() => album.artistId && navigate("artist", { artistId: album.artistId })}
+          >
             {album.artist}
           </button>
         ) : null}

@@ -86,8 +86,10 @@ function decodeRows(buf: ArrayBuffer): TrackRow[] {
     if (hasGenre) row.genre = str();
     row.path = str();
     const albumId = v.getUint32(o, true);
-    o += 4;
+    const artistId = v.getUint32(o + 4, true);
+    o += 8;
     if (albumId) row.albumId = albumId;
+    if (artistId) row.artistId = artistId;
     rows[i] = row;
   }
   return rows;

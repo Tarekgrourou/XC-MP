@@ -11,6 +11,7 @@ import { Icon } from "../../ui/Icon";
 import { IconButton } from "../../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { PropertiesDialog } from "../PropertiesDialog";
+import { navigate } from "../../shell/nav";
 import { lengthParts } from "./AlbumArt";
 
 export const formatLength = (sec: number) => {
@@ -73,7 +74,7 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add([tr.id], false) },
       { id: "playlist", label: t("ctx.addToPlaylist"), icon: "playlists", disabled: true, hint: t("later.playlists") },
       { kind: "separator", id: "s1" },
-      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: true, hint: t("later.pages") },
+      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
       { kind: "separator", id: "s2" },
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || tr.missing, onSelect: () => void actions.reveal(tr.id) },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => setProps(tr.id) },

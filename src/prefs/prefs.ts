@@ -33,6 +33,9 @@ export interface Prefs {
   albumsDir: 1 | -1;
   albumsFormat: "all" | "flac" | "hiRes" | "lossy";
   albumsSource: number | null;
+  /** Artists page: sort and direction */
+  artistsSort: "name" | "plays" | "recent" | "added";
+  artistsDir: 1 | -1;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -48,6 +51,8 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   albumsDir: 1,
   albumsFormat: "all",
   albumsSource: null,
+  artistsSort: "name",
+  artistsDir: 1,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -86,6 +91,8 @@ function sanitize(p: Partial<Prefs>): Prefs {
     albumsDir: p.albumsDir === -1 ? -1 : 1,
     albumsFormat: pick(p.albumsFormat, ["all", "flac", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
     albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
+    artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
+    artistsDir: p.artistsDir === -1 ? -1 : 1,
   };
 }
 

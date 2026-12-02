@@ -6,6 +6,8 @@ import { useRef } from "react";
 import { AllMusic } from "../pages/AllMusic";
 import { AlbumsPage } from "../pages/albums/AlbumsPage";
 import { AlbumPage } from "../pages/albums/AlbumPage";
+import { ArtistsPage } from "../pages/artists/ArtistsPage";
+import { ArtistPage } from "../pages/artists/ArtistPage";
 import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -76,6 +78,20 @@ export function Workspace() {
     return (
       <main ref={scrollRef} className="workspace" aria-label="Workspace">
         <AlbumsPage key={`albums-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "artists") {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <ArtistsPage key={`artists-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "artist") {
+    return (
+      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+        <ArtistPage key={`artist-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

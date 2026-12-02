@@ -1,6 +1,6 @@
 // XC-SearchPalette · global search (Ctrl K) over tracks, albums and artists.
 // role=combobox + listbox · ↑ ↓ move · Enter opens · Ctrl Enter plays (registry, INTERACTION-PATTERNS § Search) · Esc closes.
-// Until the album and artist pages exist (5B / 5C), "open" shows All Music filtered to the result.
+// Enter on an album or artist opens its page; on a track, All Music filtered to it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { actions, type NamedHit, type SearchResult } from "../library/actions";
@@ -151,12 +151,14 @@ function Palette({ initial }: { initial: string }) {
   };
   const nameOf = (it: Item) => (it.kind === "track" ? it.row.title : it.kind === "all" ? query.trim() : it.hit.name);
 
-  /** Enter: open the result. Albums open their page; until artist pages exist (5C), an artist or track opens
-      All Music filtered to it. */
+  /** Enter: open the result. Albums and artists open their page; a track opens All Music filtered to it. */
   const openItem = (it: Item) => {
     if (it.kind === "album") {
       close();
       navigate("album", { albumId: it.hit.id });
+    } else if (it.kind === "artist") {
+      close();
+      navigate("artist", { artistId: it.hit.id });
     } else all(it.kind === "all" ? query.trim() : nameOf(it));
   };
   /** Ctrl Enter: play the result. */

@@ -1,5 +1,6 @@
 pub mod albums;
 pub mod art;
+pub mod artists;
 pub mod audio;
 pub mod db;
 pub mod identity;
@@ -206,6 +207,23 @@ fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec
 #[tauri::command]
 fn album_detail(st: State<AppState>, id: i64) -> Res<Option<albums::AlbumDetail>> {
     st.lib.album_detail(id).map_err(err)
+}
+
+// ---------- artists (Stage 5C) ----------
+
+#[tauri::command(rename_all = "camelCase")]
+fn artists_query(st: State<AppState>, sort: artists::ArtistSort, dir: i8, filter: String, block_start: usize, n: usize) -> artists::ArtistViewInfo {
+    st.lib.artists_query(sort, dir, &filter, block_start, n)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<artists::ArtistRow> {
+    st.lib.artists_rows(view_id, start, n)
+}
+
+#[tauri::command]
+fn artist_detail(st: State<AppState>, id: i64) -> Res<Option<artists::ArtistDetail>> {
+    st.lib.artist_detail(id).map_err(err)
 }
 
 // ---------- library actions (Stage 5A) ----------
@@ -505,7 +523,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear,
-            albums_query, albums_rows, album_detail, art_stats,
+            albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())

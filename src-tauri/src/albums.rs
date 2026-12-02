@@ -268,7 +268,7 @@ impl AlbumIndex {
 }
 
 /// Rail letter: A–Z for Latin letters (accents folded), "#" for digits and symbols, "…" for other scripts.
-fn letter(name: Option<&str>) -> String {
+pub(crate) fn letter(name: Option<&str>) -> String {
     let Some(name) = name else { return "…".into() };
     let folded = crate::identity::fold(name);
     match folded.chars().find(|c| !c.is_whitespace()) {

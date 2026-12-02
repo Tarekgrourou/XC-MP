@@ -78,6 +78,9 @@ pub struct Row {
     pub size: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub album_id: Option<i64>,
+    /// first credited artist (Go to artist)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artist_id: Option<i64>,
 }
 
 /// A result group entry in the search palette.
@@ -366,6 +369,8 @@ pub struct Library {
     views: Mutex<Views>,
     albums: RwLock<Option<Arc<crate::albums::AlbumIndex>>>,
     pub(crate) album_views: Mutex<crate::albums::AlbumViews>,
+    artists: RwLock<Option<Arc<crate::artists::ArtistIndex>>>,
+    pub(crate) artist_views: Mutex<crate::artists::ArtistViews>,
 }
 
 impl Library {
@@ -379,11 +384,17 @@ impl Library {
             views: Mutex::new(Views { next: 1, map: HashMap::new(), order: VecDeque::new() }),
             albums: RwLock::new(None),
             album_views: Mutex::new(Default::default()),
+            artists: RwLock::new(None),
+            artist_views: Mutex::new(Default::default()),
         })
     }
 
     pub(crate) fn album_index(&self) -> Option<Arc<crate::albums::AlbumIndex>> {
         self.albums.read().unwrap().clone()
+    }
+
+    pub(crate) fn artist_index(&self) -> Option<Arc<crate::artists::ArtistIndex>> {
+        self.artists.read().unwrap().clone()
     }
 
     pub(crate) fn reader(&self) -> std::sync::MutexGuard<'_, Connection> {
@@ -401,6 +412,11 @@ impl Library {
             let c = db::open_reader(&self.db_path)?;
             (Index::build(&c)?, crate::albums::AlbumIndex::build(&c)?)
         };
+        let artists = {
+            let c = db::open_reader(&self.db_path)?;
+            crate::artists::ArtistIndex::build(&c)?
+        };
+        *self.artists.write().unwrap() = Some(Arc::new(artists));
         let n = idx.ids.len();
         *self.index.write().unwrap() = Some(Arc::new(idx));
         *self.albums.write().unwrap() = Some(Arc::new(albums));
@@ -496,6 +512,7 @@ impl Library {
             }
             put(&mut b, &r.path);
             b.extend_from_slice(&(r.album_id.unwrap_or(0).max(0) as u32).to_le_bytes());
+            b.extend_from_slice(&(r.artist_id.unwrap_or(0).max(0) as u32).to_le_bytes());
         }
         Ok(b)
     }
@@ -659,7 +676,8 @@ impl Library {
                     t.missing, t.unsupported, f.track_id IS NOT NULL, s.status = 'offline',
                     g.name, t.added_at, t.size,
                     (SELECT COUNT(*) FROM play_events pe WHERE pe.track_id = t.id),
-                    (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id
+                    (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id,
+                    (SELECT ta.artist_id FROM track_artists ta WHERE ta.track_id = t.id ORDER BY ta.pos LIMIT 1)
              FROM tracks t
              LEFT JOIN albums al ON al.id = t.album_id
              LEFT JOIN favorites f ON f.track_id = t.id
@@ -697,6 +715,7 @@ impl Library {
                 last_played: r.get(19)?,
                 path: r.get(2)?,
                 album_id: r.get(20)?,
+                artist_id: r.get(21)?,
             };
             by_id.insert(row.id, row);
         }

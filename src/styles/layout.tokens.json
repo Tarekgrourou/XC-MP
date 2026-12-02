@@ -185,6 +185,11 @@
       "$type": "dimension",
       "$value": "34px",
       "$source": "COMPONENT-REGISTRY.md XC-AlbumTracklist: disc heading h 34"
+    },
+    "artist-avatar-lg": {
+      "$type": "dimension",
+      "$value": "128px",
+      "$source": "COMPONENT-REGISTRY.md XC-ArtistCard: header (128) circle; INTERACTION-PATTERNS.md Header table: Artist avatar 128 circle or monogram"
     }
   }
 }

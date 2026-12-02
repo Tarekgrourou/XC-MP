@@ -272,7 +272,25 @@ fn search(dbp: &Path) -> Value {
             }
         }
     }
+    // 5C artists: query per sort (cold then cached), filter, detail
+    use xcmp_lib::artists::ArtistSort;
+    let mut artist_q = Vec::new();
+    for key in [ArtistSort::Name, ArtistSort::Plays, ArtistSort::Recent, ArtistSort::Added] {
+        for _ in 0..2 {
+            let v = lib.artists_query(key, 1, "", 0, 120);
+            artist_q.push(json!({ "key": format!("{key:?}"), "ms": (v.ms * 100.0).round() / 100.0, "count": v.count, "rail": v.rail.len() }));
+        }
+    }
+    let fv = lib.artists_query(ArtistSort::Name, 1, "har", 0, 120);
+    let all_artists = lib.artists_query(ArtistSort::Name, 1, "", 0, 100_000);
+    let mut artist_detail = Vec::new();
+    for a in all_artists.rows.iter().step_by((all_artists.rows.len() / 100).max(1)).take(100) {
+        let t = Instant::now();
+        lib.artist_detail(a.id).unwrap();
+        artist_detail.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
     json!({ "indexBuildMs": index_ms, "tracks": n, "firstArtistSortMs": first_sort_ms,
+            "artists": { "count": all_artists.count, "query": artist_q, "filterMs": (fv.ms * 100.0).round() / 100.0, "filterCount": fv.count, "detail": pct(artist_detail) },
             "albums": { "count": av.count, "query": album_q, "filters": album_filter, "rows60": pct(album_rows), "detail": pct(album_detail) },
             "filterFts": pct(fts), "filterMemory": pct(mem), "rowFetch200": pct(fetch), "queries": per_query, "sorts": sorts,
             "globalSearch": pct(global), "globalQueries": global_q })
