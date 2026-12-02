@@ -125,6 +125,8 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
     overscan: 2,
     scrollMargin,
     getItemKey: (i) => (isPreview(i) ? `p${expanded?.id}` : `r${cardRowOf(i)}`),
+    // scroll updates render in the next frame instead of synchronously inside the scroll event
+    useFlushSync: false,
   });
   useEffect(() => virtualizer.measure(), [rowH, cols, expanded, virtualizer]);
   const vItems = virtualizer.getVirtualItems();
@@ -169,10 +171,12 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
       el.focus({ preventScroll: true });
     }
   });
-  const jump = (index: number) => {
+  const jumpRef = useRef((_: number) => {});
+  jumpRef.current = (index: number) => {
     virtualizer.scrollToIndex(itemOfRow(Math.floor(index / cols)), { align: "start" });
     setFocus(index);
   };
+  const jump = useCallback((index: number) => jumpRef.current(index), []);
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest(".al-preview")) return; // the preview handles its own keys
     const fwd = isRtl() ? "ArrowLeft" : "ArrowRight";
@@ -300,25 +304,22 @@ export function AlbumsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
               );
             }
             const r = cardRowOf(v.index);
-            const cards = [];
-            for (let c = 0; c < cols; c++) {
-              const i = r * cols + c;
-              if (i >= count) break;
-              const a = getAlbum(i);
-              cards.push(
-                a ? (
-                  <Card key={a.id} index={i} a={a} focused={i === focus} expanded={expanded?.id === a.id} handlers={onCard} />
-                ) : (
-                  <div key={`s${i}`} role="gridcell" className="al-card al-card-skel" aria-busy>
-                    <span className="xc-art" />
-                  </div>
-                ),
-              );
-            }
+            const row: (AlbumRow | undefined)[] = [];
+            for (let c = 0; c < cols && r * cols + c < count; c++) row.push(getAlbum(r * cols + c));
+            const first = r * cols;
             return (
-              <div key={v.key} ref={virtualizer.measureElement} data-index={v.index} role="row" aria-rowindex={r + 1} className="al-vrow" style={{ translate: `0 ${top}px`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-                {cards}
-              </div>
+              <CardRow
+                key={v.key}
+                r={r}
+                first={first}
+                cols={cols}
+                top={top}
+                row={row}
+                idsKey={row.map((a) => a?.id ?? 0).join()}
+                focus={focus >= first && focus < first + cols ? focus : -1}
+                expandedId={expanded && expanded.index >= first && expanded.index < first + cols ? expanded.id : -1}
+                handlers={onCard}
+              />
             );
           })}
         </div>
@@ -336,6 +337,39 @@ interface CardHandlers {
   setFocus: (i: number) => void;
   play: (a: AlbumRow) => void;
 }
+
+interface CardRowProps {
+  r: number;
+  first: number;
+  cols: number;
+  top: number;
+  row: (AlbumRow | undefined)[];
+  /** album ids in the row, joined: memo compares this instead of the array */
+  idsKey: string;
+  focus: number;
+  expandedId: number;
+  handlers: RefObject<CardHandlers>;
+}
+
+/** One virtual row of cards. Memoized: while scrolling only rows that enter the viewport render. */
+const CardRow = memo(
+  function CardRow({ r, first, cols, top, row, focus, expandedId, handlers }: CardRowProps) {
+    return (
+      <div role="row" aria-rowindex={r + 1} className="al-vrow" style={{ translate: `0 ${top}px`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {row.map((a, c) =>
+          a ? (
+            <Card key={a.id} index={first + c} a={a} focused={focus === first + c} expanded={expandedId === a.id} handlers={handlers} />
+          ) : (
+            <div key={`s${first + c}`} role="gridcell" className="al-card al-card-skel" aria-busy>
+              <span className="xc-art" />
+            </div>
+          ),
+        )}
+      </div>
+    );
+  },
+  (a, b) => a.r === b.r && a.cols === b.cols && a.top === b.top && a.idsKey === b.idsKey && a.focus === b.focus && a.expandedId === b.expandedId,
+);
 
 /** XC-AlbumCard (grid). Single click previews (after the double-click window), double-click opens. */
 const Card = memo(function Card({ index, a, focused, expanded, handlers }: { index: number; a: AlbumRow; focused: boolean; expanded: boolean; handlers: RefObject<CardHandlers> }) {
@@ -397,7 +431,7 @@ const Card = memo(function Card({ index, a, focused, expanded, handlers }: { ind
 });
 
 /** XC-AZRail: letters for name sorts (# A–Z …), decades for Year. Unavailable entries are disabled. */
-function Rail({ view, onJump }: { view: AlbumView; onJump: (index: number) => void }) {
+const Rail = memo(function Rail({ view, onJump }: { view: AlbumView; onJump: (index: number) => void }) {
   const labels = view.railKind === "letters" ? LETTERS : view.rail.map((r) => r.label);
   const at = new Map(view.rail.map((r) => [r.label, r.index]));
   return (
@@ -414,4 +448,4 @@ function Rail({ view, onJump }: { view: AlbumView; onJump: (index: number) => vo
       })}
     </nav>
   );
-}
+});
