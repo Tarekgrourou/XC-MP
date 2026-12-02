@@ -84,7 +84,7 @@ function setFilter(value: string) {
 }
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
-export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums" } = {}) {
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums" | "artists" } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -110,6 +110,9 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums"
   navigate(opts.page ?? "all-music");
   if (opts.page === "albums") {
     await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
+    await frame();
+  } else if (opts.page === "artists") {
+    await until(() => document.querySelectorAll(".ar-row:not(.ar-row-skel)").length > 8, 20_000);
     await frame();
   } else await painted();
   await sleep(500);

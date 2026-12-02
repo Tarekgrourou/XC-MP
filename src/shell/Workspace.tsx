@@ -21,7 +21,7 @@ export function Workspace() {
   // S-01 / S-03 replace the workspace content (title bar, sidebar and playback bar stay).
   if (status.loaded && status.sources.length === 0) {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <FirstRun />
       </main>
     );
@@ -29,21 +29,21 @@ export function Workspace() {
   const playable = status.sources.reduce((n, s) => n + s.tracks, 0);
   if (status.loaded && !status.scanning && playable === 0) {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <NoMusicFound onOpenSources={showSourcesTab} />
       </main>
     );
   }
   if (current.page === "albums") {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <AlbumsPage key={`albums-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "home") {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <OfflineBanner />
         <HomePage key={`home-${index}`} entry={current} />
       </main>
@@ -51,34 +51,34 @@ export function Workspace() {
   }
   if (current.page === "artists") {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <ArtistsPage key={`artists-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "artist") {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <ArtistPage key={`artist-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "album") {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <AlbumPage key={`album-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "all-music") {
     return (
-      <main ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <AllMusic key={`all-music-${index}`} entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
       </main>
     );
   }
   return (
-    <main ref={scrollRef} className="workspace" aria-label="Workspace">
+    <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
       <div className="page" key={current.page}>
         <OfflineBanner />
         <header className="page-header">

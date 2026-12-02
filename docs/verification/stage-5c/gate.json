@@ -1,0 +1,76 @@
+{
+  "ipc": {
+    "home": {
+      "p50": 29.2,
+      "max": 41.5
+    },
+    "artistsName": {
+      "p50": 1.5,
+      "max": 2.1
+    },
+    "artistsPlays": {
+      "p50": 1.4,
+      "max": 1.7
+    },
+    "artistsFilter": {
+      "p50": 1.4,
+      "max": 1.9
+    },
+    "artistDetail": {
+      "p50": 2.6,
+      "max": 2.8
+    },
+    "artistAlbums": {
+      "p50": 2,
+      "max": 2.7
+    }
+  },
+  "home": [
+    "Pick up where you left off",
+    "Also unfinished this week",
+    "Heavy rotation",
+    "Artists you came back to",
+    "New in your library",
+    "Rediscover",
+    "Your whole library"
+  ],
+  "artistsKeyboard": {
+    "afterM": null,
+    "enterOpens": "Artists"
+  },
+  "artist": {
+    "name": "Ivo Reyes",
+    "counts": "11 albums · 113 tracks",
+    "years": [
+      "1966",
+      "1968",
+      "1969",
+      "1971",
+      "1975",
+      "1980",
+      "1981",
+      "1984",
+      "1998",
+      "2012",
+      "2021"
+    ],
+    "list": "Top tracks",
+    "rows": 7
+  },
+  "featuredOnly": {
+    "name": "The Night Orchards",
+    "counts": "0 albums · 10 tracks",
+    "discography": false,
+    "list": "Tracks"
+  },
+  "tree": {
+    "focusLevelAfterRight": "1",
+    "focusLevelAfterLeft": "1",
+    "rowsInDom": 32
+  },
+  "lyrics": {
+    "active": "we kept the radio low",
+    "caption": "Synced lyrics · مدينة مدينة",
+    "otherTrack": "No lyrics for this track"
+  }
+}

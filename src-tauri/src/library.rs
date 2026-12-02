@@ -423,6 +423,11 @@ impl Library {
         Ok((t.elapsed().as_secs_f64() * 1000.0, n))
     }
 
+    /// Track count once the first index is built; None before (start-up).
+    pub fn ready(&self) -> Option<usize> {
+        self.index.read().unwrap().as_ref().map(|i| i.ids.len())
+    }
+
     pub fn total(&self) -> usize {
         self.index.read().unwrap().as_ref().map_or(0, |i| i.ids.len())
     }

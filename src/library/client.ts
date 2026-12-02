@@ -96,8 +96,17 @@ function decodeRows(buf: ArrayBuffer): TrackRow[] {
 }
 
 class TauriBackend implements Backend {
-  readonly ready = Promise.resolve({ count: 0 });
   private invoke = import("@tauri-apps/api/core").then((m) => m.invoke);
+  /** Resolves once the backend has built its first in-memory index, so a page opened at start-up
+      (Home is the start page) never queries an empty library and then misses the change event. */
+  readonly ready = (async () => {
+    const invoke = await this.invoke;
+    for (;;) {
+      const n = await invoke<number | null>("library_ready");
+      if (n !== null) return { count: n };
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  })();
 
   async query(q: ViewQuery, blockStart: number, n: number) {
     return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });

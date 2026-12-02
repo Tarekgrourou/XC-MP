@@ -1,6 +1,6 @@
 # XC-MP · build status
 
-Updated 2026-12-02, at the Stage 5B gate. Start here in a fresh session.
+Updated 2026-12-02, at the Stage 5C gate. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
@@ -19,8 +19,8 @@ Updated 2026-12-02, at the Stage 5B gate. Start here in a fresh session.
 | 3 | Rust library: SQLite + FTS5, scanner, states S-01 to S-10 | Done |
 | 4 | Playback engine (Symphonia + cpal) and queue | Accepted, pending Tarek's physical unplug test (R-07) |
 | 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
-| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | At the gate (2026-12-02) |
-| 5C | Artists + Artist detail, Home | Planned |
+| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
+| 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | At the gate (2026-12-02) |
 | 5D | Favorites, Playlists | Planned |
 | 5E | Settings, full RTL + Arabic pass | Planned |
 
