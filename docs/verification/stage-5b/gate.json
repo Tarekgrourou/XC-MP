@@ -1,28 +1,28 @@
 {
-  "memoryStartMB": 1106,
+  "memoryStartMB": 312,
   "lazyAfterFirstScreen": {
-    "made": 11,
-    "hits": 5,
-    "none": 3,
+    "made": 14,
+    "hits": 11,
+    "none": 8,
     "dropped": 0,
-    "later": 6,
-    "madeMsP50": 15.917,
-    "madeMsP95": 28.528,
-    "madeMsMax": 33.622,
-    "cacheBytes": 236362,
+    "later": 0,
+    "madeMsP50": 22.279,
+    "madeMsP95": 32.128,
+    "madeMsMax": 46.547,
+    "cacheBytes": 291075,
     "cacheDir": "C:/Users/Tarek/AppData/Local/Temp/claude/f5cd3cdbaa88fea2/607b63ec-6951-4025-a305-8d85c2cc4e09/scratchpad/art5b.art",
     "cardsInDom": 24
   },
   "lazyAfterJumpToMiddle": {
-    "made": 21,
-    "hits": 5,
-    "none": 15,
+    "made": 24,
+    "hits": 11,
+    "none": 20,
     "dropped": 0,
-    "later": 6,
-    "madeMsP50": 15.917,
-    "madeMsP95": 36.131,
-    "madeMsMax": 37.94,
-    "cacheBytes": 440024,
+    "later": 0,
+    "madeMsP50": 22.279,
+    "madeMsP95": 45.758,
+    "madeMsMax": 47.433,
+    "cacheBytes": 494737,
     "cacheDir": "C:/Users/Tarek/AppData/Local/Temp/claude/f5cd3cdbaa88fea2/607b63ec-6951-4025-a305-8d85c2cc4e09/scratchpad/art5b.art"
   },
   "preview": {
@@ -55,15 +55,15 @@
   },
   "artStatsEnd": {
     "made": 25,
-    "hits": 16,
-    "none": 24,
+    "hits": 14,
+    "none": 29,
     "dropped": 0,
-    "later": 6,
-    "madeMsP50": 15.845,
-    "madeMsP95": 33.622,
-    "madeMsMax": 37.94,
+    "later": 0,
+    "madeMsP50": 22.279,
+    "madeMsP95": 45.758,
+    "madeMsMax": 47.433,
     "cacheBytes": 519448,
     "cacheDir": "C:/Users/Tarek/AppData/Local/Temp/claude/f5cd3cdbaa88fea2/607b63ec-6951-4025-a305-8d85c2cc4e09/scratchpad/art5b.art"
   },
-  "memoryEndMB": 1166
+  "memoryEndMB": 362
 }

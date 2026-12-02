@@ -14,9 +14,16 @@ const [dbPath, album05] = process.argv.slice(2);
 rmSync(dbPath.replace(/\.db$/, ".art"), { recursive: true, force: true });
 const results = {};
 
+// Private memory of xcmp.exe and its own WebView2 process tree only (other apps use WebView2 too).
 const memory = () => {
-  const ps = `[int]((Get-Process -Name xcmp, msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)`;
-  return Math.round(Number(execFileSync("powershell", ["-NoProfile", "-Command", ps]).toString().trim()));
+  const ps = [
+    "$all = Get-CimInstance Win32_Process",
+    "$root = ($all | Where-Object Name -eq 'xcmp.exe' | Select-Object -First 1).ProcessId",
+    "$ids = @($root); $grew = $true",
+    "while ($grew) { $grew = $false; foreach ($p in $all) { if ($ids -contains $p.ParentProcessId -and -not ($ids -contains $p.ProcessId)) { $ids += $p.ProcessId; $grew = $true } } }",
+    "[int]((Get-Process -Id $ids -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)",
+  ].join("; ");
+  return Number(execFileSync("powershell", ["-NoProfile", "-Command", ps]).toString().trim());
 };
 
 const app = await launch({ exe, env: { XCMP_DB: dbPath } });

@@ -429,6 +429,7 @@ const Card = memo(function Card({ index, a, focused, expanded, handlers, artVers
   const clickTimer = useRef(0);
   // The play overlay is only mounted on the hovered or focused card (cheaper rows while scrolling, as All Music).
   const [hot, setHot] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
   const sub = [a.artist, a.year].filter(Boolean).join(" · ");
   return (
     <div
@@ -440,7 +441,11 @@ const Card = memo(function Card({ index, a, focused, expanded, handlers, artVers
       aria-label={sub ? t("albums.card.label", { title: a.title, sub }) : a.title}
       aria-description={t("albums.card.hint")}
       data-offline={a.offline || undefined}
-      onFocus={() => handlers.current.setFocus(index)}
+      onFocus={() => {
+        handlers.current.setFocus(index);
+        setHasFocus(true);
+      }}
+      onBlur={() => setHasFocus(false)}
       onPointerEnter={() => setHot(true)}
       onPointerLeave={() => setHot(false)}
       onClick={(e) => {
@@ -459,7 +464,7 @@ const Card = memo(function Card({ index, a, focused, expanded, handlers, artVers
     >
       <span className="al-card-art">
         <AlbumArt id={a.id} px={256} version={artVersion} />
-        {a.offline || !(hot || focused) ? null : (
+        {a.offline || !(hot || hasFocus) ? null : (
           <IconButton
             icon="play"
             label={t("album.playAlbum", { title: a.title })}

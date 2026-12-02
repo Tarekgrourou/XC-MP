@@ -1,6 +1,6 @@
 # XC-MP · build status
 
-Updated 2026-12-01, after the Stage 5A gate. Start here in a fresh session.
+Updated 2026-12-02, at the Stage 5B gate. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
@@ -19,7 +19,7 @@ Updated 2026-12-01, after the Stage 5A gate. Start here in a fresh session.
 | 3 | Rust library: SQLite + FTS5, scanner, states S-01 to S-10 | Done |
 | 4 | Playback engine (Symphonia + cpal) and queue | Accepted, pending Tarek's physical unplug test (R-07) |
 | 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
-| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Next: plan awaiting approval |
+| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | At the gate (2026-12-02) |
 | 5C | Artists + Artist detail, Home | Planned |
 | 5D | Favorites, Playlists | Planned |
 | 5E | Settings, full RTL + Arabic pass | Planned |
@@ -29,7 +29,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 ## Open risks (details in `docs/RISKS.md`)
 | ID | Risk | State |
 |---|---|---|
-| R-01 | Scroll under 4× CPU throttle | Closed. Re-checked at 5A: 0.6–2.7 % late frames, no long frames |
+| R-01 | Scroll under 4× CPU throttle | Closed at 5A (0.6–2.7 %). 5B: Albums grid mostly passes; All Music needs an idle-machine re-check (see RISKS) |
 | R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
 | R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
 | R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |
@@ -43,6 +43,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Build corrections (`docs/design/CHANGELOG.md`): play bar on `surface.panel` with top border; seek fill always accent; Listening view sorts by last played, newest first.
 - Registry wins over the prototype when they conflict: context menu in README order (no Edit tags, no Remove from library); search keys Enter opens / Ctrl Enter plays; selection bar replaces the toolbar.
 - Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
+- Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.
 - Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
 - Until 5B / 5C: opening an album or artist from search shows All Music filtered to it; Go to album / artist in the context menu is disabled. Add to playlist and Favorites editing arrive in 5D.
 - From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
