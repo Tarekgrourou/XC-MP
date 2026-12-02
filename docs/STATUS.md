@@ -1,13 +1,13 @@
 # XC-MP · build status
 
-Updated 2026-12-02, at the Stage 5C gate. Start here in a fresh session.
+Updated 2026-12-02, Stage 5C gate accepted. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
 2. This file.
 3. `docs/RISKS.md` and `docs/DECISIONS.md`.
 4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
-5. The latest gate: `docs/verification/stage-5a/numbers.md`.
+5. The latest gate: `docs/verification/stage-5c/numbers.md`.
 6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
 
 ## Stages
@@ -20,7 +20,7 @@ Updated 2026-12-02, at the Stage 5C gate. Start here in a fresh session.
 | 4 | Playback engine (Symphonia + cpal) and queue | Accepted, pending Tarek's physical unplug test (R-07) |
 | 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
 | 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
-| 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | At the gate (2026-12-02) |
+| 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
 | 5D | Favorites, Playlists | Planned |
 | 5E | Settings, full RTL + Arabic pass | Planned |
 
@@ -29,7 +29,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 ## Open risks (details in `docs/RISKS.md`)
 | ID | Risk | State |
 |---|---|---|
-| R-01 | Scroll under 4× CPU throttle | Closed at 5A (0.6–2.7 %). 5B: Albums grid mostly passes; All Music needs an idle-machine re-check (see RISKS) |
+| R-01 | Scroll under 4× CPU throttle | Re-opened after 5C: Albums grid at 8k px/s is 7–8.5 % late (5B build 1.8–4.8 %, interleaved A/B). Suspect: the sidebar Artists tree, mounted by default. Needs an idle-machine run (see RISKS) |
 | R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
 | R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
 | R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |
@@ -40,7 +40,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 ## Decisions made during the build
 - Design (in `CLAUDE.md`): D-01 ink primary, D-03, D-04, D-07, 13 type roles, no high-contrast theme.
 - B-01 to B-03 (`docs/DECISIONS.md`): no-album-artist albums group by folder + album + year; undecodable tags read as properties only; missing files are flagged, never deleted.
-- Build corrections (`docs/design/CHANGELOG.md`): play bar on `surface.panel` with top border; seek fill always accent; Listening view sorts by last played, newest first.
+- Build corrections (`docs/design/CHANGELOG.md`): play bar on `surface.panel` with top border; seek fill always accent; Listening view sorts by last played, newest first; lyrics empty-state copy without the `.lrc` hint.
 - Registry wins over the prototype when they conflict: context menu in README order (no Edit tags, no Remove from library); search keys Enter opens / Ctrl Enter plays; selection bar replaces the toolbar.
 - Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
 - Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.

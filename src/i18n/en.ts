@@ -272,7 +272,7 @@ export const en = {
   // ---------- Lyrics (right panel) ----------
   "lyrics.nothing": "Nothing playing",
   "lyrics.none.title": "No lyrics for this track",
-  "lyrics.none.body": "Add an .lrc file next to the audio file, or embed lyrics in its tags.",
+  "lyrics.none.body": "Embed lyrics in the file's tags to see them here.",
   "lyrics.synced": "Synced lyrics · {title}",
   "lyrics.label": "Lyrics of {title}",
 

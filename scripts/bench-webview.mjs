@@ -74,7 +74,17 @@ try {
     await evaluate("location.reload()").catch(() => {});
     await sleep(1500);
     for (let i = 0; i < 40 && !(await evaluate("typeof window.__xcmpRunBench === 'function'").catch(() => false)); i++) await sleep(250);
-    await sleep(3000); // let the boot index build / incremental scan settle before measuring
+    await sleep(Number(arg("settle", "3000"))); // let the boot index build / incremental scan settle before measuring (--settle ms)
+    // diagnostic: --sidebar-tab playlists|sources (the library pane opens on Artists, which mounts the tree)
+    if (arg("sidebar-tab", "")) {
+      await evaluate(`[...document.querySelectorAll('.lib-tabs [role=tab]')].find((b) => b.id === 'lib-tab-${arg("sidebar-tab", "")}' || b.textContent.trim().toLowerCase() === '${arg("sidebar-tab", "")}')?.click()`);
+      await sleep(500);
+    }
+    // diagnostic: --pre "<js>" runs in the page before measuring
+    if (arg("pre", "")) {
+      await evaluate(arg("pre", ""));
+      await sleep(500);
+    }
     if (BLOCK_ART) {
       await cdp("Network.enable");
       await cdp("Network.setBlockedURLs", { urls: ["*xcart.localhost*"] });

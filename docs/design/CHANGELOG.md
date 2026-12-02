@@ -29,6 +29,7 @@ Decisions made during the build, so the registry and the app do not diverge. Fol
 - **Albums Format filter:** All · FLAC · Hi-Res (above 48 kHz or above 16-bit) · Lossy. DSD is dropped (not in v1).
 - **Album artwork source:** folder image first, then the embedded cover of the first readable track (the next track if the first is missing or unreadable). Decided 2026-12-02.
 - **Artwork fit (approved 2026-12-02):** artwork uses *contain*: shown whole, centred on `surface.raised`, never cropped, in the album grid, the preview and the album header. The registry and `components.json` are silent on artwork fit; this fills that gap.
+- **Lyrics empty state (copy change from the prototype):** the body reads "Embed lyrics in the file's tags to see them here." The prototype's text also suggested an `.lrc` file next to the audio file, which v1 does not read (embedded lyrics only). Decided 2026-12-02.
 - **All Music saved view "Listening":** sorted by last played, newest first. The prototype (`dmp50-v2.js`) stores ascending; decided 2026-12-01. Rating is left out of its columns (no ratings in v1).
 
 ### To merge into COMPONENT-REGISTRY.md in v1.1
