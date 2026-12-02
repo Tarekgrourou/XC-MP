@@ -69,3 +69,13 @@ are memoized like All Music rows (one render per row entering the range).
 ## Not verified here
 - All Music column reorder still uses HTML5 drag (5A). WebView2 can route HTML5 drags to the native file-drop
   handler; it was not re-checked in this gate.
+
+## Re-run after closing apps (`idle/`, interleaved, after the boot scan; background CPU 12–20 %, one 82 % spike)
+
+| 4× CPU (1k / 3k / 8k / flings) | Run 1 (bg 16–20 %) | Run 2 (bg 13 %) | Run 3 (bg 14 % / 82 % spike) |
+|---|---|---|---|
+| Playlist, 12,000 rows | 2.7 / 11.8 / 12.1 / 5.8 · 8 long frames | 0.9 / 2.6 / 6.6 / 3.9 · 0 long | 7.3 / 17.5 / 7.1 / 9.9 · 49 long |
+| All Music, 100k rows | 0.4 / 3.5 / 10.4 / 4.5 · 0 long | 0.6 / 3.0 / 9.1 / 4.6 · 0 long | 1.5 / 7.4 / 16.1 / 6.8 · 5 long |
+
+In the quietest run the playlist matches All Music. In run 1 the playlist had long frames where All Music had none: a
+possible cost in loading row blocks (playlist rows come as JSON, All Music rows as compact binary). Not proven.
