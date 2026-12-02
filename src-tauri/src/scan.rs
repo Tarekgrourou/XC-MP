@@ -393,6 +393,8 @@ pub fn remove_source(c: &mut Connection, id: i64) -> rusqlite::Result<()> {
     tx.execute("DELETE FROM tracks_fts WHERE rowid IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
     tx.execute("DELETE FROM track_artists WHERE track_id IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
     tx.execute("DELETE FROM favorites WHERE track_id IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
+    tx.execute("DELETE FROM playlist_items WHERE track_id IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
+    crate::collections::renumber_all(&tx)?;
     tx.execute("DELETE FROM tracks WHERE source_id = ?1", params![id])?;
     tx.execute("DELETE FROM sources WHERE id = ?1", params![id])?;
     tx.execute_batch(
@@ -417,6 +419,9 @@ pub fn relocate_source(c: &mut Connection, id: i64, new_path: &str) -> rusqlite:
         "UPDATE albums SET gkey = replace(gkey, ?1, ?2) WHERE gkey LIKE 'dir:%' OR gkey LIKE 'fa:%'",
         params![fold(&old), fold(new_path)],
     )?;
+    // album favorites and pins refer to albums by grouping key: they follow too
+    tx.execute("UPDATE fav_albums SET gkey = replace(gkey, ?1, ?2) WHERE gkey LIKE 'dir:%' OR gkey LIKE 'fa:%'", params![fold(&old), fold(new_path)])?;
+    tx.execute("UPDATE pins SET ref = replace(ref, ?1, ?2) WHERE kind = 'album' AND (ref LIKE 'dir:%' OR ref LIKE 'fa:%')", params![fold(&old), fold(new_path)])?;
     tx.execute("UPDATE sources SET path = ?2, status = 'scanning' WHERE id = ?1", params![id, new_path])?;
     tx.commit()
 }
@@ -493,6 +498,7 @@ pub fn relink(c: &mut Connection, id: i64, new_path: &str) -> Result<i64, String
     if let Some(d) = dup {
         tx.execute("INSERT OR IGNORE INTO favorites(track_id, added_at) SELECT ?1, added_at FROM favorites WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
         tx.execute("UPDATE play_events SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
+        tx.execute("UPDATE playlist_items SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
         for sql in ["DELETE FROM favorites WHERE track_id = ?1", "DELETE FROM track_artists WHERE track_id = ?1", "DELETE FROM tracks_fts WHERE rowid = ?1", "DELETE FROM tracks WHERE id = ?1"] {
             tx.execute(sql, params![d]).map_err(|e| e.to_string())?;
         }

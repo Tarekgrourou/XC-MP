@@ -1,6 +1,7 @@
 pub mod albums;
 pub mod art;
 pub mod artists;
+pub mod collections;
 pub mod home;
 pub mod lyrics;
 pub mod audio;
@@ -317,13 +318,146 @@ fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
 /// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
 #[tauri::command(rename_all = "camelCase")]
 fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String) -> Res<()> {
-    let ids = if kind == "album" { st.lib.album_track_ids(id) } else { st.lib.artist_track_ids(id) }.map_err(err)?;
+    let ids = match kind.as_str() {
+        "album" => st.lib.album_track_ids(id),
+        "playlist" => st.lib.playlist_track_ids(id),
+        "favorites" => st.lib.favorite_track_ids(),
+        _ => st.lib.artist_track_ids(id),
+    }
+    .map_err(err)?;
     match mode.as_str() {
         "next" => st.player.add(&ids, true),
         "queue" => st.player.add(&ids, false),
         "shuffle" => st.player.shuffle_ids(ids, name),
         _ => st.player.play_ids(ids, 0, name),
     }
+    Ok(())
+}
+
+// ---------- favorites, playlists, pins (Stage 5D) ----------
+
+/// Tells every page that favorites, playlists or pins changed. `what`: "favorites" | "playlists" | "pins".
+fn collections_changed(app: &tauri::AppHandle, what: &str, detail: serde_json::Value) {
+    let _ = app.emit("collections-changed", serde_json::json!({ "what": what, "detail": detail }));
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn fav_set(app: tauri::AppHandle, st: State<AppState>, kind: collections::FavKind, ids: Vec<i64>, on: bool) -> Res<Vec<Option<i64>>> {
+    let prev = st.lib.fav_set(kind, &ids, on).map_err(err)?;
+    collections_changed(&app, "favorites", serde_json::json!({ "kind": kind, "ids": ids, "on": ids.iter().map(|_| on).collect::<Vec<_>>() }));
+    Ok(prev)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn fav_restore(app: tauri::AppHandle, st: State<AppState>, kind: collections::FavKind, ids: Vec<i64>, prev: Vec<Option<i64>>) -> Res<()> {
+    st.lib.fav_restore(kind, &ids, &prev).map_err(err)?;
+    collections_changed(&app, "favorites", serde_json::json!({ "kind": kind, "ids": ids, "on": prev.iter().map(|p| p.is_some()).collect::<Vec<_>>() }));
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_overview(st: State<AppState>, per_shelf: usize) -> Res<collections::FavOverview> {
+    st.lib.favorites_overview(per_shelf).map_err(err)
+}
+
+/// Favorites → Tracks: a track view scoped to favorites (same sort / filter / rows API as All Music).
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_query(st: State<AppState>, sort: SortSpec, filter: String, block_start: usize, n: usize) -> Res<ViewInfo> {
+    let scope: std::collections::HashSet<i64> = st.lib.favorite_track_ids().map_err(err)?.into_iter().collect();
+    st.lib.query_scoped(sort, &filter, false, Some(&scope), block_start, n).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn favorite_albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, block_start: usize, n: usize) -> albums::AlbumViewInfo {
+    st.lib.albums_query_scoped(sort, dir, albums::FormatFilter::All, None, true, block_start, n)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
+    st.lib.favorite_artists().map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlists_list(st: State<AppState>) -> Res<Vec<collections::PlaylistInfo>> {
+    st.lib.playlists().map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_detail(st: State<AppState>, id: i64) -> Res<Option<collections::PlaylistInfo>> {
+    st.lib.playlist_detail(id).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_rows(st: State<AppState>, id: i64, start: u32, n: u32) -> Res<Vec<collections::PlaylistRow>> {
+    st.lib.playlist_rows(id, start, n).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_create(app: tauri::AppHandle, st: State<AppState>, name: String, ids: Vec<i64>) -> Res<i64> {
+    let id = st.lib.playlist_create(&name, &ids).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    Ok(id)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_rename(app: tauri::AppHandle, st: State<AppState>, id: i64, name: String, description: Option<String>) -> Res<()> {
+    st.lib.playlist_rename(id, &name, description.as_deref()).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_delete(app: tauri::AppHandle, st: State<AppState>, id: i64, deleted: bool) -> Res<()> {
+    st.lib.playlist_delete(id, deleted).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_add(app: tauri::AppHandle, st: State<AppState>, id: i64, ids: Vec<i64>, at: Option<u32>) -> Res<u32> {
+    let first = st.lib.playlist_add(id, &ids, at).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(first)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_remove(app: tauri::AppHandle, st: State<AppState>, id: i64, positions: Vec<u32>) -> Res<Vec<collections::RemovedItem>> {
+    let removed = st.lib.playlist_remove(id, &positions).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(removed)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_restore(app: tauri::AppHandle, st: State<AppState>, id: i64, items: Vec<collections::RemovedItem>) -> Res<()> {
+    st.lib.playlist_restore(id, &items).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_move(app: tauri::AppHandle, st: State<AppState>, id: i64, from: Vec<u32>, to: u32) -> Res<u32> {
+    let first = st.lib.playlist_move(id, &from, to).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(first)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn pins_list(st: State<AppState>) -> Res<Vec<collections::PinInfo>> {
+    st.lib.pins().map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn pin_set(app: tauri::AppHandle, st: State<AppState>, kind: String, id: i64, on: bool) -> Res<()> {
+    st.lib.pin_set(&kind, id, on).map_err(err)?;
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn pins_reorder(app: tauri::AppHandle, st: State<AppState>, order: Vec<(String, i64)>) -> Res<()> {
+    st.lib.pins_reorder(&order).map_err(err)?;
+    collections_changed(&app, "pins", serde_json::Value::Null);
     Ok(())
 }
 
@@ -556,6 +690,9 @@ pub fn run() {
             queue_view, queue_add, queue_remove, queue_clear,
             albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
+            fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
+            playlists_list, playlist_detail, playlist_rows, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
+            playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -5,6 +5,7 @@
 //!   scanbench verify      <lib> <db>   compare the database with <lib>/manifest.json
 //!   scanbench search      <lib> <db>   filter / search and row-fetch timings
 //!   scanbench real        <dir>        read every file in a real folder (read-only) and report failures
+//!   scanbench collections _ <db>      5D: favorites, playlists, pins on a throwaway database (timings + checks)
 use rusqlite::params;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -61,6 +62,7 @@ fn main() {
         "art" => art(&lib, &dbp),
         "seed-history" => seed_history(&dbp),
         "home" => home_bench(&dbp),
+        "collections" => collections_bench(&dbp),
         "lyrics" => lyrics_check(&lib),
         "real" => real(&lib),
         "dump" => dump(&lib),
@@ -394,12 +396,16 @@ fn art(libdir: &Path, dbp: &Path) -> Value {
 
 /// 5C test data: dated play events so every Home section has something to show. Throwaway databases only:
 /// refuses the app's own database (under com.xcmp.desktop) and any database not in a temp / scratch folder.
-fn seed_history(dbp: &Path) -> Value {
+fn throwaway_only(dbp: &Path, mode: &str) {
     let p = dbp.to_string_lossy().to_lowercase().replace('\\', "/");
     if p.contains("com.xcmp.desktop") || !(p.contains("/temp/") || p.contains("scratch")) {
-        eprintln!("seed-history: refusing {p}: throwaway databases only (temp / scratch folders)");
+        eprintln!("{mode}: refusing {p}: throwaway databases only (temp / scratch folders)");
         std::process::exit(3);
     }
+}
+
+fn seed_history(dbp: &Path) -> Value {
+    throwaway_only(dbp, "seed-history");
     let c = db::open(dbp).unwrap();
     let now = db::now_ms();
     let day = 86_400_000i64;
@@ -527,4 +533,159 @@ fn dump(path: &Path) -> Value {
         }
         Err(e) => json!({ "error": e.to_string(), "parsed": format!("{:?}", tags::read(path)) }),
     }
+}
+
+/// 5D: favorites, playlists and pins through the same Library calls the commands use. Leaves the data in place
+/// (5,000 favorite tracks, 200 albums, 50 artists, a 11,000-track playlist, three pins) for the gate screenshots.
+fn collections_bench(dbp: &Path) -> Value {
+    use xcmp_lib::albums::AlbumSort;
+    use xcmp_lib::collections::FavKind;
+    use xcmp_lib::library::{SortKey, SortSpec};
+    throwaway_only(dbp, "collections");
+    let lib = library::Library::open(dbp).unwrap();
+    lib.rebuild().unwrap();
+    let (tracks, albums, artists): (Vec<i64>, Vec<i64>, Vec<i64>) = {
+        let c = db::open_reader(dbp).unwrap();
+        let q = |sql: &str| c.prepare(sql).unwrap().query_map([], |r| r.get(0)).unwrap().collect::<rusqlite::Result<Vec<i64>>>().unwrap();
+        (
+            q("SELECT id FROM tracks WHERE missing = 0 ORDER BY id LIMIT 12000"),
+            q("SELECT id FROM albums ORDER BY id LIMIT 200"),
+            q("SELECT DISTINCT album_artist_id FROM albums WHERE album_artist_id IS NOT NULL ORDER BY album_artist_id LIMIT 50"),
+        )
+    };
+    let time = |n: usize, f: &mut dyn FnMut()| {
+        let mut ms = Vec::new();
+        for _ in 0..n {
+            let t = Instant::now();
+            f();
+            ms.push(t.elapsed().as_secs_f64() * 1000.0);
+        }
+        pct(ms)
+    };
+    let mut checks: Vec<(String, bool)> = Vec::new();
+
+    // ---- favorites ----
+    let one = tracks[0];
+    let toggle = time(50, &mut || {
+        lib.fav_set(FavKind::Track, &[one], true).unwrap();
+        lib.fav_set(FavKind::Track, &[one], false).unwrap();
+    });
+    let t = Instant::now();
+    lib.fav_set(FavKind::Track, &tracks[..5000], true).unwrap();
+    let add5000 = t.elapsed().as_secs_f64() * 1000.0;
+    lib.fav_set(FavKind::Album, &albums, true).unwrap();
+    lib.fav_set(FavKind::Artist, &artists, true).unwrap();
+    // Undo restores the original date
+    let before: Option<i64> = db::open_reader(dbp).unwrap().query_row("SELECT added_at FROM favorites WHERE track_id = ?1", params![tracks[10]], |r| r.get(0)).ok();
+    let prev = lib.fav_set(FavKind::Track, &tracks[10..20], false).unwrap();
+    lib.fav_restore(FavKind::Track, &tracks[10..20], &prev).unwrap();
+    let after: Option<i64> = db::open_reader(dbp).unwrap().query_row("SELECT added_at FROM favorites WHERE track_id = ?1", params![tracks[10]], |r| r.get(0)).ok();
+    checks.push(("unfavorite + Undo keeps the date".into(), before.is_some() && before == after));
+    let prev = lib.fav_set(FavKind::Album, &albums[..5], false).unwrap();
+    lib.fav_restore(FavKind::Album, &albums[..5], &prev).unwrap();
+    let overview_ms = time(20, &mut || {
+        lib.favorites_overview(12).unwrap();
+    });
+    let ov = lib.favorites_overview(12).unwrap();
+    checks.push(("overview counts 5000 / 200 / 50".into(), ov.tracks == 5000 && ov.albums == 200 && ov.artists == 50));
+    checks.push(("overview mosaic has 4 albums".into(), ov.mosaic.len() == 4));
+    let mut fq = 0;
+    let fav_tracks_ms = time(20, &mut || {
+        let scope: HashSet<i64> = lib.favorite_track_ids().unwrap().into_iter().collect();
+        fq = lib.query_scoped(SortSpec { key: SortKey::Title, dir: 1 }, "", false, Some(&scope), 0, 60).unwrap().count;
+    });
+    checks.push(("Favorites → Tracks view has 5000 rows".into(), fq == 5000));
+    let mut fa = 0;
+    let fav_albums_ms = time(20, &mut || {
+        let v = lib.albums_query_scoped(AlbumSort::Artist, 1, xcmp_lib::albums::FormatFilter::All, None, true, 0, 60);
+        fa = v.count;
+        assert!(v.rows.iter().all(|r| r.favorite));
+    });
+    checks.push(("Favorites → Albums view has 200 rows, all flagged".into(), fa == 200));
+    let mut fr = 0;
+    let fav_artists_ms = time(20, &mut || {
+        fr = lib.favorite_artists().unwrap().len();
+    });
+    checks.push(("Favorites → Artists has 50 rows".into(), fr == 50));
+
+    // ---- playlists ----
+    let t = Instant::now();
+    let pl = lib.playlist_create("Bench 10k", &tracks[..10_000]).unwrap();
+    let create10k = t.elapsed().as_secs_f64() * 1000.0;
+    let rows_ms = time(30, &mut || {
+        for start in [0u32, 5000, 9940] {
+            let r = lib.playlist_rows(pl, start, 60).unwrap();
+            assert_eq!(r.first().map(|x| x.pos), Some(start));
+        }
+    });
+    let t = Instant::now();
+    lib.playlist_add(pl, &tracks[10_000..11_000], None).unwrap();
+    let add1000_end = t.elapsed().as_secs_f64() * 1000.0;
+    let order = |lib: &library::Library| lib.playlist_track_ids(pl).unwrap();
+    let base = order(&lib);
+    let move_ms = time(20, &mut || {
+        let first = lib.playlist_move(pl, &[9000], 10).unwrap();
+        assert_eq!(first, 10);
+        lib.playlist_move(pl, &[10], 9001).unwrap();
+    });
+    checks.push(("20 move + move back leave the order unchanged".into(), order(&lib) == base));
+    let alt = {
+        lib.playlist_move(pl, &[5], 7).unwrap(); // Alt ↓ on row 5
+        let o = order(&lib);
+        let ok = o[6] == base[5] && o[5] == base[6];
+        lib.playlist_move(pl, &[6], 5).unwrap(); // Alt ↑ back
+        ok && order(&lib) == base
+    };
+    checks.push(("Alt ↓ then Alt ↑ swap and restore".into(), alt));
+    let positions: Vec<u32> = (0..100).map(|i| i * 97 + 3).collect();
+    let t = Instant::now();
+    let removed = lib.playlist_remove(pl, &positions).unwrap();
+    let remove100 = t.elapsed().as_secs_f64() * 1000.0;
+    checks.push(("remove 100 → 10,900 rows".into(), order(&lib).len() == 10_900));
+    let t = Instant::now();
+    lib.playlist_restore(pl, &removed).unwrap();
+    let restore100 = t.elapsed().as_secs_f64() * 1000.0;
+    checks.push(("Undo remove restores the exact order".into(), order(&lib) == base));
+    let t = Instant::now();
+    lib.playlist_add(pl, &tracks[..1000], Some(0)).unwrap();
+    let add1000_top = t.elapsed().as_secs_f64() * 1000.0;
+    let contiguous = {
+        let c = db::open_reader(dbp).unwrap();
+        let v: Vec<i64> = c.prepare("SELECT pos FROM playlist_items WHERE playlist_id = ?1 ORDER BY pos").unwrap().query_map(params![pl], |r| r.get(0)).unwrap().map(|x| x.unwrap()).collect();
+        v.iter().enumerate().all(|(i, p)| *p == i as i64) && v.len() == 12_000
+    };
+    checks.push(("positions stay 0..n-1 (12,000)".into(), contiguous));
+    // a second, small playlist; delete with Undo
+    let small = lib.playlist_create("Evening", &tracks[200..230]).unwrap();
+    lib.playlist_rename(small, "Evening, slow", Some("Thirty quiet ones")).unwrap();
+    lib.playlist_delete(small, true).unwrap();
+    let hidden = !lib.playlists().unwrap().iter().any(|p| p.id == small);
+    lib.playlist_delete(small, false).unwrap();
+    let back = lib.playlists().unwrap().iter().any(|p| p.id == small && p.name == "Evening, slow" && p.tracks == 30);
+    checks.push(("delete hides, Undo brings it back".into(), hidden && back));
+    let detail = lib.playlist_detail(pl).unwrap().unwrap();
+    checks.push(("playlist detail: 12,000 tracks, 4-album mosaic".into(), detail.tracks == 12_000 && detail.mosaic.len() == 4));
+    let list_ms = time(20, &mut || {
+        lib.playlists().unwrap();
+    });
+
+    // ---- pins ----
+    lib.pin_set("album", albums[0], true).unwrap();
+    lib.pin_set("artist", artists[0], true).unwrap();
+    lib.pin_set("playlist", small, true).unwrap();
+    let pins = lib.pins().unwrap();
+    checks.push(("three pins listed in order".into(), pins.iter().map(|p| p.kind.as_str()).collect::<Vec<_>>() == ["album", "artist", "playlist"]));
+    lib.pins_reorder(&[("playlist".into(), small), ("album".into(), albums[0]), ("artist".into(), artists[0])]).unwrap();
+    checks.push(("pins reorder".into(), lib.pins().unwrap().first().map(|p| p.kind.as_str()) == Some("playlist")));
+
+    let ok = checks.iter().all(|c| c.1);
+    json!({
+        "ok": ok,
+        "checks": checks.iter().map(|(n, b)| json!({ "check": n, "ok": b })).collect::<Vec<_>>(),
+        "favToggleMs": toggle, "fav5000Ms": add5000, "overviewMs": overview_ms,
+        "favTracksQueryMs": fav_tracks_ms, "favAlbumsQueryMs": fav_albums_ms, "favArtistsMs": fav_artists_ms,
+        "playlistCreate10kMs": create10k, "playlistRows60Ms": rows_ms, "add1000EndMs": add1000_end, "add1000TopMs": add1000_top,
+        "moveRowMs": move_ms, "remove100Ms": remove100, "restore100Ms": restore100, "playlistsListMs": list_ms,
+        "playlistId": pl, "smallPlaylistId": small,
+    })
 }

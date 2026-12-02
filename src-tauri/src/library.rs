@@ -371,13 +371,23 @@ pub struct Library {
     pub(crate) album_views: Mutex<crate::albums::AlbumViews>,
     artists: RwLock<Option<Arc<crate::artists::ArtistIndex>>>,
     pub(crate) artist_views: Mutex<crate::artists::ArtistViews>,
+    /// favorite album grouping keys and artist folded names (5D), kept in memory for row flags and filters
+    pub(crate) favs: RwLock<crate::collections::FavSets>,
+    /// writer for favorites, playlists and pins (opened on first use)
+    pub(crate) writer: Mutex<Option<Connection>>,
 }
 
 impl Library {
     pub fn open(db_path: &Path) -> rusqlite::Result<Library> {
-        // make sure the schema exists before opening read-only
-        drop(db::open(db_path)?);
+        // make sure the schema exists before opening read-only; drop playlists deleted in an earlier session
+        let favs = {
+            let c = db::open(db_path)?;
+            crate::collections::purge_deleted(&c)?;
+            crate::collections::FavSets::load(&c)?
+        };
         Ok(Library {
+            favs: RwLock::new(favs),
+            writer: Mutex::new(None),
             db_path: db_path.to_path_buf(),
             reader: Mutex::new(db::open_reader(db_path)?),
             index: RwLock::new(None),
@@ -523,6 +533,11 @@ impl Library {
     }
 
     pub fn query(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
+        self.query_scoped(sort, filter, hide_unavailable, None, block_start, n)
+    }
+
+    /// `scope`: only these track ids (Favorites → Tracks).
+    pub fn query_scoped(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, scope: Option<&std::collections::HashSet<i64>>, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
         let t0 = Instant::now();
         let Some(idx) = self.index.read().unwrap().clone() else {
             return Ok(ViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, sort_ms: 0.0, filter_ms: 0.0, sort_cached: false, filter_path: "none", rows_start: 0, rows: vec![] });
@@ -530,6 +545,9 @@ impl Library {
         let (mut perm, cached) = idx.sorted(sort);
         if hide_unavailable && idx.offline.iter().any(|o| *o) {
             perm = Arc::new(perm.iter().copied().filter(|p| !idx.offline[*p as usize]).collect());
+        }
+        if let Some(scope) = scope {
+            perm = Arc::new(perm.iter().copied().filter(|p| scope.contains(&idx.ids[*p as usize])).collect());
         }
         let t1 = Instant::now();
         let (view, path) = self.filter(&idx, &perm, filter)?;

@@ -81,7 +81,8 @@ impl Library {
         let t0 = Instant::now();
         let now = now_ms();
         let ai = self.album_index();
-        let row = |id: i64| ai.as_ref().and_then(|a| a.row(id).cloned());
+        let favs = self.favs.read().unwrap().clone();
+        let row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs));
         let mut used: HashSet<i64> = HashSet::new();
         // the reader lock is held only for the queries; rows_by_ids below takes it again
         let (cont, unfinished, plays30, rotation, fav_ids, favorites_total, artists_back, added, added_total, rediscover) = {

@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 4;
+const SCHEMA_VERSION: i32 = 5;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -75,6 +75,39 @@ CREATE VIRTUAL TABLE tracks_fts USING fts5(
 );
 "#;
 
+/// v5 (Stage 5D): album and artist favorites, playlists, pins. App database only, never file tags.
+/// Album favorites are keyed by the album's grouping key and artist favorites by the artist's folded name, so they
+/// survive rescans (and are lost when a retag changes the key: RISKS R-02b). Playlist positions are contiguous
+/// from 0 (keyset fetch by position). `deleted_at` keeps a deleted playlist for Undo; purged at the next start.
+const SCHEMA_V5: &str = r#"
+CREATE TABLE IF NOT EXISTS fav_albums(gkey TEXT PRIMARY KEY, added_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS fav_artists(fold TEXT PRIMARY KEY, added_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS favorites_added ON favorites(added_at);
+CREATE TABLE IF NOT EXISTS playlists(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  deleted_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS playlist_items(
+  id INTEGER PRIMARY KEY,
+  playlist_id INTEGER NOT NULL,
+  pos INTEGER NOT NULL,
+  track_id INTEGER NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS playlist_items_pos ON playlist_items(playlist_id, pos);
+CREATE INDEX IF NOT EXISTS playlist_items_track ON playlist_items(track_id);
+CREATE TABLE IF NOT EXISTS pins(
+  kind TEXT NOT NULL,                        -- album (gkey) | artist (fold) | playlist (id)
+  ref TEXT NOT NULL,
+  pos INTEGER NOT NULL,
+  PRIMARY KEY(kind, ref)
+);
+"#;
+
 /// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
 /// v4 (Stage 5C): Home looks at play history by date window.
 const SCHEMA_V4: &str = "CREATE INDEX IF NOT EXISTS play_events_time ON play_events(played_at);";
@@ -135,6 +168,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 4 {
         c.execute_batch(SCHEMA_V4)?;
+    }
+    if v < 5 {
+        c.execute_batch(SCHEMA_V5)?;
     }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;

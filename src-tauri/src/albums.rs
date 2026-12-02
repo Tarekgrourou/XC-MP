@@ -49,6 +49,8 @@ pub struct AlbumRow {
     pub compilation: bool,
     /// every track's source is offline (S-09)
     pub offline: bool,
+    /// in Favorites (5D); set when the row is served
+    pub favorite: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -104,6 +106,8 @@ pub struct AlbumDetail {
 
 pub struct AlbumIndex {
     ids: Vec<i64>,
+    /// grouping key per album (favorites and pins refer to albums by it)
+    gkey: Vec<String>,
     pos_of: HashMap<i64, u32>,
     rows: Vec<AlbumRow>,
     title_rank: Vec<u32>,
@@ -128,7 +132,7 @@ impl AlbumIndex {
                     COUNT(t.id), SUM(COALESCE(t.duration_ms, 0)), MIN(t.added_at),
                     MAX(t.codec = 'FLAC'), MAX(COALESCE(t.sample_rate, 0) > 48000 OR COALESCE(t.bit_depth, 0) > 16),
                     MAX(t.codec IN {LOSSY}), MIN(t.source_id), MIN(s.status = 'offline'),
-                    pe.n, pe.last
+                    pe.n, pe.last, al.gkey
              FROM albums al
              JOIN tracks t ON t.album_id = al.id
              JOIN sources s ON s.id = t.source_id
@@ -140,7 +144,7 @@ impl AlbumIndex {
         );
         let mut q = c.prepare(&sql)?;
         let mut r = q.query([])?;
-        let (mut ids, mut rows) = (Vec::new(), Vec::new());
+        let (mut ids, mut rows, mut gkey) = (Vec::new(), Vec::new(), Vec::new());
         let (mut titles, mut artists) = (Vec::new(), Vec::new());
         let (mut year, mut added, mut last, mut plays) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut flac, mut hires, mut lossy, mut source) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -170,7 +174,9 @@ impl AlbumIndex {
                 duration_sec: r.get::<_, Option<i64>>(8)?.unwrap_or(0) as f64 / 1000.0,
                 compilation: r.get(5)?,
                 offline: r.get::<_, Option<bool>>(14)?.unwrap_or(false),
+                favorite: false,
             });
+            gkey.push(r.get::<_, String>(17)?);
             ids.push(id);
         }
         let pos_of = ids.iter().enumerate().map(|(i, id)| (*id, i as u32)).collect();
@@ -178,6 +184,7 @@ impl AlbumIndex {
             title_rank: ranks(&titles),
             artist_rank: ranks(&artists),
             ids,
+            gkey,
             pos_of,
             rows,
             year,
@@ -202,6 +209,21 @@ impl AlbumIndex {
 
     pub fn row(&self, id: i64) -> Option<&AlbumRow> {
         self.pos_of.get(&id).map(|p| &self.rows[*p as usize])
+    }
+
+    /// A row to serve, with its favorite flag from the live set.
+    pub fn get(&self, id: i64, favs: &crate::collections::FavSets) -> Option<AlbumRow> {
+        self.pos_of.get(&id).map(|p| self.at(*p as usize, favs))
+    }
+
+    pub(crate) fn at(&self, p: usize, favs: &crate::collections::FavSets) -> AlbumRow {
+        let mut r = self.rows[p].clone();
+        r.favorite = favs.albums.contains(&self.gkey[p]);
+        r
+    }
+
+    pub(crate) fn gkey_of(&self, id: i64) -> Option<&str> {
+        self.pos_of.get(&id).map(|p| self.gkey[*p as usize].as_str())
     }
 
     /// Sorted positions. Missing values last; ties: album artist → year → title → id.
@@ -293,12 +315,20 @@ impl Default for AlbumViews {
 
 impl Library {
     pub fn albums_query(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, block_start: usize, n: usize) -> AlbumViewInfo {
+        self.albums_query_scoped(key, dir, format, source, false, block_start, n)
+    }
+
+    /// `favorites`: only albums in Favorites (Favorites → Albums).
+    #[allow(clippy::too_many_arguments)]
+    pub fn albums_query_scoped(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, favorites: bool, block_start: usize, n: usize) -> AlbumViewInfo {
         let t0 = Instant::now();
         let Some(idx) = self.album_index() else {
             return AlbumViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail_kind: "none", rail: vec![], rows_start: 0, rows: vec![] };
         };
         let perm = idx.sorted(key, dir);
+        let favs = self.favs.read().unwrap();
         let keep = |p: usize| {
+            (!favorites || favs.albums.contains(&idx.gkey[p])) &&
             (match format {
                 FormatFilter::All => true,
                 FormatFilter::Flac => idx.flac[p],
@@ -306,7 +336,7 @@ impl Library {
                 FormatFilter::Lossy => idx.lossy[p],
             }) && source.is_none_or(|s| idx.source[p] == s)
         };
-        let view: Arc<Vec<u32>> = if format == FormatFilter::All && source.is_none() { perm } else { Arc::new(perm.iter().copied().filter(|p| keep(*p as usize)).collect()) };
+        let view: Arc<Vec<u32>> = if format == FormatFilter::All && source.is_none() && !favorites { perm } else { Arc::new(perm.iter().copied().filter(|p| keep(*p as usize)).collect()) };
         let (rail_kind, rail) = idx.rail(key, &view);
         let view_id = {
             let mut v = self.album_views.lock().unwrap();
@@ -321,20 +351,20 @@ impl Library {
             id
         };
         let rows_start = if block_start < view.len() { block_start } else { 0 };
-        let rows = rows_at(&idx, &view, rows_start, n);
+        let rows = rows_at(&idx, &view, rows_start, n, &favs);
         AlbumViewInfo { view_id, count: view.len(), total: idx.len(), ms: t0.elapsed().as_secs_f64() * 1000.0, rail_kind, rail, rows_start, rows }
     }
 
     pub fn albums_rows(&self, view_id: u64, start: usize, n: usize) -> Vec<AlbumRow> {
         let Some(idx) = self.album_index() else { return vec![] };
         let Some(view) = self.album_views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
-        rows_at(&idx, &view, start, n)
+        rows_at(&idx, &view, start, n, &self.favs.read().unwrap())
     }
 
     /// Album page / preview: header facts and the tracklist in album order (disc → track).
     pub fn album_detail(&self, id: i64) -> rusqlite::Result<Option<AlbumDetail>> {
         let Some(idx) = self.album_index() else { return Ok(None) };
-        let Some(album) = idx.row(id).cloned() else { return Ok(None) };
+        let Some(album) = idx.get(id, &self.favs.read().unwrap()) else { return Ok(None) };
         let (order, folder, genres, missing): (Vec<(i64, Option<i64>, Option<i64>)>, String, Vec<Option<String>>, u32) = {
             let c = self.reader();
             let folder: String = c.query_row("SELECT folder FROM albums WHERE id = ?1", params![id], |r| r.get(0))?;
@@ -368,12 +398,12 @@ impl Library {
     }
 }
 
-fn rows_at(idx: &AlbumIndex, view: &[u32], start: usize, n: usize) -> Vec<AlbumRow> {
+fn rows_at(idx: &AlbumIndex, view: &[u32], start: usize, n: usize, favs: &crate::collections::FavSets) -> Vec<AlbumRow> {
     let end = (start + n).min(view.len());
     if start >= end {
         return vec![];
     }
-    view[start..end].iter().map(|p| idx.rows[*p as usize].clone()).collect()
+    view[start..end].iter().map(|p| idx.at(*p as usize, favs)).collect()
 }
 
 #[cfg(test)]

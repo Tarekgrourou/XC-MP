@@ -28,6 +28,8 @@ pub struct ArtistRow {
     pub albums: u32,
     pub tracks: u32,
     pub plays: u32,
+    /// in Favorites (5D); set when the row is served
+    pub favorite: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,10 +56,13 @@ pub struct ArtistDetail {
     /// "top" (by plays) or "tracks" (no play history yet: first 10 in album order)
     pub list_kind: &'static str,
     pub list: Vec<Row>,
+    pub favorite: bool,
 }
 
 pub struct ArtistIndex {
     ids: Vec<i64>,
+    /// folded name per artist (favorites and pins refer to artists by it)
+    fold: Vec<String>,
     rows: Vec<ArtistRow>,
     name_rank: Vec<u32>,
     last: Vec<u64>,
@@ -73,14 +78,14 @@ impl ArtistIndex {
                     (SELECT COUNT(*) FROM albums al WHERE al.album_artist_id = ar.id),
                     (SELECT COUNT(*) FROM track_artists ta WHERE ta.artist_id = ar.id),
                     (SELECT MIN(t.added_at) FROM track_artists ta JOIN tracks t ON t.id = ta.track_id WHERE ta.artist_id = ar.id),
-                    pe.n, pe.last
+                    pe.n, pe.last, ar.fold
              FROM artists ar
              LEFT JOIN (SELECT ta.artist_id AS aid, COUNT(*) AS n, MAX(p.played_at) AS last
                         FROM play_events p JOIN track_artists ta ON ta.track_id = p.track_id GROUP BY ta.artist_id) pe ON pe.aid = ar.id
              WHERE EXISTS (SELECT 1 FROM albums al WHERE al.album_artist_id = ar.id)
              ORDER BY ar.id",
         )?;
-        let (mut ids, mut rows, mut names, mut last, mut added) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut ids, mut rows, mut names, mut last, mut added, mut fold) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut r = q.query([])?;
         while let Some(r) = r.next()? {
             let id: i64 = r.get(0)?;
@@ -94,10 +99,12 @@ impl ArtistIndex {
                 albums: r.get::<_, i64>(2)? as u32,
                 tracks: r.get::<_, i64>(3)? as u32,
                 plays: r.get::<_, Option<i64>>(5)?.unwrap_or(0) as u32,
+                favorite: false,
             });
+            fold.push(r.get::<_, String>(7)?);
             ids.push(id);
         }
-        Ok(ArtistIndex { name_rank: ranks(&names), ids, rows, last, added, sorts: Mutex::new(HashMap::new()) })
+        Ok(ArtistIndex { name_rank: ranks(&names), ids, fold, rows, last, added, sorts: Mutex::new(HashMap::new()) })
     }
 
     pub fn len(&self) -> usize {
@@ -106,6 +113,12 @@ impl ArtistIndex {
 
     pub fn is_empty(&self) -> bool {
         self.ids.is_empty()
+    }
+
+    pub(crate) fn at(&self, p: usize, favs: &crate::collections::FavSets) -> ArtistRow {
+        let mut r = self.rows[p].clone();
+        r.favorite = favs.artists.contains(&self.fold[p]);
+        r
     }
 
     /// Name ascending by default; counts and dates put "never" last; ties by name.
@@ -145,16 +158,27 @@ pub struct ArtistViews {
 
 impl Library {
     pub fn artists_query(&self, key: ArtistSort, dir: i8, filter: &str, block_start: usize, n: usize) -> ArtistViewInfo {
+        self.artists_query_scoped(key, dir, filter, false, block_start, n)
+    }
+
+    /// `favorites`: only album artists in Favorites (featured-only favorites come from `favorite_artists`).
+    pub fn artists_query_scoped(&self, key: ArtistSort, dir: i8, filter: &str, favorites: bool, block_start: usize, n: usize) -> ArtistViewInfo {
         let t0 = Instant::now();
         let Some(idx) = self.artist_index() else {
             return ArtistViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail: vec![], rows_start: 0, rows: vec![] };
         };
         let perm = idx.sorted(key, dir);
+        let favs = self.favs.read().unwrap();
         let q = crate::identity::fold(filter.trim());
-        let view: Arc<Vec<u32>> = if q.is_empty() {
+        let view: Arc<Vec<u32>> = if q.is_empty() && !favorites {
             perm
         } else {
-            Arc::new(perm.iter().copied().filter(|p| crate::identity::fold(&idx.rows[*p as usize].name).contains(&q)).collect())
+            Arc::new(
+                perm.iter()
+                    .copied()
+                    .filter(|p| (!favorites || favs.artists.contains(&idx.fold[*p as usize])) && (q.is_empty() || crate::identity::fold(&idx.rows[*p as usize].name).contains(&q)))
+                    .collect(),
+            )
         };
         // the rail follows the Name sort only
         let mut rail: Vec<RailEntry> = Vec::new();
@@ -180,7 +204,7 @@ impl Library {
         };
         let rows_start = if block_start < view.len() { block_start } else { 0 };
         let end = (rows_start + n).min(view.len());
-        let rows = view[rows_start..end].iter().map(|p| idx.rows[*p as usize].clone()).collect();
+        let rows = view[rows_start..end].iter().map(|p| idx.at(*p as usize, &favs)).collect();
         ArtistViewInfo { view_id, count: view.len(), total: idx.len(), ms: t0.elapsed().as_secs_f64() * 1000.0, rail, rows_start, rows }
     }
 
@@ -191,7 +215,8 @@ impl Library {
         if start >= end {
             return vec![];
         }
-        view[start..end].iter().map(|p| idx.rows[*p as usize].clone()).collect()
+        let favs = self.favs.read().unwrap();
+        view[start..end].iter().map(|p| idx.at(*p as usize, &favs)).collect()
     }
 
     /// Sidebar tree children: an artist's own albums, oldest first (albums without a year last).
@@ -202,16 +227,17 @@ impl Library {
             v
         };
         let Some(ai) = self.album_index() else { return Ok(vec![]) };
-        let mut out: Vec<AlbumRow> = ids.iter().filter_map(|a| ai.row(*a).cloned()).collect();
+        let favs = self.favs.read().unwrap();
+        let mut out: Vec<AlbumRow> = ids.iter().filter_map(|a| ai.get(*a, &favs)).collect();
         out.sort_by(|a, b| a.year.unwrap_or(i32::MAX).cmp(&b.year.unwrap_or(i32::MAX)).then(a.title.cmp(&b.title)));
         Ok(out)
     }
 
     /// Artist page. Works for any artist id (album artist or featured-only).
     pub fn artist_detail(&self, id: i64) -> rusqlite::Result<Option<ArtistDetail>> {
-        let (name, album_ids, top, ordered, tracks) = {
+        let (name, fold, album_ids, top, ordered, tracks) = {
             let c = self.reader();
-            let Some(name) = c.query_row("SELECT name FROM artists WHERE id = ?1", params![id], |r| r.get::<_, String>(0)).ok() else {
+            let Some((name, fold)) = c.query_row("SELECT name, fold FROM artists WHERE id = ?1", params![id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).ok() else {
                 return Ok(None);
             };
             let album_ids: Vec<i64> = c
@@ -236,15 +262,19 @@ impl Library {
                 .query_map(params![id], |r| r.get(0))?
                 .collect::<rusqlite::Result<_>>()?;
             let tracks: i64 = c.query_row("SELECT COUNT(DISTINCT track_id) FROM track_artists WHERE artist_id = ?1", params![id], |r| r.get(0))?;
-            (name, album_ids, top, ordered, tracks)
+            (name, fold, album_ids, top, ordered, tracks)
         };
         let mut albums: Vec<AlbumRow> = match self.album_index() {
-            Some(ai) => album_ids.iter().filter_map(|a| ai.row(*a).cloned()).collect(),
+            Some(ai) => {
+                let favs = self.favs.read().unwrap();
+                album_ids.iter().filter_map(|a| ai.get(*a, &favs)).collect()
+            }
             None => vec![],
         };
         albums.sort_by(|a, b| a.year.unwrap_or(i32::MAX).cmp(&b.year.unwrap_or(i32::MAX)).then(a.title.cmp(&b.title)));
         let (list_kind, ids) = if top.is_empty() { ("tracks", ordered) } else { ("top", top) };
         let list = self.rows_by_ids(&ids)?;
-        Ok(Some(ArtistDetail { id, name, albums, tracks: tracks as u32, list_kind, list }))
+        let favorite = self.favs.read().unwrap().artists.contains(&fold);
+        Ok(Some(ArtistDetail { id, name, albums, tracks: tracks as u32, list_kind, list, favorite }))
     }
 }
