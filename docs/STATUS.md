@@ -45,7 +45,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
 - Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.
 - Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
-- Until 5B / 5C: opening an album or artist from search shows All Music filtered to it; Go to album / artist in the context menu is disabled. Add to playlist and Favorites editing arrive in 5D.
+- Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Add to playlist, Favorite and Pin stay disabled with a "later update" hint until 5D. Customize Home comes with Settings in 5E.
 - From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
 - Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
 
