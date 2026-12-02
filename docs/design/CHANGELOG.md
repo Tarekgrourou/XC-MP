@@ -30,12 +30,17 @@ Decisions made during the build, so the registry and the app do not diverge. Fol
 - **Album artwork source:** folder image first, then the embedded cover of the first readable track (the next track if the first is missing or unreadable). Decided 2026-12-02.
 - **Artwork fit (approved 2026-12-02):** artwork uses *contain*: shown whole, centred on `surface.raised`, never cropped, in the album grid, the preview and the album header. The registry and `components.json` are silent on artwork fit; this fills that gap.
 - **Lyrics empty state (copy change from the prototype):** the body reads "Embed lyrics in the file's tags to see them here." The prototype's text also suggested an `.lrc` file next to the audio file, which v1 does not read (embedded lyrics only). Decided 2026-12-02.
+- **Playlist and Favorites headers:** bottom-aligned, matching the album and artist headers (decided 2026-12-02). INTERACTION-PATTERNS asks for top alignment ("Requires approval"); that change is not approved.
+- **Delete playlist:** a toast with Undo (10 s), no confirm dialog. Deleting a playlist changes no files and is fully reversible within the window (decided 2026-12-02).
 - **All Music saved view "Listening":** sorted by last played, newest first. The prototype (`dmp50-v2.js`) stores ascending; decided 2026-12-01. Rating is left out of its columns (no ratings in v1).
 
 ### To merge into COMPONENT-REGISTRY.md in v1.1
 - Artwork fit rule (contain): XC-AlbumCard, XC-AlbumPreview, XC-AlbumHeader.
 - "Appears on" for XC-Discography: albums where the artist is credited on tracks but is not the album artist (not in v1).
 - The build corrections above.
+- Alt ↑ / Alt ↓ move the focused row in a playlist and in the queue (build value, decided 2026-12-02; the design gives no key).
+- Playlist folders (XC-NavItem "playlist (+ folder)"): deferred past v1.
+- M3U export as a playlist backup: not in v1.
 
 ### Decisions
 - RTL is in scope for v1. Metadata aligns to the interface edge; the transport stays LTR.
