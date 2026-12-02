@@ -1,0 +1,88 @@
+{
+  "allMusic": {
+    "heartsShown": 29,
+    "afterF": true,
+    "toast": "Added to Favorites",
+    "afterUndo": false
+  },
+  "albumHeader": {
+    "pressed": "true"
+  },
+  "favorites": {
+    "meta": "5,001 tracks · 200 albums · 50 artists · 13,791 min of tracks",
+    "tabs": [
+      "Overview",
+      "Tracks5,001",
+      "Albums200",
+      "Artists50"
+    ],
+    "sections": [
+      "Recently favorited",
+      "Most played favorites",
+      "Albums",
+      "Artists"
+    ],
+    "mosaic": 1,
+    "tracks": 24,
+    "albums": 24,
+    "artists": 32
+  },
+  "underline": "rgb(49, 91, 214)",
+  "playlist": {
+    "name": "Bench 10k",
+    "facts": [
+      "12,000 tracks · 529 h 37 min"
+    ],
+    "altDown": true,
+    "altUpRestores": true,
+    "deleteToast": "Removed from Bench 10k",
+    "afterDelete": true,
+    "undoRestores": true
+  },
+  "sidebarPlaylists": [
+    "Bench 10k",
+    "Evening, slow"
+  ],
+  "queue": {
+    "altDownMoves": true,
+    "focusFollows": "1"
+  },
+  "pins": {
+    "pressed": "true",
+    "sidebar": [
+      "Evening, slow",
+      "North harbour",
+      "AC/DC",
+      "Static mirror rain"
+    ],
+    "afterAltDown": [
+      "North harbour",
+      "Evening, slow",
+      "AC/DC",
+      "Static mirror rain"
+    ]
+  },
+  "drag": {
+    "toPlaylist": {
+      "chip": true,
+      "ring": true,
+      "line": false,
+      "dim": true
+    },
+    "playlistGrew": true,
+    "escCancels": {
+      "chip": true,
+      "ring": true,
+      "line": false,
+      "dim": true
+    },
+    "escLeftUnchanged": true,
+    "reorderShown": {
+      "chip": true,
+      "ring": false,
+      "line": true,
+      "dim": true
+    },
+    "reordered": true
+  }
+}

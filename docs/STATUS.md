@@ -1,13 +1,13 @@
 # XC-MP · build status
 
-Updated 2026-12-02, Stage 5C gate accepted. Start here in a fresh session.
+Updated 2026-12-02, at the Stage 5D gate. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
 2. This file.
 3. `docs/RISKS.md` and `docs/DECISIONS.md`.
 4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
-5. The latest gate: `docs/verification/stage-5c/numbers.md`.
+5. The latest gate: `docs/verification/stage-5d/numbers.md`.
 6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
 
 ## Stages
@@ -21,7 +21,7 @@ Updated 2026-12-02, Stage 5C gate accepted. Start here in a fresh session.
 | 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
 | 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
-| 5D | Favorites, Playlists | Planned |
+| 5D | Favorites, Playlists, Pins, queue moves, drag and drop | At the gate (2026-12-02) |
 | 5E | Settings, full RTL + Arabic pass | Planned |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
@@ -45,7 +45,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
 - Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.
 - Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
-- Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Add to playlist, Favorite and Pin stay disabled with a "later update" hint until 5D. Customize Home comes with Settings in 5E.
+- Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Favorites, playlists and pins live in the app database only (5D). Delete playlist = toast with Undo (10 s). Alt ↑ / ↓ move rows in playlists, Up next and Pinned (build value). Drag and drop is pointer-based (WebView2 hands HTML5 drags to the native file-drop handler). Customize Home comes with Settings in 5E.
 - From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
 - Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
 
