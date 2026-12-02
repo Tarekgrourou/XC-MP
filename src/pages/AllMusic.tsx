@@ -1,5 +1,6 @@
 // All Music: XC-TableToolbar (filter · count · density · View · Sort · Columns) · sticky header with sort,
 // resize (drag edge, double-click fit, Shift ← →) and move (drag, Ctrl Shift ← →) · virtualized XC-TrackRow list.
+import { beginDrag } from "../ui/drag";
 import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../ui/quiet-virtual";
 import {
   memo,
@@ -362,6 +363,14 @@ export function AllMusic({ entry, scrollRef, banner, scope }: Props) {
     const r = await locateTrack(row.id, t("missing.locateTitle", { title: row.title }), t("audio.files"), row.path);
     if (r === "outside") setNotice(t("missing.outsideSources"));
   };
+  // drag a row (or the selection it belongs to) to a playlist or the queue
+  const dragRef = useRef<(e: React.PointerEvent, index: number, row: TrackRow) => void>(() => {});
+  dragRef.current = (e: React.PointerEvent, _index: number, row: TrackRow) => {
+    if (!actions.available || e.shiftKey || e.ctrlKey || e.metaKey) return;
+    const many = isSelected(selRef.current, row.id) && selectedCount > 1;
+    beginDrag(e, () => ({ kind: "tracks", label: many ? t("ctx.heading.many", { n: selectedCount }) : row.title, ids: () => (many ? selectionIds() : [row.id]) }));
+  };
+  const stableDrag = useCallback((e: React.PointerEvent, index: number, row: TrackRow) => dragRef.current(e, index, row), []);
   const locateRef = useRef(locate);
   locateRef.current = locate;
   const stableLocate = useCallback((row: TrackRow) => void locateRef.current(row), []);
@@ -651,6 +660,7 @@ export function AllMusic({ entry, scrollRef, banner, scope }: Props) {
               onHover={setHoverIndex}
               onPlay={playAt}
               onContext={stableContext}
+              onDragRow={stableDrag}
               onLocate={stableLocate}
             />
           </div>
@@ -698,12 +708,13 @@ interface RowsLayerProps {
   onHover: (index: number) => void;
   onPlay: (index: number) => void;
   onContext: ContextFn;
+  onDragRow: (e: React.PointerEvent, index: number, row: TrackRow) => void;
   onLocate: (row: TrackRow) => void;
 }
 type ContextFn = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => void;
 
 /** The only part that re-renders while scrolling (on CHUNK boundaries) or when rows arrive. */
-function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover, onPlay, onContext, onLocate }: RowsLayerProps) {
+function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, onRowClick, onHover, onPlay, onContext, onDragRow, onLocate }: RowsLayerProps) {
   const client = library();
   const playing = usePlaying();
   const r = useSyncExternalStore(ranges.subscribe, ranges.get);
@@ -743,6 +754,7 @@ function RowsLayer({ ranges, hasView, rowH, sel, focusIndex, hoverIndex, cols, o
         onHover={onHover}
         onPlay={onPlay}
         onContext={onContext}
+        onDragRow={onDragRow}
         onLocate={onLocate}
       />,
     );
@@ -765,12 +777,13 @@ interface RowProps {
   onHover: (index: number) => void;
   onPlay: (index: number) => void;
   onContext: ContextFn;
+  onDragRow: (e: React.PointerEvent, index: number, row: TrackRow) => void;
   onLocate: (row: TrackRow) => void;
 }
 
 /** XC-TrackRow (library context). Memoized: while scrolling only rows that enter the viewport render.
     The play and ⋯ buttons are only mounted on the hovered / focused row (⋯ also on selected rows). */
-const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, playing, onRowClick, onHover, onPlay, onContext, onLocate }: RowProps) {
+const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, playing, onRowClick, onHover, onPlay, onContext, onDragRow, onLocate }: RowProps) {
   const playable = !row.missing && !row.unsupported && !row.offline;
   const show = cols ? cols.split(",") : [];
   const active = hovered || focused;
@@ -791,6 +804,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       onClick={(e) => onRowClick(e, index, row)}
       onPointerEnter={() => onHover(index)}
+      onPointerDown={(e) => onDragRow(e, index, row)}
       onPointerLeave={() => onHover(-1)}
       onContextMenu={(e) => {
         e.preventDefault();

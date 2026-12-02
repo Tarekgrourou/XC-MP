@@ -8,6 +8,7 @@ import { ArtistsPage } from "../pages/artists/ArtistsPage";
 import { HomePage } from "../pages/home/HomePage";
 import { ArtistPage } from "../pages/artists/ArtistPage";
 import { FavoritesPage } from "../pages/favorites/FavoritesPage";
+import { PlaylistPage } from "../pages/playlists/PlaylistPage";
 import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -55,6 +56,13 @@ export function Workspace() {
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
         <OfflineBanner />
         <FavoritesPage key={`favorites-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "playlist") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+        <PlaylistPage key={`playlist-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

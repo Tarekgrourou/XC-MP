@@ -1,6 +1,7 @@
 // Artists (screen 06): directory header (count · filter · Sort) → virtualized XC-DirectoryRow list of album
 // artists → A–Z rail for the Name sort (hidden below 1100). List only in v1: the Grid / List / Split switch is
 // hidden (build correction). Featured-only artists are reached through search and "Go to artist".
+import { pinMenuEntry } from "../../library/pins";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { favorites as favoritesApi, useFavVersion } from "../../library/collections";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
@@ -34,6 +35,7 @@ export function artistMenu(a: { id: number; name: string; tracks?: number }): Me
     { id: "next", label: t("ctx.playNext"), icon: "pnext", onSelect: () => void import("../../library/actions").then((m) => m.actions.playGroup("artist", a.id, a.name, "next")) },
     { id: "queue", label: t("ctx.addToQueue"), icon: "addq", onSelect: () => void import("../../library/actions").then((m) => m.actions.playGroup("artist", a.id, a.name, "queue")) },
     playlistMenuEntry(a.tracks ?? 0, () => import("../../library/actions").then((m) => m.actions.groupIds("artist", a.id))),
+    pinMenuEntry("artist", a.id),
     { kind: "separator", id: "s" },
     { id: "open", label: t("ctx.goToArtist"), icon: "user", onSelect: () => navigate("artist", { artistId: a.id }) },
   ];

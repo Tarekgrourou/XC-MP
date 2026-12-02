@@ -159,6 +159,8 @@ export const player = {
   setOutput: (id: string | null) => invoke("player_set_output", { id }),
   add: (ids: number[], next: boolean) => invoke("queue_add", { ids, next }),
   removeUpNext: (index: number) => invoke("queue_remove", { index }),
+  /** Up next: the entry at `from` goes before the one now at `to` (5D, Alt ↑ / Alt ↓). */
+  moveUpNext: (from: number, to: number) => invoke("queue_move", { from, to }),
   clearUpNext: () => invoke("queue_clear"),
 };
 

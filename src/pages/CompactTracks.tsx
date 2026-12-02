@@ -1,5 +1,6 @@
 // Compact track list (INTERACTION-PATTERNS: preview, artist top tracks): lead (# / play) · title · album · time.
 // Plays the list in its order; context menu as everywhere (README order).
+import { beginDrag } from "../ui/drag";
 import { playlistMenuEntry } from "../library/playlist-menu";
 import { FavoriteButton } from "../ui/Favorite";
 import { isFav, setFavorites } from "../library/collections";
@@ -83,6 +84,7 @@ export function CompactTracks({ tracks, context, label }: { tracks: TrackRow[]; 
                 data-unavailable={tr.unsupported || tr.offline || undefined}
                 onClick={() => setSel(i)}
                 onDoubleClick={() => playAt(i)}
+                onPointerDown={(e) => actions.available && beginDrag(e, () => ({ kind: "tracks", label: tr.title, ids: () => [tr.id] }))}
                 onContextMenu={(e: MouseEvent) => {
                   e.preventDefault();
                   setSel(i);

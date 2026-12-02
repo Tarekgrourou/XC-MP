@@ -1,13 +1,21 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
-import { useState, useSyncExternalStore } from "react";
+import { beginDrag, onDrop } from "../ui/drag";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { pins, type PinInfo } from "../library/collections";
+import { movePin, usePins } from "../library/pins";
+import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
+import { t, type MessageKey } from "../i18n";
+import { AlbumArtLive } from "../pages/albums/AlbumArt";
+import { monogram } from "../pages/artists/ArtistAvatar";
 import { pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
 import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { IconButton, Tabs } from "../ui/controls";
-import { PINNED, PLAYLISTS, type PinnedKind } from "../mock/library";
 import { ArtistTree } from "./ArtistTree";
+import { PlaylistsList } from "./PlaylistsList";
+import { usePlaylists } from "../library/playlist-menu";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
 // "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope) and is left out.
@@ -37,42 +45,111 @@ function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   );
 }
 
-const PIN_ICON: Record<Exclude<PinnedKind, "artist" | "album">, IconName> = { playlist: "playlists", folder: "folder" };
-const PIN_KIND: Record<PinnedKind, string> = { artist: "Artist", album: "Album", playlist: "Playlist", folder: "Playlist folder" };
-
-function PinnedLead({ kind, name }: { kind: PinnedKind; name: string }) {
-  if (kind === "artist") {
-    const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-    return <span className="pin-monogram t-badge" aria-hidden>{initials}</span>;
-  }
-  if (kind === "album") return <span className="pin-art" aria-hidden />;
-  return <Icon name={PIN_ICON[kind]} size="md" />;
-}
-
+/** Pinned (XC-NavItem pinned variant): album art · artist monogram · playlist icon. Hidden while empty.
+    ↑ ↓ move focus, Alt ↑ / Alt ↓ reorder, menu key / right-click: Move up · Move down · Unpin. */
 function Pinned() {
+  const list = usePins();
+  const { current } = useNav();
   const [open, setOpen] = useState(true);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement } | null>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const want = useRef(-1);
+  useEffect(() => {
+    if (want.current < 0) return;
+    groupRef.current?.querySelectorAll<HTMLElement>("[data-pin]")[want.current]?.focus();
+    want.current = -1;
+  });
+  const listRef = useRef(list);
+  listRef.current = list;
+  useEffect(
+    () =>
+      onDrop("pins", (p, hit) => {
+        const from = p.positions?.[0];
+        const l = listRef.current;
+        if (from === undefined || hit.index === undefined || hit.index === from || hit.index === from + 1) return;
+        const next = l.slice();
+        const [moved] = next.splice(from, 1);
+        next.splice(hit.index > from ? hit.index - 1 : hit.index, 0, moved);
+        void pins.reorder(next.map((x) => [x.kind, x.id] as [PinInfo["kind"], number]));
+      }),
+    [],
+  );
+  if (!list.length) return null;
+  const openPin = (p: PinInfo) =>
+    p.kind === "album" ? navigate("album", { albumId: p.id }) : p.kind === "artist" ? navigate("artist", { artistId: p.id }) : navigate("playlist", { playlistId: p.id });
+  const here = (p: PinInfo) =>
+    (p.kind === "album" && current.page === "album" && current.albumId === p.id) ||
+    (p.kind === "artist" && current.page === "artist" && current.artistId === p.id) ||
+    (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id);
+  const move = (i: number, dir: -1 | 1) => {
+    want.current = i + dir;
+    void movePin(list, i, dir);
+  };
+  const entries = (i: number): MenuEntry[] => [
+    { id: "up", label: t("queue.moveUp"), shortcut: "Alt ↑", disabled: i === 0, onSelect: () => move(i, -1) },
+    { id: "down", label: t("queue.moveDown"), shortcut: "Alt ↓", disabled: i === list.length - 1, onSelect: () => move(i, 1) },
+    { kind: "separator", id: "s" },
+    { id: "unpin", label: t("pin.off"), icon: "pin", onSelect: () => void pins.set(list[i].kind, list[i].id, false) },
+  ];
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = Number((document.activeElement as HTMLElement | null)?.dataset.pin ?? -1);
+    if (i < 0) return;
+    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) move(i, e.key === "ArrowUp" ? -1 : 1);
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const j = Math.max(0, Math.min(list.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+      groupRef.current?.querySelectorAll<HTMLElement>("[data-pin]")[j]?.focus();
+    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      const el = document.activeElement as HTMLElement;
+      setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, i, opener: el });
+    } else return;
+    e.preventDefault();
+  };
   return (
-    <div className="nav-group">
+    <div className="nav-group" ref={groupRef} onKeyDown={onKey} data-drop-list="pins">
       <div className="nav-group-head">
-        <h2 className="nav-caption t-caption">Pinned</h2>
-        <span className="nav-group-count t-tech">{PINNED.length}</span>
+        <h2 className="nav-caption t-caption">{t("pin.section")}</h2>
+        <span className="nav-group-count t-tech">{list.length}</span>
         <IconButton
           icon={open ? "down" : "chev"}
           mirror={!open}
-          label={open ? "Collapse Pinned" : "Expand Pinned"}
+          label={t(open ? "pin.collapse" : "pin.expand")}
           size="xs"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         />
       </div>
       {open
-        ? PINNED.map((p) => (
-            <button key={p.id} type="button" className="nav-item" aria-label={`${p.name} · ${PIN_KIND[p.kind]}`}>
-              <PinnedLead kind={p.kind} name={p.name} />
+        ? list.map((p, i) => (
+            <button
+              key={`${p.kind}-${p.id}`}
+              type="button"
+              className="nav-item"
+              data-pin={i}
+              data-drop-index={i}
+              onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: p.name }))}
+              data-drop={p.kind === "playlist" ? `playlist:${p.id}` : undefined}
+              aria-current={here(p) ? "page" : undefined}
+              aria-label={`${p.name} · ${t(`pin.kind.${p.kind}` as MessageKey)}`}
+              onClick={() => openPin(p)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget });
+              }}
+            >
+              {p.kind === "artist" ? (
+                <span className="pin-monogram t-badge" aria-hidden>{monogram(p.name)}</span>
+              ) : p.kind === "album" ? (
+                <span className="pin-art" aria-hidden>
+                  <AlbumArtLive id={p.id} px={256} />
+                </span>
+              ) : (
+                <Icon name="playlists" size="md" />
+              )}
               <span className="nav-label t-body meta" dir="auto">{p.name}</span>
             </button>
           ))
         : null}
+      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={list[ctx.i].name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
     </div>
   );
 }
@@ -139,6 +216,7 @@ function LibraryPane() {
     () => libTab,
   );
   const setTab = setLibTab;
+  usePlaylists(); // keeps the "Add to playlist" menus current while any tab is shown
   return (
     <div className="lib-pane">
       <div className="lib-tabs">
@@ -156,17 +234,7 @@ function LibraryPane() {
       </div>
       <div className="lib-body" role="tabpanel" id="lib-panel" aria-labelledby={`lib-tab-${tab}`}>
         {tab === "artists" ? <ArtistTree /> : null}
-        {tab === "playlists" ? (
-          <div className="lib-list">
-            {PLAYLISTS.map((p) => (
-              <button key={p.id} type="button" className="nav-item">
-                <Icon name="playlists" size="md" />
-                <span className="nav-label t-body meta" dir="auto">{p.name}</span>
-                <span className="tree-count t-tech">{p.count}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
+        {tab === "playlists" ? <PlaylistsList /> : null}
         {tab === "sources" ? <SourcesList /> : null}
       </div>
     </div>

@@ -1,5 +1,8 @@
 // XC-RightPanel: Queue · Info · Lyrics. Docked at ≥ 1440, overlay drawer below.
-import { useState } from "react";
+import { beginDrag, onDrop } from "../ui/drag";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
+import { t as tr } from "../i18n";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, Tabs } from "../ui/controls";
@@ -141,18 +144,106 @@ function LiveNowPlaying() {
   );
 }
 
-function LiveRow({ track, label, onRemove }: { track: TrackRow; label: string; onRemove?: () => void }) {
+function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void }) {
   return (
-    <li className="queue-row" aria-label={label}>
+    <li className="queue-row" aria-label={label} data-q={index} data-drop-index={index} tabIndex={tabIndex} onFocus={onFocus} onContextMenu={onContext} onPointerDown={onPointerDown} aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}>
       <Icon name="grip" size="md" className="queue-grip" />
       <ArtPlaceholder size="xs" />
       <div className="queue-text">
         <span className="t-body meta" dir="auto">{track.title}</span>
         {track.artist ? <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span> : null}
       </div>
-      {onRemove ? <IconButton icon="close" label={`Remove ${track.title} from the queue`} size="xs" className="queue-remove" onClick={onRemove} /> : null}
+      {onRemove ? <IconButton icon="close" label={`Remove ${track.title} from the queue`} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} /> : null}
       <span className="t-tech queue-time" dir="ltr">{track.durationSec > 0 ? formatTime(track.durationSec) : ""}</span>
     </li>
+  );
+}
+
+/** Up next ("Added by you"): ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
+    Shift F10 / menu key / right-click: Move up · Move down · Remove from queue. Focus follows the moved entry. */
+function UpNextList({ tracks }: { tracks: TrackRow[] }) {
+  const n = tracks.length;
+  const [focus, setFocus] = useState(0);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement } | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const want = useRef(-1);
+  // focus moves to the entry's new place once the queue that holds it arrives (the rows re-mount then)
+  const wantFor = useRef<TrackRow[] | null>(null);
+  const tracksRef = useRef(tracks);
+  tracksRef.current = tracks;
+  const f = Math.min(focus, n - 1);
+  useEffect(() => {
+    if (want.current < 0 || tracks === wantFor.current) return;
+    listRef.current?.querySelectorAll<HTMLElement>("[data-q]")[want.current]?.focus();
+    want.current = -1;
+  });
+  const move = (i: number, dir: -1 | 1) => {
+    if (i + dir < 0 || i + dir >= n) return;
+    want.current = i + dir;
+    wantFor.current = tracks;
+    setFocus(i + dir);
+    void player.moveUpNext(i, dir < 0 ? i - 1 : i + 2);
+  };
+  const remove = (i: number) => {
+    want.current = Math.min(i, n - 2);
+    wantFor.current = tracks;
+    setFocus(Math.max(0, Math.min(i, n - 2)));
+    void player.removeUpNext(i);
+  };
+  const entries = (i: number): MenuEntry[] => [
+    { id: "up", label: tr("queue.moveUp"), shortcut: "Alt ↑", disabled: i === 0, onSelect: () => move(i, -1) },
+    { id: "down", label: tr("queue.moveDown"), shortcut: "Alt ↓", disabled: i === n - 1, onSelect: () => move(i, 1) },
+    { kind: "separator", id: "s" },
+    { id: "remove", label: tr("queue.remove"), icon: "close", shortcut: "Del", destructive: true, onSelect: () => remove(i) },
+  ];
+  useEffect(
+    () =>
+      onDrop("upnext", (p, hit) => {
+        const from = p.positions?.[0];
+        if (from === undefined || hit.index === undefined || hit.index === from || hit.index === from + 1) return;
+        want.current = hit.index > from ? hit.index - 1 : hit.index;
+        wantFor.current = tracksRef.current;
+        void player.moveUpNext(from, hit.index);
+      }),
+    [],
+  );
+  const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
+    const i = Number((document.activeElement as HTMLElement | null)?.dataset.q ?? -1);
+    if (i < 0) return;
+    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) move(i, e.key === "ArrowUp" ? -1 : 1);
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const j = Math.max(0, Math.min(n - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+      want.current = j;
+      setFocus(j);
+    } else if (e.key === "Delete" || e.key === "Backspace") remove(i);
+    else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      const el = document.activeElement as HTMLElement;
+      setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, i, opener: el });
+    } else return;
+    e.preventDefault();
+  };
+  return (
+    <>
+      <ol ref={listRef} className="q-list" onKeyDown={onKey} data-drop-list="upnext">
+        {tracks.map((t, i) => (
+          <LiveRow
+            key={`${t.id}-${i}`}
+            track={t}
+            index={i}
+            tabIndex={i === f ? 0 : -1}
+            label={`${t.title}, Up next position ${i + 1} of ${n}`}
+            onFocus={() => setFocus(i)}
+            onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "upnext", positions: [i], ids: () => [t.id], label: t.title }))}
+            onContext={(e) => {
+              e.preventDefault();
+              setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget as HTMLElement });
+            }}
+            onRemove={() => remove(i)}
+          />
+        ))}
+      </ol>
+      {ctx ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={tracks[ctx.i]?.title ?? ""} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+    </>
   );
 }
 
@@ -163,7 +254,7 @@ function LiveQueueTab() {
   const mins = Math.round([...(q?.upNext ?? []), ...(q?.contextUpcoming ?? [])].reduce((s, t) => s + t.durationSec, 0) / 60);
   return (
     <>
-      <div className="rp-scroll">
+      <div className="rp-scroll" data-drop="queue">
         <LiveNowPlaying />
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
@@ -173,11 +264,7 @@ function LiveQueueTab() {
               <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>Clear</Button>
             </div>
             <p className="t-meta q-note">Added by you{q.contextName ? ` · plays before the rest of ${q.contextName}` : ""}</p>
-            <ol className="q-list">
-              {q.upNext.map((t, i) => (
-                <LiveRow key={`${t.id}-${i}`} track={t} label={`${t.title}, Up next position ${i + 1} of ${q.upNext.length}`} onRemove={() => void player.removeUpNext(i)} />
-              ))}
-            </ol>
+            <UpNextList tracks={q.upNext} />
           </section>
         ) : null}
         {q && q.contextName && q.contextRemaining > 0 ? (

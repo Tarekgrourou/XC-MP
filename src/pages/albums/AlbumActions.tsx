@@ -1,5 +1,6 @@
 // XC-ActionGroup for albums. full: Play (primary, ink) · Shuffle | Play next · Add to queue | Favorite · Pin · More.
 // compact (preview): Play + icon buttons.
+import { PinButton } from "../../ui/PinButton";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { actions, type GroupMode } from "../../library/actions";
 import { player } from "../../library/player";
@@ -42,7 +43,7 @@ export function AlbumActions({ album, compact = false }: { album: AlbumRow; comp
       <FavoriteButton kind="album" id={album.id} on={album.favorite} name={album.title} size={size} disabled={!actions.available} />
       {compact ? null : (
         <>
-          <IconButton icon="pin" size={size} label={t("album.pin")} disabled title={t("later.update")} />
+          <PinButton kind="album" id={album.id} size={size} />
           <IconButton icon="more" size={size} label={t("album.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
         </>
       )}

@@ -1,6 +1,7 @@
 // XC-AlbumTracklist: album order (not sortable), track number first, disc headings when > 1 disc, footer.
 // Artist only on compilations when it differs; format per row only when the album mixes formats.
 // Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
+import { beginDrag } from "../../ui/drag";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { isFav, setFavorites } from "../../library/collections";
@@ -116,6 +117,7 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
         data-unavailable={tr.unsupported || tr.offline || undefined}
         onClick={() => setSel(i)}
         onDoubleClick={() => playAt(i)}
+        onPointerDown={(e) => actions.available && beginDrag(e, () => ({ kind: "tracks", label: tr.title, ids: () => [tr.id] }))}
         onContextMenu={(e: MouseEvent) => {
           e.preventDefault();
           setSel(i);

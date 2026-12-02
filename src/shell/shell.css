@@ -768,6 +768,10 @@
   padding-inline: var(--space-100);
   border-radius: var(--radius-md);
 }
+.queue-row:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
 .queue-row:hover {
   background: var(--surface-hover);
 }

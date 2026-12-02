@@ -91,7 +91,7 @@ try {
     }
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
-    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}) };
+    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}), ...(arg("playlist", "") ? { playlistId: Number(arg("playlist", "")) } : {}) };
     const result = await evaluate(`window.__xcmpRunBench(${JSON.stringify(opts)})`);
     result.cpuThrottle = `${rate}×`;
     const name = `bench-${rate}x${TAG ? `-${TAG}` : ""}.json`;

@@ -1,6 +1,7 @@
 // Albums (screen 03 / 04): directory header (count, Sort · Format · Source) → card grid (fluid, min 152),
 // virtualized by row, with the inline preview as its own row under the clicked card's row → A–Z / decade rail
 // on the inline-end edge (hidden below 1100). Grid only in v1: the Grid / List / Split switch is hidden.
+import { pinMenuEntry } from "../../library/pins";
 import { actions } from "../../library/actions";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { useFavVersion } from "../../library/collections";
@@ -214,6 +215,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(a, "next") },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(a, "queue") },
       playlistMenuEntry(a.tracks, () => actions.groupIds("album", a.id), off),
+      pinMenuEntry("album", a.id),
       { kind: "separator", id: "s" },
       { id: "open", label: t("album.open"), icon: "disc", shortcut: "Ctrl ↵", onSelect: () => open(a) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },

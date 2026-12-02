@@ -1,0 +1,59 @@
+/* Screen 09 Playlist detail. The header reuses the collection header (favorites.css); the table reuses the
+   library table (all-music.css) with a playlist column set: handle + position · title · album · ♥ · time · ⋯. */
+.pl-head {
+  margin-block-end: var(--space-500);
+}
+.pl-name {
+  all: unset;
+  cursor: text;
+  border-radius: var(--radius-sm);
+}
+.pl-name:hover {
+  background: var(--surface-hover);
+}
+.pl-name:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.pl-name:disabled {
+  cursor: default;
+  background: none;
+}
+.pl-edit {
+  min-inline-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-block-end: var(--border-1) solid var(--border-default);
+  background: none;
+  color: var(--text-primary);
+  outline: none;
+}
+.pl-edit:focus-visible {
+  border-block-end-color: var(--focus-ring);
+  box-shadow: 0 var(--border-1) 0 var(--focus-ring);
+}
+.pl-desc {
+  color: var(--text-primary);
+}
+
+/* lead cell: drag handle (shown on hover / focus) + position */
+.pl-lead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-050);
+}
+.pl-grip {
+  color: var(--text-muted);
+  visibility: hidden;
+  cursor: grab;
+}
+.tm-row:hover .pl-grip,
+.tm-row[data-focused] .pl-grip {
+  visibility: visible;
+}
+.pl-table .tm-row {
+  block-size: var(--row-track);
+}

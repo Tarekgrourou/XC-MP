@@ -11,6 +11,8 @@ import { Rail, Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { Workspace } from "./Workspace";
 import { Toasts } from "./Toasts";
+import { DragLayer } from "../ui/DragLayer";
+import { installDropTargets } from "./drop-targets";
 import { installPlaybackShortcuts } from "./shortcuts";
 import "./shell.css";
 
@@ -29,6 +31,7 @@ export function Shell() {
   useEffect(() => installHistoryShortcuts(), []);
   useEffect(() => installSearchShortcut(), []);
   useEffect(() => installPlaybackShortcuts(), []);
+  useEffect(() => installDropTargets(), []);
   useEffect(() => {
     if (docked) setDrawerOpen(false);
     if (mode !== "rail") setSidebarOverlay(false);
@@ -88,6 +91,7 @@ export function Shell() {
       </div>
       <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
       <SearchPalette />
+      <DragLayer />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>
   );

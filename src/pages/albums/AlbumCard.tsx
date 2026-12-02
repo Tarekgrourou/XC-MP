@@ -1,5 +1,7 @@
 // XC-AlbumCard (grid): artwork (contain) · title · artist · year. Single click previews (after the double-click
 // window), double-click opens; the play overlay is mounted only on the hovered or focused card.
+import { actions } from "../../library/actions";
+import { beginDrag } from "../../ui/drag";
 import { memo, useRef, useState, type RefObject } from "react";
 import type { AlbumRow } from "../../library/albums";
 import { t } from "../../i18n";
@@ -72,6 +74,7 @@ export const Card = memo(function Card({ index, a, focused, expanded, handlers, 
       }}
       onBlur={() => setHasFocus(false)}
       onPointerEnter={() => setHot(true)}
+      onPointerDown={(e) => !a.offline && beginDrag(e, () => ({ kind: "tracks", label: a.title, ids: () => actions.groupIds("album", a.id) }))}
       onPointerLeave={() => setHot(false)}
       onClick={(e) => {
         if (e.detail > 1) return;

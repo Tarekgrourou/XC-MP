@@ -33,6 +33,9 @@ export function usePlaylists(): PlaylistInfo[] {
   return list;
 }
 
+/** A playlist's name from the last loaded list (drop targets know only the id). */
+export const playlistName = (id: number) => cache.find((p) => p.id === id)?.name ?? "";
+
 /** Adds tracks to a playlist (end), then a toast with Undo. */
 export async function addToPlaylist(p: { id: number; name: string }, ids: number[]) {
   if (!ids.length) return;
