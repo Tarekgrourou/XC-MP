@@ -29,7 +29,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 ## Open risks (details in `docs/RISKS.md`)
 | ID | Risk | State |
 |---|---|---|
-| R-01 | Scroll under 4× CPU throttle | Re-opened after 5C: Albums grid at 8k px/s is 7–8.5 % late (5B build 1.8–4.8 %, interleaved A/B). Suspect: the sidebar Artists tree, mounted by default. Needs an idle-machine run (see RISKS) |
+| R-01 | Scroll under 4× CPU throttle | Open, small: on an idle machine the sidebar Artists tree adds about 2 points at 8k px/s on the Albums grid (5C mean 4.4 %, 2 of 6 runs above 5 %; no long frames). All Music unchanged (see RISKS) |
 | R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
 | R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
 | R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |

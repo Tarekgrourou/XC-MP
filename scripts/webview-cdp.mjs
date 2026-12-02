@@ -32,8 +32,11 @@ export async function launch({ exe, env = {}, port = 9334 }) {
     if (m.id && pending.has(m.id)) {
       pending.get(m.id)(m);
       pending.delete(m.id);
-    }
+    } else if (m.method) for (const l of listeners) l(m);
   });
+  const listeners = new Set();
+  /** CDP events (e.g. Tracing.dataCollected); returns an unsubscribe function */
+  const onEvent = (l) => (listeners.add(l), () => listeners.delete(l));
   const cdp = (method, params = {}) =>
     new Promise((res, rej) => {
       const mid = ++id;
@@ -57,5 +60,5 @@ export async function launch({ exe, env = {}, port = 9334 }) {
       await sleep(250);
     }
   };
-  return { cdp, evaluate, screenshot, invoke, until, sleep, close: () => (ws.close(), proc.kill()) };
+  return { cdp, onEvent, evaluate, screenshot, invoke, until, sleep, close: () => (ws.close(), proc.kill()) };
 }
