@@ -1,13 +1,13 @@
 # XC-MP · build status
 
-Updated 2026-12-03: Stage 5 is complete (5A–5E and listening modes); R-08 is mitigated. Next is Stage 6, packaging, with its plan in `docs/STAGE-6-PLAN.md` waiting for Tarek's approval. Start here in a fresh session.
+Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
 2. This file.
 3. `docs/RISKS.md` and `docs/DECISIONS.md`.
 4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
-5. The latest gate: `docs/verification/listening-modes/numbers.md`.
+5. The latest gate: `docs/verification/stage-6/numbers.md`.
 6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
 
 ## Stages
@@ -24,7 +24,7 @@ Updated 2026-12-03: Stage 5 is complete (5A–5E and listening modes); R-08 is m
 | 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
 | 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | Done, gate accepted 2026-12-03. Customize Home cut (needs the v1.1 Settings › Home design) |
 | LM | Listening modes: PB-06 menu, full-screen player (PB-05), mini player window 248 × 348 (PB-04) | Done 2026-12-03; R-08 decided and mitigated. No tinted background |
-| 6 | Packaging: NSIS installer, app icon, WebView2, logs, crash handling, About, clean-machine check | Plan written (`docs/STAGE-6-PLAN.md`), waiting for approval. Needs an app icon source (CR) |
+| 6 | Packaging: NSIS installer, app icon, WebView2, logs, crash handling, About, clean-machine check | Built 2026-12-03 (plan approved). Clean-machine check pending (Tarek). Placeholder icon until CR-01 |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
 
@@ -54,7 +54,9 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
 
 ## Left before v1 ships
-- Stage 6 (packaging), after plan approval.
+- Clean-machine install check (`verification/stage-6/numbers.md` checklist).
+- App icon: Tarek's 1024 × 1024 PNG → `src-tauri/icons/source.png`, then `npm run icons` (CR-01).
+- **Unsigned installer:** Windows shows an "unknown publisher" (SmartScreen) warning. Revisit code signing if XC-MP is distributed.
 - Open risks above: R-01 idle-machine run, R-04 cold scan, R-07 unplug test.
 - Arabic strings: native review of all drafts (including `mini.*`, `fs.*`, `lm.*`).
 - Customize Home: waits for the v1.1 Settings › Home design.
@@ -70,6 +72,8 @@ Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBen
 ## Useful commands
 - Dev UI with mock data: `npm run dev` (port 1420; no backend, so actions are disabled).
 - Release app for benches and gates: `npx tauri build --no-bundle --config src-tauri/tauri.bench.conf.json`.
+- Build the bench tools first (they are not in the installer): `cargo build --release --features dev-tools --bin scanbench` (in `src-tauri`).
+- Installer: `npx tauri build` → `src-tauri/target/release/bundle/nsis/`. Bench and gate builds use `tauri.bench.conf.json` and must not ship.
 - Backend bench: `src-tauri/target/release/scanbench.exe cold|incremental|search <lib> <db>` (test library `D:\XCMP-TestLib`, throwaway db in a scratch folder; never the user's database).
 - WebView bench: `XCMP_DB=<db> node scripts/bench-webview.mjs --only scroll --rates 1,4 --tag <name> --out <dir>`.
 - Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).

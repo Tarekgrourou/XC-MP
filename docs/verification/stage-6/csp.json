@@ -1,0 +1,27 @@
+{
+ "cspHeader": false,
+ "art": {
+  "imgs": 37,
+  "loaded": 16,
+  "sample": "http://xcart.localhost/album/1?s=256&v=2"
+ },
+ "arabic": {
+  "dir": "rtl",
+  "latin": [
+   "loaded",
+   "unloaded",
+   "loaded",
+   "unloaded",
+   "loaded",
+   "unloaded"
+  ],
+  "arabic": [
+   "loaded",
+   "loaded",
+   "loaded"
+  ],
+  "checkAr": true,
+  "sample": "تصفّح\nالرئيسية\nالمفضلة\nالأغاني\nالألبومات"
+ },
+ "violations": []
+}
