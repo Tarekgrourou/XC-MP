@@ -54,9 +54,12 @@ const THRESHOLD = 4;
 
 function locate(x: number, y: number, payload: DragPayload): Pick<DragState, "hit" | "line"> {
   const el = document.elementFromPoint(x, y) as HTMLElement | null;
-  const whole = el?.closest<HTMLElement>("[data-drop]");
-  if (whole && payload.ids) return { hit: { target: whole.dataset.drop! }, line: null };
   const list = el?.closest<HTMLElement>("[data-drop-list]");
+  // A5: a row dragged inside its own list reorders it. The list sits inside a whole-element target (Up next is
+  // inside the queue panel, data-drop="queue"); checking that first made a reorder an "Add to queue" (a copy).
+  const ownList = payload.kind === "rows" && list?.dataset.dropList === payload.list;
+  const whole = el?.closest<HTMLElement>("[data-drop]");
+  if (!ownList && whole && payload.ids) return { hit: { target: whole.dataset.drop! }, line: null };
   if (!list) return { hit: null, line: null };
   const name = list.dataset.dropList!;
   // rows only reorder inside their own list; tracks can be inserted into a list that accepts them

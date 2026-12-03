@@ -386,6 +386,19 @@ mod tests {
         assert_eq!(q.up_next.iter().copied().collect::<Vec<_>>(), vec![2, 1, 4, 3]);
         q.move_up_next(9, 0); // out of range: no change
         assert_eq!(q.up_next.len(), 4);
+        // A5: every move (any from / to, including drops at the end) keeps one entry per track
+        for from in 0..4 {
+            for to in 0..=4 {
+                let before: Vec<i64> = q.up_next.iter().copied().collect();
+                q.move_up_next(from, to);
+                let mut after: Vec<i64> = q.up_next.iter().copied().collect();
+                assert_eq!(after.len(), 4);
+                after.sort();
+                let mut b = before.clone();
+                b.sort();
+                assert_eq!(after, b);
+            }
+        }
     }
 
     use super::*;
