@@ -1,4 +1,5 @@
 // XC-RightPanel: Queue · Info · Lyrics. Docked at ≥ 1440, overlay drawer below.
+import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
@@ -24,6 +25,16 @@ function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
   return (
     <span className={`art-ph art-ph-${size}`} aria-hidden>
       <Icon name="disc" size={size === "xs" ? "sm" : "lg"} />
+    </span>
+  );
+}
+
+/** A6 / B2: the album's artwork from the user's files; the disc placeholder when the track has no album. */
+function Thumb({ albumId, size }: { albumId?: number; size: "xs" | "sm" }) {
+  if (!albumId) return <ArtPlaceholder size={size} />;
+  return (
+    <span className={`art-ph art-ph-${size} art-thumb`} aria-hidden>
+      <AlbumArtLive id={albumId} px={256} />
     </span>
   );
 }
@@ -132,7 +143,7 @@ function LiveNowPlaying() {
   }
   return (
     <div className="np-card" aria-live="polite">
-      <ArtPlaceholder size="sm" />
+      <Thumb albumId={p.track.albumId} size="sm" />
       <div className="np-text">
         <span className="t-heading np-title meta" dir="auto">{p.track.title}</span>
         {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{p.track.artist}</span> : null}
@@ -149,7 +160,7 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
   return (
     <li className="queue-row" aria-label={label} data-q={index} data-drop-index={index} tabIndex={tabIndex} onFocus={onFocus} onContextMenu={onContext} onPointerDown={onPointerDown} aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}>
       <Icon name="grip" size="md" className="queue-grip" />
-      <ArtPlaceholder size="xs" />
+      <Thumb albumId={track.albumId} size="xs" />
       <div className="queue-text">
         <span className="t-body meta" dir="auto">{track.title}</span>
         {track.artist ? <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span> : null}

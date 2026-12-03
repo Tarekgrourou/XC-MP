@@ -8,6 +8,7 @@ import { player } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
+import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
 import { navigate } from "./nav";
 import "./search.css";
@@ -299,7 +300,14 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
       onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
     >
       <span className="sp-art" data-round={item.kind === "artist" || undefined} aria-hidden>
-        <Icon name={icon} size="md" />
+        {/* A6: tracks and albums show their album artwork (placeholder when there is none) */}
+        {item.kind === "album" ? (
+          <AlbumArtLive id={item.hit.id} px={256} />
+        ) : item.kind === "track" && item.row.albumId ? (
+          <AlbumArtLive id={item.row.albumId} px={256} />
+        ) : (
+          <Icon name={icon} size="md" />
+        )}
       </span>
       <span className="sp-text">
         {item.kind === "all" ? <span className="sp-label t-body">{label}</span> : <Label text={label} query={query} />}

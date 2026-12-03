@@ -121,6 +121,13 @@
   background: var(--surface-raised);
   color: var(--text-muted);
 }
+.sp-art {
+  overflow: hidden;
+}
+.sp-art .xc-art {
+  inline-size: 100%;
+  block-size: 100%;
+}
 .sp-art[data-round] {
   border-radius: var(--radius-full);
 }

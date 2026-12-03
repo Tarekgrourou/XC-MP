@@ -686,6 +686,14 @@
   box-shadow: var(--elev-art);
   color: var(--text-muted);
 }
+/* A6: artwork inside the queue thumbnails fills the slot */
+.art-thumb {
+  overflow: hidden;
+}
+.art-thumb .xc-art {
+  inline-size: 100%;
+  block-size: 100%;
+}
 .art-ph-xs {
   inline-size: var(--art-xs);
   block-size: var(--art-xs);
