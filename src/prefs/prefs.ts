@@ -58,6 +58,9 @@ export interface Prefs {
   digits: Digits;
   dateFormat: DateFormat;
   detectDir: boolean;
+  /** Listening modes (PB-06): the last mode used, and whether clicking the play-bar artwork opens it. */
+  lmLast: "fs" | "mini";
+  lmArtLast: boolean;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -84,6 +87,8 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   digits: "western",
   dateFormat: "dmy",
   detectDir: true,
+  lmLast: "fs",
+  lmArtLast: true,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -133,6 +138,8 @@ function sanitize(p: Partial<Prefs>): Prefs {
     digits: pick(p.digits, ["western", "arabic"] as const, DEFAULTS.digits),
     dateFormat: pick(p.dateFormat, ["dmy", "mdy", "iso"] as const, DEFAULTS.dateFormat),
     detectDir: typeof p.detectDir === "boolean" ? p.detectDir : DEFAULTS.detectDir,
+    lmLast: pick(p.lmLast, ["fs", "mini"] as const, DEFAULTS.lmLast),
+    lmArtLast: typeof p.lmArtLast === "boolean" ? p.lmArtLast : DEFAULTS.lmArtLast,
   };
 }
 

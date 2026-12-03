@@ -1,6 +1,6 @@
 // XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · queue · volume.
 // Driven by the Rust engine (src/library/player.ts). The browser preview has no engine and shows mock data.
-// Listening modes (mini / full screen) are left out until approved (CLAUDE.md § v1 scope).
+// Listening modes (PB-06): the artwork opens the last mode used; the modes menu sits after the volume.
 import { t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +9,9 @@ import { IconButton, Slider } from "../ui/controls";
 import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/library";
 import { player, usePlayer, usePosition, type OutputDevice, type RepeatMode } from "../library/player";
 import { setPrefs, usePrefs } from "../prefs/prefs";
+import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
+import { AlbumArtLive, DiscPlaceholder } from "../pages/albums/AlbumArt";
+import { openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
 
@@ -54,6 +57,32 @@ function OutputMenu({ current, onClose }: { current: string | null; onClose: () 
   );
 }
 
+/** PB-06 Listening modes: grouped menu (mini player, full screen, artwork behaviour). */
+function ModesButton({ disabled }: { disabled: boolean }) {
+  const prefs = usePrefs();
+  const menu = useMenu();
+  const entries: MenuEntry[] = [
+    { kind: "heading", id: "h", label: t("lm.modes") },
+    { id: "mini", icon: "miniwin", label: t("lm.mini"), sub: t("lm.mini.sub"), shortcut: "Ctrl M", disabled, onSelect: openMini },
+    { id: "fs", icon: "m-fs", label: t("lm.fs"), sub: t("lm.fs.sub"), shortcut: "F11", disabled, onSelect: openFullScreen },
+    { kind: "separator", id: "s" },
+    { id: "last", label: t("lm.artLast"), checked: prefs.lmArtLast, onSelect: () => setPrefs({ lmArtLast: !prefs.lmArtLast }) },
+  ];
+  return (
+    <>
+      <IconButton
+        icon="m-modes"
+        label={t("lm.modes")}
+        size="md"
+        aria-haspopup="menu"
+        aria-expanded={!!menu.state}
+        onClick={(e) => menu.openFromButton(e.currentTarget, "end")}
+      />
+      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("lm.modes")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+    </>
+  );
+}
+
 export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const prefs = usePrefs();
   const live = usePlayer();
@@ -91,9 +120,16 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   return (
     <footer className="playbar" aria-label={t("pb.region")}>
       <div className="pb-now">
-        <span className="art-ph art-ph-sm" aria-hidden>
-          <Icon name="disc" size="lg" />
-        </span>
+        <button
+          type="button"
+          className="pb-art"
+          disabled={nothing}
+          aria-label={prefs.lmArtLast && prefs.lmLast === "mini" ? t("lm.mini") : t("lm.artFs")}
+          title={prefs.lmArtLast && prefs.lmLast === "mini" ? `${t("lm.mini")} (Ctrl M)` : `${t("lm.artFs")} (F11)`}
+          onClick={openLastMode}
+        >
+          {track?.albumId ? <AlbumArtLive id={track.albumId} px={256} /> : <DiscPlaceholder />}
+        </button>
         <div className="pb-now-text" aria-live="polite">
           {track ? (
             <>
@@ -196,6 +232,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             valueText={(v) => `${Math.round(v * 100)} %`}
           />
         </div>
+        <ModesButton disabled={nothing} />
       </div>
     </footer>
   );

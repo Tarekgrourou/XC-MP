@@ -285,6 +285,91 @@
       "$type": "dimension",
       "$value": "36px",
       "$source": "COMPONENT-REGISTRY.md XC-Tabs (underline: page level, h36)"
+    },
+    "fs-btn": {
+      "$type": "dimension",
+      "$value": "48px",
+      "$source": "COMPONENT-REGISTRY.md XC-Transport (variants: full screen 48)"
+    },
+    "fs-play": {
+      "$type": "dimension",
+      "$value": "60px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html (full screen player: play / pause 60 round)"
+    },
+    "fs-art": {
+      "$type": "dimension",
+      "$value": "max(160px, min(58vh, 38vw, calc(100vh - 200px)))",
+      "$source": "dmp50-modes.js lmVals (artS, no side panel)"
+    },
+    "fs-art-side": {
+      "$type": "dimension",
+      "$value": "max(120px, min(36vh, 26vw, calc(100vh - 470px)))",
+      "$source": "dmp50-modes.js lmVals (artS, lyrics or queue open)"
+    },
+    "fs-meta-w": {
+      "$type": "dimension",
+      "$value": "min(36vw, 540px)",
+      "$source": "dmp50-modes.js lmVals (metaW)"
+    },
+    "fs-meta-w-side": {
+      "$type": "dimension",
+      "$value": "min(36vw, 460px)",
+      "$source": "dmp50-modes.js lmVals (metaW, side panel open)"
+    },
+    "fs-gap": {
+      "$type": "dimension",
+      "$value": "72px",
+      "$source": "dmp50-modes.js lmVals (gap art to text)"
+    },
+    "fs-gap-side": {
+      "$type": "dimension",
+      "$value": "28px",
+      "$source": "dmp50-modes.js lmVals (gap, side panel open)"
+    },
+    "fs-pad-inline": {
+      "$type": "dimension",
+      "$value": "6vw",
+      "$source": "dmp50-modes.js lmVals (boxPad 0 6vw)"
+    },
+    "fs-pad-side": {
+      "$type": "dimension",
+      "$value": "7vw",
+      "$source": "dmp50-modes.js lmVals (boxPad 0 0 0 7vw, side panel open)"
+    },
+    "fs-queue-row-h": {
+      "$type": "dimension",
+      "$value": "60px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html (full screen queue row h 60)"
+    },
+    "fs-queue-art": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html (full screen queue art 44)"
+    },
+    "fs-idle-ms": {
+      "$type": "duration",
+      "$value": "3000ms",
+      "$source": "dmp50-modes.js lmIdle (controls hide after 3 s without input)"
+    },
+    "mini-w": {
+      "$type": "dimension",
+      "$value": "248px",
+      "$source": "dmp50-playback.js MINI_W (approved by Tarek 2026-12-03 over the registry's 420)"
+    },
+    "mini-h": {
+      "$type": "dimension",
+      "$value": "348px",
+      "$source": "dmp50-playback.js MINI_H"
+    },
+    "mini-art": {
+      "$type": "dimension",
+      "$value": "216px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html (mini player art 216)"
+    },
+    "mini-play": {
+      "$type": "dimension",
+      "$value": "52px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html (mini player play / pause 52 round)"
     }
   }
 }

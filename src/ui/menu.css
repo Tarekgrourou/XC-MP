@@ -77,6 +77,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* grouped menu: label with a second line */
+.xc-menu-item[data-sub] {
+  block-size: auto;
+  min-block-size: var(--control-sm);
+  padding-block: var(--space-150);
+}
+.xc-menu-label-2 {
+  display: flex;
+  flex-direction: column;
+}
+.xc-menu-sub {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .xc-menu-shortcut {
   color: var(--text-muted);
   margin-inline-start: var(--space-400);

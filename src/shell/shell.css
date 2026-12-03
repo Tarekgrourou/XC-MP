@@ -860,6 +860,18 @@
   background: var(--surface-panel);
   border-block-start: var(--border-1) solid var(--border-subtle);
 }
+/* play-bar artwork: opens the last listening mode (PB-06) */
+.pb-art {
+  flex: none;
+  inline-size: var(--art-sm);
+  block-size: var(--art-sm);
+  padding: 0;
+  border-radius: var(--art-radius);
+  overflow: hidden;
+}
+.pb-art:disabled {
+  cursor: default;
+}
 .pb-now {
   display: flex;
   align-items: center;

@@ -17,6 +17,8 @@ import { SettingsHost } from "../settings/SettingsDialog";
 import { DragLayer } from "../ui/DragLayer";
 import { installDropTargets } from "./drop-targets";
 import { installPlaybackShortcuts } from "./shortcuts";
+import { installModeShortcuts } from "../modes/modes";
+import { FullScreenPlayer } from "../modes/FullScreenPlayer";
 import "./shell.css";
 
 export function Shell() {
@@ -34,6 +36,7 @@ export function Shell() {
   useEffect(() => installHistoryShortcuts(), []);
   useEffect(() => installSearchShortcut(), []);
   useEffect(() => installPlaybackShortcuts(), []);
+  useEffect(() => installModeShortcuts(), []);
   useEffect(() => installDropTargets(), []);
   useEffect(() => {
     if (docked) setDrawerOpen(false);
@@ -96,6 +99,7 @@ export function Shell() {
       <SearchPalette />
       <DragLayer />
       <SettingsHost />
+      <FullScreenPlayer />
       <ConfirmHost />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>

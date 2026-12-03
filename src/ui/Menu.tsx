@@ -14,6 +14,8 @@ export type MenuItem = {
       label: string;
       icon?: IconName;
       shortcut?: string;
+      /** second line (grouped menu, e.g. Listening modes) */
+      sub?: string;
       checked?: boolean;
       disabled?: boolean;
       /** reason shown as a tooltip when disabled */
@@ -171,13 +173,21 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
             title={it.disabled ? it.hint : undefined}
             tabIndex={-1}
             className="xc-menu-item t-body"
+            data-sub={it.sub ? true : undefined}
             data-destructive={it.destructive || undefined}
             data-active={active === i || undefined}
             onMouseEnter={() => setActive(i)}
             onClick={() => choose(i)}
           >
             <span className="xc-menu-icon">{it.checked ? <Icon name="check" size="md" /> : it.icon ? <Icon name={it.icon} size="md" /> : null}</span>
-            <span className="xc-menu-label" dir="auto">{it.label}</span>
+            {it.sub ? (
+              <span className="xc-menu-label xc-menu-label-2">
+                <span dir="auto">{it.label}</span>
+                <span className="t-meta xc-menu-sub" dir="auto">{it.sub}</span>
+              </span>
+            ) : (
+              <span className="xc-menu-label" dir="auto">{it.label}</span>
+            )}
             {it.shortcut ? <span className="xc-menu-shortcut t-meta" dir="ltr">{it.shortcut}</span> : null}
             {it.submenu ? <Icon name="chev" size="xs" className="mirror" /> : null}
           </button>

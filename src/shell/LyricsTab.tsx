@@ -47,7 +47,9 @@ function useActiveLine(lines: [number, string][] | null) {
   return active;
 }
 
-export function LyricsTab() {
+/** `full`: the full-screen player's side panel (active line np-title, others title-1; TOKEN-AUDIT build mapping). */
+export function LyricsTab({ variant = "panel" }: { variant?: "panel" | "full" } = {}) {
+  const full = variant === "full";
   const s = usePlayer();
   const track = s.track;
   const [lyr, setLyr] = useState<Lyrics | null | undefined>(undefined);
@@ -98,7 +100,7 @@ export function LyricsTab() {
   return (
     <div
       ref={scrollRef}
-      className="rp-scroll lyr"
+      className={full ? "rp-scroll lyr lyr-full" : "rp-scroll lyr"}
       onWheel={() => (userAt.current = Date.now())}
       onTouchMove={() => (userAt.current = Date.now())}
       onKeyDown={() => (userAt.current = Date.now())}
@@ -112,7 +114,7 @@ export function LyricsTab() {
             <span
               key={i}
               data-lyr={i}
-              className={i === active ? "t-heading lyr-line" : "t-body lyr-line"}
+              className={`${i === active ? (full ? "t-np-title" : "t-heading") : full ? "t-title-1" : "t-body"} lyr-line`}
               data-state={i === active ? "on" : i < active ? "past" : "next"}
               data-gap={text === "" || undefined}
               aria-current={i === active || undefined}
@@ -123,7 +125,7 @@ export function LyricsTab() {
           ))}
         </>
       ) : (
-        <p className="t-body lyr-plain" dir="auto">
+        <p className={full ? "t-title-2 lyr-plain" : "t-body lyr-plain"} dir="auto">
           {lyr.text}
         </p>
       )}
