@@ -95,6 +95,18 @@ fn art_stats() -> Option<ArtStats> {
     })
 }
 
+/// Settings › Library › Artwork cache: bytes on disk.
+#[tauri::command]
+async fn art_cache_size() -> u64 {
+    tauri::async_runtime::spawn_blocking(|| ART.get().map(|a| a.cache_bytes()).unwrap_or(0)).await.unwrap_or(0)
+}
+
+/// Settings › Library › Clear artwork cache: bytes freed.
+#[tauri::command]
+async fn art_cache_clear() -> u64 {
+    tauri::async_runtime::spawn_blocking(|| ART.get().map(|a| a.clear_cache()).unwrap_or(0)).await.unwrap_or(0)
+}
+
 struct AppState {
     lib: Arc<Library>,
     player: player::Player,
@@ -717,7 +729,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
+            albums_query, albums_rows, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,

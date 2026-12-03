@@ -292,7 +292,20 @@ impl ArtService {
         };
     }
 
-    /// Size of the thumbnail cache on disk (gate report).
+    /// Settings › Clear artwork cache: removes every thumbnail (only the cache's own .jpg files). They are made again
+    /// from the music files when next shown. Returns the bytes freed.
+    pub fn clear_cache(&self) -> u64 {
+        let Ok(dir) = std::fs::read_dir(&self.dir) else { return 0 };
+        dir.flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "jpg"))
+            .filter_map(|e| {
+                let len = e.metadata().map(|m| m.len()).unwrap_or(0);
+                std::fs::remove_file(e.path()).ok().map(|_| len)
+            })
+            .sum()
+    }
+
+    /// Size of the thumbnail cache on disk (Settings › Library, gate report).
     pub fn cache_bytes(&self) -> u64 {
         std::fs::read_dir(&self.dir).map(|d| d.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0)
     }
