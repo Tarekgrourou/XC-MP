@@ -113,15 +113,22 @@ export async function setScanPaused(paused: boolean) {
 /** S-08 "Remove": explicit, confirmed with the number of tracks that leave the library. */
 export async function removeSource(s: SourceInfo) {
   const { confirm } = await import("../ui/Confirm");
-  const n = s.tracks + s.unsupported;
+  // tracks, favorites and playlist entries that leave the library with the source
+  const [n, favs, entries] = await (await invoke())<[number, number, number]>("source_impact", { id: s.id }).catch(() => [s.tracks + s.unsupported, 0, 0] as [number, number, number]);
   const ok = await confirm({
     title: t("src.removeTitle"),
-    body: t("src.removeBody", { name: sourceName(s.path), n }),
+    body: [t("src.removeBody", { name: sourceName(s.path), n }), t("src.removeFavs", { n: favs }), t("src.removePl", { n: entries }), t("src.removeFiles")].join(" "),
     confirmLabel: t("src.remove"),
     cancelLabel: t("src.cancel"),
   });
   if (!ok) return;
   await (await invoke())("source_remove", { id: s.id });
+  await refreshStatus();
+}
+
+/** Settings › Library › Rescan: one source, incremental. */
+export async function rescanSource(s: SourceInfo) {
+  await (await invoke())("source_rescan", { id: s.id });
   await refreshStatus();
 }
 

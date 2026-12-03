@@ -191,6 +191,20 @@ fn source_add(st: State<AppState>, path: String) -> Res<i64> {
     Ok(id)
 }
 
+/// Remove source confirm: what leaves the library with it (tracks, favorites, playlist entries).
+#[tauri::command]
+fn source_impact(st: State<AppState>, id: i64) -> Res<(i64, i64, i64)> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    c.query_row(
+        "SELECT (SELECT COUNT(*) FROM tracks WHERE source_id = ?1),
+                (SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.source_id = ?1),
+                (SELECT COUNT(*) FROM playlist_items p JOIN tracks t ON t.id = p.track_id WHERE t.source_id = ?1)",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )
+    .map_err(err)
+}
+
 /// Settings › Library › Rescan (one source).
 #[tauri::command]
 fn source_rescan(st: State<AppState>, id: i64) -> Res<()> {
@@ -813,7 +827,7 @@ pub fn run() {
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, source_rescan, scan_pause, rescan])
+            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

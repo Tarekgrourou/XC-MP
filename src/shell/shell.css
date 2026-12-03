@@ -485,6 +485,10 @@
 .source-add {
   padding-inline: var(--space-200);
 }
+.source-more {
+  flex: none;
+  margin-inline-start: auto;
+}
 .source-row[data-problem] {
   background: var(--status-warning-bg);
   border-radius: var(--radius-md);

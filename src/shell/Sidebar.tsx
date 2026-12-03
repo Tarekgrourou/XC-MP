@@ -4,11 +4,11 @@ import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { pins, type PinInfo } from "../library/collections";
 import { movePin, usePins } from "../library/pins";
-import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
+import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t, type MessageKey, num } from "../i18n";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { monogram } from "../pages/artists/ArtistAvatar";
-import { isUnavailable, pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
+import { isUnavailable, pickAndAddFolder, regrantSource, removeSource, rescanSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
 import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
@@ -169,6 +169,14 @@ const STATUS_KEY: Record<SourceInfo["status"], MessageKey> = { scanning: "src.st
 
 function SourceRow({ s }: { s: SourceInfo }) {
   const problem = s.status === "cant_read" || isUnavailable(s);
+  const menu = useMenu();
+  // A2: every source, whatever its state: Rescan · Change location… · Remove… (count confirm)
+  const entries: MenuEntry[] = [
+    { id: "rescan", label: t("src.rescan"), icon: "refresh", disabled: s.status === "scanning", onSelect: () => void rescanSource(s) },
+    { id: "move", label: t("src.changeLocation"), icon: "folder", onSelect: () => void regrantSource(s) },
+    { kind: "separator", id: "s" },
+    { id: "remove", label: t("src.removeMenu"), destructive: true, onSelect: () => void removeSource(s) },
+  ];
   return (
     <div className="source-row" data-problem={problem || undefined}>
       <Icon name={s.status === "offline" ? "drive" : "folder"} size="md" />
@@ -191,6 +199,10 @@ function SourceRow({ s }: { s: SourceInfo }) {
           </span>
         ) : null}
       </div>
+      {usingRealLibrary ? (
+        <IconButton icon="more" size="sm" className="source-more" label={t("src.more", { name: sourceName(s.path) })} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget, "end")} />
+      ) : null}
+      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={sourceName(s.path)} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
     </div>
   );
 }
