@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { artists, type ArtistRow } from "../library/artists";
 import type { AlbumRow } from "../library/albums";
+import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { library } from "../library/client";
 import { t, num } from "../i18n";
 import { usePrefs } from "../prefs/prefs";
@@ -182,6 +183,9 @@ export function ArtistTree() {
           onFocus={() => setFocus(i)}
           onClick={() => navigate("album", { albumId: it.al.id })}
         >
+          <span className="tree-art" aria-hidden>
+            <AlbumArtLive id={it.al.id} px={256} />
+          </span>
           <span className="tree-label t-body meta" dir="auto">{it.al.title}</span>
           {it.al.year ? <span className="tree-count t-tech">{it.al.year}</span> : null}
         </div>,
