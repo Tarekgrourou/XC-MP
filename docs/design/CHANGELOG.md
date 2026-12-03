@@ -32,6 +32,8 @@ Decisions made during the build, so the registry and the app do not diverge. Fol
 - **Lyrics empty state (copy change from the prototype):** the body reads "Embed lyrics in the file's tags to see them here." The prototype's text also suggested an `.lrc` file next to the audio file, which v1 does not read (embedded lyrics only). Decided 2026-12-02.
 - **Playlist and Favorites headers:** bottom-aligned, matching the album and artist headers (decided 2026-12-02). INTERACTION-PATTERNS asks for top alignment ("Requires approval"); that change is not approved.
 - **Delete playlist:** a toast with Undo (10 s), no confirm dialog. Deleting a playlist changes no files and is fully reversible within the window (decided 2026-12-02).
+- **Genres and History hidden in v1 (decided 2026-12-03):** both leave the sidebar and the icon rail. History is covered by the All Music saved view "Listening"; a History page is a v1.1 candidate. Genre detail stays V2.
+- **Settings in v1 (decided 2026-12-03):** General (open on start), Appearance (all v1 rows), Language & region, Playback (ReplayGain, when the queue ends), Audio (output device, signal path), Library (sources, hide unavailable, Clear artwork cache), About. The Layout group, the Keyboard list and the Home group are deferred to v1.1. Rows for features outside v1 (exclusive mode, EQ, crossfade, waveform, profiles, tray, launch at sign-in, media keys, custom accent colour) are left out.
 - **All Music saved view "Listening":** sorted by last played, newest first. The prototype (`dmp50-v2.js`) stores ascending; decided 2026-12-01. Rating is left out of its columns (no ratings in v1).
 
 ### To merge into COMPONENT-REGISTRY.md in v1.1
@@ -41,6 +43,8 @@ Decisions made during the build, so the registry and the app do not diverge. Fol
 - Alt ↑ / Alt ↓ move the focused row in a playlist and in the queue (build value, decided 2026-12-02; the design gives no key).
 - Playlist folders (XC-NavItem "playlist (+ folder)"): deferred past v1.
 - M3U export as a playlist backup: not in v1.
+- Settings groups deferred to v1.1: Layout & Workspace, Keyboard (shortcut list), Home (Customize Home stays on the Home page in v1).
+- History page (v1.1 candidate).
 
 ### Decisions
 - RTL is in scope for v1. Metadata aligns to the interface edge; the transport stays LTR.
