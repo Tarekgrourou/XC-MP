@@ -708,6 +708,16 @@ fn install_panic_hook() {
     }));
 }
 
+/// Preferences file for tauri-plugin-store. A throwaway database (XCMP_DB, used by benches and gates) gets its own
+/// prefs file next to it, so test runs never change the user's real preferences.
+#[tauri::command]
+fn prefs_file() -> String {
+    match std::env::var("XCMP_DB") {
+        Ok(db) => PathBuf::from(db).with_extension("prefs.json").to_string_lossy().into_owned(),
+        Err(_) => "prefs.json".into(),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     install_panic_hook();
@@ -768,6 +778,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            prefs_file,
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,

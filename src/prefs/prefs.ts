@@ -164,7 +164,10 @@ export function applyPrefs(p: Prefs = state) {
 
 async function storeHandle() {
   const { load } = await import("@tauri-apps/plugin-store");
-  return load(STORE_FILE, { autoSave: 200, defaults: {} });
+  const { invoke } = await import("@tauri-apps/api/core");
+  // a throwaway DB (benches, gates) gets its own prefs file; normal runs use STORE_FILE in the app data folder
+  const file = await invoke<string>("prefs_file").catch(() => STORE_FILE);
+  return load(file, { autoSave: 200, defaults: {} });
 }
 
 export function setPrefs(patch: Partial<Prefs>) {
