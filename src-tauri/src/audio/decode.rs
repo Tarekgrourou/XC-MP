@@ -32,7 +32,13 @@ pub struct Source {
 }
 
 impl Source {
+    /// Opens a file for decoding. A panic inside Symphonia on a broken file becomes an error for that file
+    /// (shown as unplayable, S-07) instead of killing the audio thread.
     pub fn open(path: &Path) -> Result<Source, String> {
+        std::panic::catch_unwind(|| Self::open_inner(path)).unwrap_or_else(|_| Err("decoder panicked".into()))
+    }
+
+    fn open_inner(path: &Path) -> Result<Source, String> {
         let file = File::open(path).map_err(|e| format!("open: {e}"))?;
         let mss = MediaSourceStream::new(Box::new(file), Default::default());
         let mut hint = Hint::new();
@@ -93,7 +99,16 @@ impl Source {
     }
 
     /// Next chunk of interleaved f32 samples (file rate, `channels` wide), or None at the end of the file.
+    /// A decoder panic mid-file is an error for this file (the caller ends it and moves on).
     pub fn next(&mut self) -> Result<Option<&[f32]>, String> {
+        let this = self;
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            let this = this; // moved in, so the closure is FnOnce and the slice can outlive it
+            this.next_inner()
+        })).unwrap_or_else(|_| Err("decoder panicked".into()))
+    }
+
+    fn next_inner(&mut self) -> Result<Option<&[f32]>, String> {
         loop {
             let packet = match self.format.next_packet() {
                 Ok(Some(p)) => p,

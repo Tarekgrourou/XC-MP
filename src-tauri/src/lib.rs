@@ -688,8 +688,29 @@ fn db_path(app: &tauri::App) -> PathBuf {
     app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from(".")).join("library.db")
 }
 
+/// Every panic goes to the log file: thread, message and location, plus a backtrace for the first few
+/// (a library with many broken files must not fill the log with them). Panics in tag reading, artwork and
+/// decoding are caught per file; anything else still ends the app after this is written.
+fn install_panic_hook() {
+    static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let n = COUNT.fetch_add(1, Ordering::Relaxed);
+        let thread = std::thread::current();
+        let name = thread.name().unwrap_or("unnamed");
+        if n < 5 {
+            log::error!("PANIC in thread {name}: {info}
+{}", std::backtrace::Backtrace::force_capture());
+        } else {
+            log::error!("PANIC in thread {name}: {info}");
+        }
+        default(info);
+    }));
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    install_panic_hook();
     tauri::Builder::default()
         // Logs stay on this machine: one rotating file in the app's log folder, nothing is sent anywhere.
         .plugin(
@@ -708,6 +729,10 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
         .setup(|app| {
             log::info!("XC-MP {} starting", app.package_info().version);
+            // Stage 6 gate: prove a panic reaches the log and the app keeps running (a side thread dies, nothing else)
+            if std::env::var_os("XCMP_TEST_PANIC").is_some() {
+                let _ = std::thread::Builder::new().name("panic-test".into()).spawn(|| panic!("XCMP_TEST_PANIC"));
+            }
             let path = db_path(app);
             let lib = Arc::new(Library::open(&path)?);
             let paused = Arc::new(AtomicBool::new(false));
