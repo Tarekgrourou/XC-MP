@@ -731,5 +731,5 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
 }
 
 fn log_err(msg: &str) {
-    eprintln!("[xcmp audio] {msg}");
+    log::error!("audio: {msg}");
 }

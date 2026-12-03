@@ -502,12 +502,15 @@ fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
             let _ = app.emit("queue-changed", ());
         }
         player::UiEvent::OutputLost(d) => {
+            log::warn!("output device lost: {d}");
             let _ = app.emit("output-lost", d);
         }
         player::UiEvent::OutputRestored(d) => {
+            log::info!("output device back: {d}");
             let _ = app.emit("output-restored", d);
         }
         player::UiEvent::Unplayable { title, format } => {
+            log::warn!("can't play {format}: {title}");
             let _ = app.emit("track-unplayable", serde_json::json!({ "title": title, "format": format }));
         }
     }
@@ -630,7 +633,10 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                         }
                     }
                 };
-                let _ = scan::scan_source(&mut c, id, Path::new(&path), cold, &paused, &on_progress);
+                match scan::scan_source(&mut c, id, Path::new(&path), cold, &paused, &on_progress) {
+                    Ok(s) => log::info!("scan {} (cold {cold}): {s:?}", path),
+                    Err(e) => log::error!("scan {path} failed: {e}"),
+                }
                 *progress.lock().unwrap() = None;
                 let _ = lib.rebuild();
                 let _ = app.emit("library-changed", lib.total());
@@ -685,12 +691,23 @@ fn db_path(app: &tauri::App) -> PathBuf {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Logs stay on this machine: one rotating file in the app's log folder, nothing is sent anywhere.
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .clear_targets()
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: Some("xcmp".into()) }))
+                .level(log::LevelFilter::Info)
+                .max_file_size(1_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(3))
+                .build(),
+        )
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         // window size, position and maximized state (approved 2026-12-03)
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
         .setup(|app| {
+            log::info!("XC-MP {} starting", app.package_info().version);
             let path = db_path(app);
             let lib = Arc::new(Library::open(&path)?);
             let paused = Arc::new(AtomicBool::new(false));

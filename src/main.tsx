@@ -6,7 +6,9 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import { applyPrefs, hydratePrefs, usePrefs } from "./prefs/prefs";
 import { App } from "./App";
+import { installErrorLogging } from "./logging";
 
+installErrorLogging();
 applyPrefs();
 document.body.insertAdjacentHTML("afterbegin", sprite);
 void hydratePrefs();
