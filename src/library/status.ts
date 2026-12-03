@@ -3,6 +3,7 @@
 import { t } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
+import { getPrefs } from "../prefs/prefs";
 
 export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline";
 
@@ -124,7 +125,7 @@ export async function regrantSource(s: SourceInfo) {
 }
 
 // ---------- S-09 "Hide unavailable" (session only) ----------
-let hideUnavailable = false;
+let hideUnavailable = getPrefs().hideUnavailable;
 const hideListeners = new Set<() => void>();
 export function setHideUnavailable(v: boolean) {
   hideUnavailable = v;

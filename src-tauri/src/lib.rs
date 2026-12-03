@@ -546,6 +546,10 @@ fn player_set_repeat(st: State<AppState>, repeat: queue::Repeat) {
     st.player.set_repeat(repeat);
 }
 #[tauri::command]
+fn player_set_queue_end(st: State<AppState>, wrap: bool) {
+    st.player.set_queue_end_wrap(wrap);
+}
+#[tauri::command]
 fn player_outputs(st: State<AppState>) -> Vec<audio::output::DeviceInfo> {
     st.player.outputs()
 }
@@ -671,6 +675,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        // window size, position and maximized state (approved 2026-12-03)
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
         .setup(|app| {
             let path = db_path(app);
@@ -709,7 +715,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
-            player_set_volume, player_set_shuffle, player_set_repeat, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
+            player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
             albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,

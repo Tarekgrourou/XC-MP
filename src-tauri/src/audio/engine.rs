@@ -53,6 +53,9 @@ pub struct Status {
     /// S-10: the output device was lost; playback is paused until the user acts.
     pub output_lost: bool,
     pub underruns: u64,
+    /// Signal path (Settings › Audio): the shared-mode stream rate (0 = no stream) and the playing item's ReplayGain factor.
+    pub out_rate: u32,
+    pub gain: f32,
 }
 
 #[derive(Debug, Clone)]
@@ -404,6 +407,8 @@ impl Ctl {
             device: self.output.as_ref().map(|o| o.device.clone()).or_else(|| self.lost.clone()),
             output_lost: self.lost.is_some(),
             underruns: self.shared.underruns.load(Ordering::Relaxed),
+            out_rate: if self.output.is_some() { self.rate } else { 0 },
+            gain: it.map_or(1.0, |i| i.gain),
         }
     }
 

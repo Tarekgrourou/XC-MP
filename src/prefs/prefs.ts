@@ -10,6 +10,10 @@ export type Density = (typeof TOKENS.densities)[number];
 export type ArtRadius = (typeof TOKENS.artRadius)[number];
 export type Lang = "en" | "ar";
 export type PanelTab = "queue" | "info" | "lyrics";
+export type StartPage = "home" | "last" | "all-music";
+export type TopPage = "home" | "favorites" | "all-music" | "albums" | "artists";
+export type ReplayGain = "off" | "track" | "album";
+export type QueueEnd = "stop" | "repeat";
 
 export interface Prefs {
   theme: Theme;
@@ -36,6 +40,14 @@ export interface Prefs {
   /** Artists page: sort and direction */
   artistsSort: "name" | "plays" | "recent" | "added";
   artistsDir: 1 | -1;
+  /** Settings › General: the page shown at start; `lastPage` is the last top-level page visited. */
+  openOn: StartPage;
+  lastPage: TopPage;
+  /** Settings › Playback */
+  replayGain: ReplayGain;
+  queueEnd: QueueEnd;
+  /** Settings › Library › Unavailable tracks: the default; the S-09 banner's Hide / Show changes it for the session. */
+  hideUnavailable: boolean;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -53,6 +65,11 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   albumsSource: null,
   artistsSort: "name",
   artistsDir: 1,
+  openOn: "home",
+  lastPage: "home",
+  replayGain: "track",
+  queueEnd: "stop",
+  hideUnavailable: false,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -93,6 +110,11 @@ function sanitize(p: Partial<Prefs>): Prefs {
     albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
     artistsDir: p.artistsDir === -1 ? -1 : 1,
+    openOn: pick(p.openOn, ["home", "last", "all-music"] as const, DEFAULTS.openOn),
+    lastPage: pick(p.lastPage, ["home", "favorites", "all-music", "albums", "artists"] as const, DEFAULTS.lastPage),
+    replayGain: pick(p.replayGain, ["off", "track", "album"] as const, DEFAULTS.replayGain),
+    queueEnd: pick(p.queueEnd, ["stop", "repeat"] as const, DEFAULTS.queueEnd),
+    hideUnavailable: typeof p.hideUnavailable === "boolean" ? p.hideUnavailable : DEFAULTS.hideUnavailable,
   };
 }
 
@@ -129,6 +151,15 @@ export async function hydratePrefs() {
   const saved = await s.get<Partial<Prefs>>("prefs");
   if (saved) setPrefs(saved);
 }
+
+/** Change listener outside React (engine settings follow prefs). */
+export function subscribePrefs(l: () => void) {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+
+/** Defaults, for the Settings "modified" dot. */
+export const PREF_DEFAULTS: Readonly<Prefs> = DEFAULTS;
 
 export function usePrefs(): Prefs {
   return useSyncExternalStore(

@@ -28,6 +28,7 @@ notify-debouncer-full = "0.8.0"
 icu_collator = "2.4.0"
 icu_normalizer = "2.4.0"
 tauri-plugin-dialog = "2.9.0"
+tauri-plugin-window-state = "2"
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "alac", "flac", "mp3", "isomp4", "ogg", "vorbis", "wav", "aiff", "pcm", "opt-simd", "all-meta"] }
 cpal = "0.18"
 rtrb = "0.4"

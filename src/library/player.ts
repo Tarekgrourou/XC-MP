@@ -2,6 +2,7 @@
 // "queue-changed" and sends commands. Position is interpolated between 10 Hz updates for a smooth bar.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
+import { getPrefs, subscribePrefs } from "../prefs/prefs";
 import type { TrackRow } from "./types";
 
 export type PlayState = "stopped" | "playing" | "paused";
@@ -22,6 +23,9 @@ export interface PlayerState {
   outputLost: boolean;
   shuffle: boolean;
   repeat: RepeatMode;
+  /** Signal path: rate the engine writes to the Windows mixer, and the ReplayGain applied to this track (dB). */
+  outRate: number | null;
+  gainDb: number | null;
 }
 
 export interface QueueView {
@@ -43,7 +47,7 @@ type ToastInput =
   | { kind: "info"; text: string; action?: { label: string; run: () => void }; ttl?: number };
 export type Toast = ToastInput & { id: number };
 
-const EMPTY: PlayerState = { state: "stopped", track: null, positionMs: 0, durationMs: 0, output: null, outputLost: false, shuffle: false, repeat: "off" };
+const EMPTY: PlayerState = { state: "stopped", track: null, positionMs: 0, durationMs: 0, output: null, outputLost: false, shuffle: false, repeat: "off", outRate: null, gainDb: null };
 
 let state: PlayerState = EMPTY;
 let stateAt = 0; // performance.now() when `state` arrived
@@ -93,6 +97,17 @@ function start() {
     emit();
   });
   void refreshQueue();
+  // Settings › Playback: ReplayGain and When the queue ends follow the prefs (sent at start and on change)
+  let sent = "";
+  const syncEngine = () => {
+    const { replayGain, queueEnd } = getPrefs();
+    if (sent === replayGain + queueEnd) return;
+    sent = replayGain + queueEnd;
+    void invoke("player_set_replaygain", { mode: replayGain });
+    void invoke("player_set_queue_end", { wrap: queueEnd === "repeat" });
+  };
+  syncEngine();
+  subscribePrefs(syncEngine);
   void import("@tauri-apps/api/event").then(({ listen }) => {
     void listen<PlayerState>("player-state", (e) => {
       state = e.payload;

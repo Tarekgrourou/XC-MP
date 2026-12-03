@@ -13,6 +13,7 @@ import { TitleBar } from "./TitleBar";
 import { Workspace } from "./Workspace";
 import { Toasts } from "./Toasts";
 import { ConfirmHost } from "../ui/Confirm";
+import { SettingsHost } from "../settings/SettingsDialog";
 import { DragLayer } from "../ui/DragLayer";
 import { installDropTargets } from "./drop-targets";
 import { installPlaybackShortcuts } from "./shortcuts";
@@ -94,6 +95,7 @@ export function Shell() {
       <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
       <SearchPalette />
       <DragLayer />
+      <SettingsHost />
       <ConfirmHost />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>

@@ -163,3 +163,81 @@ export function Slider({ label, value, onChange, valueText, step, className }: S
     </div>
   );
 }
+
+interface ToggleProps {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  /** id of the visible label (Settings row) */
+  labelledBy?: string;
+  describedBy?: string;
+  disabled?: boolean;
+}
+
+/** XC-Toggle: 32 × 18 track, 14 thumb. role=switch; Space toggles (native button). */
+export function Toggle({ checked, onChange, labelledBy, describedBy, disabled }: ToggleProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      className="xc-toggle"
+      aria-checked={checked}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="xc-toggle-thumb" aria-hidden />
+    </button>
+  );
+}
+
+interface SegmentedProps<T extends string> {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; lang?: string; dir?: "ltr" | "rtl" | "auto" }[];
+  labelledBy?: string;
+  describedBy?: string;
+}
+
+/** Segmented choice (XC-Tabs panel look) as a radio group: ← → Home End move and select. */
+export function Segmented<T extends string>({ value, onChange, options, labelledBy, describedBy }: SegmentedProps<T>) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const rtl = document.documentElement.dir === "rtl";
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }[e.key as "ArrowRight"];
+    let next = i;
+    if (step) next = (i + step + options.length) % options.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = options.length - 1;
+    else return;
+    e.preventDefault();
+    onChange(options[next].value);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="xc-tabs xc-seg" role="radiogroup" aria-labelledby={labelledBy} aria-describedby={describedBy} data-look="panel">
+      {options.map((o, i) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            className="xc-tab t-label"
+            lang={o.lang}
+            dir={o.dir}
+            onClick={() => onChange(o.value)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -146,7 +146,8 @@
 .xc-tab:hover {
   color: var(--text-primary);
 }
-.xc-tab[aria-selected="true"] {
+.xc-tab[aria-selected="true"],
+.xc-tab[aria-checked="true"] {
   background: var(--surface-panel);
   color: var(--text-primary);
   box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
@@ -241,4 +242,42 @@
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* XC-Toggle · 32 × 18 · thumb 14 · off track border.strong, on accent · thumb elev-1 */
+.xc-toggle {
+  position: relative;
+  flex: none;
+  inline-size: var(--toggle-w);
+  block-size: var(--toggle-h);
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  transition: background var(--duration-fast) var(--ease-std);
+}
+.xc-toggle[aria-checked="true"] {
+  background: var(--accent);
+}
+.xc-toggle:disabled {
+  opacity: var(--opacity-disabled);
+}
+.xc-toggle-thumb {
+  position: absolute;
+  inset-block-start: var(--space-050);
+  inset-inline-start: var(--space-050);
+  inline-size: var(--toggle-thumb);
+  block-size: var(--toggle-thumb);
+  border-radius: var(--radius-full);
+  background: var(--surface-panel);
+  box-shadow: var(--elev-1);
+  transition: inset-inline-start var(--duration-fast) var(--ease-std);
+}
+.xc-toggle[aria-checked="true"] .xc-toggle-thumb {
+  inset-inline-start: calc(var(--toggle-w) - var(--toggle-thumb) - var(--space-050));
+}
+/* the thumb is a state marker, not a direction: it keeps the logical end in RTL */
+
+/* Segmented (XC-Tabs panel look as a radio group): sized to its labels in Settings rows */
+.xc-seg .xc-tab {
+  flex: 0 1 auto;
+  padding-inline: var(--space-300);
 }

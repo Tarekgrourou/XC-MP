@@ -1,4 +1,5 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
+import { openSettings } from "../settings/SettingsDialog";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { pins, type PinInfo } from "../library/collections";
@@ -193,7 +194,7 @@ function SourceRow({ s }: { s: SourceInfo }) {
   );
 }
 
-function SourcesList() {
+export function SourcesList() {
   const { sources } = useLibraryStatus();
   return (
     <div className="lib-list">
@@ -275,7 +276,7 @@ export function Rail({ onOpenSidebar }: { onOpenSidebar: () => void }) {
         />
       ))}
       <div className="rail-spacer" />
-      <IconButton icon="settings" label={t("tb.settings")} size="md" />
+      <IconButton icon="settings" label={t("tb.settings")} size="md" onClick={() => openSettings()} />
     </nav>
   );
 }

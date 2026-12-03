@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
-  size?: "sm" | "lg";
+  size?: "sm" | "lg" | "settings";
 }
 
 const FOCUSABLE = "button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex='-1'])";

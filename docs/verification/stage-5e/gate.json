@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "openMs": [
+      18.5,
+      22.6,
+      18.2,
+      23.7,
+      19
+    ],
+    "catMs": [
+      11.7,
+      18.4,
+      23.6,
+      19.8,
+      18.3,
+      21.6
+    ],
+    "categories": [
+      "General",
+      "Appearance",
+      "Playback",
+      "Audio",
+      "Library",
+      "About"
+    ],
+    "themeMs": 27.5,
+    "modifiedDot": 1,
+    "signal": "Source\nFLAC 16/44.1\nDevice mode\nShared (Windows mixer)\nSent to device\n44.1 kHz\nWindows mixer\nShared mode · mixes system sounds\nApp volume\nMuted\nSignal modified\nChanged by Windows mixer, App volume.",
+    "queueEndPref": "repeat",
+    "escCloses": true
+  }
+}

@@ -161,6 +161,46 @@
       "$value": "640px",
       "$source": "COMPONENT-REGISTRY.md XC-SearchPalette has no width; 640 = the prototype palette at 1440 (50m). Gap to confirm in v1.1."
     },
+    "settings-w": {
+      "$type": "dimension",
+      "$value": "1100px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html Settings dialog (width 1100, height 740, min 760 × 480); README.md review screen 12 (Dialog shell: category list + grouped rows)"
+    },
+    "settings-h": {
+      "$type": "dimension",
+      "$value": "740px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html Settings dialog (height 740)"
+    },
+    "settings-head-h": {
+      "$type": "dimension",
+      "$value": "52px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html Settings dialog header (height 52)"
+    },
+    "settings-nav-w": {
+      "$type": "dimension",
+      "$value": "200px",
+      "$source": "Desktop Music Player - XC-MP v5.0.dc.html Settings dialog category column (width 200)"
+    },
+    "toggle-w": {
+      "$type": "dimension",
+      "$value": "32px",
+      "$source": "COMPONENT-REGISTRY.md XC-Toggle (32 × 18 · thumb 14)"
+    },
+    "toggle-h": {
+      "$type": "dimension",
+      "$value": "18px",
+      "$source": "COMPONENT-REGISTRY.md XC-Toggle (32 × 18 · thumb 14)"
+    },
+    "toggle-thumb": {
+      "$type": "dimension",
+      "$value": "14px",
+      "$source": "COMPONENT-REGISTRY.md XC-Toggle (32 × 18 · thumb 14)"
+    },
+    "signal-label-w": {
+      "$type": "dimension",
+      "$value": "104px",
+      "$source": "COMPONENT-REGISTRY.md XC-SignalPath (label col 112 → 104)"
+    },
     "dialog-w": {
       "$type": "dimension",
       "$value": "520px",

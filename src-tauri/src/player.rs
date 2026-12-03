@@ -34,6 +34,10 @@ pub struct PlayerState {
     pub output_lost: bool,
     pub shuffle: bool,
     pub repeat: Repeat,
+    /// Signal path: Windows mixer rate the engine writes at (resampling when it differs from the file), and the
+    /// ReplayGain applied to the playing track in dB (None = no gain).
+    pub out_rate: Option<u32>,
+    pub gain_db: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -328,6 +332,10 @@ impl Player {
         let reload = self.s.queue.lock().unwrap().set_repeat(r);
         self.changed(reload);
     }
+    pub fn set_queue_end_wrap(&self, on: bool) {
+        let reload = self.s.queue.lock().unwrap().set_wrap_at_end(on);
+        self.changed(reload);
+    }
     pub fn add(&self, ids: &[i64], next: bool) {
         let reload = self.s.queue.lock().unwrap().add(ids, next);
         self.changed(reload);
@@ -421,6 +429,8 @@ fn state_of(s: &Shared) -> PlayerState {
         output_lost: st.as_ref().is_some_and(|x| x.output_lost),
         shuffle: q.shuffle,
         repeat: q.repeat,
+        out_rate: st.as_ref().map(|x| x.out_rate).filter(|r| *r > 0),
+        gain_db: st.as_ref().map(|x| x.gain).filter(|g| (*g - 1.0).abs() > 1e-4).map(|g| (20.0 * g.log10() * 10.0).round() / 10.0),
     }
 }
 

@@ -72,6 +72,9 @@ pub struct Queue {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub next_seq: u64,
+    /// Settings › Playback › When the queue ends: Repeat queue. A setting, not session state (the UI sets it at start).
+    #[serde(skip)]
+    pub wrap_at_end: bool,
     #[serde(skip)]
     prepared: VecDeque<Prepared>,
     #[serde(skip)]
@@ -175,7 +178,7 @@ impl Queue {
         let n = ctx.order.len();
         let mut p = c.ctx.map_or(0, |p| p + 1);
         if p >= n {
-            if self.repeat == Repeat::All {
+            if self.repeat == Repeat::All || self.wrap_at_end {
                 p = 0;
             } else {
                 return None;
@@ -349,6 +352,11 @@ impl Queue {
         self.invalidate()
     }
 
+    pub fn set_wrap_at_end(&mut self, on: bool) -> bool {
+        self.wrap_at_end = on;
+        self.invalidate()
+    }
+
     /// Upcoming context tracks after the current one, in play order (for the queue panel).
     pub fn upcoming_context(&self, limit: usize) -> (Vec<i64>, usize) {
         let Some(c) = self.context.as_ref() else { return (vec![], 0) };
@@ -416,6 +424,15 @@ mod tests {
         assert_eq!(q.next_after(now.seq, ALL).unwrap().1, 1);
         q.set_repeat(Repeat::One);
         assert_eq!(q.next_after(now.seq, ALL).unwrap().1, 2);
+    }
+
+    #[test]
+    fn queue_end_setting_wraps_without_repeat() {
+        let mut q = Queue::new();
+        let now = q.play_context("L".into(), vec![1, 2], 1).unwrap();
+        assert!(q.next_after(now.seq, ALL).is_none());
+        q.set_wrap_at_end(true);
+        assert_eq!(q.next_after(now.seq, ALL).unwrap().1, 1);
     }
 
     #[test]

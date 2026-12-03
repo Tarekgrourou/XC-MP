@@ -2,6 +2,7 @@
 // Each entry remembers where its page was (scroll, filter, focused row) so Back returns to the same place.
 import { t, type MessageKey } from "../i18n";
 import { useSyncExternalStore } from "react";
+import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
 export type PageId = "home" | "favorites" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
 
@@ -32,9 +33,20 @@ interface NavState {
   index: number;
 }
 
-let state: NavState = { stack: [{ page: "home" }], index: 0 };
+const TOP: readonly PageId[] = ["home", "favorites", "all-music", "albums", "artists"];
+/** Settings › General › Open on start. */
+function startPage(): PageId {
+  const p = getPrefs();
+  return p.openOn === "last" ? p.lastPage : p.openOn;
+}
+
+let state: NavState = { stack: [{ page: startPage() }], index: 0 };
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+const emit = () => {
+  const page = state.stack[state.index].page;
+  if (TOP.includes(page) && getPrefs().lastPage !== page) setPrefs({ lastPage: page as TopPage });
+  listeners.forEach((l) => l());
+};
 
 /** `init` opens the page in a given state (e.g. All Music filtered); it always makes a new history entry. */
 export function navigate(page: PageId, init?: Omit<NavEntry, "page" | "scrollTop" | "focus">) {

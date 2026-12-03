@@ -1,4 +1,5 @@
 // XC-TitleBar: back · forward · (drag area) · library health · search (Ctrl K) · queue toggle · settings · window controls.
+import { openSettings } from "../settings/SettingsDialog";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/controls";
@@ -68,8 +69,8 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
         type="button"
         className="tb-health"
         hidden={!health.text}
-        aria-haspopup={missing > 0 ? "dialog" : undefined}
         aria-label={t("tb.health")}
+        aria-haspopup={missing > 0 ? "dialog" : undefined}
         aria-expanded={missing > 0 ? missingOpen : undefined}
         onClick={() => missing > 0 && setMissingOpen((o) => !o)}
       >
@@ -82,7 +83,7 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
         <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>
       </button>
       <IconButton icon="queue" label={t("tb.queue")} size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
-      <IconButton icon="settings" label={t("tb.settings")} size="md" />
+      <IconButton icon="settings" label={t("tb.settings")} size="md" onClick={() => openSettings()} />
       <WindowControls />
       {missingOpen && missing > 0 && chipRef.current ? <MissingPopover anchor={chipRef.current} total={missing} onClose={() => setMissingOpen(false)} /> : null}
     </header>
