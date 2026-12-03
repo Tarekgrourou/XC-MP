@@ -1,13 +1,13 @@
 # XC-MP · build status
 
-Updated 2026-12-03, Stage 5D gate accepted. Start here in a fresh session.
+Updated 2026-12-03, Stage 5E at its gate (awaiting Tarek). Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
 2. This file.
 3. `docs/RISKS.md` and `docs/DECISIONS.md`.
 4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
-5. The latest gate: `docs/verification/stage-5d/numbers.md`.
+5. The latest gate: `docs/verification/stage-5e/numbers.md`.
 6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
 
 ## Stages
@@ -22,7 +22,7 @@ Updated 2026-12-03, Stage 5D gate accepted. Start here in a fresh session.
 | 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
 | 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
-| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | In progress: part 1 (string sweep, check-strings) done 2026-12-03; Arabic glossary `docs/i18n/ar-glossary.md` awaiting Tarek's corrections; next: Settings core (window-state plugin approved) |
+| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | At gate 2026-12-03: shell string sweep, Settings (7 categories, window-state), Language & region + Arabic catalogue (glossary reviewed by Tarek), Clear artwork cache. Customize Home cut (needs the v1.1 Settings › Home design) |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
 

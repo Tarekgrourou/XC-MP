@@ -73,7 +73,7 @@ try {
     r.themeMs = await timed(".set-row .xc-seg button:nth-child(2)", "document.documentElement.dataset.theme === 'dark'");
     r.modifiedDot = await js(() => document.querySelectorAll(".set-dot").length);
     await shot("settings-appearance-1440-dark");
-    await cat(3); // Audio
+    await cat(4); // Audio
     r.signal = await js(() => document.querySelector(".sig")?.innerText);
     await shot("settings-audio-1440-dark");
     // 1100 width
@@ -82,7 +82,7 @@ try {
     await shot("settings-appearance-1100-dark");
     await size(1440, 900);
     // engine settings reach the backend
-    await cat(2); // Playback
+    await cat(3); // Playback
     await js(() => [...document.querySelectorAll(".set-row")].find((r) => /queue ends/i.test(r.innerText))?.querySelectorAll("button[role=radio]")[1].click());
     r.queueEndPref = await js(() => JSON.parse(localStorage.getItem("xcmp.prefs")).queueEnd);
     // keyboard: Esc closes, focus returns to the opener
@@ -90,6 +90,88 @@ try {
     await app.sleep(300);
     r.escCloses = await js(() => !document.querySelector(".set-shell"));
     await prefs({ theme: "light", queueEnd: "stop" });
+  }
+
+  if (want("language")) {
+    const r = (results.language = {});
+    await prefs({ theme: "light", lang: "en", digits: "western", dateFormat: "dmy", dirMode: "auto", detectDir: true });
+    await openSettings();
+    const langIdx = await js(() => [...document.querySelectorAll(".set-cat")].findIndex((b) => /language/i.test(b.innerText)));
+    await cat(langIdx);
+    await shot("settings-language-1440-light-en");
+    // switch to Arabic through the row's menu: click → interface mirrored, Arabic text painted, Settings still open
+    await js(() => document.querySelector(".set-body .tm-tbtn").click());
+    await app.until("!!document.querySelector('[role=menu]')", 5000);
+    r.switchMs = await timed("[role=menu] [role^=menuitem]:nth-child(2)",
+      "document.documentElement.dir === 'rtl' && /[\u0600-\u06FF]/.test(document.querySelector('.set-body-title')?.innerText ?? '')");
+    r.afterSwitch = await js(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang,
+      open: !!document.querySelector(".set-shell"), cat: document.querySelector(".set-cat[aria-current=page]")?.innerText }));
+    const cats = await js(() => document.querySelectorAll(".set-cat").length);
+    for (let i = 0; i < cats; i++) {
+      await cat(i);
+      await shot(`settings-ar-${i + 1}-1440-light`);
+    }
+    await prefs({ theme: "dark" });
+    await cat(langIdx);
+    await shot("settings-ar-language-1440-dark");
+    await size(1100, 760);
+    await shot("settings-ar-language-1100-dark");
+    await size(1440, 900);
+    // plurals: all six Arabic categories, Western and Arabic-Indic digits
+    const ns = [0, 1, 2, 3, 10, 11, 99, 100, 101, 1000];
+    r.plurals = {};
+    for (const digits of ["western", "arabic"]) {
+      await prefs({ digits });
+      await app.sleep(200);
+      r.plurals[digits] = await js((ns) => ns.map((n) => `${n} → ${window.__xcmpT("src.tracks", { n })}`), ns);
+    }
+    // dates: each order, both digit settings (the board's sample date)
+    r.dates = {};
+    for (const digits of ["western", "arabic"]) {
+      await prefs({ digits });
+      await app.sleep(200);
+      r.dates[digits] = await js(() => ["dmy", "mdy", "iso"].map((o) => window.__xcmpFormatDate(new Date(2023, 9, 6).getTime(), o)));
+    }
+    // All Music in Arabic with Arabic-Indic digits: counts follow the setting, times and formats stay Western
+    await close();
+    await prefs({ theme: "light", digits: "arabic" });
+    await go("all-music");
+    await app.until("document.querySelectorAll('.tm-row[id^=tm-row-]').length > 8", 30_000);
+    await shot("all-music-ar-arabic-digits-1440");
+    r.allMusic = await js(() => ({
+      count: document.querySelector(".pg-count, .tm-count, [class*=count]")?.innerText,
+      time: document.querySelector(".tm-row[id^=tm-row-] .tm-time, .tm-row[id^=tm-row-] [data-col=time]")?.innerText,
+    }));
+    // metadata direction: a Latin title keeps LTR inside the RTL interface; off = follows the interface
+    const titleDir = () => js(() => getComputedStyle(document.querySelector(".tm-row[id^=tm-row-] [dir=auto]")).direction);
+    r.detectOn = await titleDir();
+    await prefs({ detectDir: false });
+    r.detectOff = await titleDir();
+    await shot("all-music-ar-detect-off-1440");
+    await prefs({ lang: "en", digits: "western", detectDir: true, theme: "light" });
+  }
+
+  if (want("cache")) {
+    const r = (results.cache = {});
+    await go("albums");
+    await app.sleep(6000); // visible cards make thumbnails
+    await openSettings();
+    const libIdx = await js(() => [...document.querySelectorAll(".set-cat")].findIndex((b) => /library/i.test(b.innerText)));
+    await cat(libIdx);
+    await app.sleep(300);
+    const row = () => js(() => [...document.querySelectorAll(".set-row")].find((r) => /artwork cache/i.test(r.innerText))?.innerText);
+    r.before = await row();
+    await shot("settings-cache-before-1440");
+    r.clearMs = await js(async () => {
+      const b = [...document.querySelectorAll(".set-row")].find((r) => /artwork cache/i.test(r.innerText)).querySelector("button");
+      const t0 = performance.now();
+      b.click();
+      while (!/cleared/i.test(b.closest(".set-row").innerText)) await new Promise((r) => requestAnimationFrame(r));
+      return Math.round((performance.now() - t0) * 10) / 10;
+    });
+    r.after = await row();
+    await shot("settings-cache-after-1440");
+    await close();
   }
 } catch (e) {
   results.error = String(e?.stack ?? e);
