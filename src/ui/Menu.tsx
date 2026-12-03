@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import type { IconName } from "./icon-names";
 import "./menu.css";
+import { cssMs } from "./cssTime";
 
 export type MenuItem = {
       kind?: "item";
@@ -80,7 +81,7 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
       onClose();
       returnFocus?.focus();
     };
-    const dur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-fast")) || 0;
+    const dur = cssMs("--duration-fast");
     if (dur > 0) window.setTimeout(done, dur);
     else done();
   }, [onClose, returnFocus]);
