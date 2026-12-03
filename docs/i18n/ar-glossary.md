@@ -1,6 +1,6 @@
-# Arabic glossary (reviewed draft, needs Tarek's decisions)
+# Arabic glossary (reviewed by Tarek, 2026-12-03)
 
-Modern Standard Arabic. **Draft: needs a native speaker's final decision on every row marked DECIDE** (README § RTL).
+Modern Standard Arabic. **Reviewed:** Tarek decided D1–D8 and the plural table on 2026-12-03. The catalogue (`src/i18n/ar.ts`) follows this file.
 Source: "Board" = term already on the frozen RTL / States boards. "New" = not on any board. "Changed" = changed in this review (reason in the Note column).
 
 Rules the catalogue follows: titles, names and other metadata are never translated; captions have no uppercase
@@ -8,7 +8,7 @@ and no letter-spacing; digits are Western unless the Digits setting says Arabic-
 values stay Western; plurals use all six Arabic categories (zero, one, two, few, many, other).
 English spelling in the app is US English (color, not colour).
 
-## Decisions for Tarek (8 rows)
+## Decisions (8 rows, decided by Tarek)
 
 | ID | Row | Draft was | Now | Why |
 |---|---|---|---|---|

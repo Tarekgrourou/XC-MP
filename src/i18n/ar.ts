@@ -1,5 +1,5 @@
-// Arabic (Modern Standard Arabic). Terms from docs/i18n/ar-glossary.md (reviewed 2026-12-03); full catalogue drafted
-// from it and pending native review (README § RTL). Every key of en.ts, every plural in all six categories
+// Arabic (Modern Standard Arabic). Terms from docs/i18n/ar-glossary.md (reviewed by Tarek 2026-12-03); the catalogue
+// was checked against its D1–D8 and plural table on 2026-12-03. Every key of en.ts, every plural in all six categories
 // (zero, one, two, few 3–10, many 11–99, other 100+). Titles and names from the library are never translated.
 // Technical values (kbps, kHz, bit, sizes, times, shortcuts) stay Western; {n} follows the Digits setting.
 import type { Catalogue } from "./en";
