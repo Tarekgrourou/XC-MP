@@ -180,6 +180,8 @@ pub fn scan_source(
         }
     }
     set_status(c, source_id, "scanning", None)?;
+    // A4: tell the UI a scan started before the first file, so the health chip never reads "up to date" mid-scan.
+    progress(Progress { source_id, phase: Phase::Walking, found: 0, read: 0, to_read: 0 });
 
     // Existing rows for this source.
     let mut existing: HashMap<String, Existing> = HashMap::new();
