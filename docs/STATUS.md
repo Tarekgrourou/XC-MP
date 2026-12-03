@@ -1,6 +1,6 @@
 # XC-MP · build status
 
-Updated 2026-12-03, Stage 5E at its gate (awaiting Tarek). Start here in a fresh session.
+Updated 2026-12-03, Stage 5E gate accepted. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
@@ -22,7 +22,7 @@ Updated 2026-12-03, Stage 5E at its gate (awaiting Tarek). Start here in a fresh
 | 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
 | 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
-| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | At gate 2026-12-03: shell string sweep, Settings (7 categories, window-state), Language & region + Arabic catalogue (glossary reviewed by Tarek), Clear artwork cache. Customize Home cut (needs the v1.1 Settings › Home design) |
+| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | Done, gate accepted 2026-12-03. Customize Home cut (needs the v1.1 Settings › Home design) |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
 
