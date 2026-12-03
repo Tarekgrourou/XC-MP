@@ -261,7 +261,7 @@ pub fn scan_source(
         )?;
     }
     tx.commit()?;
-    let issue = (st.unreadable_dirs > 0).then(|| format!("{} folder(s) could not be read", st.unreadable_dirs));
+    let issue = (st.unreadable_dirs > 0).then(|| st.unreadable_dirs.to_string());
     c.execute("UPDATE sources SET status = 'ok', issue = ?2, last_scan = ?3 WHERE id = ?1", params![source_id, issue, now_ms()])?;
     st.status = "ok".into();
     st.total_ms = t0.elapsed().as_millis();

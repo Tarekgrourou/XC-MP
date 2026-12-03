@@ -1,7 +1,7 @@
 // Library states from the States Board: S-01 first run, S-02 first scan strip, S-03 no music found,
 // S-09 source disconnected banner, S-10 output device lost (component only; triggered by the engine in Stage 4).
 // Rule: a state replaces the content area only, one heading, one sentence, at most one primary action.
-import { t, tx } from "../i18n";
+import { list, t, tx } from "../i18n";
 import { useEffect, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
@@ -52,7 +52,7 @@ export function FirstRun() {
 export function NoMusicFound({ onOpenSources }: { onOpenSources: () => void }) {
   const { sources } = useLibraryStatus();
   const skipped = sources.reduce((n, s) => n + s.unsupported, 0);
-  const names = sources.map((s) => sourceName(s.path)).join(", ");
+  const names = list(sources.map((s) => sourceName(s.path)));
   return (
     <div className="ls-state">
       <h1 className="t-title-2">{t("s03.title")}</h1>
@@ -131,12 +131,12 @@ export function useHealthText(short: boolean): { text: string; tone: "ok" | "bus
     const pct = scanning.toRead ? Math.round((scanning.read / scanning.toRead) * 100) : null;
     return { text: pct === null ? t("health.scanning") : t("health.scanningPct", { pct }), tone: "busy" };
   }
-  if (!sources.length) return { text: t("health.none"), tone: "ok" };
+  if (!sources.length) return { text: "", tone: "ok" }; // S-01: no chip (States Board)
   const offline = sources.filter((s) => s.status === "offline").length;
   if (offline) return { text: t("health.offline", { n: offline }), tone: "warn" };
   const issues = sources.filter((s) => s.status === "cant_read" || s.issue).length;
   if (issues) return { text: t("health.issues", { n: issues }), tone: "warn" };
-  if (sources.every((s) => s.tracks === 0)) return { text: t("health.finished"), tone: "ok" }; // S-03
+  if (sources.every((s) => s.tracks === 0)) return { text: t("health.finished"), tone: "warn" }; // S-03: warning dot (States Board)
   const missing = sources.reduce((n, s) => n + s.missing, 0);
   if (missing) return { text: t("health.missing", { n: missing }), tone: "warn" };
   if (short) return { text: t("health.ok"), tone: "ok" };

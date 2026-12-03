@@ -18,6 +18,15 @@ if (import.meta.env.VITE_BENCH) {
   // gate scripts open pages directly (e.g. a given album)
   void import("./shell/nav").then((m) => ((window as unknown as { __xcmpNavigate: typeof m.navigate }).__xcmpNavigate = m.navigate));
   void import("./prefs/prefs").then((m) => ((window as unknown as { __xcmpSetPrefs: typeof m.setPrefs }).__xcmpSetPrefs = m.setPrefs));
+  // String audit: every catalogue string wrapped in ⟦ ⟧, so visible English without the marks is hard-coded.
+  if (localStorage.getItem("xcmp.pseudo")) {
+    const { en } = await import("./i18n/en");
+    const { registerCatalogue, setLanguage } = await import("./i18n");
+    const wrap = (s: string) => `⟦${s}⟧`; // strings-ok: bench pseudo-locale
+    registerCatalogue("xx", Object.fromEntries(Object.entries(en).map(([k, v]) =>
+      [k, typeof v === "string" ? wrap(v) : Object.fromEntries(Object.entries(v).map(([c, s]) => [c, wrap(s)]))])));
+    setLanguage("xx");
+  }
 }
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

@@ -4,6 +4,7 @@ export type Catalogue = Record<string, string | Plural>;
 
 export const en = {
   // ---------- All Music: page, toolbar, counts ----------
+  "sep.list": ", ",
   "allMusic.title": "All Music",
   "allMusic.meta.tracks": { one: "{n} track", other: "{n} tracks" },
   "allMusic.filter.placeholder": "Filter this list",
@@ -358,6 +359,9 @@ export const en = {
   "src.status.ok": "Up to date",
   "src.status.cantRead": "Can’t read",
   "src.status.offline": "Offline",
+  "src.tracks": { one: "{n} track", other: "{n} tracks" },
+  "src.skipped": { one: "{n} skipped", other: "{n} skipped" },
+  "src.unreadable": { one: "{n} folder could not be read", other: "{n} folders could not be read" },
   "src.permission": "Permission denied. XC-MP needs access to read this folder.",
   "src.grant": "Grant access…",
   "src.remove": "Remove",
@@ -378,7 +382,6 @@ export const en = {
   "s10.choose": "Choose output",
   "health.scanning": "Scanning…",
   "health.scanningPct": "Scanning… {pct}%",
-  "health.none": "No library yet",
   "health.offline": { one: "{n} source offline", other: "{n} sources offline" },
   "health.issues": { one: "Scan finished · {n} issue", other: "Scan finished · {n} issues" },
   "health.finished": "Scan finished",
@@ -400,6 +403,7 @@ export const en = {
   "pb.repeat.all": "Repeat: all",
   "pb.repeat.one": "Repeat: one",
   "pb.seek": "Seek",
+  "pb.seekValue": "{pos} of {dur}",
   "pb.showingRemaining": "Showing time remaining · click for track length",
   "pb.showingLength": "Showing track length · click for time remaining",
   "pb.outputLabel": "Audio output: {name}",

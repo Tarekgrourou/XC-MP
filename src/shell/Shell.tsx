@@ -12,6 +12,7 @@ import { Rail, Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { Workspace } from "./Workspace";
 import { Toasts } from "./Toasts";
+import { ConfirmHost } from "../ui/Confirm";
 import { DragLayer } from "../ui/DragLayer";
 import { installDropTargets } from "./drop-targets";
 import { installPlaybackShortcuts } from "./shortcuts";
@@ -93,6 +94,7 @@ export function Shell() {
       <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
       <SearchPalette />
       <DragLayer />
+      <ConfirmHost />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>
   );

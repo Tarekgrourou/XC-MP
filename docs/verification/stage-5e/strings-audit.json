@@ -1,0 +1,22 @@
+{
+  "s02": {
+    "S-02 first scan": [
+      "text  header.titlebar > button.tb-search > kbd.tb-kbd: Ctrl K",
+      "text  div.tm-row > div > span.tm-badge: FLAC 16/44.1",
+      "text  div.tm-row > div > span.tm-badge: MP3 128",
+      "title  header.titlebar > div.tb-history > button.xc-icon-btn: ⟦Back⟧ (Alt ←)",
+      "title  header.titlebar > div.tb-history > button.xc-icon-btn: ⟦Forward⟧ (Alt →)",
+      "title  div.pb-center > div.pb-transport > button.xc-icon-btn: ⟦Previous⟧ (Ctrl ←)",
+      "title  div.pb-center > div.pb-transport > button.xc-icon-btn: ⟦Play⟧ (Space)",
+      "title  div.pb-center > div.pb-transport > button.xc-icon-btn: ⟦Next⟧ (Ctrl →)"
+    ],
+    "chips": {
+      "S-02 first scan": {
+        "shown": true,
+        "text": "⟦Scanning… 32%⟧",
+        "tone": "busy",
+        "dot": "rgb(49, 91, 214)"
+      }
+    }
+  }
+}

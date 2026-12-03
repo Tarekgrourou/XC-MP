@@ -4,7 +4,7 @@ import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { Dialog } from "../ui/Dialog";
 import { Button, IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
-import { t, type MessageKey } from "../i18n";
+import { list, t, type MessageKey } from "../i18n";
 import { setPrefs, usePrefs, type Density } from "../prefs/prefs";
 import type { SortKey, SortSpec } from "../library/types";
 import {
@@ -205,7 +205,7 @@ export function ColumnsButton({ cols, dropped }: { cols: ColId[]; dropped: ColId
       <ToolButton
         onOpen={(el) => menu.openFromButton(el, "end")}
         expanded={!!menu.state}
-        title={dropped.length ? t("columns.hiddenTip", { list: labels.join(", ") }) : t("columns.tip")}
+        title={dropped.length ? t("columns.hiddenTip", { list: list(labels) }) : t("columns.tip")}
       >
         <span className="tm-tbtn-val">{dropped.length ? t("columns.hidden", { n: dropped.length }) : t("columns.button")}</span>
       </ToolButton>

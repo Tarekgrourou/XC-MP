@@ -41,7 +41,7 @@ function OutputMenu({ current, onClose }: { current: string | null; onClose: () 
     <div ref={ref} className="pb-menu" role="menu" aria-label={t("pb.output")}>
       <button type="button" role="menuitemradio" aria-checked={current === null} className="pb-menu-item t-body" onClick={() => choose(null)}>
         <Icon name="speaker" size="sm" />
-        System default
+        {t("pb.systemDefault")}
       </button>
       {devices === null ? <p className="t-meta pb-menu-note">{t("pb.lookingForDevices")}</p> : null}
       {devices?.map((d) => (
@@ -145,7 +145,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
               void player.seek(v * durMs).then(() => setDragPos(null));
             }}
             step={durMs ? 5000 / durMs : 0.01}
-            valueText={(v) => `${formatTime((v * durMs) / 1000)} of ${formatTime(durMs / 1000)}`}
+            valueText={(v) => t("pb.seekValue", { pos: formatTime((v * durMs) / 1000), dur: formatTime(durMs / 1000) })}
           />
           <button
             type="button"

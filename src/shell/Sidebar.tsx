@@ -177,11 +177,11 @@ function SourceRow({ s }: { s: SourceInfo }) {
         <span className="t-meta source-status">
           <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "refresh" : "check"} size="xs" />
           {t(STATUS_KEY[s.status])}
-          {s.status !== "cant_read" ? ` · ${s.tracks.toLocaleString("en")} tracks` : ""}
-          {s.unsupported ? ` · ${s.unsupported.toLocaleString("en")} skipped` : ""}
+          {s.status !== "cant_read" ? ` · ${t("src.tracks", { n: s.tracks })}` : ""}
+          {s.unsupported ? ` · ${t("src.skipped", { n: s.unsupported })}` : ""}
         </span>
         {s.status === "cant_read" ? <span className="t-meta source-issue">{t("src.permission")}</span> : null}
-        {s.status !== "cant_read" && s.issue ? <span className="t-meta source-issue">{s.issue}</span> : null}
+        {s.status !== "cant_read" && s.issue ? <span className="t-meta source-issue">{t("src.unreadable", { n: parseInt(s.issue, 10) || 1 })}</span> : null}
         {problem ? (
           <span className="source-actions">
             <Button variant="secondary" onClick={() => void regrantSource(s)}>{t(s.status === "offline" ? "missing.locate" : "src.grant")}</Button>

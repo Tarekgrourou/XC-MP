@@ -7,7 +7,7 @@ import { favorites as favoritesApi, useFavVersion } from "../../library/collecti
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { artists, type ArtistRow, type ArtistSortKey, type ArtistView } from "../../library/artists";
 import { library } from "../../library/client";
-import { t, type MessageKey } from "../../i18n";
+import { list, t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { useBreakpoint } from "../../shell/breakpoints";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
@@ -274,7 +274,7 @@ const ArtistItem = memo(function ArtistItem({ index, a, top, focused, handlers }
       style={{ translate: `0 ${top}px` }}
       data-artist-index={index}
       tabIndex={focused ? 0 : -1}
-      aria-label={`${a.name}, ${t("artists.row.albums", { n: a.albums })}, ${t("artists.row.tracks", { n: a.tracks })}`}
+      aria-label={list([a.name, t("artists.row.albums", { n: a.albums }), t("artists.row.tracks", { n: a.tracks })])}
       onFocus={() => handlers.current.setFocus(index)}
       onClick={() => handlers.current.open(a)}
       onContextMenu={(e) => {

@@ -52,6 +52,9 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
+.tb-health[hidden] {
+  display: none;
+}
 .tb-health:hover {
   background: var(--surface-hover);
 }

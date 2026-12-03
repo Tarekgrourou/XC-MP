@@ -3,6 +3,7 @@ import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr } from "../i18n";
+import { formatBits } from "../i18n/format";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, Tabs } from "../ui/controls";
@@ -36,7 +37,7 @@ function NowPlayingCard() {
         <span className="t-meta np-artist meta" dir="auto">{NOW_PLAYING.artist}</span>
         <span className="t-meta np-state">
           <Icon name="pause" size="xs" />
-          Paused · <span dir="ltr">0:00 / {formatTime(NOW_PLAYING.durationSec)}</span>
+          {tr("np.paused")} · <span dir="ltr">0:00 / {formatTime(NOW_PLAYING.durationSec)}</span>
         </span>
       </div>
     </div>
@@ -45,8 +46,8 @@ function NowPlayingCard() {
 
 function QueueRow({ track, position, of, from }: { track: MockTrack; position: number; of?: number; from?: string }) {
   const label = from
-    ? `${track.title} by ${track.artist}, from ${from}, position ${position}`
-    : `${track.title} by ${track.artist}, Up next position ${position} of ${of}`;
+    ? tr("q.posContext", { title: track.title, context: from, i: position })
+    : tr("q.posUpNext", { title: track.title, i: position, n: of ?? 0 });
   return (
     <li className="queue-row" aria-label={label}>
       <Icon name="grip" size="md" className="queue-grip" />
@@ -366,7 +367,7 @@ function InfoTab() {
     [tr("info.duration"), formatTime(t.durationSec), true],
     [tr("info.format"), formatLabel(f), true],
     [tr("info.sampleRate"), f?.sampleRateKhz ? `${f.sampleRateKhz} kHz` : undefined, true],
-    [tr("info.bitDepth"), f?.bitDepth ? `${f.bitDepth}-bit` : undefined, true],
+    [tr("info.bitDepth"), f?.bitDepth ? formatBits(f.bitDepth) : undefined, true],
   ];
   return (
     <div className="rp-scroll">

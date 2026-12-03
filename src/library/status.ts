@@ -100,12 +100,14 @@ export async function setScanPaused(paused: boolean) {
 
 /** S-08 "Remove": explicit, confirmed with the number of tracks that leave the library. */
 export async function removeSource(s: SourceInfo) {
-  const { ask } = await import("@tauri-apps/plugin-dialog");
+  const { confirm } = await import("../ui/Confirm");
   const n = s.tracks + s.unsupported;
-  const ok = await ask(
-    t("src.removeBody", { name: sourceName(s.path), n }),
-    { title: t("src.removeTitle"), kind: "warning", okLabel: t("src.remove"), cancelLabel: t("src.cancel") },
-  );
+  const ok = await confirm({
+    title: t("src.removeTitle"),
+    body: t("src.removeBody", { name: sourceName(s.path), n }),
+    confirmLabel: t("src.remove"),
+    cancelLabel: t("src.cancel"),
+  });
   if (!ok) return;
   await (await invoke())("source_remove", { id: s.id });
   await refreshStatus();

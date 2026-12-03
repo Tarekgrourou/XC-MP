@@ -53,8 +53,28 @@ for (const f of files) {
   const lines = readFileSync(f, "utf8").split(/\r?\n/);
   lines.forEach((line, i) => {
     if (/strings-ok\b/.test(line)) return;
+    // JSX text that starts its own line (after a line ending in > or }): "  Paused · <span…" / "  System default"
+    if (tsx) {
+      const prev = (lines.slice(0, i).reverse().find((x) => x.trim()) ?? "").replace(/\/\/.*$/, "").trim();
+      const lead = line.trim().split(/[<{]/)[0].trim();
+      if (!/^(?:\/\/|\/\*|\*)/.test(lead) && /[>}]$/.test(prev) && !/=>\s*$|^\s*(?:\}|\)|return)/.test(prev) && /[A-Za-z]{2,}/.test(lead) && !/^[a-z][\w-]*$/.test(lead) &&
+          !/[=;()&|?]|^(?:return|const|let|var|if|else|import|export|type|interface|case|default|function|await|async|for|while)\b/.test(lead) &&
+          !/^(?:Ctrl|Alt|Shift|Del|F\d+)(?:\s|$)/.test(lead) && !benign(lead)) {
+        const key = `${rel}:${i + 1}  ${lead}`;
+        if (!seen.has(key)) (seen.add(key), problems.push(`${rel}:${i + 1}  jsx text (own line): ${lead.slice(0, 70)}`));
+      }
+    }
     const code = line.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
     if (/^\s*(\*|\/\*|import |export type|type |interface )/.test(code)) return;
+    // prose around placeholders in template literals: `${title} by ${artist}`, `${a} of ${b}`, `${n}-bit`
+    for (const m of code.matchAll(/`((?:[^`$]|\$\{[^}]*\})*\$\{(?:[^`$]|\$\{[^}]*\})*)`/g)) {
+      const prose = m[1].replace(/\$\{[^}]*\}/g, "¤");
+      if (/(?:className|key|id|aria-controls|querySelector|var\(--|cacheKey)\s*[=:(]?\s*\{?\s*$/.test(code.slice(0, m.index))) continue;
+      if (/(?:^|[\s,¤-])[a-z]{2,}\b/.test(prose) && !/var\(--|px\b|%\)|\b(?:repeat|minmax|calc)\(|^[\w¤.:/#\[\]="()-]*$|^[a-z-]+ ¤$|^\[data-|^[a-z]+(?:-[a-z]+)*-¤$/.test(prose)) {
+        const key = `${rel}:${i + 1}  ${m[1]}`;
+        if (!seen.has(key)) (seen.add(key), problems.push(`${rel}:${i + 1}  template prose: ${m[1].slice(0, 70)}`));
+      }
+    }
     for (const r of rules) {
       if (r.tsxOnly && !tsx) continue;
       for (const m of code.matchAll(r.re)) {
@@ -73,7 +93,7 @@ for (const f of files) {
         if (/^(?:Ctrl|Alt|Shift|Del|F\d+)(?:\s|$)/.test(text) || text === "Windows") continue;
         if (r.name === "text literal" && (CODE_WORDS.has(text) || /^[A-Z][a-z]+[A-Z]/.test(text))) continue;
         // catalogue keys handed to t() later ("col.artist", "albums.sort.title")
-        if (r.name === "label field" && /^[a-z][\w-]*(\.[\w-]+)+$/.test(text)) continue;
+        if ((r.name === "label field" || r.name === "attribute") && /^[a-z][\w-]*(\.[\w-]+)+$/.test(text)) continue;
         const key = `${rel}:${i + 1}  ${text}`;
         if (seen.has(key)) continue;
         seen.add(key);

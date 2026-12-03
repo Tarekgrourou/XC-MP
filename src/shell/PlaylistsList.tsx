@@ -8,7 +8,7 @@ import { player } from "../library/player";
 import { deletePlaylist, newPlaylistWith, usePlaylists } from "../library/playlist-menu";
 import type { PlaylistInfo } from "../library/collections";
 import { usePrefs } from "../prefs/prefs";
-import { num, t } from "../i18n";
+import { list as joinList, num, t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { Button } from "../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
@@ -98,7 +98,7 @@ export function PlaylistsList() {
         data-drop={`playlist:${p.id}`}
         tabIndex={i === Math.min(focus, list.length - 1) ? 0 : -1}
         aria-current={here ? "page" : undefined}
-        aria-label={`${p.name}, ${t("pl.count", { n: p.tracks })}`}
+        aria-label={joinList([p.name, t("pl.count", { n: p.tracks })])}
         onFocus={() => setFocus(i)}
         onClick={() => navigate("playlist", { playlistId: p.id })}
         onContextMenu={(e) => {

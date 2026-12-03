@@ -67,8 +67,9 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
         ref={chipRef}
         type="button"
         className="tb-health"
-        aria-label={t("tb.health")}
+        hidden={!health.text}
         aria-haspopup={missing > 0 ? "dialog" : undefined}
+        aria-label={t("tb.health")}
         aria-expanded={missing > 0 ? missingOpen : undefined}
         onClick={() => missing > 0 && setMissingOpen((o) => !o)}
       >

@@ -12,6 +12,11 @@ type Vars = Record<string, string | number>;
 const catalogues: Record<string, Translation> = { en };
 let lang = "en";
 
+/** Adds a catalogue (Arabic; the bench pseudo-locale). */
+export function registerCatalogue(l: string, c: Translation) {
+  catalogues[l] = c;
+}
+
 /** Called when the interface language changes (prefs). */
 export function setLanguage(l: string) {
   lang = catalogues[l] ? l : "en";
@@ -23,6 +28,9 @@ const numberFmt = new Intl.NumberFormat("en");
 
 /** Format a number for display (thousands separators; Western digits). */
 export const num = (n: number) => numberFmt.format(n);
+
+/** Joins items for labels and sentences with the language's list separator (", " / "، "). */
+export const list = (items: string[]) => items.filter(Boolean).join(t("sep.list"));
 
 /** t() with React nodes in placeholders: metadata keeps its own dir="auto" span inside a translated sentence. */
 export function tx(key: MessageKey, vars: Record<string, ReactNode>): ReactNode[] {
