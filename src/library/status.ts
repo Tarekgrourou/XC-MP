@@ -5,7 +5,9 @@ import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs } from "../prefs/prefs";
 
-export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline";
+/** offline: the drive is gone (S-09). not_found: the drive is there, the folder is not (renamed or moved). */
+export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
+export const isUnavailable = (s: SourceInfo) => s.status === "offline" || s.status === "not_found";
 
 export interface SourceInfo {
   id: number;
@@ -89,7 +91,16 @@ export async function pickAndAddFolder() {
 }
 
 export async function addFolder(path: string) {
-  await (await invoke())("source_add", { path });
+  try {
+    await (await invoke())("source_add", { path });
+  } catch (e) {
+    // A1: a folder inside a source (or a source itself) is already in the library
+    const msg = String(e);
+    const { pushInfoToast } = await import("./player");
+    if (msg === "source-exists") pushInfoToast({ text: t("src.exists") });
+    else if (msg.startsWith("source-inside:")) pushInfoToast({ text: t("src.inside", { parent: msg.slice("source-inside:".length) }) });
+    else throw e;
+  }
   await refreshStatus();
 }
 

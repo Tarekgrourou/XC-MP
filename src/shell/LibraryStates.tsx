@@ -93,15 +93,27 @@ export function OfflineBanner() {
   const { sources } = useLibraryStatus();
   const hide = useHideUnavailable();
   const offline = sources.filter((s) => s.status === "offline");
-  if (!offline.length) return null;
-  const first = offline[0];
-  const albums = offline.reduce((n, s) => n + s.albums, 0);
+  // A3: the drive is there but the folder is not (renamed or moved): no "until the drive is reconnected"
+  const notFound = sources.filter((s) => s.status === "not_found");
+  if (!offline.length && !notFound.length) return null;
+  const first = offline[0] ?? notFound[0];
+  const albums = (list: typeof sources) => list.reduce((n, s) => n + s.albums, 0);
   return (
     <div className="ls-banner" role="status">
-      <Icon name="drive" size="sm" />
+      <Icon name={offline.length ? "drive" : "folder"} size="sm" />
       <span className="t-body ls-banner-text">
-        {offline.length === 1 ? tx("s09.one", { name: <span dir="auto">{sourceName(first.path)}</span> }) : t("s09.many", { n: offline.length })}{" "}
-        {t("s09.albums", { n: albums })}
+        {offline.length ? (
+          <>
+            {offline.length === 1 ? tx("s09.one", { name: <span dir="auto">{sourceName(offline[0].path)}</span> }) : t("s09.many", { n: offline.length })}{" "}
+            {t("s09.albums", { n: albums(offline) })}{notFound.length ? " " : ""}
+          </>
+        ) : null}
+        {notFound.length ? (
+          <>
+            {notFound.length === 1 ? tx("s09.nfOne", { name: <span dir="auto">{sourceName(notFound[0].path)}</span> }) : t("s09.nfMany", { n: notFound.length })}{" "}
+            {t("s09.nfAlbums", { n: albums(notFound) })}
+          </>
+        ) : null}
       </span>
       <Button variant="ghost" onClick={() => void regrantSource(first)}>{t("missing.locate")}</Button>
       <Button variant="ghost" onClick={() => setHideUnavailable(!hide)}>{t(hide ? "s09.show" : "s09.hide")}</Button>
@@ -127,13 +139,17 @@ export function OutputLostToast({ device, onChoose, onClose }: { device: string;
 export function useHealthText(short: boolean): { text: string; tone: "ok" | "busy" | "warn" } {
   const { loaded, scanning, sources } = useLibraryStatus();
   if (!loaded) return { text: "", tone: "ok" };
-  if (scanning) {
+  // A4: a source that is scanning (or queued for its first scan) counts, not only live progress events
+  if (scanning || sources.some((s) => s.status === "scanning")) {
+    if (!scanning) return { text: t("health.scanning"), tone: "busy" };
     const pct = scanning.toRead ? Math.round((scanning.read / scanning.toRead) * 100) : null;
     return { text: pct === null ? t("health.scanning") : t("health.scanningPct", { pct }), tone: "busy" };
   }
   if (!sources.length) return { text: "", tone: "ok" }; // S-01: no chip (States Board)
   const offline = sources.filter((s) => s.status === "offline").length;
   if (offline) return { text: t("health.offline", { n: offline }), tone: "warn" };
+  const notFound = sources.filter((s) => s.status === "not_found").length;
+  if (notFound) return { text: t("health.notFound", { n: notFound }), tone: "warn" };
   const issues = sources.filter((s) => s.status === "cant_read" || s.issue).length;
   if (issues) return { text: t("health.issues", { n: issues }), tone: "warn" };
   if (sources.every((s) => s.tracks === 0)) return { text: t("health.finished"), tone: "warn" }; // S-03: warning dot (States Board)

@@ -78,7 +78,7 @@ impl Resolver {
     fn file(&self, id: i64) -> Option<TrackFile> {
         let c = self.conn.lock().unwrap();
         c.query_row(
-            "SELECT t.path, COALESCE(t.duration_ms, 0), t.missing = 0 AND t.unsupported = 0 AND s.status <> 'offline'
+            "SELECT t.path, COALESCE(t.duration_ms, 0), t.missing = 0 AND t.unsupported = 0 AND s.status NOT IN ('offline', 'not_found')
              FROM tracks t JOIN sources s ON s.id = t.source_id WHERE t.id = ?1",
             params![id],
             |r| Ok(TrackFile { path: PathBuf::from(r.get::<_, String>(0)?), duration_ms: r.get::<_, i64>(1)? as u64, playable: r.get(2)? }),

@@ -157,6 +157,10 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let c = Connection::open(path)?;
     configure(&c)?;
     let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    // a migration of an existing library is preceded by a backup (ISSUES A9 safety rule)
+    if v >= 1 && v < SCHEMA_VERSION {
+        crate::repair::backup(&c, path)?;
+    }
     if v < 1 {
         c.execute_batch(SCHEMA_V1)?;
     }

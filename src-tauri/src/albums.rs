@@ -131,7 +131,7 @@ impl AlbumIndex {
             "SELECT al.id, al.title, ar.id, ar.name, al.year, al.compilation, al.folder,
                     COUNT(t.id), SUM(COALESCE(t.duration_ms, 0)), MIN(t.added_at),
                     MAX(t.codec = 'FLAC'), MAX(COALESCE(t.sample_rate, 0) > 48000 OR COALESCE(t.bit_depth, 0) > 16),
-                    MAX(t.codec IN {LOSSY}), MIN(t.source_id), MIN(s.status = 'offline'),
+                    MAX(t.codec IN {LOSSY}), MIN(t.source_id), MIN(s.status IN ('offline', 'not_found')),
                     pe.n, pe.last, al.gkey
              FROM albums al
              JOIN tracks t ON t.album_id = al.id

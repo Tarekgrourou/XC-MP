@@ -210,7 +210,7 @@ impl Index {
     fn build(c: &Connection) -> rusqlite::Result<Index> {
         let mut q = c.prepare(
             "SELECT t.id, COALESCE(t.title, t.path), t.title IS NULL, t.artist_text, al.title, t.year, t.duration_ms,
-                    t.codec, t.sample_rate, t.bit_depth, t.bitrate, t.disc, t.track_no, s.status = 'offline',
+                    t.codec, t.sample_rate, t.bit_depth, t.bitrate, t.disc, t.track_no, s.status IN ('offline', 'not_found'),
                     g.name, t.added_at, pe.n, pe.last, t.path, t.size
              FROM tracks t LEFT JOIN albums al ON al.id = t.album_id JOIN sources s ON s.id = t.source_id
              LEFT JOIN genres g ON g.id = t.genre_id
@@ -705,7 +705,7 @@ impl Library {
         let c = self.reader.lock().unwrap();
         let mut st = c.prepare_cached(
             "SELECT t.id, t.title, t.path, t.artist_text, al.title, t.year, t.duration_ms, t.codec, t.sample_rate, t.bit_depth, t.bitrate,
-                    t.missing, t.unsupported, f.track_id IS NOT NULL, s.status = 'offline',
+                    t.missing, t.unsupported, f.track_id IS NOT NULL, s.status IN ('offline', 'not_found'),
                     g.name, t.added_at, t.size,
                     (SELECT COUNT(*) FROM play_events pe WHERE pe.track_id = t.id),
                     (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id,

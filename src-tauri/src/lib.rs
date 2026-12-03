@@ -10,6 +10,7 @@ pub mod identity;
 pub mod library;
 pub mod player;
 pub mod queue;
+pub mod repair;
 pub mod scan;
 pub mod tags;
 
@@ -174,10 +175,26 @@ fn library_ids(st: State<AppState>, view_id: u64, start: usize, end: usize) -> V
 
 #[tauri::command]
 fn source_add(st: State<AppState>, path: String) -> Res<i64> {
-    let c = db::open(st.lib.db_path()).map_err(err)?;
-    let id = scan::add_source(&c, &path).map_err(err)?;
-    st.jobs.send(ScanJob::Source { id, cold: true }).map_err(err)?;
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    // A1: a folder inside a source is already in the library (one file = one track id): refuse with a message.
+    if let Some(p) = repair::containing_source(&c, &path).map_err(err)? {
+        return Err(if repair::norm(&p.path) == repair::norm(&path) { "source-exists".into() } else { format!("source-inside:{}", p.path) });
+    }
+    // A folder that contains sources absorbs them: their tracks (ids, favorites, playlists) move to the new source.
+    let tx = c.transaction().map_err(err)?;
+    let id = scan::add_source(&tx, &path).map_err(err)?;
+    for s in repair::source_rows(&tx).map_err(err)?.into_iter().filter(|s| s.id != id && repair::is_within(&s.path, &path)) {
+        repair::absorb(&tx, s.id, id).map_err(err)?;
+    }
+    tx.commit().map_err(err)?;
+    st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)?;
     Ok(id)
+}
+
+/// Settings › Library › Rescan (one source).
+#[tauri::command]
+fn source_rescan(st: State<AppState>, id: i64) -> Res<()> {
+    st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)
 }
 
 #[tauri::command]
@@ -192,8 +209,9 @@ fn source_remove(app: tauri::AppHandle, st: State<AppState>, id: i64) -> Res<()>
 #[tauri::command(rename_all = "camelCase")]
 fn source_relocate(st: State<AppState>, id: i64, new_path: String) -> Res<()> {
     let mut c = db::open(st.lib.db_path()).map_err(err)?;
-    scan::relocate_source(&mut c, id, &new_path).map_err(err)?;
-    st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)
+    let target = scan::relocate_source(&mut c, id, &new_path).map_err(err)?;
+    st.lib.rebuild().map_err(err)?;
+    st.jobs.send(ScanJob::Source { id: target, cold: false }).map_err(err)
 }
 
 #[tauri::command]
@@ -635,7 +653,11 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                 };
                 match scan::scan_source(&mut c, id, Path::new(&path), cold, &paused, &on_progress) {
                     Ok(s) => log::info!("scan {} (cold {cold}): {s:?}", path),
-                    Err(e) => log::error!("scan {path} failed: {e}"),
+                    Err(e) => {
+                        // A1: a scan that fails never leaves its source on "Scanning"
+                        log::error!("scan {path} failed: {e}");
+                        let _ = c.execute("UPDATE sources SET status = 'cant_read', issue = NULL WHERE id = ?1 AND status = 'scanning'", [id]);
+                    }
                 }
                 *progress.lock().unwrap() = None;
                 let _ = lib.rebuild();
@@ -744,6 +766,10 @@ pub fn run() {
                 let _ = std::thread::Builder::new().name("panic-test".into()).spawn(|| panic!("XCMP_TEST_PANIC"));
             }
             let path = db_path(app);
+            // A1 / A9: absorb nested sources and merge duplicates of renamed / moved sources (backup first)
+            if let Err(e) = repair::boot_repair(&path) {
+                log::error!("boot repair failed: {e}");
+            }
             let lib = Arc::new(Library::open(&path)?);
             let paused = Arc::new(AtomicBool::new(false));
             let progress = Arc::new(Mutex::new(None));
@@ -787,7 +813,7 @@ pub fn run() {
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
+            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, source_rescan, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

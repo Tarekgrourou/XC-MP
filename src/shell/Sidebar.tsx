@@ -8,7 +8,7 @@ import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t, type MessageKey, num } from "../i18n";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { monogram } from "../pages/artists/ArtistAvatar";
-import { pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
+import { isUnavailable, pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
 import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
@@ -165,10 +165,10 @@ const setLibTab = (t: LibTab) => {
 };
 export const showSourcesTab = () => setLibTab("sources");
 
-const STATUS_KEY: Record<SourceInfo["status"], MessageKey> = { scanning: "src.status.scanning", ok: "src.status.ok", cant_read: "src.status.cantRead", offline: "src.status.offline" };
+const STATUS_KEY: Record<SourceInfo["status"], MessageKey> = { scanning: "src.status.scanning", ok: "src.status.ok", cant_read: "src.status.cantRead", offline: "src.status.offline", not_found: "src.status.notFound" };
 
 function SourceRow({ s }: { s: SourceInfo }) {
-  const problem = s.status === "cant_read" || s.status === "offline";
+  const problem = s.status === "cant_read" || isUnavailable(s);
   return (
     <div className="source-row" data-problem={problem || undefined}>
       <Icon name={s.status === "offline" ? "drive" : "folder"} size="md" />
@@ -182,10 +182,11 @@ function SourceRow({ s }: { s: SourceInfo }) {
           {s.unsupported ? ` · ${t("src.skipped", { n: s.unsupported })}` : ""}
         </span>
         {s.status === "cant_read" ? <span className="t-meta source-issue">{t("src.permission")}</span> : null}
+        {s.status === "not_found" ? <span className="t-meta source-issue">{t("src.notFound")}</span> : null}
         {s.status !== "cant_read" && s.issue ? <span className="t-meta source-issue">{t("src.unreadable", { n: parseInt(s.issue, 10) || 1 })}</span> : null}
         {problem ? (
           <span className="source-actions">
-            <Button variant="secondary" onClick={() => void regrantSource(s)}>{t(s.status === "offline" ? "missing.locate" : "src.grant")}</Button>
+            <Button variant="secondary" onClick={() => void regrantSource(s)}>{t(isUnavailable(s) ? "missing.locate" : "src.grant")}</Button>
             <Button variant="ghost" onClick={() => void removeSource(s)}>{t("src.remove")}</Button>
           </span>
         ) : null}

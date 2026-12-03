@@ -51,6 +51,8 @@ pub struct ScanStats {
     pub unchanged: usize,
     pub marked_missing: usize,
     pub restored: usize,
+    /// files that re-used the id of a track from a renamed / moved source (A9)
+    pub relinked: usize,
     pub unsupported: usize,
     pub unreadable_dirs: usize,
     pub walk_ms: u128,
@@ -130,6 +132,19 @@ pub fn add_source(c: &Connection, path: &str) -> rusqlite::Result<i64> {
     c.query_row("SELECT id FROM sources WHERE path = ?1", params![path], |r| r.get(0))
 }
 
+fn parsed_duration(r: &ReadResult) -> Option<i64> {
+    match r {
+        ReadResult::Ok(p) => p.duration_ms.map(|d| d as i64),
+        ReadResult::Unsupported { .. } => None,
+    }
+}
+
+/// The drive (or share) a path is on exists (`E:` plus root for a path on drive E).
+fn drive_present(root: &Path) -> bool {
+    let base: PathBuf = root.components().take_while(|c| matches!(c, std::path::Component::Prefix(_) | std::path::Component::RootDir)).collect();
+    !base.as_os_str().is_empty() && base.exists()
+}
+
 fn set_status(c: &Connection, id: i64, status: &str, issue: Option<&str>) -> rusqlite::Result<()> {
     c.execute("UPDATE sources SET status = ?2, issue = ?3 WHERE id = ?1", params![id, status, issue])?;
     Ok(())
@@ -157,8 +172,10 @@ pub fn scan_source(
             return Ok(st);
         }
         Err(_) => {
-            set_status(c, source_id, "offline", None)?;
-            st.status = "offline".into();
+            // A3: the drive is there but the folder is not → renamed or moved ("not found"); else the drive is gone.
+            let status = if drive_present(root) { "not_found" } else { "offline" };
+            set_status(c, source_id, status, None)?;
+            st.status = status.into();
             return Ok(st);
         }
     }
@@ -178,7 +195,7 @@ pub fn scan_source(
 
     // ---- walk (metadata only; on Windows this comes from the directory listing, no file opens) ----
     let tw = Instant::now();
-    let mut todo: Vec<(PathBuf, i64, i64, Option<i64>)> = Vec::new();
+    let mut todo: Vec<(PathBuf, i64, i64, Option<i64>, Option<(i64, Option<i64>)>)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::with_capacity(existing.len());
     let mut restore: Vec<i64> = Vec::new();
     for entry in walkdir::WalkDir::new(root).follow_links(false) {
@@ -208,12 +225,25 @@ pub fn scan_source(
                     restore.push(e.id);
                 }
             }
-            Some(e) => todo.push((entry.into_path(), mtime, size, Some(e.id))),
-            None => todo.push((entry.into_path(), mtime, size, None)),
+            Some(e) => todo.push((entry.into_path(), mtime, size, Some(e.id), None)),
+            None => todo.push((entry.into_path(), mtime, size, None, None)),
         }
         seen.insert(path);
     }
     st.walk_ms = tw.elapsed().as_millis();
+
+    // ---- A9: a new file that is a track of a renamed / moved source re-uses that track's id ----
+    if todo.iter().any(|t| t.3.is_none()) {
+        let orphans = crate::repair::orphans_by_size(c, Some(source_id))?;
+        let mut used: HashSet<i64> = HashSet::new();
+        for t in todo.iter_mut().filter(|t| t.3.is_none()) {
+            if let Some(o) = crate::repair::match_orphan(&orphans, &t.0.to_string_lossy(), t.2) {
+                if used.insert(o.id) {
+                    t.4 = Some((o.id, o.duration_ms)); // confirmed after reading: same duration
+                }
+            }
+        }
+    }
 
     // ---- read + write in chunks ----
     let mut caches = Caches::load(c)?;
@@ -228,8 +258,15 @@ pub fn scan_source(
         st.read_ms += tr.elapsed().as_millis();
         let tx_t = Instant::now();
         let tx = c.transaction()?;
-        for ((path, mtime, size, prev), res) in chunk.iter().zip(parsed) {
-            let added = write_track(&tx, &mut caches, source_id, path, *mtime, *size, *prev, res, &mut st)?;
+        for ((path, mtime, size, prev, relink), res) in chunk.iter().zip(parsed) {
+            let prev = match (prev, relink) {
+                (None, Some((old, dur))) if parsed_duration(&res) == *dur => {
+                    st.relinked += 1;
+                    Some(*old)
+                }
+                _ => *prev,
+            };
+            let added = write_track(&tx, &mut caches, source_id, path, *mtime, *size, prev, res, &mut st)?;
             if added { st.added += 1 } else { st.updated += 1 }
         }
         tx.commit()?;
@@ -253,12 +290,8 @@ pub fn scan_source(
             st.restored += back.execute(params![id])?;
         }
         // Albums / artists / genres no track points at any more (after re-tagging) are removed; tracks never are.
-        tx.execute_batch(
-            "DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks WHERE album_id IS NOT NULL);
-             DELETE FROM artists WHERE id NOT IN (SELECT artist_id FROM track_artists)
-                                   AND id NOT IN (SELECT album_artist_id FROM albums WHERE album_artist_id IS NOT NULL);
-             DELETE FROM genres WHERE id NOT IN (SELECT genre_id FROM tracks WHERE genre_id IS NOT NULL);",
-        )?;
+        // A source that is gone and whose tracks were all re-linked elsewhere is removed too (A9).
+        crate::repair::cleanup(&tx)?;
     }
     tx.commit()?;
     let issue = (st.unreadable_dirs > 0).then(|| st.unreadable_dirs.to_string());
@@ -322,9 +355,9 @@ fn write_track(
     let id = if let Some(id) = prev {
         c.prepare_cached(
             "UPDATE tracks SET mtime=?2, size=?3, title=?4, artist_text=?5, album_id=?6, disc=?7, track_no=?8, year=?9, genre_id=?10,
-             duration_ms=?11, codec=?12, sample_rate=?13, bit_depth=?14, bitrate=?15, missing=0, unsupported=?16 WHERE id=?1",
+             duration_ms=?11, codec=?12, sample_rate=?13, bit_depth=?14, bitrate=?15, missing=0, unsupported=?16, source_id=?17, path=?18 WHERE id=?1",
         )?
-        .execute(params![id, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported])?;
+        .execute(params![id, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, source_id, path_s])?;
         c.prepare_cached("DELETE FROM track_artists WHERE track_id = ?1")?.execute(params![id])?;
         c.prepare_cached("DELETE FROM tracks_fts WHERE rowid = ?1")?.execute(params![id])?;
         id
@@ -405,25 +438,56 @@ pub fn remove_source(c: &mut Connection, id: i64) -> rusqlite::Result<()> {
     tx.commit()
 }
 
-/// S-09 "Locate…": the drive came back under another path. Track ids (and favorites) are kept.
-pub fn relocate_source(c: &mut Connection, id: i64, new_path: &str) -> rusqlite::Result<()> {
-    let Some(old) = source_path(c, id)? else { return Ok(()) };
+/// S-09 / not found "Locate…": the source's folder is now at `new_path`. Track ids (favorites, playlists, plays)
+/// are kept. A track whose file is already in the library under the new path (it was re-added: A9) is merged into
+/// the old id. If the new folder lies inside another source the tracks move to it, and sources inside the new folder
+/// are absorbed (A1). Returns the source to rescan.
+pub fn relocate_source(c: &mut Connection, id: i64, new_path: &str) -> rusqlite::Result<i64> {
+    let Some(old) = source_path(c, id)? else { return Ok(id) };
     let tx = c.transaction()?;
-    tx.execute(
-        "UPDATE tracks SET path = ?2 || substr(path, length(?3) + 1) WHERE source_id = ?1 AND substr(path, 1, length(?3)) = ?3",
-        params![id, new_path, old],
-    )?;
+    let tracks: Vec<(i64, String)> = {
+        let mut q = tx.prepare("SELECT id, path FROM tracks WHERE source_id = ?1")?;
+        let v = q.query_map(params![id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        v
+    };
+    let old_len = old.chars().count();
+    for (tid, path) in tracks {
+        if !crate::repair::is_within(&path, &old) {
+            continue;
+        }
+        let moved = format!("{new_path}{}", path.chars().skip(old_len).collect::<String>());
+        let other: Option<i64> = tx.query_row("SELECT id FROM tracks WHERE path = ?1 AND id <> ?2", params![moved, tid], |r| r.get(0)).optional()?;
+        match other {
+            Some(o) => crate::repair::merge_track(&tx, tid, o)?,
+            None => {
+                tx.execute("UPDATE tracks SET path = ?2 WHERE id = ?1", params![tid, moved])?;
+            }
+        }
+    }
     tx.execute("UPDATE albums SET folder = ?1 || substr(folder, length(?2) + 1) WHERE substr(folder, 1, length(?2)) = ?2", params![new_path, old])?;
     // folder-based album keys (cascade step 4 and the folder + album fallback) follow the new path
     tx.execute(
-        "UPDATE albums SET gkey = replace(gkey, ?1, ?2) WHERE gkey LIKE 'dir:%' OR gkey LIKE 'fa:%'",
+        "UPDATE OR IGNORE albums SET gkey = replace(gkey, ?1, ?2) WHERE gkey LIKE 'dir:%' OR gkey LIKE 'fa:%'",
         params![fold(&old), fold(new_path)],
     )?;
     // album favorites and pins refer to albums by grouping key: they follow too
-    tx.execute("UPDATE fav_albums SET gkey = replace(gkey, ?1, ?2) WHERE gkey LIKE 'dir:%' OR gkey LIKE 'fa:%'", params![fold(&old), fold(new_path)])?;
+    tx.execute("UPDATE OR IGNORE fav_albums SET gkey = replace(gkey, ?1, ?2) WHERE gkey LIKE 'dir:%' OR gkey LIKE 'fa:%'", params![fold(&old), fold(new_path)])?;
     tx.execute("UPDATE pins SET ref = replace(ref, ?1, ?2) WHERE kind = 'album' AND (ref LIKE 'dir:%' OR ref LIKE 'fa:%')", params![fold(&old), fold(new_path)])?;
-    tx.execute("UPDATE sources SET path = ?2, status = 'scanning' WHERE id = ?1", params![id, new_path])?;
-    tx.commit()
+    let others: Vec<crate::repair::SourceRow> = crate::repair::source_rows(&tx)?.into_iter().filter(|s| s.id != id).collect();
+    let target = if let Some(parent) = others.iter().find(|s| crate::repair::is_within(new_path, &s.path)) {
+        crate::repair::absorb(&tx, id, parent.id)?;
+        parent.id
+    } else {
+        for s in others.iter().filter(|s| crate::repair::is_within(&s.path, new_path)) {
+            crate::repair::absorb(&tx, s.id, id)?;
+        }
+        tx.execute("UPDATE sources SET path = ?2, status = 'scanning' WHERE id = ?1", params![id, new_path])?;
+        id
+    };
+    crate::collections::renumber_all(&tx)?;
+    crate::repair::cleanup(&tx)?;
+    tx.commit()?;
+    Ok(target)
 }
 
 /// Properties dialog: everything the library knows about one file (only fields that exist are shown).
@@ -507,4 +571,82 @@ pub fn relink(c: &mut Connection, id: i64, new_path: &str) -> Result<i64, String
     tx.execute("UPDATE tracks SET path = ?2, source_id = ?3, mtime = 0, missing = 0 WHERE id = ?1", params![id, new_path, src.id]).map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(src.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A valid 16-bit mono WAV of `ms` milliseconds (lofty reads its duration).
+    fn wav(path: &Path, ms: u32) {
+        let rate = 8000u32;
+        let n = rate * ms / 1000;
+        let mut b = Vec::new();
+        b.extend_from_slice(b"RIFF");
+        b.extend_from_slice(&(36 + n * 2).to_le_bytes());
+        b.extend_from_slice(b"WAVEfmt ");
+        b.extend_from_slice(&16u32.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&rate.to_le_bytes());
+        b.extend_from_slice(&(rate * 2).to_le_bytes());
+        b.extend_from_slice(&2u16.to_le_bytes());
+        b.extend_from_slice(&16u16.to_le_bytes());
+        b.extend_from_slice(b"data");
+        b.extend_from_slice(&(n * 2).to_le_bytes());
+        b.resize(b.len() + (n * 2) as usize, 0);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b).unwrap();
+    }
+
+    /// A9: the source folder is renamed and added again under its parent. The new files re-use the old ids.
+    #[test]
+    fn renamed_source_relinks_old_ids() {
+        let dir = std::env::temp_dir().join(format!("xcmp-scan-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let old_root = dir.join("v3").join("Album");
+        wav(&old_root.join("01.wav"), 1200);
+        wav(&old_root.join("02.wav"), 1500);
+        let mut c = crate::db::open(&dir.join("library.db")).unwrap();
+        let paused = AtomicBool::new(false);
+        let s1 = add_source(&c, &old_root.to_string_lossy()).unwrap();
+        scan_source(&mut c, s1, &old_root, true, &paused, &|_| {}).unwrap();
+        let ids: Vec<i64> = c.prepare("SELECT id FROM tracks ORDER BY path").unwrap().query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect();
+        c.execute("INSERT INTO favorites(track_id, added_at) VALUES (?1, 0)", params![ids[0]]).unwrap();
+        // rename v3 → v31; the old source is now not found (drive present)
+        std::fs::rename(dir.join("v3"), dir.join("v31")).unwrap();
+        let st = scan_source(&mut c, s1, &old_root, false, &paused, &|_| {}).unwrap();
+        assert_eq!(st.status, "not_found");
+        let new_root = dir.join("v31");
+        let s2 = add_source(&c, &new_root.to_string_lossy()).unwrap();
+        let st = scan_source(&mut c, s2, &new_root, false, &paused, &|_| {}).unwrap();
+        assert_eq!((st.relinked, st.added), (2, 0));
+        let after: Vec<(i64, i64)> = c.prepare("SELECT id, source_id FROM tracks ORDER BY path").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(|r| r.unwrap()).collect();
+        assert_eq!(after, vec![(ids[0], s2), (ids[1], s2)]);
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM favorites WHERE track_id = ?1", params![ids[0]], |r| r.get::<_, i64>(0)).unwrap(), 1);
+        // the old source had nothing left and is gone
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM sources", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+    }
+
+    /// A1: Locate… onto a folder whose files were already re-added: one id per file, the old one.
+    #[test]
+    fn locate_merges_into_old_ids() {
+        let dir = std::env::temp_dir().join(format!("xcmp-loc-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let old_root = dir.join("A");
+        wav(&old_root.join("01.wav"), 1000);
+        let mut c = crate::db::open(&dir.join("library.db")).unwrap();
+        let paused = AtomicBool::new(false);
+        let s1 = add_source(&c, &old_root.to_string_lossy()).unwrap();
+        scan_source(&mut c, s1, &old_root, true, &paused, &|_| {}).unwrap();
+        let old_id: i64 = c.query_row("SELECT id FROM tracks", [], |r| r.get(0)).unwrap();
+        std::fs::rename(&old_root, dir.join("B")).unwrap();
+        // a duplicate exists already (added before this fix): insert it by hand under a second source
+        let new_root = dir.join("B");
+        c.execute("UPDATE sources SET status = 'not_found' WHERE id = ?1", params![s1]).unwrap();
+        let s2 = add_source(&c, &new_root.to_string_lossy()).unwrap();
+        c.execute("INSERT INTO tracks(source_id, path, mtime, size, added_at) VALUES (?1, ?2, 0, 1, 0)", params![s2, new_root.join("01.wav").to_string_lossy()]).unwrap();
+        let target = relocate_source(&mut c, s1, &new_root.to_string_lossy()).unwrap();
+        assert_eq!(target, s2); // the new folder is a source already: the tracks move to it
+        let rows: Vec<i64> = c.prepare("SELECT id FROM tracks").unwrap().query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect();
+        assert_eq!(rows, vec![old_id]);
+    }
 }
