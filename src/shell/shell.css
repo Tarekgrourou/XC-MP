@@ -1104,6 +1104,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .tb-missing-path {
   color: var(--text-muted);
@@ -1134,6 +1135,7 @@
   line-height: var(--space-600);
   text-wrap: pretty;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
   color: var(--text-secondary);
   transition: color var(--duration-slow) var(--ease-std);
 }
@@ -1152,4 +1154,5 @@
   line-height: var(--space-600);
   color: var(--text-primary);
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }

@@ -31,5 +31,6 @@
   overflow-wrap: anywhere;
   /* values align to the interface edge, not the text edge */
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
   user-select: text;
 }

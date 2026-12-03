@@ -70,6 +70,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .ar-num {
   color: var(--text-secondary);
@@ -108,6 +109,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .ar-counts {
   margin: 0 0 var(--space-200);

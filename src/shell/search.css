@@ -136,6 +136,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .sp-sub,
 .sp-muted {

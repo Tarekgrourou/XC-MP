@@ -118,6 +118,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .al-card-sub {
   color: var(--text-secondary);
@@ -234,6 +235,7 @@
   margin: 0;
   max-inline-size: 100%;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -253,6 +255,7 @@
   color: var(--accent);
   border-radius: var(--radius-sm);
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .al-artist:hover {
   text-decoration: underline;
@@ -392,6 +395,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
 }
 .tl-muted {
   color: var(--text-secondary);
