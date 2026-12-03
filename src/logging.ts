@@ -9,5 +9,5 @@ export function logLine(level: 4 | 5, message: string) {
 
 export function installErrorLogging() {
   window.addEventListener("error", (e) => logLine(5, `${e.message} (${e.filename}:${e.lineno}:${e.colno})`));
-  window.addEventListener("unhandledrejection", (e) => logLine(5, `unhandled rejection: ${String(e.reason?.stack ?? e.reason)}`));
+  window.addEventListener("unhandledrejection", (e) => logLine(5, `unhandled rejection: ${String(e.reason?.stack ?? e.reason)}`)); // strings-ok: log file text, not UI
 }

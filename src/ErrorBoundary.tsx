@@ -12,7 +12,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return { failed: true };
   }
   componentDidCatch(error: Error, info: { componentStack?: string | null }) {
-    logLine(5, `render error: ${error.stack ?? error.message}${info.componentStack ?? ""}`);
+    logLine(5, `render error: ${error.stack ?? error.message}${info.componentStack ?? ""}`); // strings-ok: log file text, not UI
     if (!sessionStorage.getItem(KEY)) {
       sessionStorage.setItem(KEY, "1");
       location.reload();
