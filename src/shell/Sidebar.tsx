@@ -18,15 +18,14 @@ import { PlaylistsList } from "./PlaylistsList";
 import { usePlaylists } from "../library/playlist-menu";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
-// "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope) and is left out.
+// "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope). Genres and History are hidden in v1 (decided 2026-12-03;
+// History is covered by the All Music saved view "Listening").
 const BROWSE: { page: PageId; icon: IconName }[] = [
   { page: "home", icon: "home" },
   { page: "favorites", icon: "heart" },
   { page: "all-music", icon: "note" },
   { page: "albums", icon: "disc" },
   { page: "artists", icon: "user" },
-  { page: "genres", icon: "tag" },
-  { page: "history", icon: "history" },
 ];
 
 function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
@@ -165,7 +164,7 @@ const setLibTab = (t: LibTab) => {
 };
 export const showSourcesTab = () => setLibTab("sources");
 
-const STATUS_TEXT: Record<SourceInfo["status"], string> = { scanning: "Scanning", ok: "Up to date", cant_read: "Can’t read", offline: "Offline" };
+const STATUS_KEY: Record<SourceInfo["status"], MessageKey> = { scanning: "src.status.scanning", ok: "src.status.ok", cant_read: "src.status.cantRead", offline: "src.status.offline" };
 
 function SourceRow({ s }: { s: SourceInfo }) {
   const problem = s.status === "cant_read" || s.status === "offline";
@@ -177,16 +176,16 @@ function SourceRow({ s }: { s: SourceInfo }) {
         <span className="t-meta source-path" dir="ltr">{s.path}</span>
         <span className="t-meta source-status">
           <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "refresh" : "check"} size="xs" />
-          {STATUS_TEXT[s.status]}
+          {t(STATUS_KEY[s.status])}
           {s.status !== "cant_read" ? ` · ${s.tracks.toLocaleString("en")} tracks` : ""}
           {s.unsupported ? ` · ${s.unsupported.toLocaleString("en")} skipped` : ""}
         </span>
-        {s.status === "cant_read" ? <span className="t-meta source-issue">Permission denied. XC-MP needs access to read this folder.</span> : null}
+        {s.status === "cant_read" ? <span className="t-meta source-issue">{t("src.permission")}</span> : null}
         {s.status !== "cant_read" && s.issue ? <span className="t-meta source-issue">{s.issue}</span> : null}
         {problem ? (
           <span className="source-actions">
-            <Button variant="secondary" onClick={() => void regrantSource(s)}>{s.status === "offline" ? "Locate…" : "Grant access…"}</Button>
-            <Button variant="ghost" onClick={() => void removeSource(s)}>Remove</Button>
+            <Button variant="secondary" onClick={() => void regrantSource(s)}>{t(s.status === "offline" ? "missing.locate" : "src.grant")}</Button>
+            <Button variant="ghost" onClick={() => void removeSource(s)}>{t("src.remove")}</Button>
           </span>
         ) : null}
       </div>
@@ -203,7 +202,7 @@ function SourcesList() {
       ))}
       {usingRealLibrary ? (
         <span className="source-add">
-          <Button variant="secondary" icon="plus" onClick={() => void pickAndAddFolder()}>Add folder…</Button>
+          <Button variant="secondary" icon="plus" onClick={() => void pickAndAddFolder()}>{t("src.addFolder")}</Button>
         </span>
       ) : null}
     </div>
@@ -221,14 +220,14 @@ function LibraryPane() {
     <div className="lib-pane">
       <div className="lib-tabs">
         <Tabs<LibTab>
-          label="Library"
+          label={t("nav.library")}
           idPrefix="lib"
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "artists", label: "Artists", icon: "user" },
-            { value: "playlists", label: "Playlists", icon: "playlists" },
-            { value: "sources", label: "Sources", icon: "drive" },
+            { value: "artists", label: t("nav.tab.artists"), icon: "user" },
+            { value: "playlists", label: t("nav.tab.playlists"), icon: "playlists" },
+            { value: "sources", label: t("nav.tab.sources"), icon: "drive" },
           ]}
         />
       </div>
@@ -244,9 +243,9 @@ function LibraryPane() {
 export function Sidebar() {
   return (
     <>
-      <nav className="sb-nav" aria-label="Browse">
+      <nav className="sb-nav" aria-label={t("nav.browse")}>
         <div className="nav-group">
-          <h2 className="nav-caption t-caption">Browse</h2>
+          <h2 className="nav-caption t-caption">{t("nav.browse")}</h2>
           {BROWSE.map((b) => (
             <NavItem key={b.page} {...b} />
           ))}
@@ -262,8 +261,8 @@ export function Sidebar() {
 export function Rail({ onOpenSidebar }: { onOpenSidebar: () => void }) {
   const { current } = useNav();
   return (
-    <nav className="rail" aria-label="Browse">
-      <IconButton icon="pin" label="Show sidebar" size="md" onClick={onOpenSidebar} />
+    <nav className="rail" aria-label={t("nav.browse")}>
+      <IconButton icon="pin" label={t("nav.showSidebar")} size="md" onClick={onOpenSidebar} />
       {BROWSE.map((b) => (
         <IconButton
           key={b.page}
@@ -276,7 +275,7 @@ export function Rail({ onOpenSidebar }: { onOpenSidebar: () => void }) {
         />
       ))}
       <div className="rail-spacer" />
-      <IconButton icon="settings" label="Settings" size="md" />
+      <IconButton icon="settings" label={t("tb.settings")} size="md" />
     </nav>
   );
 }

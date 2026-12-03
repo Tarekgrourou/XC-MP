@@ -3,7 +3,7 @@ import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
 import { dismissToast, player, useToasts } from "../library/player";
 import { OutputLostToast } from "./LibraryStates";
-import { t as tr } from "../i18n";
+import { t as tr, tx } from "../i18n";
 
 export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
   const toasts = useToasts();
@@ -35,7 +35,7 @@ export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
           <div key={t.id} className="ls-toast" role="status">
             <Icon name="check" size="sm" />
             <span className="t-body">
-              <span dir="auto">{t.device}</span> reconnected
+              {tx("s10.restored", { device: <span dir="auto">{t.device}</span> })}
             </span>
             <Button
               variant="secondary"
@@ -44,17 +44,17 @@ export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
                 dismissToast(t.id);
               }}
             >
-              Resume
+              {tr("s10.resume")}
             </Button>
-            <IconButton icon="close" label="Dismiss" size="xs" onClick={() => dismissToast(t.id)} />
+            <IconButton icon="close" label={tr("toast.dismiss")} size="xs" onClick={() => dismissToast(t.id)} />
           </div>
         ) : (
           <div key={t.id} className="ls-toast" role="status">
             <Icon name="warn" size="sm" className="ls-toast-icon" />
             <span className="t-body">
-              Skipped “<span dir="auto">{t.title}</span>”.{t.format ? ` ${t.format} files are not supported.` : " This file can’t be played."}
+              {t.format ? tx("s07.skipped", { title: <span dir="auto">{t.title}</span>, format: t.format }) : tx("s07.skippedNoFormat", { title: <span dir="auto">{t.title}</span> })}
             </span>
-            <IconButton icon="close" label="Dismiss" size="xs" onClick={() => dismissToast(t.id)} />
+            <IconButton icon="close" label={tr("toast.dismiss")} size="xs" onClick={() => dismissToast(t.id)} />
           </div>
         ),
       )}

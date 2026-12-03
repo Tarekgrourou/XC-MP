@@ -1,4 +1,5 @@
 // Workspace: routes the current history entry to its page. Genres and History are still shell mocks.
+import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { useRef } from "react";
 import { AllMusic } from "../pages/AllMusic";
@@ -23,7 +24,7 @@ export function Workspace() {
   // S-01 / S-03 replace the workspace content (title bar, sidebar and playback bar stay).
   if (status.loaded && status.sources.length === 0) {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <FirstRun />
       </main>
     );
@@ -31,21 +32,21 @@ export function Workspace() {
   const playable = status.sources.reduce((n, s) => n + s.tracks, 0);
   if (status.loaded && !status.scanning && playable === 0) {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <NoMusicFound onOpenSources={showSourcesTab} />
       </main>
     );
   }
   if (current.page === "albums") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <AlbumsPage key={`albums-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "home") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <OfflineBanner />
         <HomePage key={`home-${index}`} entry={current} />
       </main>
@@ -53,7 +54,7 @@ export function Workspace() {
   }
   if (current.page === "favorites") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <OfflineBanner />
         <FavoritesPage key={`favorites-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
@@ -61,41 +62,41 @@ export function Workspace() {
   }
   if (current.page === "playlist") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <PlaylistPage key={`playlist-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "artists") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <ArtistsPage key={`artists-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "artist") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <ArtistPage key={`artist-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "album") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <AlbumPage key={`album-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
   if (current.page === "all-music") {
     return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <AllMusic key={`all-music-${index}`} entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
       </main>
     );
   }
   return (
-    <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label="Workspace">
+    <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
       <div className="page" key={current.page}>
         <OfflineBanner />
         <header className="page-header">
@@ -104,7 +105,7 @@ export function Workspace() {
         <div className="mock-placeholder">
           <Icon name="layout" size="xl" />
           <p className="t-heading">{title}</p>
-          <p className="t-body mock-placeholder-note">Shell mock. This page is built in a later stage.</p>
+          <p className="t-body mock-placeholder-note">{t("shell.mockPage")}</p>
         </div>
       </div>
     </main>

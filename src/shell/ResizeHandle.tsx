@@ -1,5 +1,6 @@
 // Panel edge: 1 px line, 8 px hit area. Drag follows the pointer with no easing; double-click resets.
 // Width is written straight to the shell's CSS variable while dragging and saved to prefs on release.
+import { t } from "../i18n";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { setPrefs, usePrefs } from "../prefs/prefs";
 import { PANEL_LIMITS, clampWidth, type PanelKind } from "./layout-tokens";
@@ -63,7 +64,7 @@ export function ResizeHandle({ kind, label }: Props) {
       aria-valuemax={PANEL_LIMITS[kind].max}
       aria-valuenow={width}
       tabIndex={0}
-      title={`${label} · double-click to reset`}
+      title={t("shell.resetHint", { label })}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={end}

@@ -4,7 +4,7 @@ import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/controls";
 import { goBack, goForward, useNav } from "./nav";
 import type { LayoutMode } from "./breakpoints";
-import { healthTone, useHealthText } from "./LibraryStates";
+import { useHealthText } from "./LibraryStates";
 import { MissingPopover } from "./MissingPopover";
 import { openSearch } from "./SearchPalette";
 import { t } from "../i18n";
@@ -30,14 +30,14 @@ function WindowControls() {
   }, []);
   return (
     <div className="tb-window">
-      <IconButton icon="min" label="Minimize" size="md" onClick={windowAction((w) => w.minimize())} />
+      <IconButton icon="min" label={t("tb.minimize")} size="md" onClick={windowAction((w) => w.minimize())} />
       <IconButton
         icon={maximized ? "restore" : "max"}
-        label={maximized ? "Restore" : "Maximize"}
+        label={t(maximized ? "tb.restore" : "tb.maximize")}
         size="md"
         onClick={windowAction((w) => w.toggleMaximize())}
       />
-      <IconButton icon="close" label="Close" size="md" onClick={windowAction((w) => w.close())} />
+      <IconButton icon="close" label={t("tb.close")} size="md" onClick={windowAction((w) => w.close())} />
     </div>
   );
 }
@@ -59,29 +59,29 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="tb-history">
-        <IconButton icon="back" label="Back" shortcut="Alt ←" size="md" mirror disabled={!nav.canBack} onClick={goBack} />
-        <IconButton icon="fwd" label="Forward" shortcut="Alt →" size="md" mirror disabled={!nav.canForward} onClick={goForward} />
+        <IconButton icon="back" label={t("tb.back")} shortcut="Alt ←" size="md" mirror disabled={!nav.canBack} onClick={goBack} />
+        <IconButton icon="fwd" label={t("tb.forward")} shortcut="Alt →" size="md" mirror disabled={!nav.canForward} onClick={goForward} />
       </div>
       <div className="tb-drag" data-tauri-drag-region />
       <button
         ref={chipRef}
         type="button"
         className="tb-health"
-        aria-label="Library health: scan, sources and issues"
+        aria-label={t("tb.health")}
         aria-haspopup={missing > 0 ? "dialog" : undefined}
         aria-expanded={missing > 0 ? missingOpen : undefined}
         onClick={() => missing > 0 && setMissingOpen((o) => !o)}
       >
-        <span className="tb-health-dot" data-tone={healthTone(health)} aria-hidden />
-        <span className="t-meta">{health}</span>
+        <span className="tb-health-dot" data-tone={health.tone} aria-hidden />
+        <span className="t-meta">{health.text}</span>
       </button>
       <button type="button" className="tb-search" aria-label={t("search.placeholder")} aria-keyshortcuts="Control+K" disabled={noLibrary} onClick={() => openSearch()}>
         <Icon name="search" size="sm" />
         <span className="tb-search-text t-body">{t("search.placeholder")}</span>
         <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>
       </button>
-      <IconButton icon="queue" label="Queue" size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
-      <IconButton icon="settings" label="Settings" size="md" />
+      <IconButton icon="queue" label={t("tb.queue")} size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
+      <IconButton icon="settings" label={t("tb.settings")} size="md" />
       <WindowControls />
       {missingOpen && missing > 0 && chipRef.current ? <MissingPopover anchor={chipRef.current} total={missing} onClose={() => setMissingOpen(false)} /> : null}
     </header>

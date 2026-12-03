@@ -1,6 +1,7 @@
 // Library states from the States Board: S-01 first run, S-02 first scan strip, S-03 no music found,
 // S-09 source disconnected banner, S-10 output device lost (component only; triggered by the engine in Stage 4).
 // Rule: a state replaces the content area only, one heading, one sentence, at most one primary action.
+import { t, tx } from "../i18n";
 import { useEffect, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
@@ -16,8 +17,6 @@ import {
 } from "../library/status";
 import "./library-states.css";
 
-const nf = new Intl.NumberFormat("en");
-const plural = (n: number, one: string, many = `${one}s`) => `${nf.format(n)} ${n === 1 ? one : many}`;
 
 /** S-01: no sources. The whole window is a drop target. */
 export function FirstRun() {
@@ -40,11 +39,11 @@ export function FirstRun() {
   return (
     <div className="ls-state" data-drop={over || undefined}>
       <Icon name="folder" size="xl" />
-      <h1 className="t-title-2">Add your music</h1>
-      <p className="t-body ls-sentence">Choose the folders that hold your music. XC-MP reads files where they are and never moves or changes them.</p>
-      <Button variant="primary" size="md" onClick={() => void pickAndAddFolder()}>Add folder…</Button>
-      <p className="t-meta ls-note">Or drop a folder anywhere in this window</p>
-      <p className="t-meta ls-formats" dir="ltr">FLAC · ALAC · WAV · AIFF · MP3 · AAC · Ogg Vorbis · Opus</p>
+      <h1 className="t-title-2">{t("s01.title")}</h1>
+      <p className="t-body ls-sentence">{t("s01.body")}</p>
+      <Button variant="primary" size="md" onClick={() => void pickAndAddFolder()}>{t("src.addFolder")}</Button>
+      <p className="t-meta ls-note">{t("s01.drop")}</p>
+      <p className="t-meta ls-formats" dir="ltr">{/* strings-ok */}FLAC · ALAC · WAV · AIFF · MP3 · AAC · Ogg Vorbis · Opus</p>
     </div>
   );
 }
@@ -56,14 +55,14 @@ export function NoMusicFound({ onOpenSources }: { onOpenSources: () => void }) {
   const names = sources.map((s) => sourceName(s.path)).join(", ");
   return (
     <div className="ls-state">
-      <h1 className="t-title-2">No music found</h1>
+      <h1 className="t-title-2">{t("s03.title")}</h1>
       <p className="t-body ls-sentence">
-        XC-MP scanned {plural(sources.length, "folder")} (<span dir="auto">{names}</span>) and found no audio files it can play.
+        {tx("s03.scanned", { n: sources.length, names: <span dir="auto">{names}</span> })}
       </p>
-      {skipped > 0 ? <p className="t-body ls-sentence">{plural(skipped, "file was", "files were")} skipped because their format is not supported.</p> : null}
+      {skipped > 0 ? <p className="t-body ls-sentence">{t("s03.skipped", { n: skipped })}</p> : null}
       <div className="ls-actions">
-        <Button variant="primary" size="md" onClick={() => void pickAndAddFolder()}>Add another folder…</Button>
-        <Button variant="secondary" size="md" onClick={onOpenSources}>Open Sources</Button>
+        <Button variant="primary" size="md" onClick={() => void pickAndAddFolder()}>{t("s03.addAnother")}</Button>
+        <Button variant="secondary" size="md" onClick={onOpenSources}>{t("s03.openSources")}</Button>
       </div>
     </div>
   );
@@ -78,13 +77,13 @@ export function ScanStrip() {
   return (
     <div className="ls-scan" role="status">
       <Icon name="refresh" size="sm" />
-      <span className="t-body-strong" dir="auto">Scanning {src ? sourceName(src.path) : "folder"}</span>
+      <span className="t-body-strong">{tx("s02.scanning", { name: <span dir="auto">{src ? sourceName(src.path) : t("s02.folder")}</span> })}</span>
       <span className="t-meta ls-scan-count">
         {scanning.phase === "walking"
-          ? `${nf.format(scanning.found)} files found so far`
-          : `${nf.format(scanning.read)} of ${scanning.toRead ? "" : "about "}${nf.format(total)} files`}
+          ? t("s02.found", { n: scanning.found })
+          : t(scanning.toRead ? "s02.read" : "s02.readAbout", { read: scanning.read, total })}
       </span>
-      <Button variant="ghost" onClick={() => void setScanPaused(!paused)}>{paused ? "Resume" : "Pause"}</Button>
+      <Button variant="ghost" onClick={() => void setScanPaused(!paused)}>{t(paused ? "scan.resume" : "scan.pause")}</Button>
     </div>
   );
 }
@@ -101,17 +100,11 @@ export function OfflineBanner() {
     <div className="ls-banner" role="status">
       <Icon name="drive" size="sm" />
       <span className="t-body ls-banner-text">
-        {offline.length === 1 ? (
-          <>
-            <span dir="auto">{sourceName(first.path)}</span> is disconnected.
-          </>
-        ) : (
-          `${offline.length} sources are disconnected.`
-        )}{" "}
-        {plural(albums, "album is", "albums are")} unavailable until the drive is reconnected.
+        {offline.length === 1 ? tx("s09.one", { name: <span dir="auto">{sourceName(first.path)}</span> }) : t("s09.many", { n: offline.length })}{" "}
+        {t("s09.albums", { n: albums })}
       </span>
-      <Button variant="ghost" onClick={() => void regrantSource(first)}>Locate…</Button>
-      <Button variant="ghost" onClick={() => setHideUnavailable(!hide)}>{hide ? "Show unavailable" : "Hide unavailable"}</Button>
+      <Button variant="ghost" onClick={() => void regrantSource(first)}>{t("missing.locate")}</Button>
+      <Button variant="ghost" onClick={() => setHideUnavailable(!hide)}>{t(hide ? "s09.show" : "s09.hide")}</Button>
     </div>
   );
 }
@@ -122,38 +115,32 @@ export function OutputLostToast({ device, onChoose, onClose }: { device: string;
     <div className="ls-toast" role="alert">
       <Icon name="warn" size="sm" className="ls-toast-icon" />
       <span className="t-body">
-        <span dir="auto">{device}</span> disconnected. Playback paused.
+        {tx("s10.lost", { device: <span dir="auto">{device}</span> })}
       </span>
-      <Button variant="secondary" onClick={onChoose}>Choose output</Button>
-      <IconButton icon="close" label="Dismiss" size="xs" onClick={onClose} />
+      <Button variant="secondary" onClick={onChoose}>{t("s10.choose")}</Button>
+      <IconButton icon="close" label={t("toast.dismiss")} size="xs" onClick={onClose} />
     </div>
   );
 }
 
 /** Title-bar health chip text (S-02 / S-06 / S-08 / S-09). */
-export function useHealthText(short: boolean) {
+export function useHealthText(short: boolean): { text: string; tone: "ok" | "busy" | "warn" } {
   const { loaded, scanning, sources } = useLibraryStatus();
-  if (!loaded) return "";
+  if (!loaded) return { text: "", tone: "ok" };
   if (scanning) {
     const pct = scanning.toRead ? Math.round((scanning.read / scanning.toRead) * 100) : null;
-    return pct === null ? "Scanning…" : `Scanning… ${pct}%`;
+    return { text: pct === null ? t("health.scanning") : t("health.scanningPct", { pct }), tone: "busy" };
   }
-  if (!sources.length) return "No library yet";
+  if (!sources.length) return { text: t("health.none"), tone: "ok" };
   const offline = sources.filter((s) => s.status === "offline").length;
-  if (offline) return `${plural(offline, "source")} offline`;
+  if (offline) return { text: t("health.offline", { n: offline }), tone: "warn" };
   const issues = sources.filter((s) => s.status === "cant_read" || s.issue).length;
-  if (issues) return `Scan finished · ${plural(issues, "issue")}`;
-  if (sources.every((s) => s.tracks === 0)) return "Scan finished"; // S-03
+  if (issues) return { text: t("health.issues", { n: issues }), tone: "warn" };
+  if (sources.every((s) => s.tracks === 0)) return { text: t("health.finished"), tone: "ok" }; // S-03
   const missing = sources.reduce((n, s) => n + s.missing, 0);
-  if (missing) return `${plural(missing, "missing file")}`;
-  if (short) return "Up to date";
+  if (missing) return { text: t("health.missing", { n: missing }), tone: "warn" };
+  if (short) return { text: t("health.ok"), tone: "ok" };
   const last = Math.max(...sources.map((s) => s.lastScan ?? 0));
   const mins = last ? Math.max(0, Math.round((Date.now() - last) / 60000)) : null;
-  return mins === null ? "Library up to date" : `Library up to date · scanned ${mins < 1 ? "just now" : `${mins} min ago`}`;
-}
-
-export function healthTone(text: string): "ok" | "busy" | "warn" {
-  if (text.startsWith("Scanning")) return "busy";
-  if (/offline|issue|missing/.test(text)) return "warn";
-  return "ok";
+  return { text: mins === null ? t("health.okLong") : mins < 1 ? t("health.okJustNow") : t("health.okMins", { n: mins }), tone: "ok" };
 }

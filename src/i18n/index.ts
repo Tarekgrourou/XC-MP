@@ -1,6 +1,7 @@
 // String catalogue. Every user-facing string in new code goes through `t()` (English now; Arabic arrives in 5E).
 // Entries are plain strings with {placeholders}, or plural forms keyed by Intl.PluralRules categories with
 // the count in {n}. Numbers are formatted with Western digits until the digits setting lands (5E).
+import { createElement, Fragment, type ReactNode } from "react";
 import { en, type Plural } from "./en";
 
 export type MessageKey = keyof typeof en;
@@ -22,6 +23,17 @@ const numberFmt = new Intl.NumberFormat("en");
 
 /** Format a number for display (thousands separators; Western digits). */
 export const num = (n: number) => numberFmt.format(n);
+
+/** t() with React nodes in placeholders: metadata keeps its own dir="auto" span inside a translated sentence. */
+export function tx(key: MessageKey, vars: Record<string, ReactNode>): ReactNode[] {
+  const plain: Vars = {};
+  for (const [k, v] of Object.entries(vars)) if (typeof v === "string" || typeof v === "number") plain[k] = v;
+  const text = t(key, plain); // node placeholders stay as {name}
+  return text.split(/(\{\w+\})/).map((part, i) => {
+    const m = /^\{(\w+)\}$/.exec(part);
+    return m && m[1] in vars ? createElement(Fragment, { key: i }, vars[m[1]]) : part;
+  });
+}
 
 export function t(key: MessageKey, vars?: Vars): string {
   const entry: string | Plural = catalogues[lang]?.[key] ?? en[key];

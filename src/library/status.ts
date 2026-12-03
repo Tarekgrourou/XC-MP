@@ -1,5 +1,6 @@
 // Library status for the shell: sources, scan progress, counts. Fed by Tauri events
 // ("scan-progress", "library-changed"); the mock backend reports one fake source.
+import { t } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 
@@ -38,7 +39,7 @@ let state: LibraryStatus = usingRealLibrary
   : {
       loaded: true,
       total: 100_000,
-      sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }],
+      sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }], // strings-ok: browser preview only
       scanning: null,
       paused: false,
     };
@@ -102,8 +103,8 @@ export async function removeSource(s: SourceInfo) {
   const { ask } = await import("@tauri-apps/plugin-dialog");
   const n = s.tracks + s.unsupported;
   const ok = await ask(
-    `Remove “${sourceName(s.path)}” from the library? ${n.toLocaleString("en")} track${n === 1 ? "" : "s"} will leave the library, with their favorites. Files on disk are not touched.`,
-    { title: "Remove source", kind: "warning", okLabel: "Remove", cancelLabel: "Cancel" },
+    t("src.removeBody", { name: sourceName(s.path), n }),
+    { title: t("src.removeTitle"), kind: "warning", okLabel: t("src.remove"), cancelLabel: t("src.cancel") },
   );
   if (!ok) return;
   await (await invoke())("source_remove", { id: s.id });

@@ -8,11 +8,12 @@
     "predev": "npm run gen",
     "dev": "vite",
     "prebuild": "npm run gen",
-    "build": "node scripts/check-styles.mjs && tsc && vite build",
+    "build": "node scripts/check-styles.mjs && node scripts/check-strings.mjs && tsc && vite build",
     "check:styles": "node scripts/check-styles.mjs",
+    "check:strings": "node scripts/check-strings.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
-    "build:bench": "npm run gen && node scripts/check-styles.mjs && tsc && vite build --mode bench",
+    "build:bench": "npm run gen && node scripts/check-styles.mjs && node scripts/check-strings.mjs && tsc && vite build --mode bench",
     "bench:webview": "node scripts/bench-webview.mjs"
   },
   "dependencies": {

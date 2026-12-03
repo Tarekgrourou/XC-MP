@@ -323,7 +323,7 @@ export function AllMusic({ entry, scrollRef, banner, scope }: Props) {
   viewRef.current = view;
   const playAt = useCallback((index: number) => {
     const v = viewRef.current;
-    if (v && index >= 0 && player.available) void player.playView(v.viewId, index, "All Music");
+    if (v && index >= 0 && player.available) void player.playView(v.viewId, index, t("allMusic.title"));
   }, []);
 
   // ---------- row context menu (README order) · Properties · S-06 Locate… ----------

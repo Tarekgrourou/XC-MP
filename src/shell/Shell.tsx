@@ -1,4 +1,5 @@
 // App shell: title bar · sidebar (or rail) · workspace · right panel (dock or drawer) · playback bar.
+import { t } from "../i18n";
 import { useEffect, useState, type CSSProperties } from "react";
 import { setPrefs, usePrefs } from "../prefs/prefs";
 import { useBreakpoint } from "./breakpoints";
@@ -59,24 +60,24 @@ export function Shell() {
           className="sidebar panel"
           data-overlay={mode === "rail" || undefined}
           data-open={mode !== "rail" || sidebarOverlay || undefined}
-          aria-label="Sidebar"
+          aria-label={t("shell.sidebar")}
           aria-hidden={mode === "rail" && !sidebarOverlay ? true : undefined}
           inert={mode === "rail" && !sidebarOverlay}
         >
           <Sidebar />
-          {mode !== "rail" ? <ResizeHandle kind="sidebar" label="Resize sidebar" /> : null}
+          {mode !== "rail" ? <ResizeHandle kind="sidebar" label={t("shell.resizeSidebar")} /> : null}
         </aside>
         <Workspace />
         <aside
           className="rpanel panel"
           data-overlay={!docked || undefined}
           data-open={queueOpen || undefined}
-          aria-label="Queue, info and lyrics"
+          aria-label={t("shell.rightPanel")}
           aria-hidden={!queueOpen || undefined}
           inert={!queueOpen}
         >
           <RightPanel onClose={closePanel} />
-          {docked ? <ResizeHandle kind="panel" label="Resize right panel" /> : null}
+          {docked ? <ResizeHandle kind="panel" label={t("shell.resizePanel")} /> : null}
         </aside>
         {overlayOpen ? (
           <div

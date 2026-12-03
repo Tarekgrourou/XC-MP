@@ -68,11 +68,11 @@ function QueueTab() {
         <NowPlayingCard />
         <section className="q-section" aria-labelledby="q-next">
           <div className="q-head">
-            <h3 id="q-next" className="t-caption q-caption">Up next</h3>
+            <h3 id="q-next" className="t-caption q-caption">{tr("q.upNext")}</h3>
             <span className="t-tech q-count">{UP_NEXT.length}</span>
-            <Button variant="ghost" className="q-action">Clear</Button>
+            <Button variant="ghost" className="q-action">{tr("q.clear")}</Button>
           </div>
-          <p className="t-meta q-note">Added by you · plays before the rest of {CONTEXT_NAME}</p>
+          <p className="t-meta q-note">{tr("q.addedBefore", { context: CONTEXT_NAME })}</p>
           <ol className="q-list">
             {UP_NEXT.map((t, i) => (
               <QueueRow key={t.id} track={t} position={i + 1} of={UP_NEXT.length} />
@@ -81,7 +81,7 @@ function QueueTab() {
         </section>
         <section className="q-section" aria-labelledby="q-from">
           <div className="q-head">
-            <h3 id="q-from" className="t-caption q-caption">Then from</h3>
+            <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
             <span className="t-tech q-count">{FROM_CONTEXT.length}</span>
           </div>
           <p className="t-meta q-note q-context">
@@ -97,18 +97,18 @@ function QueueTab() {
         <section className="q-section">
           <button type="button" className="q-head q-toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
             <Icon name={historyOpen ? "down" : "chev"} size="xs" className={historyOpen ? undefined : "mirror"} />
-            <span className="t-caption q-caption">History</span>
+            <span className="t-caption q-caption">{tr("q.history")}</span>
             <span className="t-tech q-count">0</span>
           </button>
-          {historyOpen ? <p className="t-meta q-note">Nothing played yet in this session.</p> : null}
+          {historyOpen ? <p className="t-meta q-note">{tr("q.historyEmpty")}</p> : null}
         </section>
       </div>
       <footer className="rp-footer">
-        <Button variant="secondary" icon="plus">Save as playlist</Button>
+        <Button variant="secondary" icon="plus">{tr("q.save")}</Button>
         <span className="t-meta rp-footer-meta">
-          {UP_NEXT.length + FROM_CONTEXT.length} tracks · {Math.round([...UP_NEXT, ...FROM_CONTEXT].reduce((s, t) => s + t.durationSec, 0) / 60)} min
+          {tr("q.minutes", { n: UP_NEXT.length + FROM_CONTEXT.length, m: Math.round([...UP_NEXT, ...FROM_CONTEXT].reduce((s, t) => s + t.durationSec, 0) / 60) })}
         </span>
-        <IconButton icon="more" label="More queue actions" size="sm" />
+        <IconButton icon="more" label={tr("q.more")} size="sm" />
       </footer>
     </>
   );
@@ -124,7 +124,7 @@ function LiveNowPlaying() {
       <div className="np-card">
         <ArtPlaceholder size="sm" />
         <div className="np-text">
-          <span className="t-meta np-artist">Nothing playing</span>
+          <span className="t-meta np-artist">{tr("np.nothing")}</span>
         </div>
       </div>
     );
@@ -137,7 +137,7 @@ function LiveNowPlaying() {
         {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{p.track.artist}</span> : null}
         <span className="t-meta np-state">
           <Icon name={p.state === "playing" ? "play" : "pause"} size="xs" />
-          {p.state === "playing" ? "Playing" : "Paused"} · <span dir="ltr">{formatTime(pos / 1000)} / {formatTime(p.durationMs / 1000)}</span>
+          {tr(p.state === "playing" ? "np.playing" : "np.paused")} · <span dir="ltr">{formatTime(pos / 1000)} / {formatTime(p.durationMs / 1000)}</span>
         </span>
       </div>
     </div>
@@ -153,7 +153,7 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
         <span className="t-body meta" dir="auto">{track.title}</span>
         {track.artist ? <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span> : null}
       </div>
-      {onRemove ? <IconButton icon="close" label={`Remove ${track.title} from the queue`} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} /> : null}
+      {onRemove ? <IconButton icon="close" label={tr("q.removeItem", { title: track.title })} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} /> : null}
       <span className="t-tech queue-time" dir="ltr">{track.durationSec > 0 ? formatTime(track.durationSec) : ""}</span>
     </li>
   );
@@ -231,7 +231,7 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
             track={t}
             index={i}
             tabIndex={i === f ? 0 : -1}
-            label={`${t.title}, Up next position ${i + 1} of ${n}`}
+            label={tr("q.posUpNext", { title: t.title, i: i + 1, n })}
             onFocus={() => setFocus(i)}
             onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "upnext", positions: [i], ids: () => [t.id], label: t.title }))}
             onContext={(e) => {
@@ -259,18 +259,18 @@ function LiveQueueTab() {
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
             <div className="q-head">
-              <h3 id="q-next" className="t-caption q-caption">Up next</h3>
+              <h3 id="q-next" className="t-caption q-caption">{tr("q.upNext")}</h3>
               <span className="t-tech q-count">{q.upNext.length}</span>
-              <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>Clear</Button>
+              <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>{tr("q.clear")}</Button>
             </div>
-            <p className="t-meta q-note">Added by you{q.contextName ? ` · plays before the rest of ${q.contextName}` : ""}</p>
+            <p className="t-meta q-note">{q.contextName ? tr("q.addedBefore", { context: q.contextName }) : tr("q.addedByYou")}</p>
             <UpNextList tracks={q.upNext} />
           </section>
         ) : null}
         {q && q.contextName && q.contextRemaining > 0 ? (
           <section className="q-section" aria-labelledby="q-from">
             <div className="q-head">
-              <h3 id="q-from" className="t-caption q-caption">Then from</h3>
+              <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
               <span className="t-tech q-count">{q.contextRemaining.toLocaleString("en")}</span>
             </div>
             <p className="t-meta q-note q-context">
@@ -279,39 +279,39 @@ function LiveQueueTab() {
             </p>
             <ol className="q-list">
               {q.contextUpcoming.map((t, i) => (
-                <LiveRow key={`${t.id}-${i}`} track={t} label={`${t.title}, from ${q.contextName}, position ${i + 1}`} />
+                <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} />
               ))}
             </ol>
             {q.contextRemaining > q.contextUpcoming.length ? (
-              <p className="t-meta q-note">and {(q.contextRemaining - q.contextUpcoming.length).toLocaleString("en")} more</p>
+              <p className="t-meta q-note">{tr("q.andMore", { n: q.contextRemaining - q.contextUpcoming.length })}</p>
             ) : null}
           </section>
         ) : null}
         <section className="q-section">
           <button type="button" className="q-head q-toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
             <Icon name={historyOpen ? "down" : "chev"} size="xs" className={historyOpen ? undefined : "mirror"} />
-            <span className="t-caption q-caption">History</span>
+            <span className="t-caption q-caption">{tr("q.history")}</span>
             <span className="t-tech q-count">{q?.history.length ?? 0}</span>
           </button>
           {historyOpen ? (
             q && q.history.length ? (
               <ol className="q-list">
                 {q.history.map((t, i) => (
-                  <LiveRow key={`${t.id}-${i}`} track={t} label={`${t.title}, played earlier`} />
+                  <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.played", { title: t.title })} />
                 ))}
               </ol>
             ) : (
-              <p className="t-meta q-note">Nothing played yet in this session.</p>
+              <p className="t-meta q-note">{tr("q.historyEmpty")}</p>
             )
           ) : null}
         </section>
       </div>
       <footer className="rp-footer">
-        <Button variant="secondary" icon="plus" disabled>Save as playlist</Button>
+        <Button variant="secondary" icon="plus" disabled>{tr("q.save")}</Button>
         <span className="t-meta rp-footer-meta">
-          {total.toLocaleString("en")} tracks{mins ? ` · ${mins} min` : ""}
+          {tr("q.minutes", { n: total, m: mins })}
         </span>
-        <IconButton icon="more" label="More queue actions" size="sm" />
+        <IconButton icon="more" label={tr("q.more")} size="sm" />
       </footer>
     </>
   );
@@ -324,19 +324,19 @@ function LiveInfoTab() {
     return (
       <div className="rp-scroll rp-empty">
         <Icon name="info" size="xl" />
-        <p className="t-heading">Nothing playing</p>
-        <p className="t-body rp-empty-note">Track details appear here while something plays.</p>
+        <p className="t-heading">{tr("np.nothing")}</p>
+        <p className="t-body rp-empty-note">{tr("info.empty")}</p>
       </div>
     );
   }
   const rows: [string, string | undefined, boolean?][] = [
-    ["Title", t.title],
-    ["Artist", t.artist],
-    ["Album", t.album],
-    ["Year", t.year ? String(t.year) : undefined, true],
-    ["Duration", t.durationSec > 0 ? formatTime(t.durationSec) : undefined, true],
-    ["Format", t.format, true],
-    ["Output", p.output?.name],
+    [tr("info.title"), t.title],
+    [tr("info.artist"), t.artist],
+    [tr("info.album"), t.album],
+    [tr("info.year"), t.year ? String(t.year) : undefined, true],
+    [tr("info.duration"), t.durationSec > 0 ? formatTime(t.durationSec) : undefined, true],
+    [tr("info.format"), t.format, true],
+    [tr("info.output"), p.output?.name],
   ];
   return (
     <div className="rp-scroll">
@@ -360,13 +360,13 @@ function InfoTab() {
   const f = t.format;
   // Show only metadata the library has: absent fields are dropped, never "Unknown".
   const rows: [string, string | undefined, boolean?][] = [
-    ["Title", t.title],
-    ["Artist", t.artist],
-    ["Album", t.album],
-    ["Duration", formatTime(t.durationSec), true],
-    ["Format", formatLabel(f), true],
-    ["Sample rate", f?.sampleRateKhz ? `${f.sampleRateKhz} kHz` : undefined, true],
-    ["Bit depth", f?.bitDepth ? `${f.bitDepth}-bit` : undefined, true],
+    [tr("info.title"), t.title],
+    [tr("info.artist"), t.artist],
+    [tr("info.album"), t.album],
+    [tr("info.duration"), formatTime(t.durationSec), true],
+    [tr("info.format"), formatLabel(f), true],
+    [tr("info.sampleRate"), f?.sampleRateKhz ? `${f.sampleRateKhz} kHz` : undefined, true],
+    [tr("info.bitDepth"), f?.bitDepth ? `${f.bitDepth}-bit` : undefined, true],
   ];
   return (
     <div className="rp-scroll">
@@ -393,17 +393,17 @@ export function RightPanel({ onClose }: { onClose: () => void }) {
     <>
       <div className="rp-head">
         <Tabs<PanelTab>
-          label="Right panel"
+          label={tr("rp.label")}
           idPrefix="rp"
           value={panelTab}
           onChange={(v) => setPrefs({ panelTab: v })}
           tabs={[
-            { value: "queue", label: "Queue", icon: "queue", count: player.available ? queueCount : UP_NEXT.length + FROM_CONTEXT.length },
-            { value: "info", label: "Info", icon: "info" },
-            { value: "lyrics", label: "Lyrics", icon: "lyrics" },
+            { value: "queue", label: tr("rp.tab.queue"), icon: "queue", count: player.available ? queueCount : UP_NEXT.length + FROM_CONTEXT.length },
+            { value: "info", label: tr("rp.tab.info"), icon: "info" },
+            { value: "lyrics", label: tr("rp.tab.lyrics"), icon: "lyrics" },
           ]}
         />
-        <IconButton icon="close" label="Hide panel" size="sm" onClick={onClose} />
+        <IconButton icon="close" label={tr("rp.hide")} size="sm" onClick={onClose} />
       </div>
       <div className="rp-body" role="tabpanel" id="rp-panel" aria-labelledby={`rp-tab-${panelTab}`}>
         {panelTab === "queue" ? (player.available ? <LiveQueueTab /> : <QueueTab />) : panelTab === "info" ? (player.available ? <LiveInfoTab /> : <InfoTab />) : <LyricsTab />}

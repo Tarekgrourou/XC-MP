@@ -1,5 +1,6 @@
 // Page navigation with back / forward history (README § Interactions: History).
 // Each entry remembers where its page was (scroll, filter, focused row) so Back returns to the same place.
+import { t, type MessageKey } from "../i18n";
 import { useSyncExternalStore } from "react";
 
 export type PageId = "home" | "favorites" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
@@ -86,15 +87,17 @@ export function installHistoryShortcuts() {
   };
 }
 
-export const PAGE_TITLES: Record<PageId, string> = {
-  home: "Home",
-  favorites: "Favorites",
-  "all-music": "All Music",
-  albums: "Albums",
-  album: "Album",
-  artists: "Artists",
-  artist: "Artist",
-  playlist: "Playlist",
-  genres: "Genres",
-  history: "History",
+const TITLE_KEYS: Record<PageId, MessageKey> = {
+  home: "nav.home",
+  favorites: "nav.favorites",
+  "all-music": "nav.allMusic",
+  albums: "nav.albums",
+  album: "nav.album",
+  artists: "nav.artists",
+  artist: "nav.artist",
+  playlist: "nav.playlist",
+  genres: "nav.genres",
+  history: "nav.history",
 };
+/** Page titles in the current language. */
+export const PAGE_TITLES = new Proxy({} as Record<PageId, string>, { get: (_, k) => t(TITLE_KEYS[k as PageId]) });

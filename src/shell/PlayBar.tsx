@@ -1,6 +1,7 @@
 // XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · queue · volume.
 // Driven by the Rust engine (src/library/player.ts). The browser preview has no engine and shows mock data.
 // Listening modes (mini / full screen) are left out until approved (CLAUDE.md § v1 scope).
+import { t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
@@ -37,12 +38,12 @@ function OutputMenu({ current, onClose }: { current: string | null; onClose: () 
     onClose();
   };
   return (
-    <div ref={ref} className="pb-menu" role="menu" aria-label="Audio output">
+    <div ref={ref} className="pb-menu" role="menu" aria-label={t("pb.output")}>
       <button type="button" role="menuitemradio" aria-checked={current === null} className="pb-menu-item t-body" onClick={() => choose(null)}>
         <Icon name="speaker" size="sm" />
         System default
       </button>
-      {devices === null ? <p className="t-meta pb-menu-note">Looking for devices…</p> : null}
+      {devices === null ? <p className="t-meta pb-menu-note">{t("pb.lookingForDevices")}</p> : null}
       {devices?.map((d) => (
         <button key={d.id} type="button" role="menuitemradio" aria-checked={current === d.id} className="pb-menu-item t-body" onClick={() => choose(d.id)}>
           <Icon name={current === d.id ? "check" : "speaker"} size="sm" />
@@ -88,7 +89,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const quality = track?.format;
 
   return (
-    <footer className="playbar" aria-label="Playback">
+    <footer className="playbar" aria-label={t("pb.region")}>
       <div className="pb-now">
         <span className="art-ph art-ph-sm" aria-hidden>
           <Icon name="disc" size="lg" />
@@ -100,7 +101,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
               {track.artist ? <span className="t-meta pb-artist meta" dir="auto">{track.artist}</span> : null}
             </>
           ) : (
-            <span className="t-meta pb-artist">Nothing playing</span>
+            <span className="t-meta pb-artist">{t("pb.nothing")}</span>
           )}
         </div>
         {track ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
@@ -109,21 +110,21 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
       {/* Transport, seek and times never mirror (README § RTL). */}
       <div className="pb-center" dir="ltr">
         <div className="pb-transport">
-          <IconButton icon="shuffle" label="Shuffle" shortcut="S" size="md" pressed={shuffle} onClick={() => (real ? void player.setShuffle(!shuffle) : setMockShuffle(!shuffle))} />
-          <IconButton icon="prev" label="Previous" shortcut="Ctrl ←" size="md" disabled={nothing} onClick={() => real && void player.previous()} />
+          <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" pressed={shuffle} onClick={() => (real ? void player.setShuffle(!shuffle) : setMockShuffle(!shuffle))} />
+          <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" disabled={nothing} onClick={() => real && void player.previous()} />
           <IconButton
             icon={playing ? "pause" : "play"}
-            label={playing ? "Pause" : "Play"}
+            label={t(playing ? "pb.pause" : "pb.play")}
             shortcut="Space"
             size="lg"
             look="solid-round"
             disabled={nothing}
             onClick={() => (real ? void player.toggle() : setMockPlaying(!mockPlaying))}
           />
-          <IconButton icon="next" label="Next" shortcut="Ctrl →" size="md" disabled={nothing} onClick={() => real && void player.next()} />
+          <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" disabled={nothing} onClick={() => real && void player.next()} />
           <IconButton
             icon="repeat"
-            label={`Repeat: ${repeat}`}
+            label={t(`pb.repeat.${repeat}`)}
             shortcut="R"
             size="md"
             pressed={repeat !== "off"}
@@ -135,7 +136,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           <span className="t-tech pb-time">{nothing ? "" : formatTime(posMs / 1000)}</span>
           <Slider
             className="pb-seek-slider"
-            label="Seek"
+            label={t("pb.seek")}
             value={durMs ? Math.min(1, posMs / durMs) : 0}
             onChange={(v) => {
               if (!real) return setMockPos(v);
@@ -149,7 +150,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           <button
             type="button"
             className="t-tech pb-time pb-time-end"
-            aria-label={showRemaining ? "Showing time remaining · click for track length" : "Showing track length · click for time remaining"}
+            aria-label={t(showRemaining ? "pb.showingRemaining" : "pb.showingLength")}
             onClick={() => setShowRemaining(!showRemaining)}
           >
             {nothing ? "" : showRemaining ? `−${formatTime((durMs - posMs) / 1000)}` : formatTime(durMs / 1000)}
@@ -165,30 +166,30 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             data-lost={(real && live.outputLost) || undefined}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            aria-label={`Audio output: ${real && live.outputLost ? "disconnected" : outputName ?? "System default"}${quality ? `, ${quality}` : ""}`}
+            aria-label={t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: real && live.outputLost ? t("pb.outputDisconnected") : (outputName ?? t("pb.systemDefault")), quality: quality ?? "" })}
             onClick={() => real && setMenuOpen(!menuOpen)}
           >
             <Icon name={real && live.outputLost ? "warn" : "speaker"} size="md" />
             <span className="pb-output-text">
-              <span className="t-meta pb-output-device" dir="auto">{real && live.outputLost ? "No output" : outputName ?? "System default"}</span>
+              <span className="t-meta pb-output-device" dir="auto">{real && live.outputLost ? t("pb.noOutput") : (outputName ?? t("pb.systemDefault"))}</span>
               {quality ? <span className="t-tech pb-output-quality" dir="ltr">{quality}</span> : null}
             </span>
             <Icon name="down" size="xs" />
           </button>
           {menuOpen ? <OutputMenu current={prefs.outputId} onClose={() => setMenuOpen(false)} /> : null}
         </div>
-        <IconButton icon="queue" label="Queue" size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
+        <IconButton icon="queue" label={t("pb.queue")} size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
         <div className="pb-volume" dir="ltr">
           <IconButton
             icon={prefs.muted || prefs.volume === 0 ? "mute" : "vol"}
-            label={prefs.muted ? "Unmute" : "Mute"}
+            label={t(prefs.muted ? "pb.unmute" : "pb.mute")}
             shortcut="M"
             size="md"
             onClick={() => setPrefs({ muted: !prefs.muted })}
           />
           <Slider
             className="pb-vol-slider"
-            label="Volume"
+            label={t("pb.volume")}
             value={prefs.muted ? 0 : prefs.volume}
             onChange={(v) => setPrefs({ muted: false, volume: v })}
             step={0.05}
