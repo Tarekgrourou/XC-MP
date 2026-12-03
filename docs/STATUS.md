@@ -22,7 +22,7 @@ Updated 2026-12-03, Stage 5D gate accepted. Start here in a fresh session.
 | 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
 | 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
-| 5E | Settings, full RTL + Arabic pass | Planned |
+| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | In progress: part 1 (string sweep, check-strings) done 2026-12-03; Arabic glossary `docs/i18n/ar-glossary.md` awaiting Tarek's corrections; next: Settings core (window-state plugin approved) |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
 
