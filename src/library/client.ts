@@ -47,7 +47,7 @@ const utf8 = new TextDecoder();
 
 /** Decodes Library::rows_bin (src-tauri/src/library.rs): u32 count, then per row u32 id · u32 duration_ms ·
     u16 year · u8 flags · u16-length UTF-8 strings (title, then artist / album / format when flagged). */
-function decodeRows(buf: ArrayBuffer): TrackRow[] {
+export function decodeRows(buf: ArrayBuffer): TrackRow[] {
   const v = new DataView(buf);
   const bytes = new Uint8Array(buf);
   let o = 0;

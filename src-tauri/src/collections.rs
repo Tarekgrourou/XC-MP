@@ -463,6 +463,12 @@ impl Library {
         Ok(out)
     }
 
+    /// `playlist_rows` in the compact binary row format (the scroll path; positions are start + k).
+    pub fn playlist_rows_bin(&self, id: i64, start: u32, n: u32) -> R<Vec<u8>> {
+        let rows: Vec<Row> = self.playlist_rows(id, start, n)?.into_iter().map(|r| r.row).collect();
+        Ok(crate::library::encode_rows(&rows))
+    }
+
     pub fn playlist_track_ids(&self, id: i64) -> R<Vec<i64>> {
         let c = self.reader();
         let v = c.prepare_cached("SELECT track_id FROM playlist_items WHERE playlist_id = ?1 ORDER BY pos")?.query_map(params![id], |r| r.get(0))?.collect::<R<_>>()?;

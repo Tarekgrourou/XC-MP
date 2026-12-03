@@ -79,3 +79,14 @@ are memoized like All Music rows (one render per row entering the range).
 
 In the quietest run the playlist matches All Music. In run 1 the playlist had long frames where All Music had none: a
 possible cost in loading row blocks (playlist rows come as JSON, All Music rows as compact binary). Not proven.
+
+## After the fix: playlist rows in the compact binary format (`binary/`, interleaved, after the boot scan)
+
+| 4× CPU (1k / 3k / 8k / flings) | Pair 1 (bg 20 / 31 %) | Pair 2 (bg 15 / 18 %) | Pair 3 (bg 19 / 30 %) |
+|---|---|---|---|
+| Playlist, 12,000 rows | 0.6 / 2.8 / 7.1 / 3.5 · 0 long | 3.0 / 12.7 / 14.2 / 6.5 · 6 long | 38.3 / 51.8 / 19.8 / 10.6 · 3 long |
+| All Music, 100k rows | 2.0 / 3.2 / 9.0 / 4.5 · 0 long | 4.0 / 15.0 / 14.2 / 6.3 · 6 long | 1.5 / 3.7 / 11.2 / 5.1 · 0 long |
+
+In pairs 1 and 2 the playlist now matches All Music phase for phase (pair 1 is the best playlist run so far). Pair 3's
+playlist run is an outlier (51.8 % at 3k is far beyond any earlier run of either list). Background CPU was 15–31 %, so
+none of these runs is on an idle machine; the R-01 verdict for both lists still needs one.

@@ -2,7 +2,7 @@
 // The backend owns the data; this module sends commands, shows the toast with Undo, and keeps a small override
 // map so every cached row (table blocks, tracklists, shelves, the play bar) shows a change at once.
 import { useSyncExternalStore } from "react";
-import { usingRealLibrary } from "./client";
+import { decodeRows, usingRealLibrary } from "./client";
 import { pushInfoToast } from "./player";
 import { t } from "../i18n";
 import type { TrackRow } from "./types";
@@ -152,7 +152,9 @@ export interface RemovedItem {
 export const playlists = {
   list: () => invoke<PlaylistInfo[]>("playlists_list"),
   detail: (id: number) => invoke<PlaylistInfo | null>("playlist_detail", { id }),
-  rows: (id: number, start: number, n: number) => invoke<PlaylistRow[]>("playlist_rows", { id, start, n }),
+  /** compact binary rows (the scroll path, like All Music); positions are start + k */
+  rows: (id: number, start: number, n: number) =>
+    invoke<ArrayBuffer>("playlist_rows_bin", { id, start, n }).then((buf) => decodeRows(buf).map((r, k): PlaylistRow => ({ ...r, pos: start + k }))),
   create: (name: string, ids: number[]) => invoke<number>("playlist_create", { name, ids }),
   rename: (id: number, name: string, description?: string) => invoke<void>("playlist_rename", { id, name, description: description ?? null }),
   setDeleted: (id: number, deleted: boolean) => invoke<void>("playlist_delete", { id, deleted }),

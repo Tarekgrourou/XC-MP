@@ -486,7 +486,13 @@ impl Library {
     /// scroll path. Per row: u32 id · u32 duration_ms · u16 year (0 = none) · u8 flags · strings
     /// (u16 byte length + UTF-8): title, then artist / album / format when their flag is set.
     pub fn rows_bin(&self, view_id: u64, start: usize, n: usize) -> rusqlite::Result<Vec<u8>> {
-        let rows = self.rows(view_id, start, n)?;
+        Ok(encode_rows(&self.rows(view_id, start, n)?))
+    }
+}
+
+/// The compact row format (see `rows_bin`); also used for playlist rows (5D).
+pub fn encode_rows(rows: &[Row]) -> Vec<u8> {
+    {
         let mut b = Vec::with_capacity(rows.len() * 96 + 4);
         b.extend_from_slice(&(rows.len() as u32).to_le_bytes());
         fn put(b: &mut Vec<u8>, s: &str) {
@@ -497,7 +503,7 @@ impl Library {
             b.extend_from_slice(&(end as u16).to_le_bytes());
             b.extend_from_slice(&s.as_bytes()[..end]);
         }
-        for r in &rows {
+        for r in rows {
             b.extend_from_slice(&(r.id as u32).to_le_bytes());
             b.extend_from_slice(&((r.duration_sec * 1000.0).round() as u32).to_le_bytes());
             b.extend_from_slice(&(r.year.unwrap_or(0).clamp(0, u16::MAX as i32) as u16).to_le_bytes());
@@ -529,8 +535,11 @@ impl Library {
             b.extend_from_slice(&(r.album_id.unwrap_or(0).max(0) as u32).to_le_bytes());
             b.extend_from_slice(&(r.artist_id.unwrap_or(0).max(0) as u32).to_le_bytes());
         }
-        Ok(b)
+        b
     }
+}
+
+impl Library {
 
     pub fn query(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
         self.query_scoped(sort, filter, hide_unavailable, None, block_start, n)

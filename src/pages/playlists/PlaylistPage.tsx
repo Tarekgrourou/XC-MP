@@ -165,6 +165,19 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     }));
   };
 
+  // Rows and each row are memoized: while scrolling only rows entering the range render (as All Music).
+  const live = useRef({ getRow, onRowClick: (_e: MouseEvent, _i: number) => {}, playAt, openCtx: (_a: MenuAnchor, _i: number, _o: HTMLElement | null) => {}, startRowDrag });
+  const stable = useMemo(
+    () => ({
+      getRow: (i: number) => live.current.getRow(i),
+      onClick: (e: MouseEvent, i: number) => live.current.onRowClick(e, i),
+      onPlay: (i: number) => live.current.playAt(i),
+      onCtx: (a: MenuAnchor, i: number, o: HTMLElement | null) => live.current.openCtx(a, i, o),
+      onDrag: (e: React.PointerEvent, i: number) => live.current.startRowDrag(e, i),
+    }),
+    [],
+  );
+
   // ---------- selection and keyboard ----------
   const moveFocus = (i: number, extend: boolean) => {
     if (!count) return;
@@ -207,6 +220,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     setFocus(i);
     setCtx({ at, i, row, opener: opener ?? gridRef.current });
   };
+  live.current = { getRow, onRowClick, playAt, openCtx, startRowDrag };
   const pageRows = () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 400) / rowH) - 2);
   const onKey = (e: KeyboardEvent) => {
     const k = e.key;
@@ -300,7 +314,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
               <div role="columnheader" className="tm-hcell t-caption tm-sr"><span className="tm-sr-only">{t("ctx.label", { name: "" })}</span></div>
             </div>
             <div ref={listRef} className="tm-list" data-drop-list="pl" data-drop-accept="tracks" style={{ blockSize: virtualizer.getTotalSize() }}>
-              <Rows ranges={ranges} rowH={rowH} getRow={getRow} version={rowsVersion} focus={focus} sel={sel} onClick={onRowClick} onPlay={playAt} onCtx={openCtx} onDrag={startRowDrag} />
+              <Rows ranges={ranges} rowH={rowH} getRow={stable.getRow} version={rowsVersion} focus={focus} sel={sel} onClick={stable.onClick} onPlay={stable.onPlay} onCtx={stable.onCtx} onDrag={stable.onDrag} />
             </div>
           </div>
         </div>
@@ -343,7 +357,7 @@ const Rows = memo(function Rows({ ranges, rowH, getRow, focus, sel, onClick, onP
   return <>{out}</>;
 });
 
-function PlRow({ i, row, top, now, focused, selected, onClick, onPlay, onCtx, onDrag }: { i: number; row: PlaylistRow; top: number; now?: string; focused: boolean; selected: boolean; onClick: RowsProps["onClick"]; onPlay: RowsProps["onPlay"]; onCtx: RowsProps["onCtx"]; onDrag: RowsProps["onDrag"] }) {
+const PlRow = memo(function PlRow({ i, row, top, now, focused, selected, onClick, onPlay, onCtx, onDrag }: { i: number; row: PlaylistRow; top: number; now?: string; focused: boolean; selected: boolean; onClick: RowsProps["onClick"]; onPlay: RowsProps["onPlay"]; onCtx: RowsProps["onCtx"]; onDrag: RowsProps["onDrag"] }) {
   const [hot, setHot] = useState(false);
   const playable = !row.missing && !row.unsupported && !row.offline;
   const active = hot || focused;
@@ -410,7 +424,7 @@ function PlRow({ i, row, top, now, focused, selected, onClick, onPlay, onCtx, on
       </div>
     </div>
   );
-}
+});
 
 /** Playlist header: mosaic 160 · "Playlist" eyebrow · name (title-1, editable) · description · n tracks · length. */
 function PlaylistHeader({ info, startRename, onRenamed }: { info: PlaylistInfo; startRename: boolean; onRenamed: () => void }) {

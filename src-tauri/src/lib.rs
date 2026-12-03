@@ -394,6 +394,11 @@ fn playlist_rows(st: State<AppState>, id: i64, start: u32, n: u32) -> Res<Vec<co
 }
 
 #[tauri::command(rename_all = "camelCase")]
+fn playlist_rows_bin(st: State<AppState>, id: i64, start: u32, n: u32) -> Res<tauri::ipc::Response> {
+    st.lib.playlist_rows_bin(id, start, n).map(tauri::ipc::Response::new).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
 fn playlist_create(app: tauri::AppHandle, st: State<AppState>, name: String, ids: Vec<i64>) -> Res<i64> {
     let id = st.lib.playlist_create(&name, &ids).map_err(err)?;
     collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
@@ -709,7 +714,7 @@ pub fn run() {
             albums_query, albums_rows, album_detail, art_stats, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
-            playlists_list, playlist_detail, playlist_rows, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
+            playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, scan_pause, rescan])
         .run(tauri::generate_context!())
