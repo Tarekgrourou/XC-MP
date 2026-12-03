@@ -4,7 +4,8 @@ import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr, num } from "../i18n";
-import { formatBits } from "../i18n/format";
+import { formatBits, formatKbps, formatKhz } from "../i18n/format";
+import { actions, type Properties } from "../library/actions";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, Tabs } from "../ui/controls";
@@ -329,9 +330,63 @@ function LiveQueueTab() {
   );
 }
 
+type Fact = [string, string | null | undefined, ("ltr" | "auto")?];
+
+/** XC-MetaFacts · collapsible group (Info panel, B8): label 104 · value, only fields the library has. */
+function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  const shown = rows.filter(([, v]) => v);
+  if (!shown.length && !extra) return null;
+  return (
+    <section className="q-section info-group">
+      <button type="button" className="q-head q-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name={open ? "down" : "chev"} size="xs" className={open ? undefined : "mirror"} />
+        <span className="t-caption q-caption">{title}</span>
+      </button>
+      {open ? (
+        <dl className="kv">
+          {shown.map(([k, v, dir]) => (
+            <div key={k} className="kv-row">
+              <dt className="t-meta kv-key">{k}</dt>
+              <dd className={`${dir === "ltr" ? "t-tech" : "t-body"} kv-val meta`} dir={dir ?? "auto"}>{v}</dd>
+            </div>
+          ))}
+          {extra}
+        </dl>
+      ) : null}
+    </section>
+  );
+}
+
+function CopyPath({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+  return (
+    <div className="kv-row info-path">
+      <dt className="t-meta kv-key">{tr("props.path")}</dt>
+      <dd className="t-tech kv-val info-path-val" dir="ltr">{path}</dd>
+      <IconButton
+        icon={copied ? "check" : "dup"}
+        label={tr(copied ? "info.copied" : "info.copyPath")}
+        size="xs"
+        onClick={() => void navigator.clipboard.writeText(path).then(() => setCopied(true))}
+      />
+    </div>
+  );
+}
+
 function LiveInfoTab() {
   const p = usePlayer();
   const t = p.track;
+  const [props, setProps] = useState<Properties | null>(null);
+  useEffect(() => {
+    setProps(null);
+    if (t) void actions.properties(t.id).then(setProps).catch(() => setProps(null));
+  }, [t?.id]);
   if (!t) {
     return (
       <div className="rp-scroll rp-empty">
@@ -341,28 +396,35 @@ function LiveInfoTab() {
       </div>
     );
   }
-  const rows: [string, string | undefined, boolean?][] = [
-    [tr("info.title"), t.title],
-    [tr("info.artist"), t.artist],
-    [tr("info.album"), t.album],
-    [tr("info.year"), t.year ? String(t.year) : undefined, true],
-    [tr("info.duration"), t.durationSec > 0 ? formatTime(t.durationSec) : undefined, true],
-    [tr("info.format"), t.format, true],
-    [tr("info.output"), p.output?.name],
-  ];
+  const f = props;
   return (
     <div className="rp-scroll">
       <LiveNowPlaying />
-      <dl className="kv">
-        {rows
-          .filter(([, v]) => v)
-          .map(([k, v, tech]) => (
-            <div key={k} className="kv-row">
-              <dt className="t-meta kv-key">{k}</dt>
-              <dd className={`${tech ? "t-tech" : "t-body"} kv-val meta`} dir={tech ? "ltr" : "auto"}>{v}</dd>
-            </div>
-          ))}
-      </dl>
+      <FactGroup
+        title={tr("info.grp.track")}
+        rows={[
+          [tr("info.title"), t.title],
+          [tr("info.artist"), t.artist],
+          [tr("info.album"), t.album],
+          [tr("props.albumArtist"), f?.albumArtist && f.albumArtist !== t.artist ? f.albumArtist : null],
+          [tr("props.disc"), f?.disc ? num(f.disc) : null, "ltr"],
+          [tr("props.track"), f?.trackNo ? num(f.trackNo) : null, "ltr"],
+          [tr("info.duration"), t.durationSec > 0 ? formatTime(t.durationSec) : null, "ltr"],
+          [tr("info.year"), t.year ? String(t.year) : null, "ltr"],
+          [tr("props.genre"), t.genre ?? f?.genre],
+        ]}
+      />
+      <FactGroup
+        title={tr("info.grp.source")}
+        rows={[
+          [tr("props.format"), f?.codec ?? t.format, "ltr"],
+          [tr("props.sampleRate"), f?.sampleRate ? formatKhz(f.sampleRate) : null, "ltr"],
+          [tr("props.bitDepth"), f?.bitDepth ? formatBits(f.bitDepth) : null, "ltr"],
+          [tr("props.bitrate"), f?.bitrate ? formatKbps(f.bitrate) : null, "ltr"],
+        ]}
+      />
+      <FactGroup title={tr("props.file")} rows={[]} extra={f?.path ? <CopyPath path={f.path} /> : null} />
+      <FactGroup title={tr("info.output")} rows={[[tr("info.output"), p.output?.name]]} />
     </div>
   );
 }

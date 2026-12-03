@@ -852,6 +852,17 @@
   padding-inline: var(--space-100);
   border-block-end: var(--border-1) solid var(--divider);
 }
+/* B8: Info panel groups (XC-MetaFacts collapsible group); the path wraps and can be selected */
+.info-group .kv {
+  margin-block-start: var(--space-100);
+}
+.info-path {
+  align-items: flex-start;
+}
+.info-path-val {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .kv-key {
   flex: 0 0 var(--art-md);
   color: var(--text-muted);

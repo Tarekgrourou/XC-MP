@@ -497,6 +497,10 @@ export const ar: Catalogue = {
   "info.duration": "المدة",
   "info.format": "الصيغة",
   "info.output": "مخرج الصوت",
+  "info.grp.track": "الأغنية",
+  "info.grp.source": "الصوت المصدر",
+  "info.copyPath": "نسخ المسار",
+  "info.copied": "تم النسخ",
   "info.sampleRate": "معدل العيّنة",
   "info.bitDepth": "عمق البت",
   "s03.scanned": {
