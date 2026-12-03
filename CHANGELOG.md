@@ -14,3 +14,6 @@
 
 ### Icon addendum (accepted 2026-12-01; merge into the design system's sprite in v1.1)
 - Three density glyphs (`dens-compact`, `dens-balanced`, `dens-comfortable`) are added by `scripts/export-icons.mjs`. The prototype draws them inline in the All Music density segment (`dmp50-workspace.js`); they are not in `ds-sprite.js`. Same paths, sprite stroke rules.
+
+### Change requests (open)
+- **CR-01 App icon (logged 2026-12-03).** The frozen v1.0 package has no app icon, so the Windows installer, taskbar and Start menu use a plain placeholder: `src-tauri/icons/placeholder.svg`, the disc from the sprite on a flat square, ink on the light surface. Tarek is making the real icon. To swap it in, save a 1024 × 1024 PNG as `src-tauri/icons/source.png` and run `npm run icons`, which regenerates every size. The design package should add the icon in v1.1.

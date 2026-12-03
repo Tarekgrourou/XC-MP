@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "build:bench": "npm run gen && node scripts/check-styles.mjs && node scripts/check-strings.mjs && tsc && vite build --mode bench",
-    "bench:webview": "node scripts/bench-webview.mjs"
+    "bench:webview": "node scripts/bench-webview.mjs",
+    "icons": "tauri icon src-tauri/icons/source.png -o src-tauri/icons"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.31",
