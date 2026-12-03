@@ -10,6 +10,7 @@ import { library } from "../../library/client";
 import { player } from "../../library/player";
 import { t, num } from "../../i18n";
 import { navigate, type NavEntry } from "../../shell/nav";
+import { setPrefs } from "../../prefs/prefs";
 import { Icon } from "../../ui/Icon";
 import { Button, IconButton } from "../../ui/controls";
 import { Menu, type MenuEntry } from "../../ui/Menu";
@@ -118,8 +119,27 @@ export function HomePage({ entry }: { entry: NavEntry }) {
           {h.favorites.length || h.artistsBack.length ? (
             <div className="ho-group">
               {h.favorites.length ? (
-                <Section id="fav" title={t("home.favorites")} note={t("home.favorites.note", { n: h.favoritesTotal })}>
-                  <CompactTracks tracks={h.favorites} context={t("home.favorites")} label={t("home.favorites")} />
+                <Section
+                  id="fav"
+                  title={t("home.favorites")}
+                  note={t("home.favorites.note", { n: h.favoritesTotal })}
+                  // A7 / B6: the list shows the newest 5; See all opens every favorite track
+                  action={
+                    <Button variant="ghost" className="section-action" onClick={() => navigate("favorites", { tab: "tracks" })}>
+                      {t("home.added.seeAll")}
+                    </Button>
+                  }
+                >
+                  <CompactTracks tracks={h.favorites} context={t("home.favorites")} label={t("home.favorites")} covers />
+                  {/* B7: play / shuffle all favorite tracks, not only the 5 shown */}
+                  <div className="section-actions">
+                    <Button variant="secondary" icon="play" size="sm" disabled={!player.available} onClick={() => void actions.playGroup("favorites", 0, t("home.favorites"), "play")}>
+                      {t("home.favorites.play")}
+                    </Button>
+                    <Button variant="secondary" icon="shuffle" size="sm" disabled={!player.available} onClick={() => void actions.playGroup("favorites", 0, t("home.favorites"), "shuffle")}>
+                      {t("album.shuffle")}
+                    </Button>
+                  </div>
                 </Section>
               ) : null}
               {h.artistsBack.length ? (
@@ -151,7 +171,24 @@ export function HomePage({ entry }: { entry: NavEntry }) {
           {h.added.length || h.rediscover.length ? (
             <div className="ho-group">
               {h.added.length ? (
-                <Section id="new" title={t("home.added")} note={t("home.added.note", { n: h.addedTotal })}>
+                <Section
+                  id="new"
+                  title={t("home.added")}
+                  note={t("home.added.note", { n: h.addedTotal })}
+                  // B6: See all opens Albums, newest first
+                  action={
+                    <Button
+                      variant="ghost"
+                      className="section-action"
+                      onClick={() => {
+                        setPrefs({ albumsSort: "added", albumsDir: -1 });
+                        navigate("albums");
+                      }}
+                    >
+                      {t("home.added.seeAll")}
+                    </Button>
+                  }
+                >
                   <div className="ho-added">
                     <AlbumGrid albums={h.added} label={t("home.added")} minVar="--home-card-min" />
                   </div>

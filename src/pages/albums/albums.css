@@ -367,6 +367,16 @@
 .tl-num {
   color: var(--text-muted);
 }
+.tl-cover {
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+.tl-cover .xc-art {
+  inline-size: 100%;
+  block-size: 100%;
+}
 .tl-play {
   position: absolute;
   opacity: 0;

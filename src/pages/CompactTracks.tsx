@@ -16,6 +16,7 @@ import { IconButton } from "../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { PropertiesDialog } from "./PropertiesDialog";
 import "./albums/albums.css";
+import { AlbumArtLive, DiscPlaceholder } from "./albums/AlbumArt";
 
 export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntry[] {
   const live = player.available && !tr.missing && !tr.unsupported && !tr.offline;
@@ -32,7 +33,8 @@ export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntr
   ];
 }
 
-export function CompactTracks({ tracks, context, label }: { tracks: TrackRow[]; context: string; label: string }) {
+/** `covers`: the lead cell shows the album cover instead of the number, and the second line the artist (Home › From your Favorites, B7). */
+export function CompactTracks({ tracks, context, label, covers = false }: { tracks: TrackRow[]; context: string; label: string; covers?: boolean }) {
   const playing = usePlaying();
   const [sel, setSel] = useState(-1);
   const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: TrackRow; opener: HTMLElement | null } | null>(null);
@@ -100,6 +102,10 @@ export function CompactTracks({ tracks, context, label }: { tracks: TrackRow[]; 
                     </span>
                   ) : now === "paused" ? (
                     <Icon name="pause" size="xs" className="tm-paused" label={t("row.paused")} />
+                  ) : covers ? (
+                    <span className="tl-num tl-cover" aria-hidden>
+                      {tr.albumId ? <AlbumArtLive id={tr.albumId} px={256} /> : <DiscPlaceholder />}
+                    </span>
                   ) : (
                     <span className="t-tech tl-num">{i + 1}</span>
                   )}
@@ -122,7 +128,11 @@ export function CompactTracks({ tracks, context, label }: { tracks: TrackRow[]; 
                   {tr.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
                   <span className="tl-text">
                     <span className="t-body tl-ellipsis" dir="auto">{tr.title}</span>
-                    {tr.album ? <span className="t-meta tl-muted tl-ellipsis" dir="auto">{tr.album}</span> : null}
+                    {covers ? (
+                      tr.artist ? <span className="t-meta tl-muted tl-ellipsis" dir="auto">{tr.artist}</span> : null
+                    ) : tr.album ? (
+                      <span className="t-meta tl-muted tl-ellipsis" dir="auto">{tr.album}</span>
+                    ) : null}
                   </span>
                 </div>
                 <div role="gridcell" className="tl-fav">
