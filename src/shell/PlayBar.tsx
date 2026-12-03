@@ -8,7 +8,7 @@ import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
 import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/library";
 import { player, usePlayer, usePosition, type OutputDevice, type RepeatMode } from "../library/player";
-import { setPrefs, usePrefs } from "../prefs/prefs";
+import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
 import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { AlbumArtLive, DiscPlaceholder } from "../pages/albums/AlbumArt";
 import { openFullScreen, openLastMode, openMini } from "../modes/modes";
@@ -85,6 +85,7 @@ function ModesButton({ disabled }: { disabled: boolean }) {
 
 export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const prefs = usePrefs();
+  const volumeRef = useVolumeWheel();
   const live = usePlayer();
   const livePos = usePosition();
   const real = player.available;
@@ -215,7 +216,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           {menuOpen ? <OutputMenu current={prefs.outputId} onClose={() => setMenuOpen(false)} /> : null}
         </div>
         <IconButton icon="queue" label={t("pb.queue")} size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
-        <div className="pb-volume" dir="ltr">
+        <div className="pb-volume" dir="ltr" ref={volumeRef}>
           <IconButton
             icon={prefs.muted || prefs.volume === 0 ? "mute" : "vol"}
             label={t(prefs.muted ? "pb.unmute" : "pb.mute")}
@@ -236,4 +237,34 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
       </div>
     </footer>
   );
+}
+
+/** C1: the mouse wheel over the volume control changes the volume: 5 % a notch, 1 % with Shift; wheel up
+    unmutes. Touchpads send small deltas: they add up to notches. Not on the seek bar. */
+function useVolumeWheel() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let acc = 0;
+    const NOTCH = 100; // px per wheel notch (Chromium on Windows)
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      // Shift turns a vertical wheel into a horizontal one in Chromium
+      const d = e.deltaY || (e.shiftKey ? e.deltaX : 0);
+      acc += e.deltaMode === 1 ? d * (NOTCH / 3) : e.deltaMode === 2 ? d * NOTCH : d;
+      const notches = Math.trunc(acc / NOTCH);
+      if (!notches) return;
+      acc -= notches * NOTCH;
+      const p = getPrefs();
+      const up = notches < 0;
+      if (p.muted && !up) return;
+      const step = e.shiftKey ? 0.01 : 0.05;
+      const volume = Math.round(Math.min(1, Math.max(0, p.volume - notches * step)) * 100) / 100;
+      setPrefs({ volume, muted: false });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+  return ref;
 }
