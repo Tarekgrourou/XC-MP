@@ -14,6 +14,7 @@ import { player, usePlayer, usePosition, useQueue, type RepeatMode } from "../li
 import { useBreakpoint } from "../shell/breakpoints";
 import { closeFsPanel, exitFullScreen, openMini, toggleFsPanel, useFullScreen } from "./modes";
 import "./fullscreen.css";
+import { cssMs } from "../ui/cssTime";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
 
@@ -72,7 +73,7 @@ function FullScreen() {
     d.showModal();
     d.querySelector<HTMLElement>(".fs-play")?.focus();
     // the opener may be gone (a menu item): fall back to the play-bar artwork, which opens this mode again
-    return () => (opener?.isConnected ? opener : document.querySelector<HTMLElement>(".pb-art"))?.focus();
+    return () => (opener?.isConnected && opener !== document.body ? opener : document.querySelector<HTMLElement>(".pb-art"))?.focus();
   }, []);
   // nothing left to show (queue ended and cleared): leave full screen
   useEffect(() => {
@@ -83,7 +84,7 @@ function FullScreen() {
   const wake = () => {
     setIdle(false);
     window.clearTimeout(timer.current);
-    const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs-idle-ms")) || 3000;
+    const ms = cssMs("--fs-idle-ms", 3000);
     timer.current = window.setTimeout(() => setIdle(true), ms);
   };
   useEffect(() => {
@@ -145,9 +146,9 @@ function FullScreen() {
             <h1 className={`${panel || narrow ? "t-np-title" : "t-np-hero"} fs-title`} dir="auto">{track.title}</h1>
             {meta.length ? <p className="t-title-2 fs-sub" dir="auto">{meta.join(" · ")}</p> : null}
             {track.format ? (
-              <p className="t-meta fs-muted fs-quality" dir="ltr">
+              <p className="t-meta fs-muted fs-quality">
                 <span className="fs-dot" data-lost={(real && live.outputLost) || undefined} aria-hidden />
-                <span dir="auto">{t("fs.quality", { quality: track.format, device })}</span>
+                <span dir="ltr">{t("fs.quality", { quality: track.format, device })}</span>
               </p>
             ) : null}
             {/* seek, times and transport never mirror (README § RTL) */}

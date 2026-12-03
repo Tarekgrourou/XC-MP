@@ -61,6 +61,8 @@ export interface Prefs {
   /** Listening modes (PB-06): the last mode used, and whether clicking the play-bar artwork opens it. */
   lmLast: "fs" | "mini";
   lmArtLast: boolean;
+  /** Mini player window: always on top. */
+  miniTop: boolean;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -89,6 +91,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   detectDir: true,
   lmLast: "fs",
   lmArtLast: true,
+  miniTop: true,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -140,6 +143,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     detectDir: typeof p.detectDir === "boolean" ? p.detectDir : DEFAULTS.detectDir,
     lmLast: pick(p.lmLast, ["fs", "mini"] as const, DEFAULTS.lmLast),
     lmArtLast: typeof p.lmArtLast === "boolean" ? p.lmArtLast : DEFAULTS.lmArtLast,
+    miniTop: typeof p.miniTop === "boolean" ? p.miniTop : DEFAULTS.miniTop,
   };
 }
 
@@ -169,6 +173,20 @@ export function setPrefs(patch: Partial<Prefs>) {
   localStorage.setItem(CACHE_KEY, JSON.stringify(state));
   listeners.forEach((l) => l());
   if (isTauri) void storeHandle().then((s) => s.set("prefs", state));
+}
+
+/** Another window (the mini player, or main) changed the prefs: follow theme, language and the rest. */
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== CACHE_KEY || !e.newValue) return;
+    try {
+      state = sanitize(JSON.parse(e.newValue));
+    } catch {
+      return;
+    }
+    applyPrefs(state);
+    listeners.forEach((l) => l());
+  });
 }
 
 /** Reconcile with the Tauri store once at startup (it wins over the cache). */

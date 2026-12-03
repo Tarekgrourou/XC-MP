@@ -18,6 +18,7 @@ import { DragLayer } from "../ui/DragLayer";
 import { installDropTargets } from "./drop-targets";
 import { installPlaybackShortcuts } from "./shortcuts";
 import { installModeShortcuts } from "../modes/modes";
+import { installMiniBridge } from "../modes/mini";
 import { FullScreenPlayer } from "../modes/FullScreenPlayer";
 import "./shell.css";
 
@@ -37,6 +38,7 @@ export function Shell() {
   useEffect(() => installSearchShortcut(), []);
   useEffect(() => installPlaybackShortcuts(), []);
   useEffect(() => installModeShortcuts(), []);
+  useEffect(() => installMiniBridge(), []);
   useEffect(() => installDropTargets(), []);
   useEffect(() => {
     if (docked) setDrawerOpen(false);

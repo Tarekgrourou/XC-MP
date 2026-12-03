@@ -219,3 +219,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* metadata keeps its own direction but aligns to the interface edge (README § RTL) */
+.fs [dir="auto"] {
+  text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
+}
