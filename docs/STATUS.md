@@ -1,6 +1,6 @@
 # XC-MP · build status
 
-Updated 2026-12-03, listening modes (mini + full screen) built, gate pending Tarek's review. Start here in a fresh session.
+Updated 2026-12-03: Stage 5 is complete (5A–5E and listening modes); R-08 is mitigated. Next is Stage 6, packaging, with its plan in `docs/STAGE-6-PLAN.md` waiting for Tarek's approval. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
@@ -23,7 +23,8 @@ Updated 2026-12-03, listening modes (mini + full screen) built, gate pending Tar
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
 | 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
 | 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | Done, gate accepted 2026-12-03. Customize Home cut (needs the v1.1 Settings › Home design) |
-| LM | Listening modes: PB-06 menu, full-screen player (PB-05), mini player window 248 × 348 (PB-04) | Built 2026-12-03, gate pending review. No tinted background |
+| LM | Listening modes: PB-06 menu, full-screen player (PB-05), mini player window 248 × 348 (PB-04) | Done 2026-12-03; R-08 decided and mitigated. No tinted background |
+| 6 | Packaging: NSIS installer, app icon, WebView2, logs, crash handling, About, clean-machine check | Plan written (`docs/STAGE-6-PLAN.md`), waiting for approval. Needs an app icon source (CR) |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
 
@@ -37,7 +38,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 | R-05 | AAC gapless (Symphonia ignores iTunSMPB) | Accepted for v1 |
 | R-06 | Opus is "Can't play" in v1 | Accepted; re-open if a user library has `.opus` |
 | R-07 | Physical device loss unverified | Open until Tarek's unplug checklist (`verification/stage-4/numbers.md`) |
-| R-08 | Now-playing equalizer bars keep the GPU process at 25–36 % of a core while playing (whole-window composite at 120 Hz) | Open, Tarek to choose (see `verification/listening-modes/numbers.md`) |
+| R-08 | Now-playing equalizer bars cost GPU time (whole-window composite at 120 Hz) | Mitigated: bars pause when unfocused or minimized and step at about 13 fps; GPU 7.8 % while playing (was 24 %) |
 
 ## Decisions made during the build
 - Design (in `CLAUDE.md`): D-01 ink primary, D-03, D-04, D-07, 13 type roles, no high-contrast theme.
@@ -51,6 +52,12 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Favorites, playlists and pins live in the app database only (5D). Delete playlist = toast with Undo (10 s). Alt ↑ / ↓ move rows in playlists, Up next and Pinned (build value). Drag and drop is pointer-based (WebView2 hands HTML5 drags to the native file-drop handler). Customize Home comes with Settings in 5E.
 - From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
 - Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
+
+## Left before v1 ships
+- Stage 6 (packaging), after plan approval.
+- Open risks above: R-01 idle-machine run, R-04 cold scan, R-07 unplug test.
+- Arabic strings: native review of all drafts (including `mini.*`, `fs.*`, `lm.*`).
+- Customize Home: waits for the v1.1 Settings › Home design.
 
 ## Tarek runs himself
 - Real-sample scan (`D:\XCMP-RealSample`, read-only) and a cold-cache scan.
