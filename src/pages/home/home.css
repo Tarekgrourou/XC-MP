@@ -5,6 +5,10 @@
   flex-direction: column;
   gap: var(--space-600); /* 28 (prototype) → space-600 */
 }
+/* B9: the page gap (space-600) spaces the header from the first section; its own margin doubled the gap */
+.ho-page > .page-header {
+  margin-block-end: 0;
+}
 .ho-section {
   min-inline-size: 0;
   display: flex;
