@@ -38,7 +38,7 @@ for (const [name, d] of ADDENDUM) {
   out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24" stroke-width="${STROKE}"><path d="${d}" fill="none" stroke="currentColor" stroke-linecap="round"/></symbol>`);
 }
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><defs>\n${out.join("\n")}\n</defs></svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="xc-sprite" aria-hidden="true"><defs>\n${out.join("\n")}\n</defs></svg>\n`;
 mkdirSync(resolve(root, "src/assets"), { recursive: true });
 mkdirSync(resolve(root, "src/ui"), { recursive: true });
 writeFileSync(resolve(root, "src/assets/icons.svg"), svg);

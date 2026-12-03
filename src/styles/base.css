@@ -65,3 +65,8 @@ button {
 :root[data-detect-dir="off"] [dir="auto"] {
   direction: inherit;
 }
+
+/* icon sprite (inserted by main.tsx); a class, not a style attribute, so the CSP needs no inline styles */
+.xc-sprite {
+  display: none;
+}
