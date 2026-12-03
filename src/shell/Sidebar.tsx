@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent }
 import { pins, type PinInfo } from "../library/collections";
 import { movePin, usePins } from "../library/pins";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
-import { t, type MessageKey } from "../i18n";
+import { t, type MessageKey, num } from "../i18n";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { monogram } from "../pages/artists/ArtistAvatar";
 import { pickAndAddFolder, regrantSource, removeSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
@@ -108,7 +108,7 @@ function Pinned() {
     <div className="nav-group" ref={groupRef} onKeyDown={onKey} data-drop-list="pins">
       <div className="nav-group-head">
         <h2 className="nav-caption t-caption">{t("pin.section")}</h2>
-        <span className="nav-group-count t-tech">{list.length}</span>
+        <span className="nav-group-count t-tech">{num(list.length)}</span>
         <IconButton
           icon={open ? "down" : "chev"}
           mirror={!open}

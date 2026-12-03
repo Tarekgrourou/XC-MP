@@ -1,5 +1,6 @@
 // Persisted UI preferences (README § State). The Tauri store is the source of truth;
 // a localStorage mirror lets the first paint use the right theme before the store loads.
+import { configureLocale } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { TOKENS } from "../styles/token-names";
 import { PANEL_LIMITS, clampWidth } from "../shell/layout-tokens";
@@ -14,6 +15,9 @@ export type StartPage = "home" | "last" | "all-music";
 export type TopPage = "home" | "favorites" | "all-music" | "albums" | "artists";
 export type ReplayGain = "off" | "track" | "album";
 export type QueueEnd = "stop" | "repeat";
+export type DirMode = "auto" | "ltr" | "rtl";
+export type Digits = "western" | "arabic";
+export type DateFormat = "dmy" | "mdy" | "iso";
 
 export interface Prefs {
   theme: Theme;
@@ -48,6 +52,12 @@ export interface Prefs {
   queueEnd: QueueEnd;
   /** Settings › Library › Unavailable tracks: the default; the S-09 banner's Hide / Show changes it for the session. */
   hideUnavailable: boolean;
+  /** Settings › Language & region (RTL board R-03): layout direction, digits (Arabic interface only), date order,
+   *  and whether metadata keeps its own text direction (dir="auto") or follows the interface. */
+  dirMode: DirMode;
+  digits: Digits;
+  dateFormat: DateFormat;
+  detectDir: boolean;
 }
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
@@ -70,6 +80,10 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   replayGain: "track",
   queueEnd: "stop",
   hideUnavailable: false,
+  dirMode: "auto",
+  digits: "western",
+  dateFormat: "dmy",
+  detectDir: true,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -115,6 +129,10 @@ function sanitize(p: Partial<Prefs>): Prefs {
     replayGain: pick(p.replayGain, ["off", "track", "album"] as const, DEFAULTS.replayGain),
     queueEnd: pick(p.queueEnd, ["stop", "repeat"] as const, DEFAULTS.queueEnd),
     hideUnavailable: typeof p.hideUnavailable === "boolean" ? p.hideUnavailable : DEFAULTS.hideUnavailable,
+    dirMode: pick(p.dirMode, ["auto", "ltr", "rtl"] as const, DEFAULTS.dirMode),
+    digits: pick(p.digits, ["western", "arabic"] as const, DEFAULTS.digits),
+    dateFormat: pick(p.dateFormat, ["dmy", "mdy", "iso"] as const, DEFAULTS.dateFormat),
+    detectDir: typeof p.detectDir === "boolean" ? p.detectDir : DEFAULTS.detectDir,
   };
 }
 
@@ -128,7 +146,9 @@ export function applyPrefs(p: Prefs = state) {
   el.dataset.density = p.density;
   el.dataset.artRadius = p.artRadius;
   el.lang = p.lang;
-  el.dir = p.lang === "ar" ? "rtl" : "ltr";
+  el.dir = p.dirMode === "auto" ? (p.lang === "ar" ? "rtl" : "ltr") : p.dirMode;
+  el.dataset.detectDir = p.detectDir ? "on" : "off";
+  configureLocale(p.lang, p.digits, p.dateFormat);
 }
 
 async function storeHandle() {

@@ -2,7 +2,7 @@
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
-import { t as tr } from "../i18n";
+import { t as tr, num } from "../i18n";
 import { formatBits } from "../i18n/format";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
@@ -261,7 +261,7 @@ function LiveQueueTab() {
           <section className="q-section" aria-labelledby="q-next">
             <div className="q-head">
               <h3 id="q-next" className="t-caption q-caption">{tr("q.upNext")}</h3>
-              <span className="t-tech q-count">{q.upNext.length}</span>
+              <span className="t-tech q-count">{num(q.upNext.length)}</span>
               <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>{tr("q.clear")}</Button>
             </div>
             <p className="t-meta q-note">{q.contextName ? tr("q.addedBefore", { context: q.contextName }) : tr("q.addedByYou")}</p>
@@ -272,7 +272,7 @@ function LiveQueueTab() {
           <section className="q-section" aria-labelledby="q-from">
             <div className="q-head">
               <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
-              <span className="t-tech q-count">{q.contextRemaining.toLocaleString("en")}</span>
+              <span className="t-tech q-count">{num(q.contextRemaining)}</span>
             </div>
             <p className="t-meta q-note q-context">
               <Icon name="disc" size="sm" />
@@ -292,7 +292,7 @@ function LiveQueueTab() {
           <button type="button" className="q-head q-toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
             <Icon name={historyOpen ? "down" : "chev"} size="xs" className={historyOpen ? undefined : "mirror"} />
             <span className="t-caption q-caption">{tr("q.history")}</span>
-            <span className="t-tech q-count">{q?.history.length ?? 0}</span>
+            <span className="t-tech q-count">{num(q?.history.length ?? 0)}</span>
           </button>
           {historyOpen ? (
             q && q.history.length ? (

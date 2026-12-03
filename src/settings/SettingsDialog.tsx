@@ -22,6 +22,7 @@ export type SettingsCat = "general" | "appearance" | "language" | "playback" | "
 const CATS: { id: SettingsCat; icon: IconName }[] = [
   { id: "general", icon: "settings" },
   { id: "appearance", icon: "theme" },
+  { id: "language", icon: "access" },
   { id: "playback", icon: "play" },
   { id: "audio", icon: "speaker" },
   { id: "library", icon: "drive" },
@@ -50,7 +51,8 @@ export function SettingsHost() {
 
 // ---------- rows ----------
 /** XC-SettingsGroup row: label + help on the start side, control on the end side, accent dot when changed. */
-export function Row({ label, help, modified, children }: { label: string; help?: string; modified?: boolean; children: (ids: { labelId: string; helpId?: string }) => ReactNode }) {
+/** `status`: the help line announces changes (an action's result shown in place). */
+export function Row({ label, help, modified, status, children }: { label: string; help?: string; modified?: boolean; status?: boolean; children: (ids: { labelId: string; helpId?: string }) => ReactNode }) {
   const id = useId();
   const labelId = `${id}-l`;
   const helpId = help ? `${id}-h` : undefined;
@@ -61,7 +63,7 @@ export function Row({ label, help, modified, children }: { label: string; help?:
           {label}
           {modified ? <span className="set-dot" role="img" aria-label={t("set.modified")} /> : null}
         </span>
-        {help ? <span id={helpId} className="t-meta set-row-help">{help}</span> : null}
+        {help ? <span id={helpId} className="t-meta set-row-help" role={status ? "status" : undefined}>{help}</span> : null}
       </div>
       <div className="set-row-control">{children({ labelId, helpId })}</div>
     </div>
@@ -79,7 +81,7 @@ export function Group({ title, children }: { title: string; children: ReactNode 
 }
 
 /** A segmented row bound to one pref. */
-function SegRow<K extends keyof Prefs>({ k, label, help, options }: { k: K; label: MessageKey; help?: MessageKey; options: { value: Prefs[K] & string; label: string }[] }) {
+export function SegRow<K extends keyof Prefs>({ k, label, help, options }: { k: K; label: MessageKey; help?: MessageKey; options: { value: Prefs[K] & string; label: string }[] }) {
   const prefs = usePrefs();
   return (
     <Row label={t(label)} help={help ? t(help) : undefined} modified={prefs[k] !== PREF_DEFAULTS[k]}>
@@ -182,9 +184,9 @@ function OutputRow() {
   ];
   return (
     <Row label={t("set.output")} help={t("set.output.help")} modified={prefs.outputId !== null}>
-      {() => (
+      {({ labelId }) => (
         <>
-          <ToolButton onOpen={(el) => menu.openFromButton(el, "end")} expanded={!!menu.state}>
+          <ToolButton onOpen={(el) => menu.openFromButton(el, "end")} expanded={!!menu.state} labelledBy={labelId}>
             <span className="tm-tbtn-val" dir="auto">{current}</span>
           </ToolButton>
           {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("set.output")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
@@ -270,7 +272,7 @@ export function SettingsDialog({ initial, onClose }: { initial: SettingsCat; onC
       <div className="set-shell">
         <nav className="set-nav" aria-label={t("set.categories")}>
           {CATS.map((c) => (
-            <button key={c.id} type="button" className="nav-item set-cat" aria-current={c.id === cat ? "page" : undefined} onClick={() => setCat(c.id)}>
+            <button key={c.id} type="button" className="nav-item set-cat" aria-current={c.id === cat ? "page" : undefined} onClick={() => { openCat = c.id; /* survives the remount on a language change */ setCat(c.id); }}>
               <Icon name={c.icon} size="md" />
               <span className="nav-label t-body">{t(`set.cat.${c.id}` as MessageKey)}</span>
             </button>

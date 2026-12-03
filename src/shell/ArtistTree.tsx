@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Keyboa
 import { artists, type ArtistRow } from "../library/artists";
 import type { AlbumRow } from "../library/albums";
 import { library } from "../library/client";
-import { t } from "../i18n";
+import { t, num } from "../i18n";
 import { usePrefs } from "../prefs/prefs";
 import { Icon } from "../ui/Icon";
 import { createRangeStore, useQuietVirtualizer } from "../ui/quiet-virtual";
@@ -164,7 +164,7 @@ export function ArtistTree() {
             <Icon name={it.open ? "down" : "chev"} size="xs" className={it.open ? "tree-chev" : "tree-chev mirror"} />
           </button>
           <span className="tree-label t-body meta" dir="auto">{it.a.name}</span>
-          <span className="tree-count t-tech">{it.a.albums}</span>
+          <span className="tree-count t-tech">{num(it.a.albums)}</span>
         </div>,
       );
     } else {

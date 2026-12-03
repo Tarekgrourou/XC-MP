@@ -1,18 +1,49 @@
 // Display formatting for metadata values (sizes, rates, dates). Units come from the catalogue.
-import { t } from "./index";
+// Sizes, rates and bit depths are technical values: always Western digits (passed to t() as strings).
+// Dates follow Settings › Language & region: order (day month year, month day year, ISO) and digits.
+import { list, locale, t } from "./index";
 
-const dec1 = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
-const dateFmt = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-const dateTimeFmt = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const dec1 = new Intl.NumberFormat("en", { maximumFractionDigits: 1, useGrouping: false });
+const west = (n: number) => String(n);
 
 export function formatSize(bytes: number): string {
-  if (bytes < 1024) return t("unit.bytes", { n: bytes });
+  if (bytes < 1024) return t("unit.bytes", { n: west(bytes) });
   if (bytes < 1024 ** 2) return t("unit.kb", { n: dec1.format(bytes / 1024) });
   if (bytes < 1024 ** 3) return t("unit.mb", { n: dec1.format(bytes / 1024 ** 2) });
   return t("unit.gb", { n: dec1.format(bytes / 1024 ** 3) });
 }
-export const formatKbps = (kbps: number) => t("unit.kbps", { n: kbps });
+export const formatKbps = (kbps: number) => t("unit.kbps", { n: west(kbps) });
 export const formatKhz = (hz: number) => t("unit.khz", { n: dec1.format(hz / 1000) });
-export const formatBits = (bits: number) => t("unit.bits", { n: bits });
-export const formatDate = (ms: number) => dateFmt.format(ms);
-export const formatDateTime = (ms: number) => dateTimeFmt.format(ms);
+export const formatBits = (bits: number) => t("unit.bits", { n: west(bits) });
+
+// Formatters are cached per locale state (lang · digits · order); the app remounts when these change.
+const cache = new Map<string, { parts: Intl.DateTimeFormat; iso: Intl.NumberFormat; time: Intl.DateTimeFormat }>();
+function fmts() {
+  const { lang, arabicDigits } = locale();
+  const key = `${lang}|${arabicDigits}`;
+  let f = cache.get(key);
+  if (!f) {
+    const tag = lang === "ar" ? (arabicDigits ? "ar-u-nu-arab" : "ar-u-nu-latn") : "en-US";
+    f = {
+      parts: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }),
+      iso: new Intl.NumberFormat(arabicDigits ? "ar-u-nu-arab" : "en", { useGrouping: false }),
+      // times stay Western in both languages
+      time: new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" }),
+    };
+    cache.set(key, f);
+  }
+  return f;
+}
+
+/** A date in the chosen order. `order` overrides the setting (the Date format menu shows each option). */
+export function formatDate(ms: number, order = locale().dateOrder): string {
+  const f = fmts();
+  const d = new Date(ms);
+  if (order === "iso") {
+    const pad = (n: number, w: number) => f.iso.format(n).padStart(w, f.iso.format(0));
+    return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`;
+  }
+  const p = Object.fromEntries(f.parts.formatToParts(d).map((x) => [x.type, x.value]));
+  return order === "dmy" ? `${p.day} ${p.month} ${p.year}` : `${p.month} ${p.day}${t("sep.list").trimEnd()} ${p.year}`;
+}
+export const formatDateTime = (ms: number) => list([formatDate(ms), fmts().time.format(ms)]);

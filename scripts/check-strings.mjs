@@ -103,9 +103,34 @@ for (const f of files) {
   });
 }
 
+// ---- catalogue parity: every English key in Arabic, no stale keys, plurals in all six Arabic categories,
+// the same {placeholders} in every form ({n} may be left out where the word carries the number: one, two) ----
+const { en } = await import("../src/i18n/en.ts");
+const { ar } = await import("../src/i18n/ar.ts");
+const AR_FORMS = ["zero", "one", "two", "few", "many", "other"];
+const holders = (s) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
+const forms = (v) => (typeof v === "string" ? { other: v } : v);
+let pluralCount = 0;
+for (const k of Object.keys(en)) {
+  if (!(k in ar)) { problems.push(`ar.ts  missing key: ${k}`); continue; }
+  const want = new Set(Object.values(forms(en[k])).flatMap((s) => [...holders(s)]));
+  const a = ar[k];
+  if (typeof a !== "string") {
+    pluralCount++;
+    for (const f of AR_FORMS) if (typeof a[f] !== "string" || !a[f].trim()) problems.push(`ar.ts  ${k}: plural form "${f}" missing or empty`);
+  }
+  for (const [f, s] of Object.entries(forms(a))) {
+    const got = holders(s);
+    for (const h of want) if (!got.has(h) && !(h === "n" && ["zero", "one", "two"].includes(f)) && !(typeof en[k] !== "string" && f === "zero"))
+      problems.push(`ar.ts  ${k} [${f}]: placeholder {${h}} missing`);
+    for (const h of got) if (!want.has(h)) problems.push(`ar.ts  ${k} [${f}]: unknown placeholder {${h}}`);
+  }
+}
+for (const k of Object.keys(ar)) if (!(k in en)) problems.push(`ar.ts  key not in en.ts: ${k}`);
+
 if (problems.length) {
   console.error(`check-strings: ${problems.length} hard-coded user-facing string(s). Use t() (src/i18n/en.ts):`);
   for (const p of problems) console.error("  " + p);
   process.exit(1);
 }
-console.log(`check-strings: ok (${files.length} files)`);
+console.log(`check-strings: ok (${files.length} files; ar.ts ${Object.keys(ar).length} keys, ${pluralCount} plurals × 6 forms)`);

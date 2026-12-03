@@ -2,6 +2,7 @@
 import { useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon, type IconSize } from "./Icon";
 import type { IconName } from "./icon-names";
+import { num } from "../i18n";
 import "./controls.css";
 
 type Size = "xs" | "sm" | "md" | "lg";
@@ -99,7 +100,7 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix,
           >
             {t.icon ? <Icon name={t.icon} size="sm" /> : null}
             <span>{t.label}</span>
-            {t.count !== undefined ? <span className="xc-tab-count t-tech">{t.count.toLocaleString("en")}</span> : null}
+            {t.count !== undefined ? <span className="xc-tab-count t-tech">{num(t.count)}</span> : null}
           </button>
         );
       })}

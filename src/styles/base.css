@@ -59,3 +59,9 @@ button {
 :root:dir(rtl) .meta {
   text-align: right;
 }
+
+/* Settings › Language & region › Detect text direction in metadata: off = titles and names follow the interface
+   direction instead of their own (dir="auto" keeps its isolation, only the direction changes). */
+:root[data-detect-dir="off"] [dir="auto"] {
+  direction: inherit;
+}

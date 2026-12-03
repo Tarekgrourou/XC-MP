@@ -1,5 +1,5 @@
 // XC-TableToolbar controls for All Music: density segment · View (saved views) · Sort · Columns.
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { Dialog } from "../ui/Dialog";
 import { Button, IconButton } from "../ui/controls";
@@ -51,9 +51,11 @@ export function DensitySegment() {
   );
 }
 
-export function ToolButton({ onOpen, title, children, expanded }: { onOpen: (el: HTMLElement) => void; title?: string; children: ReactNode; expanded: boolean }) {
+/** `labelledBy`: a visible label elsewhere (Settings rows); the button then reads as "label, value". */
+export function ToolButton({ onOpen, title, children, expanded, labelledBy }: { onOpen: (el: HTMLElement) => void; title?: string; children: ReactNode; expanded: boolean; labelledBy?: string }) {
+  const id = useId();
   return (
-    <button type="button" className="tm-tbtn t-meta" title={title} aria-haspopup="menu" aria-expanded={expanded} onClick={(e) => onOpen(e.currentTarget)}>
+    <button type="button" id={id} className="tm-tbtn t-meta" title={title} aria-haspopup="menu" aria-expanded={expanded} aria-labelledby={labelledBy ? `${labelledBy} ${id}` : undefined} onClick={(e) => onOpen(e.currentTarget)}>
       {children}
       <Icon name="down" size="sm" className="tm-tbtn-chev" />
     </button>

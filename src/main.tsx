@@ -4,7 +4,7 @@ import sprite from "./assets/icons.svg?raw";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
-import { applyPrefs, hydratePrefs } from "./prefs/prefs";
+import { applyPrefs, hydratePrefs, usePrefs } from "./prefs/prefs";
 import { App } from "./App";
 
 applyPrefs();
@@ -18,6 +18,9 @@ if (import.meta.env.VITE_BENCH) {
   // gate scripts open pages directly (e.g. a given album)
   void import("./shell/nav").then((m) => ((window as unknown as { __xcmpNavigate: typeof m.navigate }).__xcmpNavigate = m.navigate));
   void import("./prefs/prefs").then((m) => ((window as unknown as { __xcmpSetPrefs: typeof m.setPrefs }).__xcmpSetPrefs = m.setPrefs));
+  // 5E gate: plural forms and date formats read back from the live catalogue
+  void import("./i18n").then((m) => ((window as unknown as { __xcmpT: typeof m.t }).__xcmpT = m.t));
+  void import("./i18n/format").then((m) => ((window as unknown as { __xcmpFormatDate: typeof m.formatDate }).__xcmpFormatDate = m.formatDate));
   // String audit: every catalogue string wrapped in ⟦ ⟧, so visible English without the marks is hard-coded.
   if (localStorage.getItem("xcmp.pseudo")) {
     const { en } = await import("./i18n/en");
@@ -29,8 +32,15 @@ if (import.meta.env.VITE_BENCH) {
   }
 }
 
+/** Language, digits and date order are read during render everywhere: a change remounts the app (playback, the
+ *  library and the open Settings category live outside React and carry over). */
+function Root() {
+  const { lang, digits, dateFormat } = usePrefs();
+  return <App key={`${lang}|${digits}|${dateFormat}`} />;
+}
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <Root />
   </React.StrictMode>,
 );
