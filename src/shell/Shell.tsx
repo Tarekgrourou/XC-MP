@@ -19,6 +19,7 @@ import { installDropTargets } from "./drop-targets";
 import { installPlaybackShortcuts } from "./shortcuts";
 import { installModeShortcuts } from "../modes/modes";
 import { installMiniBridge } from "../modes/mini";
+import { installWindowQuiet } from "./window-quiet";
 import { FullScreenPlayer } from "../modes/FullScreenPlayer";
 import "./shell.css";
 
@@ -39,6 +40,7 @@ export function Shell() {
   useEffect(() => installPlaybackShortcuts(), []);
   useEffect(() => installModeShortcuts(), []);
   useEffect(() => installMiniBridge(), []);
+  useEffect(() => installWindowQuiet(), []);
   useEffect(() => installDropTargets(), []);
   useEffect(() => {
     if (docked) setDrawerOpen(false);

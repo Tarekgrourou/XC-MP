@@ -389,7 +389,12 @@
   border-radius: var(--radius-xs);
   background: var(--state-playing);
   transform-origin: bottom;
-  animation: eq var(--duration-slow) var(--ease-std) infinite alternate;
+  /* R-08: stepped (4 steps per 300 ms ≈ 13 fps) so the compositor has fewer frames to draw */
+  animation: eq var(--duration-slow) steps(4) infinite alternate;
+}
+/* R-08: paused while the window is unfocused, hidden or minimized */
+:root[data-window-quiet] .eq-bars span {
+  animation-play-state: paused;
 }
 .eq-bars span:nth-child(2) {
   animation-delay: calc(var(--duration-fast) * -1);

@@ -49,7 +49,27 @@
   `parseFloat` then read 3 ms and 0.1 ms, so full-screen controls vanished at once and menus skipped their exit
   transition. `cssMs()` now parses the unit.
 
-## Open finding · for Tarek
+## R-08 · decided and mitigated (2026-12-03)
+Tarek's decision: pause the bars when the window is unfocused, hidden or minimized; try one stepped `scaleY` timing.
+`node scripts/r08-gate.mjs` (results in `r08.json`). Release app, 100k DB copy, a track playing, 6 s per sample,
+% of one core:
+
+| State | GPU | Renderer |
+|---|---|---|
+| Focused, bars smooth (before) | 24.0 | 12.8 |
+| Focused, bars stepped, `steps(4)` over 300 ms ≈ 13 fps (kept) | 7.8 | 12.5 |
+| Focused, no bars (floor) | 4.2 | 9.9 |
+| Minimized (bars paused) | 7.3 | 9.4 |
+
+- Unfocused: the mini window has focus and the main window's bars report `paused`. That sample (GPU 14.6) includes
+  the mini window's own compositing, so it is not a clean comparison.
+- Minimized: WebView2 still reports `visibilityState` `visible`, but the window `blur` event pauses the bars.
+- On restore and focus they run again.
+- Virtualization: with the playing row scrolled out of view, 0 bars are mounted (56 rows mounted); scrolling back
+  remounts them.
+- The animation was already `transform: scaleY()` only, so the change is the stepped timing plus the pause.
+
+### Before the change (first measurement)
 The All Music row's "now playing" equalizer bars (a transform-only CSS animation) keep the WebView2 GPU process at
 25–36 % of one core while a track plays. WebView2 re-composites the whole window on every refresh, at 120 Hz on this
 display. With animations held: GPU 5–7 %, renderer 6–10 %, audio engine 1–2 %. Paused: about 1 %. This is a motion
