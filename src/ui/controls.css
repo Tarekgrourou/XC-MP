@@ -143,6 +143,16 @@
   white-space: nowrap;
   transition: color var(--duration-fast) var(--ease-std);
 }
+/* B5: at narrow sidebar widths the label ellipsizes; the icon and count never shrink or overlap */
+.xc-tab > span:not(.xc-tab-count) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xc-tab > .icon,
+.xc-tab > .xc-tab-count {
+  flex: none;
+}
 .xc-tab:hover {
   color: var(--text-primary);
 }

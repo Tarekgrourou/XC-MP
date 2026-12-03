@@ -1,6 +1,6 @@
 /* Home (screen 01): Continue listening · Heavy rotation · Favorites · Artists you came back to · New · Rediscover */
+/* B4: Home fills the workspace up to the right panel (no 1320 cap) */
 .ho-page {
-  max-inline-size: var(--home-max-w);
   display: flex;
   flex-direction: column;
   gap: var(--space-600); /* 28 (prototype) → space-600 */
