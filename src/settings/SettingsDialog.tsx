@@ -241,8 +241,11 @@ function Library() {
 
 function About() {
   const [version, setVersion] = useState<string | null>(null);
+  const [dirs, setDirs] = useState<{ data: string; logs: string } | null>(null);
   useEffect(() => {
-    if (player.available) void import("@tauri-apps/api/app").then((m) => m.getVersion()).then(setVersion);
+    if (!player.available) return;
+    void import("@tauri-apps/api/app").then((m) => m.getVersion()).then(setVersion);
+    void import("@tauri-apps/api/path").then(async (p) => setDirs({ data: await p.appDataDir(), logs: await p.appLogDir() }));
   }, []);
   return (
     <section className="set-about">
@@ -250,6 +253,15 @@ function About() {
       <h3 className="t-title-2">XC-MP</h3> {/* strings-ok: product name */}
       {version ? <span className="t-meta" dir="ltr">{t("set.about.version", { v: version })}</span> : null}
       <p className="t-body set-row-help">{t("set.about.body")}</p>
+      {dirs ? (
+        <dl className="set-about-dirs">
+          <dt className="t-meta">{t("set.about.data")}</dt>
+          <dd className="t-meta set-path" dir="ltr">{dirs.data}</dd>
+          <dt className="t-meta">{t("set.about.logs")}</dt>
+          <dd className="t-meta set-path" dir="ltr">{dirs.logs}</dd>
+          <dd className="t-meta set-row-help">{t("set.about.logsHelp")}</dd>
+        </dl>
+      ) : null}
     </section>
   );
 }

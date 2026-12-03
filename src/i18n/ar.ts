@@ -695,6 +695,9 @@ export const ar: Catalogue = {
   "set.unavail.hide": "إخفاء",
   "set.about.version": "الإصدار {v}",
   "set.about.body": "يشغّل الموسيقى على هذا الكمبيوتر وينظّمها. لا تُنقل ملفاتك ولا تُغيَّر أبدًا.",
+  "set.about.data": "بيانات المكتبة",
+  "set.about.logs": "السجلات",
+  "set.about.logsHelp": "تبقى السجلات على هذا الكمبيوتر. لا يُرسَل أي شيء.",
 
   // ---------- Settings › Language & region (5E part 2) ----------
   "set.grp.interface": "الواجهة",

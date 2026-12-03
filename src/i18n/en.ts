@@ -662,6 +662,9 @@ export const en = {
   "set.unavail.hide": "Hide",
   "set.about.version": "Version {v}",
   "set.about.body": "Plays and organizes the music on this computer. Your files are never moved or changed.",
+  "set.about.data": "Library data",
+  "set.about.logs": "Logs",
+  "set.about.logsHelp": "Logs stay on this computer. Nothing is sent anywhere.",
   // Settings › Language & region (RTL board R-03)
   "set.grp.interface": "Interface",
   "set.grp.metadata": "Metadata",
