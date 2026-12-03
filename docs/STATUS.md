@@ -1,13 +1,13 @@
 # XC-MP · build status
 
-Updated 2026-12-03, Stage 5E gate accepted. Start here in a fresh session.
+Updated 2026-12-03, listening modes (mini + full screen) built, gate pending Tarek's review. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
 2. This file.
 3. `docs/RISKS.md` and `docs/DECISIONS.md`.
 4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
-5. The latest gate: `docs/verification/stage-5e/numbers.md`.
+5. The latest gate: `docs/verification/listening-modes/numbers.md`.
 6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
 
 ## Stages
@@ -23,6 +23,7 @@ Updated 2026-12-03, Stage 5E gate accepted. Start here in a fresh session.
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
 | 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
 | 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | Done, gate accepted 2026-12-03. Customize Home cut (needs the v1.1 Settings › Home design) |
+| LM | Listening modes: PB-06 menu, full-screen player (PB-05), mini player window 248 × 348 (PB-04) | Built 2026-12-03, gate pending review. No tinted background |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
 
@@ -36,6 +37,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 | R-05 | AAC gapless (Symphonia ignores iTunSMPB) | Accepted for v1 |
 | R-06 | Opus is "Can't play" in v1 | Accepted; re-open if a user library has `.opus` |
 | R-07 | Physical device loss unverified | Open until Tarek's unplug checklist (`verification/stage-4/numbers.md`) |
+| R-08 | Now-playing equalizer bars keep the GPU process at 25–36 % of a core while playing (whole-window composite at 120 Hz) | Open, Tarek to choose (see `verification/listening-modes/numbers.md`) |
 
 ## Decisions made during the build
 - Design (in `CLAUDE.md`): D-01 ink primary, D-03, D-04, D-07, 13 type roles, no high-contrast theme.
@@ -44,6 +46,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 - Registry wins over the prototype when they conflict: context menu in README order (no Edit tags, no Remove from library); search keys Enter opens / Ctrl Enter plays; selection bar replaces the toolbar.
 - Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
 - Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.
+- Listening modes: mini player is a separate always-on-top window, 248 × 348 (prototype card, approved over the registry's 420). M mutes in full screen (registry), so the mini player is Ctrl M. Playback position updates 10 times a second.
 - Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
 - Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Favorites, playlists and pins live in the app database only (5D). Delete playlist = toast with Undo (10 s). Alt ↑ / ↓ move rows in playlists, Up next and Pinned (build value). Drag and drop is pointer-based (WebView2 hands HTML5 drags to the native file-drop handler). Customize Home comes with Settings in 5E.
 - From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.

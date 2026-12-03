@@ -1,0 +1,115 @@
+{
+  "fs": {
+    "openMs": 57.1,
+    "osFullscreen": true,
+    "focus": "Pause",
+    "text": "Playing\nGolden stone\n\nAC/DC · Gull tide wall Collection · 1996\n\nFLAC 16/44.1 → Headphones (Logi Z207)\n\n0:03\n4:36",
+    "beforeIdle": {
+      "dialog": true,
+      "top": true
+    },
+    "afterIdle": {
+      "dialog": true,
+      "top": true,
+      "track": "Golden stone"
+    },
+    "idle": {
+      "idle": true,
+      "opacity": "0",
+      "cursor": "none"
+    },
+    "lyricsPanel": "lyrics",
+    "queuePanel": {
+      "side": "queue",
+      "rows": 8
+    },
+    "afterLangSwitch": {
+      "open": true,
+      "dir": "rtl"
+    },
+    "titleClass1100": "t-np-title fs-title",
+    "position": [
+      "0:13",
+      "0:15"
+    ],
+    "cpuInFullScreen": {
+      "mb": 579.8,
+      "procs": 7,
+      "cpuPct": 52
+    },
+    "afterEsc": {
+      "open": false,
+      "osFullscreen": false,
+      "focus": "pb-art"
+    },
+    "f11Opens": true,
+    "f11Closes": true
+  },
+  "shotState": {
+    "fs-1440-light": "idle=- top=1 focus=xc-icon-btn fs-play hasFocus=true vis=visible",
+    "fs-1440-light-idle": "idle=true top=0 focus=xc-icon-btn fs-play hasFocus=true vis=visible",
+    "fs-1440-light-lyrics": "idle=- top=1 focus=xc-icon-btn fs-play hasFocus=true vis=visible",
+    "fs-1440-light-queue": "idle=- top=1 focus=xc-icon-btn fs-play hasFocus=true vis=visible",
+    "fs-1440-dark": "idle=- top=1 focus=xc-icon-btn fs-play hasFocus=true vis=visible",
+    "fs-1440-dark-ar": "idle=- top=1 focus=xc-icon-btn fs-play hasFocus=true vis=visible",
+    "fs-1100-light": "idle=- top=1 focus=xc-icon-btn fs-play hasFocus=true vis=visible"
+  },
+  "mini": {
+    "openMs": 574,
+    "window": {
+      "onTop": true,
+      "size": {
+        "width": 248,
+        "height": 348
+      },
+      "position": {
+        "x": 1648,
+        "y": 708
+      },
+      "decorated": false
+    },
+    "text": "Golden stone\nAC/DC\nPlaying\n0:27 · −4:09",
+    "hoverOpacity": "1",
+    "leave": "{\"opacity\":\"1\",\"hover\":false,\"focus\":\"\"}",
+    "themeFollows": "dark",
+    "langFollows": "ar",
+    "pauseFromMini": "Play",
+    "resumeFromMini": "Pause",
+    "onTopOff": false,
+    "fsFromMini": {
+      "fs": true,
+      "miniClosed": true
+    },
+    "reopenPosition": {
+      "x": 1648,
+      "y": 708
+    },
+    "afterClose": {
+      "playing": "Pause"
+    }
+  },
+  "cost": {
+    "settleS": [
+      34,
+      34,
+      33
+    ],
+    "mainOnly": {
+      "mb": 477.3,
+      "procs": 7,
+      "cpuPct": 34.3
+    },
+    "withMini": {
+      "mb": 505.1,
+      "procs": 8,
+      "cpuPct": 43.2
+    },
+    "extraMb": 27.8,
+    "extraCpuPct": 8.9,
+    "afterClose": {
+      "mb": 427.6,
+      "procs": 7,
+      "cpuPct": 56.3
+    }
+  }
+}
