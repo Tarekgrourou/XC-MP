@@ -1,6 +1,6 @@
 # XC-MP · build status
 
-Updated 2026-12-02, at the Stage 5D gate. Start here in a fresh session.
+Updated 2026-12-03, Stage 5D gate accepted. Start here in a fresh session.
 
 ## Read first
 1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
@@ -21,7 +21,7 @@ Updated 2026-12-02, at the Stage 5D gate. Start here in a fresh session.
 | 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
 | 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
 | 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
-| 5D | Favorites, Playlists, Pins, queue moves, drag and drop | At the gate (2026-12-02) |
+| 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
 | 5E | Settings, full RTL + Arabic pass | Planned |
 
 Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
@@ -29,7 +29,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 ## Open risks (details in `docs/RISKS.md`)
 | ID | Risk | State |
 |---|---|---|
-| R-01 | Scroll under 4× CPU throttle | Open, small: on an idle machine the sidebar Artists tree adds about 2 points at 8k px/s on the Albums grid (5C mean 4.4 %, 2 of 6 runs above 5 %; no long frames). All Music unchanged (see RISKS) |
+| R-01 | Scroll under 4× CPU throttle | Open, small: Albums +2 points at 8k from the sidebar tree (5C). 5D playlist table (binary rows) matches All Music in like runs; a fully idle-machine run of both is still owed (see stage-5d/numbers.md) |
 | R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
 | R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
 | R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |
