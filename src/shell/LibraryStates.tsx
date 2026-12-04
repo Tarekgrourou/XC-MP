@@ -76,7 +76,7 @@ export function ScanStrip() {
   const total = scanning.toRead || scanning.found;
   return (
     <div className="ls-scan" role="status">
-      <Icon name="refresh" size="sm" />
+      <Icon name="rescan" size="sm" />
       <span className="t-body-strong">{tx("s02.scanning", { name: <span dir="auto">{src ? sourceName(src.path) : t("s02.folder")}</span> })}</span>
       <span className="t-meta ls-scan-count">
         {scanning.phase === "walking"

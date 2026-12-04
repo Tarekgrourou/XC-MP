@@ -172,7 +172,7 @@ function SourceRow({ s }: { s: SourceInfo }) {
   const menu = useMenu();
   // A2: every source, whatever its state: Rescan · Change location… · Remove… (count confirm)
   const entries: MenuEntry[] = [
-    { id: "rescan", label: t("src.rescan"), icon: "refresh", disabled: s.status === "scanning", onSelect: () => void rescanSource(s) },
+    { id: "rescan", label: t("src.rescan"), icon: "rescan", disabled: s.status === "scanning", onSelect: () => void rescanSource(s) },
     { id: "move", label: t("src.changeLocation"), icon: "folder", onSelect: () => void regrantSource(s) },
     { kind: "separator", id: "s" },
     { id: "remove", label: t("src.removeMenu"), destructive: true, onSelect: () => void removeSource(s) },
@@ -184,7 +184,7 @@ function SourceRow({ s }: { s: SourceInfo }) {
         <span className="t-body source-name" dir="auto">{sourceName(s.path)}</span>
         <span className="t-meta source-path" dir="ltr">{s.path}</span>
         <span className="t-meta source-status">
-          <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "refresh" : "check"} size="xs" />
+          <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "rescan" : "check"} size="xs" />
           {t(STATUS_KEY[s.status])}
           {s.status !== "cant_read" ? ` · ${t("src.tracks", { n: s.tracks })}` : ""}
           {s.unsupported ? ` · ${t("src.skipped", { n: s.unsupported })}` : ""}

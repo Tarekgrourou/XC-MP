@@ -75,7 +75,7 @@ export function ViewButton({ view }: { view: AllMusicState }) {
     ...allViews(view).map((v): MenuEntry => ({ id: v.id, label: viewName(v), checked: v.id === view.active, onSelect: () => applyView(v.id) })),
     { kind: "separator", id: "s" },
     { id: "save", label: t("view.saveAs"), icon: "plus", onSelect: () => setDialog("save") },
-    ...(custom ? [{ id: "update", label: t("view.update", { name: active.name }), icon: "refresh", disabled: !modified, onSelect: updateActive } as MenuEntry] : []),
+    ...(custom ? [{ id: "update", label: t("view.update", { name: active.name }), icon: "rescan", disabled: !modified, onSelect: updateActive } as MenuEntry] : []),
     { id: "manage", label: t("view.manage"), icon: "settings", onSelect: () => setDialog("manage") },
   ];
   return (
