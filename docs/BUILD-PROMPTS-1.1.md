@@ -9,7 +9,7 @@ Use with `docs/PLAN-1.1.md` (stage table, conflicts). One stage per session. Pas
 
 ### Decisions (fill in)
 - **Scope:** **FULL** (decided 2026-12-04). Cheap cut, for reference = skip Stage E, Albums List + Split (C), detail side cards (D), Artists/Genres Table views (B), taskbar buttons + Open with (G).
-- **Favorites tabs:** **WAIT FOR SCREENS** (decided 2026-12-04).
+- **Favorites tabs:** **BUILD CR-17** in Stage F (screens approved 2026-12-04, G6).
 - **Media keys + Windows media overlay:** **IN, Stage G** (decided 2026-12-04).
 
 ### How to run each stage
@@ -26,7 +26,7 @@ Start XC-MP 1.1, Stage A (Foundation). Read docs/PLAN-1.1.md and docs/design/v1.
 
 Decisions (Tarek):
 - Scope: FULL
-- Favorites tabs: WAIT FOR SCREENS (leave the 1.0 Favorites page untouched)
+- Favorites tabs: build CR-17 (G6) in Stage F
 - Media keys + Windows media overlay: IN (Stage G)
 - Edit tags and Duplicates stay out. Build on a new branch `1.1` from main.
 
@@ -86,16 +86,16 @@ Gate: screenshots vs G4 08–09; "No genre tag" and Unknown year pages work.
 ```
 If cut: in Stage B, Browse genre/decade names open Songs filtered to that genre or decade instead.
 
-## Stage F · Home + Rating (required)
+## Stage F · Home + Rating + Favorites (required)
 ```
-XC-MP 1.1, Stage F (Home + Rating). Read CLAUDE.md, docs/STATUS.md, CR-07, CR-08, G2 01–06, G3 01–02.
+XC-MP 1.1, Stage F (Home + Rating + Favorites). Read CLAUDE.md, docs/STATUS.md, CR-07, CR-08, CR-17, G2 01–06, G3 01–02, G6 01–07.
 
 Build: Home with Resume (+ Also unfinished), New in library, Rediscover (daily seed, Refresh), Heavy rotation, first-run card, each with the exact rules in CR-07. Rating: Info panel, context menu, keys 1–5 on a focused row (0 clears), Rating column off by default + one-time toast. Not in the play bar.
-Favorites: waiting for screens, leave the 1.0 page untouched.
+Favorites (CR-17, replaces the 1.0 page): tabs Overview · Loved & rated · Habits (Ctrl 1–3), with the membership rules, Undo toast, Habits periods and 7 × 24 grid, empty state and new strings exactly as CR-17 says. Habits is totals only, no per-play list (History is 1.2).
 If CHEAP CUT: skip Also unfinished.
 
 Plan first, wait for my go.
-Gate: Home on the real library and on an empty-history copy (first run); rating survives restart; screenshots vs G2 and G3 01–02.
+Gate: Home and Favorites on the real library and on an empty-history copy (first run); rating survives restart; Habits query time on 100k tracks with a generated year of plays; screenshots vs G2, G3 01–02 and G6 01–07 (one RTL).
 ```
 
 ## Stage G · Windows integration (required, part can be cut)

@@ -21,7 +21,7 @@ When two goals conflict, the higher one wins.
 
 1.1 order of authority:
 1. `docs/design/v1.1/CHANGE-REQUESTS.md` (CR-02 to CR-16)
-2. The viewers `docs/design/v1.1/XC-MP 1.1 - G2/G3/G4/G5 Screens.dc.html`; a later gate wins where they overlap. G2 is drawn on the old sidebar (G3 supersedes it); G4 screen 10 is a rejected test.
+2. The viewers `docs/design/v1.1/XC-MP 1.1 - G2…G6 Screens.dc.html`; a later gate wins where they overlap. G2 is drawn on the old sidebar (G3 supersedes it); G4 screen 10 is a rejected test.
 3. `docs/design/v1.1/graphics/GRAPHICS.md` and `brand/README.md` for graphics and brand assets
 4. The v1.0 freeze below, for everything 1.1 doesn't touch. No new tokens in 1.1: tokens still win over any screen.
 
@@ -60,7 +60,7 @@ Anything else that needs a design change is a **change request**. Don't improvis
 
 ## 1.1 scope (decided by Tarek, 2026-12-04)
 - Scope: **FULL** (all stages A–H in `docs/PLAN-1.1.md`, no cuts).
-- **Favorites tabs** (Overview · Loved & rated · Habits): wait for screens. Leave the 1.0 Favorites page untouched.
+- **Favorites page** (CR-17, G6: Overview · Loved & rated · Habits): approved 2026-12-04, built in Stage F. Until then leave the 1.0 Favorites page untouched.
 - **Media keys + Windows media overlay** (SMTC): in, Stage G.
 - **Edit tags** stays out of every context menu (even though CR-12 lists it). **Duplicates** stays out of the sidebar (CR-02).
 - Out for 1.1: History page, playlist folders, tag editor, visualizer, mobile (`v1.1/PARKED-1.2.md`).
@@ -125,7 +125,7 @@ Stages 0–6 are done (1.0). **1.1 build order** (details, CRs and gates in `doc
 | C · Albums + Playlists | Albums Grid / List / Split, Ctrl + scroll 7→3, 512 px thumbnails, Playlists page | G3 10–14, 18 match; thumbnail cache size |
 | D · Detail pages | Album, Artist, Playlist pages with info column and cards | G4 01–07 match |
 | E · Genre + Decade pages | Header, Albums / Songs switch, year jump row | G4 08–09 match |
-| F · Home + Rating | Four Home sections + first run; rating UI | G2 01–06, G3 01–02 match |
+| F · Home + Rating + Favorites | Four Home sections + first run; rating UI; Favorites page (CR-17) | G2 01–06, G3 01–02, G6 01–07 match |
 | G · Windows integration | Settings › General rows, tray, close-to-tray, launch at sign-in, sleep timer, taskbar buttons, Open with, media keys + SMTC | Manual checklist on Tarek's machine |
 | H · Strings + release | CR-16 Arabic drafts, RTL pass, version bump, installer | RTL screenshot per new screen; installer runs |
 

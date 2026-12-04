@@ -6,8 +6,8 @@ This package is the 1.1 design update to the frozen v1.0 UI. In the repo, v1.0 l
 
 ## Can still change during the build
 - **Arabic copy** for the new strings (list in `CHANGE-REQUESTS.md`, CR-16). Draft only.
-- **Identity assets:** app icon art, tray icon and file-type icons come from the identity round, which runs after this freeze. Until then use the current app icon everywhere (see "Assets").
-- **Favorites page (Overview · Loved & rated · Habits):** structure decided in Gate 1, not drawn. Ask for screens before building it.
+- **Identity assets:** done after the freeze. App icon, tray and installer images in `brand/` (see its README), UI icon sprite in `icons/`, graphics rules (missing cover, states, badges, file icons) in `graphics/GRAPHICS.md`.
+- **Favorites page:** drawn and approved after the freeze as Gate 6 (G6, CR-17).
 
 Out of scope for 1.1: History page (1.2), playlist folders, tag editor, visualizer, mobile. See `PARKED-1.2.md`.
 
@@ -21,7 +21,7 @@ High fidelity, on the v1.0 tokens. **No new tokens were added in 1.1.** Where a 
 
 ## Source of truth, in order
 1. `CHANGE-REQUESTS.md`: what changes in the v1.0 build, with rules.
-2. The four viewer pages below. Later gates win over earlier ones where they overlap.
+2. The viewer pages below. Later gates win over earlier ones where they overlap.
 3. `design_handoff_xcmp_desktop_v1/`: everything 1.1 does not touch (tokens, components, interaction patterns, states S-01 to S-10, RTL).
 
 | File | Gate | Screens | Notes |
@@ -30,6 +30,7 @@ High fidelity, on the v1.0 tokens. **No new tokens were added in 1.1.** Where a 
 | `XC-MP 1.1 - G3 Screens.dc.html` | 3 | 18 | New sidebar, Home hero states, Browse hub (Songs, Artists, Genres, Decades), Albums page (Grid, List, Split, Ctrl + scroll), Playlists page, 1100 frames. |
 | `XC-MP 1.1 - G4 Screens.dc.html` | 4 | 10 | Album, Artist, Playlist, Genre and Decade pages, wide and with queue. **Screen 10 (song cards on Browse › Songs) is a rejected test**, kept for the record. Songs stays a table. |
 | `XC-MP 1.1 - G5 Screens.dc.html` | 5 | 8 | Letter rail `#` group, Cover size menu, Go to genre, three empty/partial states, Settings › General rows, Windows integration (taskbar, tray, Open with). |
+| `XC-MP 1.1 - G6 Screens.dc.html` | 6 | 7 | Favorites page: Overview, Loved & rated, Habits at 1440 and 1100, plus the empty state. Added after the freeze (CR-17). |
 
 ## Shell layout (changes only)
 | Region | 1.1 |

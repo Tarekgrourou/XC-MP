@@ -12,7 +12,7 @@ Same working method as 1.0: one stage at a time, plan first, gate with screensho
 | **C · Albums + Playlists pages** | Albums Grid / List / Split, Ctrl + scroll 7→3, 512 px thumbnails, Cover size menu. Playlists page with mosaic tiles | 05, 06 | Grid at 3 and 7 across, thumbnail cache size, G3 10–14, 18 match | M | List and Split can be cut (Grid + Ctrl scroll only) |
 | **D · Detail pages** | Album, Artist, Playlist pages with the info column; Top tracks cards; Discography split | 09 | G4 01–07 match at wide, queue open, 1100 | L | Side cards (Your listening, In your playlists, Quality mix, Top artists) can be cut |
 | **E · Genre + Decade pages** | Header, Albums / Songs switch, year jump row | 10 | G4 08–09 match | M | **Whole stage can be cut**: Browse strips open filtered Songs instead |
-| **F · Home + Rating** | Four Home sections + first run. Rating UI: Info panel, context menu, keys 1–5, column + one-time toast | 07, 08 (UI) | G2 01–06, G3 01–02 match; rules checked against real play history | M | "Also unfinished" can be cut |
+| **F · Home + Rating + Favorites** | Four Home sections + first run. Favorites page per CR-17 (G6). Rating UI: Info panel, context menu, keys 1–5, column + one-time toast | 07, 08 (UI), 17 | G2 01–06, G3 01–02 match; rules checked against real play history | M | "Also unfinished" can be cut |
 | **G · Windows integration** | Settings › General rows, tray + menu, close-to-tray, launch at sign-in, sleep timer, taskbar thumbnail buttons, Open with | 14, 15 | Manual checklist on Tarek's machine | M | Taskbar buttons (raw Win32, riskiest) and Open with (needs single instance + playing files outside the library) can move to 1.2 |
 | **H · Strings + release** | CR-16 Arabic drafts (added stage by stage, finished here), RTL pass on new screens, version bump, installer | 16 | RTL screenshot per new screen; installer runs | S | No |
 
@@ -26,5 +26,5 @@ Cheapest useful 1.1: **A, B, C (Grid only), D (no cards), F, H**. Saves roughly 
 5. **Media keys + Windows media overlay** are in ROADMAP §2b as 1.1 but in no CR. **Not built unless you say so.**
 
 ## Needs your answer
-- **Favorites tabs** (Overview · Loved & rated · Habits) were never drawn. Options: wait for screens, or keep the 1.0 Favorites page in 1.1.
+- ~~Favorites tabs~~: drawn and approved as CR-17 (G6), built in Stage F.
 - **New dependencies** (stage G only): `tauri-plugin-single-instance` (Open with), `tauri-plugin-autostart` (launch at sign-in), Tauri's built-in `tray-icon` feature, more `windows-sys` features (taskbar buttons).

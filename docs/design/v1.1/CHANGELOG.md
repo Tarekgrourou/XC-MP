@@ -10,11 +10,14 @@ Delta on top of `design_handoff_xcmp_desktop_v1/` (v1.0, 2026-12-01). Desktop on
 - Gate 4 (G4, 10 screens): Album, Artist, Playlist, Genre and Decade pages. Screen 10 is a rejected test.
 - Gate 5 (G5, 8 screens): letter rail end groups, Cover size and Go to genre menus, three states, Settings › General, Windows integration.
 - CR-02 to CR-16 in `CHANGE-REQUESTS.md`.
+- After the freeze (2026-12-04): Gate 6 (G6, 7 screens) Favorites page, CR-17. Identity: R3 Module disc on a white tile; files in `brand/`, `icons/`, `graphics/`.
 
 ### Token changes
 - None.
 
 ### Decisions
+- Habits (Favorites) covers all listening, totals only; History stays in 1.2.
+- Missing cover: title letter from 96 px up, note glyph below.
 - Albums leaves Browse and is its own page; Playlists stay out of Browse.
 - Song cards only for Artist › Top tracks; Browse › Songs stays a table.
 - No rating in the play bar.
@@ -22,6 +25,4 @@ Delta on top of `design_handoff_xcmp_desktop_v1/` (v1.0, 2026-12-01). Desktop on
 - Opus is not registered for Open with until it plays.
 
 ### Open
-- Identity round: app icon art, tray icon, file-type icons.
-- Favorites page screens (structure decided in Gate 1).
 - Arabic copy for the new strings.

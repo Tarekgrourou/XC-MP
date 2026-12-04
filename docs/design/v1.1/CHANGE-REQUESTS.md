@@ -19,6 +19,7 @@ Each CR changes something the v1.0 freeze fixed. CR-01 (app icon) was the 1.0.0 
 | 14 | Settings › General | S |
 | 15 | Windows integration | M |
 | 16 | New strings | S |
+| 17 | Favorites page | M |
 
 Size is a design guess at build effort (S under a day, M a few days, L a week or more). The build plan decides.
 
@@ -113,3 +114,16 @@ Names starting with A–Z sort under their letter, accents folded (Ólafur → O
 
 ## CR-16 · New strings (Arabic draft, native review)
 Browse · Songs · Grouped · Flat · Table · Play all · Play album · "+N more albums" · All playlists · New playlist · Decades · Quality · Lossless · Hi-Res · Lossy · Untagged / No genre tag · Unknown year · Unknown artist · "Filtered · n of N" · "N across" · Cover size · Bigger · Smaller · Go to genre · Resume · Also unfinished · approx. · New in library · Rediscover · Heavy rotation · Shuffle library · Show Rating column · Top tracks · EPs & Singles · Appears on · More by · Your listening · In your playlists · Details · Open folder · Scanning your library · No Hi-Res albums · Show all albums · Close button · Minimize to tray · Quit · Show tray icon · Taskbar thumbnail controls · Launch at sign-in · Start minimized · Sleep timer · Default length · Show XC-MP · Quit XC-MP.
+
+## CR-17 · Favorites page
+**Where:** G6 01–07 (`XC-MP 1.1 - G6 Screens.dc.html`). Approved 2026-12-04. Replaces the v1.0 Favorites page. Sidebar label stays **Favorites**.
+- **Tabs:** Overview · Loved & rated · Habits (Ctrl 1–3 while the page has focus). Header: "Favorites" + "n loved · n rated". Loved & rated tab shows its count.
+- **Overview:** Play favorites block (2 × 2 cover mosaic, totals, **Play favorites**, Shuffle, **From** menu: All loved · Loved + 4★ and up · 5★ only; the choice is remembered; default All loved, shuffled). Then **Top rated** (5★ tracks, 48 px rows with cover, stars, plays, time; "All 5★ · n" opens Loved & rated filtered to 5★), **Recently loved** (cover tiles, "Loved <date>"), **Loved artists** (monograms, "n loved", sorted by loved tracks). At 1100 the hero sits above Top rated instead of beside it.
+- **Loved & rated:** one table = loved ∪ rated tracks. Filter chips with counts: All · Loved · 5★ · 4★ and up · Rated · Not rated (loved, no rating). Filter field (Ctrl F). Sort default **Loved or rated, newest first**. "Play n" and Add to queue act on the current filter. A chip other than All shows "Filtered · n of N · <chip>". Rows 56 px, G4 list style (cover + title / artist, dividers, tabular numbers). Columns 1440: # · Title · Album · Rating · Heart · Loved/rated date · Plays · Time · More; 1100: # · Title (artist · album) · Rating · Heart · Plays · Time · More.
+- **Rating column is always on in this tab** (the global default stays off). Hover a row: stars preview to the pointer; keys 1–5 rate, 0 clears.
+- **Membership rules:** un-loving a rated track keeps it; clearing the rating of a track that is not loved removes it from the list, with an Undo toast (10 s, same as playlist delete).
+- **Habits:** all listening, not only favorites. Period: 7 days · 30 days (default) · 12 months · All time, with the date range on the right. Totals: Listening time (with change vs the previous period), Plays, Different tracks (n new), From favorites (% of plays from loved tracks; hidden at 1100). **When you listen:** 7 × 24 grid, ink opacity by plays, one summary sentence. **Top artists**, **Top genres** (bars), **Top albums** (covers), **Loved, not played in 90 days** with Play all / Add to queue.
+- **Counting:** a play counts after 50 % or 4 min (same rule as Home). Habits shows totals only; no per-play list (that is History, 1.2). All local, nothing leaves the PC.
+- **Empty (nothing loved or rated):** heart glyph, "Nothing loved or rated yet", one sentence, "Go to Browse". Habits still works from plays alone.
+- **Ratings** are 1–5 stars per track (0 = unrated), stored in the app database only, never in file tags.
+- **New strings:** Overview · Loved & rated · Habits · Play favorites · From · All loved · Loved + 4★ and up · 5★ only · Your favorites · Top rated · Recently loved · Loved artists · "Loved <date>" · "n loved" · Not rated · Loved or rated · Filter favorites · Listening time · Plays · Different tracks · From favorites · When you listen · Top artists · Top albums · Top genres · "Loved, not played in 90 days" · 7 days · 30 days · 12 months · All time · Nothing loved or rated yet · Go to Browse.

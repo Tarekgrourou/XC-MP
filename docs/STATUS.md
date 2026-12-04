@@ -8,7 +8,7 @@ Updated 2026-12-04: Stage A (Foundation) in progress. Plan and gates: `docs/PLAN
 | A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | Built, gate in `docs/verification/1.1-a/numbers.md` |
 | B–H | Browse, Albums + Playlists, detail pages, Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
 
-Decisions (Tarek, 2026-12-04): scope FULL; Favorites tabs wait for screens; media keys + SMTC in Stage G; Edit tags and Duplicates out.
+Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
 Stage A build notes (for B onwards):
 - **DB v6** (`db.rs`): `tracks.rating` (0–5, app DB only), `tracks.release_type / label / comment` (as tagged), `track_genres(track_id, genre_id, pos)` with genre names exactly as tagged (`genres.name` unique; `tracks.genre_id` = first genre, kept for 1.0 queries), `albums.artist_id` (CR-04 fallback, NULL = Unknown artist; refreshed in `repair::cleanup`).
