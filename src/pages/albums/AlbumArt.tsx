@@ -1,5 +1,6 @@
-// Album artwork from the user's files (xcart thumbnails). No art: the disc placeholder on surface.raised;
-// while loading: surface.raised alone. Never generated art (CLAUDE.md).
+// Album artwork from the user's files (xcart thumbnails). No art: missing cover B (v1.1 GRAPHICS.md) on
+// surface.raised: the title letter at 96 px and up, the note glyph below; never a disc. While loading:
+// surface.raised alone. Never generated art (CLAUDE.md). Tile size is read with a container query (albums.css).
 // Kept light because the grid mounts many of these while scrolling: no subscription per card (the page passes
 // the artwork version) and no reset effect (the parent keys it by id + version).
 import { useRef, useState } from "react";
@@ -12,9 +13,37 @@ interface Props {
   /** artwork version (library changes): pass from the page, or leave out to subscribe here */
   version: number;
   className?: string;
+  /** album title, for the missing-cover letter (96 px and up); leave out where tiles are always small */
+  title?: string | null;
 }
 
-function Art({ id, px, version, className }: Props) {
+const ARTICLE = /^(the|a|an)\s+/i;
+
+/** Missing cover B: first letter of the title, uppercase, skipping a leading The / A / An (Arabic «ال» stays part
+ *  of the word). Non-Latin titles use their first character. null when there is no usable character. */
+export function coverLetter(title?: string | null): string | null {
+  const t = title?.trim();
+  if (!t) return null;
+  const rest = t.replace(ARTICLE, "");
+  const body = rest.length > 0 ? rest : t;
+  for (const ch of body.normalize("NFC")) {
+    if (/[\p{L}\p{N}]/u.test(ch)) return ch.toLocaleUpperCase();
+  }
+  return null;
+}
+
+/** Missing cover on surface.raised: letter (when the tile is 96 px or more and the title has one), else note glyph. */
+function MissingCover({ title }: { title?: string | null }) {
+  const letter = coverLetter(title);
+  return (
+    <span className="xc-art-ph" data-letter={letter ? "" : undefined}>
+      {letter ? <span className="xc-art-letter">{letter}</span> : null}
+      <Icon name="note" className="xc-art-note" />
+    </span>
+  );
+}
+
+function Art({ id, px, version, className, title }: Props) {
   const [state, setState] = useState<"loading" | "ok" | "none">("loading");
   const [attempt, setAttempt] = useState(0);
   const timer = useRef(0);
@@ -42,17 +71,17 @@ function Art({ id, px, version, className }: Props) {
           onError={onError}
         />
       ) : (
-        <Icon name="disc" size="lg" className="xc-art-ph" />
+        <MissingCover title={title} />
       )}
     </span>
   );
 }
 
-/** The disc placeholder on surface.raised, for a slot with no album (mosaics). */
-export function DiscPlaceholder() {
+/** Missing cover for a slot with no album (mosaics, a track without an album): note glyph. */
+export function CoverPlaceholder({ title }: { title?: string | null }) {
   return (
     <span className="xc-art" data-state="none" aria-hidden>
-      <Icon name="disc" size="lg" className="xc-art-ph" />
+      <MissingCover title={title} />
     </span>
   );
 }

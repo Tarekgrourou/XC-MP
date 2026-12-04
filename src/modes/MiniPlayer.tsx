@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
-import { AlbumArtLive, DiscPlaceholder } from "../pages/albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { formatTime } from "../mock/library";
 import { player, usePlayer, usePosition } from "../library/player";
 import { setPrefs, usePrefs } from "../prefs/prefs";
@@ -61,7 +61,7 @@ export function MiniPlayer() {
   return (
     <main className="mini" aria-label={t("mini.region")} onPointerDown={drag}>
       <div className="mini-art">
-        {track?.albumId ? <AlbumArtLive id={track.albumId} px={600} /> : <DiscPlaceholder />}
+        {track?.albumId ? <AlbumArtLive id={track.albumId} px={600} title={track.album} /> : <CoverPlaceholder />}
         <div className="mini-over">
           <div className="mini-tools">
             <IconButton icon="pin" label={t("mini.onTop")} size="sm" pressed={prefs.miniTop} onClick={() => setPrefs({ miniTop: !prefs.miniTop })} />

@@ -19,7 +19,7 @@ import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
-import { AlbumArtLive, DiscPlaceholder, lengthParts } from "../albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { PropertiesDialog } from "../PropertiesDialog";
 import "../all-music.css";
 import "../favorites/favorites.css";
@@ -483,7 +483,7 @@ function PlaylistHeader({ info, startRename, onRenamed }: { info: PlaylistInfo; 
   return (
     <header className="fv-head pl-head">
       <div className="fv-mosaic" aria-hidden>
-        {cells.map((a, i) => (a ? <AlbumArtLive key={`${i}-${a}`} id={a} px={256} /> : <DiscPlaceholder key={`p${i}`} />))}
+        {cells.map((a, i) => (a ? <AlbumArtLive key={`${i}-${a}`} id={a} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
       </div>
       <div className="fv-head-text">
         <span className="t-caption fv-eyebrow">{t("pl.eyebrow")}</span>

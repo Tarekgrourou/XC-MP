@@ -12,7 +12,7 @@ import { Button, IconButton, Tabs } from "../../ui/controls";
 import { AllMusic } from "../AllMusic";
 import { AlbumsPage } from "../albums/AlbumsPage";
 import { ArtistsPage } from "../artists/ArtistsPage";
-import { AlbumArtLive, DiscPlaceholder } from "../albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder } from "../albums/AlbumArt";
 import { AlbumGrid } from "../albums/AlbumGrid";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { CompactTracks } from "../CompactTracks";
@@ -94,7 +94,7 @@ function Header({ ov }: { ov: FavOverview | null }) {
   return (
     <header className="fv-head">
       <div className="fv-mosaic" aria-hidden>
-        {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <DiscPlaceholder key={`p${i}`} />))}
+        {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
       </div>
       <div className="fv-head-text">
         <span className="t-caption fv-eyebrow">{t("fv.eyebrow")}</span>
@@ -192,7 +192,7 @@ function RecentLine({ r }: { r: FavOverview["recent"][number] }) {
       aria-label={isTrack ? t("row.play", { title: r.title }) : undefined}
       onClick={() => (isTrack ? void player.playIds([r.id], 0, t("fv.title")) : navigate("album", { albumId: r.id }))}
     >
-      <span className="ho-row-art">{albumId ? <AlbumArtLive id={albumId} px={256} /> : <DiscPlaceholder />}</span>
+      <span className="ho-row-art">{albumId ? <AlbumArtLive id={albumId} px={256} /> : <CoverPlaceholder />}</span>
       <span className="ho-line-text">
         <span className="t-body-strong ho-ellipsis" dir="auto">{r.title}</span>
         <span className="t-meta ho-muted ho-ellipsis" dir="auto">{sub}</span>

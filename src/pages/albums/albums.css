@@ -11,6 +11,8 @@
   background: var(--surface-raised);
   color: var(--text-muted);
   overflow: hidden;
+  /* missing cover B switches on the tile's own size */
+  container-type: inline-size;
 }
 .xc-art::after {
   /* artwork edge (elev-art): drawn over the image */
@@ -34,6 +36,34 @@
 }
 .xc-art-ph {
   position: relative;
+  display: grid;
+  place-items: center;
+}
+/* missing cover B (v1.1 GRAPHICS.md): note glyph 16 up to 48 px tiles, 24 up to 96; title letter from 96 */
+.xc-art-ph .xc-art-note {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+.xc-art-letter {
+  display: none;
+  font-size: 34cqi;
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--text-muted);
+}
+@container (width > 48px) {
+  .xc-art-ph .xc-art-note {
+    inline-size: var(--icon-xl);
+    block-size: var(--icon-xl);
+  }
+}
+@container (width >= 96px) {
+  .xc-art-ph[data-letter] .xc-art-letter {
+    display: block;
+  }
+  .xc-art-ph[data-letter] .xc-art-note {
+    display: none;
+  }
 }
 
 /* ---------- page ---------- */

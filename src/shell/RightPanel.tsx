@@ -25,12 +25,12 @@ import {
 function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
   return (
     <span className={`art-ph art-ph-${size}`} aria-hidden>
-      <Icon name="disc" size={size === "xs" ? "sm" : "lg"} />
+      <Icon name="note" size={size === "xs" ? "sm" : "md"} />
     </span>
   );
 }
 
-/** A6 / B2: the album's artwork from the user's files; the disc placeholder when the track has no album. */
+/** A6 / B2: the album's artwork from the user's files; the note glyph when the track has no album (missing cover B). */
 function Thumb({ albumId, size }: { albumId?: number; size: "xs" | "sm" }) {
   if (!albumId) return <ArtPlaceholder size={size} />;
   return (

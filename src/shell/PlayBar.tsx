@@ -10,7 +10,7 @@ import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/lib
 import { player, usePlayer, usePosition, type OutputDevice, type RepeatMode } from "../library/player";
 import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
 import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
-import { AlbumArtLive, DiscPlaceholder } from "../pages/albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
@@ -129,7 +129,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           title={prefs.lmArtLast && prefs.lmLast === "mini" ? `${t("lm.mini")} (Ctrl M)` : `${t("lm.artFs")} (F11)`}
           onClick={openLastMode}
         >
-          {track?.albumId ? <AlbumArtLive id={track.albumId} px={256} /> : <DiscPlaceholder />}
+          {track?.albumId ? <AlbumArtLive id={track.albumId} px={256} /> : <CoverPlaceholder />}
         </button>
         <div className="pb-now-text" aria-live="polite">
           {track ? (

@@ -91,7 +91,7 @@ export const Card = memo(function Card({ index, a, focused, expanded, handlers, 
       }}
     >
       <span className="al-card-art">
-        <AlbumArt id={a.id} px={256} version={artVersion} />
+        <AlbumArt id={a.id} px={256} version={artVersion} title={a.title} />
         <FavoriteChip kind="album" id={a.id} on={a.favorite} />
         {a.offline || !(hot || hasFocus) ? null : (
           <IconButton

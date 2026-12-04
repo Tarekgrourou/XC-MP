@@ -243,7 +243,7 @@ function Continue({ u, others, now, onCtx }: { u: Unfinished; others: Unfinished
     <section className="ho-cont" aria-labelledby="ho-cont">
       <div className="ho-cont-main" onContextMenu={(e) => onCtx(e, u)}>
         <button type="button" className="ho-cont-art" aria-label={t("album.open")} onClick={() => navigate("album", { albumId: u.id })}>
-          <AlbumArtLive id={u.id} px={600} />
+          <AlbumArtLive id={u.id} px={600} title={u.title} />
         </button>
         <div className="ho-cont-text">
           <span id="ho-cont" className="t-caption ho-eyebrow">{t("home.cont.eyebrow")}</span>

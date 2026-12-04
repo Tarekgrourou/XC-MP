@@ -16,7 +16,7 @@ import { IconButton } from "../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { PropertiesDialog } from "./PropertiesDialog";
 import "./albums/albums.css";
-import { AlbumArtLive, DiscPlaceholder } from "./albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder } from "./albums/AlbumArt";
 
 export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntry[] {
   const live = player.available && !tr.missing && !tr.unsupported && !tr.offline;
@@ -104,7 +104,7 @@ export function CompactTracks({ tracks, context, label, covers = false }: { trac
                     <Icon name="pause" size="xs" className="tm-paused" label={t("row.paused")} />
                   ) : covers ? (
                     <span className="tl-num tl-cover" aria-hidden>
-                      {tr.albumId ? <AlbumArtLive id={tr.albumId} px={256} /> : <DiscPlaceholder />}
+                      {tr.albumId ? <AlbumArtLive id={tr.albumId} px={256} /> : <CoverPlaceholder />}
                     </span>
                   ) : (
                     <span className="t-tech tl-num">{i + 1}</span>
