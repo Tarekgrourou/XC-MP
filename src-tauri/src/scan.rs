@@ -117,8 +117,11 @@ impl Caches {
     }
 
     /// Every genre of a track, in tag order; the first is also `tracks.genre_id` (1.0 queries).
-    pub(crate) fn set_genres(&mut self, c: &Connection, track_id: i64, genres: &[String]) -> rusqlite::Result<Option<i64>> {
-        c.prepare_cached("DELETE FROM track_genres WHERE track_id = ?1")?.execute(params![track_id])?;
+    /// `fresh`: a track inserted just now has no rows to clear.
+    pub(crate) fn set_genres(&mut self, c: &Connection, track_id: i64, genres: &[String], fresh: bool) -> rusqlite::Result<Option<i64>> {
+        if !fresh {
+            c.prepare_cached("DELETE FROM track_genres WHERE track_id = ?1")?.execute(params![track_id])?;
+        }
         let mut first = None;
         for (pos, g) in genres.iter().enumerate() {
             let gid = self.genre(c, g)?;
@@ -385,7 +388,7 @@ fn write_track(
         .execute(params![source_id, path_s, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, now_ms(), p.release_type, p.label, p.comment])?;
         c.last_insert_rowid()
     };
-    caches.set_genres(c, id, &p.genres)?;
+    caches.set_genres(c, id, &p.genres, prev.is_none())?;
     for (pos, a) in p.artists.iter().enumerate() {
         let aid = caches.artist(c, a)?;
         c.prepare_cached("INSERT OR IGNORE INTO track_artists(track_id, artist_id, pos) VALUES (?1, ?2, ?3)")?.execute(params![id, aid, pos as i64])?;

@@ -65,7 +65,7 @@ pub fn run(c: &mut Connection, pause: &AtomicBool, progress: &dyn Fn(usize, usiz
                 st.unreadable += 1;
                 continue;
             };
-            let first = caches.set_genres(&tx, *id, &p.genres)?;
+            let first = caches.set_genres(&tx, *id, &p.genres, false)?;
             tx.prepare_cached("UPDATE tracks SET genre_id = ?2, release_type = ?3, label = ?4, comment = ?5 WHERE id = ?1")?
                 .execute(params![id, first, p.release_type, p.label, p.comment])?;
             st.with_genres += (!p.genres.is_empty()) as usize;

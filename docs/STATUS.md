@@ -5,10 +5,17 @@ Updated 2026-12-04: Stage A (Foundation) in progress. Plan and gates: `docs/PLAN
 
 | Stage | What | State |
 |---|---|---|
-| A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | In progress |
+| A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | Built, gate in `docs/verification/1.1-a/numbers.md` |
 | B–H | Browse, Albums + Playlists, detail pages, Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites tabs wait for screens; media keys + SMTC in Stage G; Edit tags and Duplicates out.
+
+Stage A build notes (for B onwards):
+- **DB v6** (`db.rs`): `tracks.rating` (0–5, app DB only), `tracks.release_type / label / comment` (as tagged), `track_genres(track_id, genre_id, pos)` with genre names exactly as tagged (`genres.name` unique; `tracks.genre_id` = first genre, kept for 1.0 queries), `albums.artist_id` (CR-04 fallback, NULL = Unknown artist; refreshed in `repair::cleanup`).
+- **One-time tag re-read** (`retag.rs`): job `ScanJob::Retag` after the boot scan, flag `session.retag_v6` (resumable). Silent (no S-02 progress). Real library: 5,423 tracks in 59 s, mostly file reads (R-04 cold reads); at 100k expect minutes in the background.
+- **Rules in Rust** (`classify.rs`): `rail_label` / `rail_cmp` (A–Z folded, `#` after Z in Unicode order, `?` last), `quality` + `QUALITY_SQL` (Lossless / Hi-Res / Lossy / none). WavPack and APE get no class (CR-03 names only FLAC, ALAC, WAV, AIFF). Albums and Artists name sorts use `rail_ranks`; All Music sorts are unchanged (Browse › Songs decides in B).
+- **Icons:** 1.1 sprite exported as drawn (stroke 1.5); `refresh` → `rescan`. **Missing cover B** in `AlbumArt.tsx` (container query: letter ≥ 96 px, note glyph below); `DiscPlaceholder` is now `CoverPlaceholder`.
+- **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). `Square*Logo.png` and `icon.icns` are still the old placeholder (Store / macOS, unused).
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
