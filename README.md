@@ -2,10 +2,6 @@
 
 Desktop music player and library manager for **local music collections**, built for Windows first.
 
-**Owner:** Tarek
-
-XC-MP is built with Claude Code on a limited credit budget. Work in small, verified steps and read only the files relevant to the task.
-
 ## Priorities
 
 1. **UI/UX quality and motion polish**
