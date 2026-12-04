@@ -5,6 +5,7 @@ pub mod collections;
 pub mod home;
 pub mod lyrics;
 pub mod audio;
+pub mod browse;
 pub mod classify;
 pub mod db;
 pub mod identity;
@@ -157,6 +158,34 @@ fn library_status(st: State<AppState>) -> Res<Status> {
 #[tauri::command(rename_all = "camelCase")]
 fn library_query(st: State<AppState>, sort: SortSpec, filter: String, hide_unavailable: bool, block_start: usize, n: usize) -> Res<ViewInfo> {
     st.lib.query(sort, &filter, hide_unavailable, block_start, n).map_err(err)
+}
+
+// ---------- Browse (1.1 Stage B, CR-03) ----------
+
+#[tauri::command(rename_all = "camelCase")]
+#[allow(clippy::too_many_arguments)]
+fn browse_query(st: State<AppState>, sort: SortSpec, grouped: bool, narrow: library::Narrow, filter: String, hide_unavailable: bool, block_start: usize, n: usize) -> Res<ViewInfo> {
+    st.lib.query_browse(sort, grouped, narrow, &filter, hide_unavailable, None, block_start, n).map_err(err)
+}
+
+#[tauri::command]
+fn browse_summary(st: State<AppState>, quality: u8) -> browse::BrowseSummary {
+    st.lib.browse_summary(quality)
+}
+
+#[tauri::command]
+fn browse_groups(st: State<AppState>, kind: browse::GroupKind, quality: u8, sort: browse::GroupSort, dir: i8, filter: String) -> Res<browse::GroupsView> {
+    st.lib.browse_groups(kind, quality, sort, dir, &filter).map_err(err)
+}
+
+#[tauri::command]
+fn album_heads(st: State<AppState>, ids: Vec<i64>) -> Res<Vec<browse::AlbumHead>> {
+    st.lib.album_heads(&ids).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn track_genres(st: State<AppState>, track_id: i64) -> Res<Vec<browse::GenreRef>> {
+    st.lib.track_genres(track_id).map_err(err)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -847,7 +876,7 @@ pub fn run() {
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
+            library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

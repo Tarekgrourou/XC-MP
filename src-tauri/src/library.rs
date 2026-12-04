@@ -36,6 +36,8 @@ pub enum SortKey {
     Size,
     /// "Library order": artist → album → disc → track (no sort column highlighted)
     Library,
+    /// Browse › Songs grouped (CR-03): album artist → album → disc → track
+    AlbumArtist,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -125,19 +127,37 @@ pub struct ViewInfo {
     pub filter_path: &'static str,
     pub rows_start: usize,
     pub rows: Vec<Row>,
+    /// Grouped views (Browse › Songs): view index where each album group starts, and its album id (0 = no album)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub group_albums: Vec<i64>,
+}
+
+/// Browse narrowing (CR-03): quality chip, genre, decade. Applied before the text filter.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Narrow {
+    /// 0 all · 1 lossless · 2 hi-res · 3 lossy
+    #[serde(default)]
+    pub quality: u8,
+    /// genre id; 0 = no genre tag
+    pub genre: Option<i64>,
+    /// first year of the decade; -1 = unknown year
+    pub decade: Option<i32>,
 }
 
 pub(crate) const MISSING: u32 = u32::MAX;
 
-struct Index {
-    ids: Vec<i64>,
-    pos_of: HashMap<i64, u32>,
+pub(crate) struct Index {
+    pub(crate) ids: Vec<i64>,
+    pub(crate) pos_of: HashMap<i64, u32>,
     title_rank: Vec<u32>,
     artist_rank: Vec<u32>,
     album_rank: Vec<u32>,
     format_rank: Vec<u32>,
-    year: Vec<u32>,
-    duration: Vec<u32>,
+    pub(crate) year: Vec<u32>,
+    pub(crate) duration: Vec<u32>,
     disc: Vec<u32>,
     track: Vec<u32>,
     /// source offline (S-09)
@@ -145,9 +165,9 @@ struct Index {
     genre_rank: Vec<u32>,
     bitrate: Vec<u32>,
     sample_rate: Vec<u32>,
-    plays: Vec<u32>,
+    pub(crate) plays: Vec<u32>,
     added: Vec<u32>,
-    last_played: Vec<u32>,
+    pub(crate) last_played: Vec<u32>,
     filename_rank: Vec<u32>,
     path_rank: Vec<u32>,
     size: Vec<u32>,
@@ -158,7 +178,23 @@ struct Index {
     artists: Vec<(i64, String, String, i64, i64)>,
     /// "title \u{1} artist \u{1} album", folded. The separator keeps a token from matching across fields.
     all_fold: Vec<String>,
-    sorts: Mutex<HashMap<(SortKey, i8), Arc<Vec<u32>>>>,
+    sorts: Mutex<HashMap<(SortKey, i8, bool), Arc<Vec<u32>>>>,
+    // ---- 1.1 Browse (CR-03) ----
+    /// album id per track (0 = none)
+    pub(crate) album_of: Vec<i64>,
+    /// album artist id per track (CR-04 fallback; 0 = Unknown artist)
+    pub(crate) artist_of: Vec<i64>,
+    /// rail rank of the album artist name / album title; album year
+    aa_rank: Vec<u32>,
+    alb_rank: Vec<u32>,
+    pub(crate) alb_year: Vec<u32>,
+    /// 0 none · 1 lossless · 2 hi-res · 3 lossy
+    pub(crate) quality: Vec<u8>,
+    /// genres per track as tagged (CSR): ids in genre_list[genre_off[i]..genre_off[i + 1]]
+    pub(crate) genre_off: Vec<u32>,
+    pub(crate) genre_list: Vec<u32>,
+    /// aggregated Browse groups per (kind, quality)
+    pub(crate) browse: Mutex<HashMap<(crate::browse::GroupKind, u8), Arc<Vec<crate::browse::GroupAgg>>>>,
 }
 
 pub fn format_label(codec: Option<&str>, sample_rate: Option<i64>, bit_depth: Option<i64>, bitrate: Option<i64>) -> Option<String> {
@@ -176,7 +212,7 @@ pub fn format_label(codec: Option<&str>, sample_rate: Option<i64>, bit_depth: Op
     Some(codec.to_string())
 }
 
-fn collator() -> icu_collator::CollatorBorrowed<'static> {
+pub(crate) fn collator() -> icu_collator::CollatorBorrowed<'static> {
     let mut prefs = CollatorPreferences::default();
     prefs.numeric_ordering = Some(CollationNumericOrdering::True);
     let mut opts = CollatorOptions::default();
@@ -230,8 +266,10 @@ impl Index {
         let mut q = c.prepare(
             "SELECT t.id, COALESCE(t.title, t.path), t.title IS NULL, t.artist_text, al.title, t.year, t.duration_ms,
                     t.codec, t.sample_rate, t.bit_depth, t.bitrate, t.disc, t.track_no, s.status IN ('offline', 'not_found'),
-                    g.name, t.added_at, pe.n, pe.last, t.path, t.size
+                    g.name, t.added_at, pe.n, pe.last, t.path, t.size,
+                    COALESCE(t.album_id, 0), COALESCE(al.artist_id, 0), aa.name, al.year
              FROM tracks t LEFT JOIN albums al ON al.id = t.album_id JOIN sources s ON s.id = t.source_id
+             LEFT JOIN artists aa ON aa.id = al.artist_id
              LEFT JOIN genres g ON g.id = t.genre_id
              LEFT JOIN (SELECT track_id, COUNT(*) AS n, MAX(played_at) AS last FROM play_events GROUP BY track_id) pe ON pe.track_id = t.id
              ORDER BY t.id",
@@ -242,6 +280,7 @@ impl Index {
         let mut offline = Vec::new();
         let (mut genres, mut bitrate, mut sample_rate, mut plays, mut added, mut last_played) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut filenames, mut paths, mut size) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut album_of, mut artist_of, mut aa_names, mut alb_titles, mut alb_year, mut quality) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         // seconds since 2000-01-01 fit in u32 for 136 years: enough to order dates
         let secs = |ms: Option<i64>| ms.map_or(MISSING, |v| ((v / 1000) - 946_684_800).clamp(0, u32::MAX as i64 - 1) as u32);
         let mut rows = q.query([])?;
@@ -271,6 +310,22 @@ impl Index {
             size.push(r.get::<_, i64>(19)?.clamp(0, u32::MAX as i64 - 1) as u32);
             bitrate.push(r.get::<_, Option<i64>>(10)?.map_or(MISSING, |v| v as u32));
             sample_rate.push(r.get::<_, Option<i64>>(8)?.map_or(MISSING, |v| v as u32));
+            let q = crate::classify::quality(
+                r.get::<_, Option<String>>(7)?.as_deref(),
+                r.get::<_, Option<i64>>(9)?.map(|v| v.clamp(0, 255) as u8),
+                r.get::<_, Option<i64>>(8)?.map(|v| v.clamp(0, u32::MAX as i64) as u32),
+            );
+            quality.push(match q {
+                Some(crate::classify::Quality::Lossless) => 1,
+                Some(crate::classify::Quality::HiRes) => 2,
+                Some(crate::classify::Quality::Lossy) => 3,
+                None => 0,
+            });
+            album_of.push(r.get::<_, i64>(20)?);
+            artist_of.push(r.get::<_, i64>(21)?);
+            aa_names.push(r.get::<_, Option<String>>(22)?.map(Rc::<str>::from));
+            alb_titles.push(albums.last().cloned().flatten());
+            alb_year.push(r.get::<_, Option<i64>>(23)?.map_or(MISSING, |v| v as u32));
         }
         // palette indexes (a few thousand albums and artists)
         let mut albums_ix = Vec::new();
@@ -297,7 +352,26 @@ impl Index {
                 artists_ix.push((r.get(0)?, fold(&name), name, r.get(2)?, r.get(3)?));
             }
         }
-        let pos_of = ids.iter().enumerate().map(|(i, id)| (*id, i as u32)).collect();
+        let pos_of: HashMap<i64, u32> = ids.iter().enumerate().map(|(i, id)| (*id, i as u32)).collect();
+        // genres as tagged (v6 track_genres), in tag order
+        let (genre_off, genre_list) = {
+            let mut per: Vec<Vec<u32>> = vec![Vec::new(); ids.len()];
+            let mut q = c.prepare("SELECT track_id, genre_id FROM track_genres ORDER BY track_id, pos")?;
+            let mut r = q.query([])?;
+            while let Some(r) = r.next()? {
+                if let Some(p) = pos_of.get(&r.get::<_, i64>(0)?) {
+                    per[*p as usize].push(r.get::<_, i64>(1)? as u32);
+                }
+            }
+            let mut off = Vec::with_capacity(ids.len() + 1);
+            let mut list = Vec::new();
+            off.push(0u32);
+            for g in per {
+                list.extend(g);
+                off.push(list.len() as u32);
+            }
+            (off, list)
+        };
         let f = |v: &Option<Rc<str>>| v.as_deref().map(fold).unwrap_or_default();
         let all_fold = (0..ids.len()).map(|i| format!("{}\u{1}{}\u{1}{}", f(&titles[i]), f(&artists[i]), f(&albums[i]))).collect();
         let title_fold = titles.iter().map(f).collect();
@@ -327,17 +401,74 @@ impl Index {
             track,
             offline,
             sorts: Mutex::new(HashMap::new()),
+            album_of,
+            artist_of,
+            aa_rank: rail_ranks(&aa_names),
+            alb_rank: rail_ranks(&alb_titles),
+            alb_year,
+            quality,
+            genre_off,
+            genre_list,
+            browse: Mutex::new(HashMap::new()),
         })
     }
 
-    fn sorted(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
+    /// Album-grouped order (Browse › Songs, CR-03): the album key (album artist, album or year) → album artist →
+    /// album → album id → disc → track. Missing keys last; tracks with no album after every album.
+    fn sorted_grouped(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
         let dir = if spec.dir < 0 { -1 } else { 1 };
-        if let Some(hit) = self.sorts.lock().unwrap().get(&(spec.key, dir)) {
+        if let Some(hit) = self.sorts.lock().unwrap().get(&(spec.key, dir, true)) {
+            return (hit.clone(), true);
+        }
+        let p: &Vec<u32> = match spec.key {
+            SortKey::Album => &self.alb_rank,
+            SortKey::Year => &self.alb_year,
+            _ => &self.aa_rank,
+        };
+        let mut perm: Vec<u32> = (0..self.ids.len() as u32).collect();
+        perm.sort_unstable_by(|&a, &b| {
+            let (a, b) = (a as usize, b as usize);
+            let (na, nb) = (self.album_of[a] == 0, self.album_of[b] == 0);
+            let (pa, pb) = (p[a], p[b]);
+            na.cmp(&nb)
+                .then(match (pa == MISSING, pb == MISSING) {
+                    (true, false) => std::cmp::Ordering::Greater,
+                    (false, true) => std::cmp::Ordering::Less,
+                    _ => if dir < 0 { pb.cmp(&pa) } else { pa.cmp(&pb) },
+                })
+                .then(self.aa_rank[a].cmp(&self.aa_rank[b]))
+                .then(self.alb_rank[a].cmp(&self.alb_rank[b]))
+                .then(self.album_of[a].cmp(&self.album_of[b]))
+                .then(self.disc[a].cmp(&self.disc[b]))
+                .then(self.track[a].cmp(&self.track[b]))
+                .then(self.ids[a].cmp(&self.ids[b]))
+        });
+        let perm = Arc::new(perm);
+        self.sorts.lock().unwrap().insert((spec.key, dir, true), perm.clone());
+        (perm, false)
+    }
+
+    /// Does track `p` pass the Browse narrowing?
+    pub(crate) fn passes(&self, p: usize, n: &Narrow) -> bool {
+        (n.quality == 0 || self.quality[p] == n.quality)
+            && n.genre.is_none_or(|g| {
+                let gs = &self.genre_list[self.genre_off[p] as usize..self.genre_off[p + 1] as usize];
+                if g == 0 { gs.is_empty() } else { gs.contains(&(g as u32)) }
+            })
+            && n.decade.is_none_or(|d| crate::browse::decade_of(self.year[p]) == d)
+    }
+
+    fn sorted(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
+        if spec.key == SortKey::AlbumArtist {
+            return self.sorted_grouped(spec);
+        }
+        let dir = if spec.dir < 0 { -1 } else { 1 };
+        if let Some(hit) = self.sorts.lock().unwrap().get(&(spec.key, dir, false)) {
             return (hit.clone(), true);
         }
         let p: &Vec<u32> = match spec.key {
             SortKey::Title => &self.title_rank,
-            SortKey::Artist | SortKey::Library => &self.artist_rank,
+            SortKey::Artist | SortKey::Library | SortKey::AlbumArtist => &self.artist_rank,
             SortKey::Genre => &self.genre_rank,
             SortKey::Bitrate => &self.bitrate,
             SortKey::SampleRate => &self.sample_rate,
@@ -370,7 +501,7 @@ impl Index {
                 .then(self.ids[a].cmp(&self.ids[b]))
         });
         let perm = Arc::new(perm);
-        self.sorts.lock().unwrap().insert((spec.key, dir), perm.clone());
+        self.sorts.lock().unwrap().insert((spec.key, dir, false), perm.clone());
         (perm, false)
     }
 }
@@ -383,8 +514,8 @@ struct Views {
 
 pub struct Library {
     db_path: PathBuf,
-    reader: Mutex<Connection>,
-    index: RwLock<Option<Arc<Index>>>,
+    pub(crate) reader: Mutex<Connection>,
+    pub(crate) index: RwLock<Option<Arc<Index>>>,
     views: Mutex<Views>,
     albums: RwLock<Option<Arc<crate::albums::AlbumIndex>>>,
     pub(crate) album_views: Mutex<crate::albums::AlbumViews>,
@@ -566,11 +697,21 @@ impl Library {
 
     /// `scope`: only these track ids (Favorites → Tracks).
     pub fn query_scoped(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, scope: Option<&std::collections::HashSet<i64>>, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
+        self.query_browse(sort, false, Narrow::default(), filter, hide_unavailable, scope, block_start, n)
+    }
+
+    /// Browse › Songs (CR-03): `grouped` sorts by album (key Album artist, Album or Year) and returns the album
+    /// group starts; `narrow` applies the quality chip, genre and decade before the text filter.
+    #[allow(clippy::too_many_arguments)]
+    pub fn query_browse(&self, sort: SortSpec, grouped: bool, narrow: Narrow, filter: &str, hide_unavailable: bool, scope: Option<&std::collections::HashSet<i64>>, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
         let t0 = Instant::now();
         let Some(idx) = self.index.read().unwrap().clone() else {
-            return Ok(ViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, sort_ms: 0.0, filter_ms: 0.0, sort_cached: false, filter_path: "none", rows_start: 0, rows: vec![] });
+            return Ok(ViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, sort_ms: 0.0, filter_ms: 0.0, sort_cached: false, filter_path: "none", rows_start: 0, rows: vec![], groups: vec![], group_albums: vec![] });
         };
-        let (mut perm, cached) = idx.sorted(sort);
+        let (mut perm, cached) = if grouped { idx.sorted_grouped(sort) } else { idx.sorted(sort) };
+        if narrow.quality != 0 || narrow.genre.is_some() || narrow.decade.is_some() {
+            perm = Arc::new(perm.iter().copied().filter(|p| idx.passes(*p as usize, &narrow)).collect());
+        }
         if hide_unavailable && idx.offline.iter().any(|o| *o) {
             perm = Arc::new(perm.iter().copied().filter(|p| !idx.offline[*p as usize]).collect());
         }
@@ -594,7 +735,21 @@ impl Library {
         };
         let rows_start = if block_start < view.len() { block_start } else if view.is_empty() { 0 } else { (view.len() - 1) / n * n };
         let rows = self.rows_for(&idx, &view, rows_start, n)?;
+        let (mut groups, mut group_albums) = (Vec::new(), Vec::new());
+        if grouped {
+            let mut last = i64::MIN;
+            for (i, p) in view.iter().enumerate() {
+                let a = idx.album_of[*p as usize];
+                if a != last {
+                    last = a;
+                    groups.push(i as u32);
+                    group_albums.push(a);
+                }
+            }
+        }
         Ok(ViewInfo {
+            groups,
+            group_albums,
             view_id,
             count: view.len(),
             total: idx.ids.len(),
