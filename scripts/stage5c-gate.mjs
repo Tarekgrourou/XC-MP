@@ -2,6 +2,7 @@
 // backend (release bench app, throwaway database with seeded play history).
 //   node scripts/stage5c-gate.mjs <db> <artistId> <featuredOnlyArtistId> <lrcTrackId> <noLyricsTrackId>
 import { mkdirSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { launch } from "./webview-cdp.mjs";
 
@@ -110,6 +111,24 @@ try {
   results.tree.focusLevelAfterLeft = await js(() => document.activeElement?.getAttribute("aria-level"));
   results.tree.rowsInDom = await js(() => document.querySelectorAll(".lib-tree [role=treeitem]").length);
   await shot("sidebar-artists-tree");
+  const letter = await js(() => {
+    const letters = document.querySelectorAll(".az-rail .az-letter");
+    const target = letters[Math.floor(letters.length / 2)];
+    target.click();
+    return target.textContent.trim();
+  });
+  await app.sleep(500);
+  results.tree.rail = await js((letter) => {
+    const tree = document.querySelector(".lib-tree");
+    const heading = [...tree.querySelectorAll(".lib-letter")].find((e) => e.textContent.trim() === letter);
+    return {
+      letter,
+      offset: heading ? Math.round(heading.getBoundingClientRect().top - tree.getBoundingClientRect().top) : null,
+      end: Math.abs(tree.scrollHeight - tree.clientHeight - tree.scrollTop) <= 2,
+    };
+  }, letter);
+  assert(results.tree.rail.offset !== null && (Math.abs(results.tree.rail.offset) <= 2 || results.tree.rail.end),
+    "The sidebar rail should bring the heading to the top or reach the natural scroll limit");
 
   // ---------- Lyrics: timed, then a track without lyrics ----------
   await inv("player_set_volume", { volume: 0, muted: true });

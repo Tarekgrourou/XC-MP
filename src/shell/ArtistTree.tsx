@@ -98,15 +98,15 @@ export function ArtistTree() {
     const kids = await artists.albums(a.id);
     setOpen((m) => new Map(m).set(a.id, kids));
   };
-  const focusItem = (i: number) => {
+  const focusItem = (i: number, headingIndex?: number) => {
     // letter headings are not focusable: skip them in the direction of travel
     let j = Math.max(0, Math.min(items.length - 1, i));
     const dir = i >= focus ? 1 : -1;
     while (items[j]?.kind === "letter" && j + dir >= 0 && j + dir < items.length) j += dir;
     if (items[j]?.kind === "letter") return;
     setFocus(j);
-    virtualizer.scrollToIndex(j, { align: "auto" });
     pendingFocus.current = j;
+    virtualizer.scrollToIndex(headingIndex ?? j, { align: headingIndex === undefined ? "auto" : "start" });
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const it = items[focus];
@@ -211,8 +211,7 @@ export function ArtistTree() {
             aria-label={t("tree.letter", { letter: l.letter, n: l.n })}
             onClick={() => {
               const i = items.indexOf(l);
-              virtualizer.scrollToIndex(i, { align: "start" });
-              focusItem(i + 1);
+              focusItem(i + 1, i);
             }}
           >
             {l.letter}
