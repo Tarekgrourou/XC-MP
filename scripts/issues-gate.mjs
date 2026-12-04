@@ -3,6 +3,7 @@
 //   XCMP_REAL_COPY=<copy of library.db> node scripts/issues-gate.mjs
 // The copy is made beforehand (sqlite backup of the live file, read only); the user's database is never opened.
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import assert from "node:assert/strict";
 import { resolve, dirname, basename } from "node:path";
 import { launch } from "./webview-cdp.mjs";
 
@@ -92,16 +93,24 @@ try {
   await shot("info");
   await ev(() => [...document.querySelectorAll("[role=tab]")].find((b) => b.innerText.trim().startsWith("Queue"))?.click());
 
-  // Play bar at 1100 / 1440 / 1920 (B1, A8)
+  // Include the minimum desktop width, where the seek group must fit its column.
   r.playbar = {};
-  for (const [w, h] of [[1100, 700], [1440, 900], [1920, 1080]]) {
+  for (const [w, h] of [[960, 700], [1100, 700], [1440, 900], [1920, 1080]]) {
     await size(w, h);
     await app.sleep(700);
     r.playbar[w] = await ev(() => {
       const R = (q) => document.querySelector(q)?.getBoundingClientRect();
       const o = R(".pb-output"), q = R(".pb-right [aria-label=Queue]");
-      return { seek: Math.round(R("[aria-label=Seek]").width), outputEnd: Math.round(o?.right ?? 0), queueStart: Math.round(q?.left ?? 0), overlap: !!o && !!q && o.right > q.left };
+      const seek = R(".pb-seek"), center = R(".pb-center");
+      return {
+        seek: Math.round(R("[aria-label=Seek]").width),
+        outputEnd: Math.round(o?.right ?? 0),
+        queueStart: Math.round(q?.left ?? 0),
+        overlap: !!o && !!q && o.right > q.left,
+        seekOverflow: Math.round(Math.max(center.left - seek.left, seek.right - center.right, 0)),
+      };
     });
+    assert.equal(r.playbar[w].seekOverflow, 0, `Seek controls overflow at ${w}px`);
     await shot(`playbar-${w}`);
   }
 

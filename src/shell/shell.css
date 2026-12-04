@@ -889,8 +889,7 @@
 }
 
 /* ---------- Playback bar (registry: surface.panel · border.subtle · h 76) ---------- */
-/* B1: as the prototype (dmp50 barCols): now playing 160–260 · transport + seek (the seek takes all the width that is
-   left, min 280) · output / queue / volume. Below 1280: 150–220 and seek min 260. Sizes in space-1000 steps. */
+/* Now playing · transport and flexible seek · output, queue and volume. */
 .playbar {
   display: grid;
   grid-template-columns: minmax(calc(var(--space-1000) * 4), calc(var(--space-1000) * 6.5)) minmax(0, 1fr) auto;
@@ -931,7 +930,7 @@
 .pb-artist {
   color: var(--text-secondary);
 }
-/* Center column: transport + seek, 480 at ≥ 1280, else 400. */
+/* Give the center more room by narrowing Now Playing below the wide breakpoint. */
 .shell[data-transport="narrow"] .playbar {
   grid-template-columns: minmax(calc(var(--space-1000) * 3.75), calc(var(--space-1000) * 5.5)) minmax(0, 1fr) auto;
 }
@@ -958,7 +957,7 @@
 }
 .pb-seek {
   flex: 1;
-  min-inline-size: calc(var(--space-1000) * 7);
+  min-inline-size: 0;
   display: flex;
   align-items: center;
   gap: var(--space-200);
@@ -984,9 +983,6 @@
   justify-content: flex-end;
   gap: var(--space-100);
   min-inline-size: 0;
-}
-.shell[data-transport="narrow"] .pb-seek {
-  min-inline-size: calc(var(--space-1000) * 6.5);
 }
 .pb-output {
   display: flex;
