@@ -1,5 +1,16 @@
 # XC-MP · build status
 
+## 1.1 (branch `1.1`)
+Updated 2026-12-04: Stage A (Foundation) in progress. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+
+| Stage | What | State |
+|---|---|---|
+| A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | In progress |
+| B–H | Browse, Albums + Playlists, detail pages, Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
+
+Decisions (Tarek, 2026-12-04): scope FULL; Favorites tabs wait for screens; media keys + SMTC in Stage G; Edit tags and Duplicates out.
+
+## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
 
 ## Read first
