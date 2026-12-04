@@ -1,6 +1,7 @@
 // Artists (screen 06): directory header (count · filter · Sort) → virtualized XC-DirectoryRow list of album
 // artists → A–Z rail for the Name sort (hidden below 1100). List only in v1: the Grid / List / Split switch is
 // hidden (build correction). Featured-only artists are reached through search and "Go to artist".
+import { railLetter } from "../../library/rail";
 import { pinMenuEntry } from "../../library/pins";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { favorites as favoritesApi, useFavVersion } from "../../library/collections";
@@ -305,10 +306,4 @@ async function favoriteArtistsView(filter: string): Promise<ArtistView> {
 
 const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Same buckets as the backend rail: A–Z (accents folded), "#" for digits and symbols, "…" for other scripts. */
-function railLetter(name: string) {
-  const c = fold(name).trim()[0];
-  if (!c) return "#";
-  if (/[a-z]/.test(c)) return c.toUpperCase();
-  return c.charCodeAt(0) < 128 ? "#" : "…";
-}
+

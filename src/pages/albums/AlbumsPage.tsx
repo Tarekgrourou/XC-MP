@@ -1,6 +1,7 @@
 // Albums (screen 03 / 04): directory header (count, Sort · Format · Source) → card grid (fluid, min 152),
 // virtualized by row, with the inline preview as its own row under the clicked card's row → A–Z / decade rail
 // on the inline-end edge (hidden below 1100). Grid only in v1: the Grid / List / Split switch is hidden.
+import { RAIL_LETTERS } from "../../library/rail";
 import { pinMenuEntry } from "../../library/pins";
 import { actions } from "../../library/actions";
 import { playlistMenuEntry } from "../../library/playlist-menu";
@@ -41,7 +42,6 @@ const FORMATS: { key: FormatFilter; label: MessageKey }[] = [
   { key: "hiRes", label: "albums.format.hiRes" },
   { key: "lossy", label: "albums.format.lossy" },
 ];
-const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "…"];
 
 export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; scope?: "favorites" }) {
   const client = library();
@@ -464,16 +464,22 @@ function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, expa
   );
 }
 
-/** XC-AZRail: letters for name sorts (# A–Z …), decades for Year. Unavailable entries are disabled. */
+/** XC-AZRail: letters for name sorts (A–Z # ?, CR-11), decades for Year. Unavailable entries are disabled. */
 export const Rail = memo(function Rail({ view, onJump }: { view: Pick<AlbumView, "railKind" | "rail">; onJump: (index: number) => void }) {
-  const labels = view.railKind === "letters" ? LETTERS : view.rail.map((r) => r.label);
+  const labels: readonly string[] = view.railKind === "letters" ? RAIL_LETTERS : view.rail.map((r) => r.label);
   const at = new Map(view.rail.map((r) => [r.label, r.index]));
   return (
     <nav className="al-rail" aria-label={t("albums.rail.label")}>
       {labels.map((l) => {
         const index = at.get(l);
         const aria =
-          view.railKind === "decades" ? t("albums.rail.decade", { decade: l }) : l === "…" ? t("albums.rail.other") : t("albums.rail.letter", { letter: l });
+          view.railKind === "decades"
+            ? t("albums.rail.decade", { decade: l })
+            : l === "#"
+              ? t("albums.rail.other")
+              : l === "?"
+                ? t("albums.rail.unknown")
+                : t("albums.rail.letter", { letter: l });
         return (
           <button key={l} type="button" className="al-rail-btn t-caption" disabled={index === undefined} aria-label={aria} onClick={() => index !== undefined && onJump(index)}>
             {view.railKind === "decades" && l !== "…" ? l.slice(2) : l}

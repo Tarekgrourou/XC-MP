@@ -6,6 +6,7 @@ import { artists, type ArtistRow } from "../library/artists";
 import type { AlbumRow } from "../library/albums";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { library } from "../library/client";
+import { railLetter } from "../library/rail";
 import { t, num } from "../i18n";
 import { usePrefs } from "../prefs/prefs";
 import { Icon } from "../ui/Icon";
@@ -20,12 +21,8 @@ type Item =
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const isRtl = () => document.documentElement.dir === "rtl";
 
-/** Rail letter, matching the backend's grouping: A–Z, "#" for digits / symbols, "…" for other scripts. */
-function letterOf(name: string) {
-  const c = name.normalize("NFD").replace(/\p{M}/gu, "").trim().charAt(0);
-  if (/[a-z]/i.test(c)) return c.toUpperCase();
-  return /[\x20-\x7e]/.test(c) ? "#" : "…";
-}
+/** Rail letter, the backend's grouping (CR-11): A–Z, "#" after Z, "?" last. */
+const letterOf = railLetter;
 
 export function ArtistTree() {
   const client = library();
