@@ -11,7 +11,7 @@ import { AlbumTracklist } from "./AlbumTracklist";
 
 const TWO_COLUMNS_MIN = 760; // INTERACTION-PATTERNS: two-column preview at ≥ 760 (content width, not the window)
 
-export function AlbumPreview({ id, onClose }: { id: number; onClose: () => void }) {
+export function AlbumPreview({ id, onClose, previousRowHeight }: { id: number; onClose: () => void; previousRowHeight?: number }) {
   const [album, setAlbum] = useState<AlbumDetail | null>(null);
   const [wide, setWide] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -25,9 +25,17 @@ export function AlbumPreview({ id, onClose }: { id: number; onClose: () => void 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWide(e.contentRect.width >= TWO_COLUMNS_MIN));
+    let frame = 0;
+    const ro = new ResizeObserver(([e]) => {
+      const wide = e.contentRect.width >= TWO_COLUMNS_MIN;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setWide(wide));
+    });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
   }, []);
   // focus moves to the first track row once the album is loaded
   useEffect(() => {
@@ -38,6 +46,7 @@ export function AlbumPreview({ id, onClose }: { id: number; onClose: () => void 
     <section
       ref={ref}
       className="al-preview"
+      style={!album && previousRowHeight ? { minBlockSize: `calc(${previousRowHeight}px - var(--space-400) * 2)` } : undefined}
       role="region"
       aria-label={t("album.preview.label", { title: album?.title ?? "" })}
       onKeyDown={(e) => {

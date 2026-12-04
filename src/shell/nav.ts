@@ -6,11 +6,17 @@ import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
 export type PageId = "home" | "favorites" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
 
+export interface AlbumGridPosition {
+  anchor?: { id: number; index: number; offset: number; preview: boolean };
+  preview?: { id: number; height?: number };
+}
+
 export interface NavEntry {
   page: PageId;
   scrollTop?: number;
   filter?: string;
   focus?: number;
+  albumGrid?: AlbumGridPosition;
   /** album page */
   albumId?: number;
   /** artist page */
@@ -41,9 +47,12 @@ function startPage(): PageId {
 }
 
 let state: NavState = { stack: [{ page: startPage() }], index: 0 };
+let lastAlbums = state.stack[0].page === "albums" ? state.stack[0] : undefined;
 const listeners = new Set<() => void>();
 const emit = () => {
-  const page = state.stack[state.index].page;
+  const current = state.stack[state.index];
+  const page = current.page;
+  if (page === "albums") lastAlbums = current;
   if (TOP.includes(page) && getPrefs().lastPage !== page) setPrefs({ lastPage: page as TopPage });
   listeners.forEach((l) => l());
 };
@@ -51,7 +60,8 @@ const emit = () => {
 /** `init` opens the page in a given state (e.g. All Music filtered); it always makes a new history entry. */
 export function navigate(page: PageId, init?: Omit<NavEntry, "page" | "scrollTop" | "focus">) {
   if (state.stack[state.index].page === page && !init) return;
-  state = { stack: [...state.stack.slice(0, state.index + 1), { page, ...init }], index: state.index + 1 };
+  const entry = page === "albums" && !init ? { ...lastAlbums, page } : { page, ...init };
+  state = { stack: [...state.stack.slice(0, state.index + 1), entry], index: state.index + 1 };
   emit();
 }
 

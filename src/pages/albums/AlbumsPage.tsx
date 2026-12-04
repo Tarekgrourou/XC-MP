@@ -13,7 +13,7 @@ import { useLibraryStatus } from "../../library/status";
 import { t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { useBreakpoint } from "../../shell/breakpoints";
-import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
+import { navigate, saveEntry, type AlbumGridPosition, type NavEntry } from "../../shell/nav";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { ToolButton } from "../TableControls";
 import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
@@ -23,6 +23,7 @@ import { AlbumPreview } from "./AlbumPreview";
 import "./albums.css";
 
 const BLOCK = 120;
+const SETTLE_MS = 600;
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const isRtl = () => document.documentElement.dir === "rtl";
 
@@ -59,35 +60,55 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
   const [focus, setFocus] = useState(entry.focus ?? 0);
   const gridRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const restored = useRef(!entry.scrollTop);
+  const restore = useRef<{ top: number; anchor: AlbumGridPosition["anchor"] } | null>(null);
+  // The grid is first laid out before the scrollbar exists, so its width (and column count) changes once more right after
+  // a restore. Until that settles, or the user takes over, the saved position stays the target and is not overwritten.
+  const settle = useRef<{ top: number; anchor: AlbumGridPosition["anchor"]; until: number } | null>(null);
+  const settling = () => settle.current !== null && performance.now() < settle.current.until;
 
   // ---------- data ----------
   useEffect(() => {
     let live = true;
-    void client.ready.then(() =>
-      (scope ? albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK) : albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK)).then((v) => {
+    void client.ready.then(async () => {
+      while (live) {
+        const saved = entry.albumGrid;
+        const locate: [number | null, number | null] = [saved?.anchor?.id ?? null, saved?.preview?.id ?? null];
+        const v = scope
+          ? await albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK, locate)
+          : await albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK, locate);
         if (!live) return;
+        const latest = entry.albumGrid;
+        // A scroll or a preview click can move the anchor while a new view is being prepared.
+        if (locate[0] !== (latest?.anchor?.id ?? null) || locate[1] !== (latest?.preview?.id ?? null)) continue;
+        const [anchorIndex, previewIndex] = v.positions;
+        const anchor = latest?.anchor && anchorIndex !== null ? { ...latest.anchor, index: anchorIndex } : undefined;
+        const preview = previewIndex !== null ? latest?.preview : undefined;
+        restore.current = { top: entry.scrollTop ?? 0, anchor };
+        saveEntry(entry, { albumGrid: { anchor, preview } });
         blocks.current = new Map([[0, v.rows]]);
-        pending.current.clear();
+        pending.current = new Set();
+        setExpanded(preview && previewIndex !== null ? { id: preview.id, index: previewIndex } : null);
         setView(v);
-      }),
-    );
+        return;
+      }
+    });
     return () => {
       live = false;
     };
-  }, [client, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scope, favKey]);
+  }, [client, entry, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scope, favKey]);
   const getAlbum = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = useCallback(
     (from: number, to: number) => {
       if (!view) return;
+      const cache = blocks.current;
+      const loading = pending.current;
       for (let b = Math.floor(Math.max(0, from) / BLOCK); b <= Math.floor(Math.min(view.count - 1, to) / BLOCK); b++) {
-        if (blocks.current.has(b) || pending.current.has(b)) continue;
-        pending.current.add(b);
-        const viewId = view.viewId;
-        void albums.rows(viewId, b * BLOCK, BLOCK).then((rows) => {
-          pending.current.delete(b);
-          if (viewId !== view.viewId) return;
-          blocks.current.set(b, rows);
+        if (cache.has(b) || loading.has(b)) continue;
+        loading.add(b);
+        void albums.rows(view.viewId, b * BLOCK, BLOCK).then((rows) => {
+          loading.delete(b);
+          if (blocks.current !== cache) return;
+          cache.set(b, rows);
           bump((x) => x + 1);
         });
       }
@@ -99,10 +120,26 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
   useLayoutEffect(() => {
     const el = gridRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    let previous = el.getBoundingClientRect().width;
+    let frame = 0;
+    setWidth(previous);
+    const ro = new ResizeObserver(([e]) => {
+      const next = e.contentRect.width;
+      if (previous === next) return;
+      previous = next;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const s = settling() ? settle.current : null;
+        restore.current ??= s ? { top: s.top, anchor: s.anchor } : { top: entry.scrollTop ?? 0, anchor: entry.albumGrid?.anchor };
+        setWidth(next);
+      });
+    });
     ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+  }, [entry]);
   const { cols, rowH } = useMemo(() => {
     const min = cssPx("--album-card-min");
     const gapX = cssPx("--space-300");
@@ -137,9 +174,10 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     {
       count: items,
       getScrollElement: () => scrollRef.current,
-      estimateSize: (i) => (isPreview(i) ? rowH * 2.2 : rowH),
+      estimateSize: (i) => (isPreview(i) ? entry.albumGrid?.preview?.height ?? rowH * 2.2 : rowH),
       overscan: 2,
       scrollMargin,
+      useAnimationFrameWithResizeObserver: true,
       getItemKey: (i) => (isPreview(i) ? `p${expanded?.id}` : `r${cardRowOf(i)}`),
     },
     (v) => {
@@ -152,21 +190,57 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
         ranges.touch();
       }
       if (vi.length) ensureRef.current(mapRef.current(first) * cols - cols, (mapRef.current(last) + 1) * cols - 1 + cols * 2);
-      if (restored.current && scrollRef.current) saveEntry(entry, { scrollTop: scrollRef.current.scrollTop });
+      if (!view || restore.current || settling() || !scrollRef.current) return;
+      const scrollTop = scrollRef.current.scrollTop;
+      const item = scrollTop >= scrollMargin ? v.getVirtualItemForOffset(scrollTop) : undefined;
+      const visiblePreview = item && isPreview(item.index) ? expanded : null;
+      const index = visiblePreview?.index ?? (item ? cardRowOf(item.index) * cols : 0);
+      const id = visiblePreview?.id ?? getAlbum(index)?.id;
+      // An open preview that is in view is the anchor (it keeps its place when rows before it are added or removed and
+      // the card rows regroup); otherwise the card row at the top of the viewport is.
+      const pm = expanded ? v.getVirtualItems().find((i) => i.index === previewRow + 1) : undefined;
+      const previewInView = !!pm && pm.start < scrollTop + scrollRef.current.clientHeight && pm.end > scrollTop;
+      const anchor =
+        pm && expanded && previewInView
+          ? { id: expanded.id, index: expanded.index, offset: scrollTop - pm.start, preview: true }
+          : item && id !== undefined
+            ? { id, index, offset: scrollTop - item.start, preview: !!visiblePreview }
+            : undefined;
+      const height = expanded ? v.itemSizeCache.get(`p${expanded.id}`) ?? entry.albumGrid?.preview?.height : undefined;
+      saveEntry(entry, { scrollTop, albumGrid: { anchor, preview: expanded ? { id: expanded.id, height } : undefined } });
     },
   );
-  useEffect(() => virtualizer.measure(), [rowH, cols, expanded, virtualizer]);
-
+  // A preview spanning the viewport keeps its top-relative offset as its tracks reflow.
+  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item) => item.end <= (scrollRef.current?.scrollTop ?? 0);
   // ---------- history: scroll and focus ----------
   useLayoutEffect(() => {
-    if (restored.current || !view || !scrollRef.current) return;
-    restored.current = true;
-    scrollRef.current.scrollTop = entry.scrollTop ?? 0;
+    const saved = restore.current;
+    const el = scrollRef.current;
+    if (!saved || !view || !width || !el || scrollMargin !== gridRef.current?.offsetTop) return;
+    const anchor = saved.anchor;
+    const index = anchor?.preview && anchor.id === expanded?.id ? previewRow + 1 : anchor ? itemOfRow(Math.floor(anchor.index / cols)) : null;
+    const start = index === null ? undefined : virtualizer.getOffsetForIndex(index, "start")?.[0];
+    el.scrollTop = start === undefined ? saved.top : start + (anchor?.offset ?? 0);
+    restore.current = null;
+    settle.current = { top: saved.top, anchor, until: performance.now() + SETTLE_MS };
   });
+  // the user takes over: wheel, keys, touch or a click on the scrollbar end the settling
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const stop = () => (settle.current = null);
+    const events = ["wheel", "keydown", "pointerdown", "touchstart"] as const;
+    events.forEach((e) => el.addEventListener(e, stop, { passive: true }));
+    return () => events.forEach((e) => el.removeEventListener(e, stop));
+  }, [scrollRef]);
   useEffect(() => saveEntry(entry, { focus }), [entry, focus]);
 
   // ---------- interaction ----------
-  const toggle = (index: number, a: AlbumRow) => setExpanded((e) => (e?.id === a.id ? null : { id: a.id, index }));
+  const changePreview = (next: typeof expanded) => {
+    saveEntry(entry, { albumGrid: { anchor: entry.albumGrid?.anchor, preview: next ? { id: next.id } : undefined } });
+    setExpanded(next);
+  };
+  const toggle = (index: number, a: AlbumRow) => changePreview(expanded?.id === a.id ? null : { id: a.id, index });
   const open = (a: AlbumRow) => navigate("album", { albumId: a.id });
   const focusCard = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
@@ -194,7 +268,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     else if (e.key === "Home") focusCard(0);
     else if (e.key === "End") focusCard(count - 1);
     else if (e.key === "Enter" && a) (e.ctrlKey || e.metaKey ? open(a) : toggle(focus, a));
-    else if (e.key === "Escape" && expanded) setExpanded(null);
+    else if (e.key === "Escape" && expanded) changePreview(null);
     else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && view?.railKind === "letters") {
       // type a letter: jump to it (XC-AZRail keyboard)
       const k = e.key.toUpperCase();
@@ -298,6 +372,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
             count={count}
             focus={focus}
             expanded={expanded}
+            previewHeight={entry.albumGrid?.preview?.height}
             previewRow={previewRow}
             getAlbum={getAlbum}
             handlers={onCard}
@@ -307,7 +382,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
             onClosePreview={() => {
               if (!expanded) return;
               const i = expanded.index;
-              setExpanded(null);
+              changePreview(null);
               focusCard(i);
             }}
           />
@@ -327,6 +402,7 @@ interface GridLayerProps {
   count: number;
   focus: number;
   expanded: { id: number; index: number } | null;
+  previewHeight?: number;
   previewRow: number;
   getAlbum: (i: number) => AlbumRow | undefined;
   handlers: RefObject<CardHandlers>;
@@ -337,7 +413,7 @@ interface GridLayerProps {
 }
 
 /** The only part that re-renders while scrolling (when a row enters or leaves) or when albums arrive. */
-function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, expanded, previewRow, getAlbum, handlers, pendingFocus, gridRef, artVersion, onClosePreview }: GridLayerProps) {
+function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, expanded, previewHeight, previewRow, getAlbum, handlers, pendingFocus, gridRef, artVersion, onClosePreview }: GridLayerProps) {
   useSyncExternalStore(ranges.subscribe, ranges.get);
   // keyboard focus waits until its card is rendered (after a scroll)
   useEffect(() => {
@@ -359,7 +435,7 @@ function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, expa
           return (
             <div key={v.key} ref={virtualizer.measureElement} data-index={v.index} role="row" className="al-vrow al-vrow-preview" style={{ translate: `0 ${top}px` }}>
               <div role="gridcell" aria-colspan={cols}>
-                <AlbumPreview id={expanded.id} onClose={onClosePreview} />
+                <AlbumPreview id={expanded.id} onClose={onClosePreview} previousRowHeight={previewHeight} />
               </div>
             </div>
           );

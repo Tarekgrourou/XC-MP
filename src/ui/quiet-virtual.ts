@@ -47,7 +47,7 @@ export function createRangeStore(chunk: number) {
 }
 export type RangeStore = ReturnType<typeof createRangeStore>;
 
-export type QuietOptions = Pick<VirtualizerOptions<HTMLElement, Element>, "count" | "getScrollElement" | "estimateSize" | "overscan" | "scrollMargin" | "getItemKey">;
+export type QuietOptions = Pick<VirtualizerOptions<HTMLElement, Element>, "count" | "getScrollElement" | "estimateSize" | "overscan" | "scrollMargin" | "getItemKey" | "useAnimationFrameWithResizeObserver">;
 
 export function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtualizer<HTMLElement, Element>) => void) {
   const onRangeRef = useRef(onRange);

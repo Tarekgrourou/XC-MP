@@ -2,6 +2,7 @@
 // populated throwaway database). Starts with an empty artwork cache to show thumbnails are made lazily.
 //   node scripts/stage5b-gate.mjs <db> <albumIdFor05>
 import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { launch } from "./webview-cdp.mjs";
@@ -80,6 +81,22 @@ try {
     twoColumns: !!document.querySelector(".al-preview .tl[data-two]"),
   }));
   await shot("04-preview-1440-light");
+  const previewPosition = () => js(() => {
+    const workspace = document.querySelector(".workspace");
+    const preview = workspace.querySelector(".al-preview");
+    return { title: preview.getAttribute("aria-label"), top: workspace.scrollTop };
+  });
+  await js(() => { document.querySelector(".workspace").scrollTop = 160; });
+  await app.sleep(300);
+  const before = await previewPosition();
+  assert(before.top > 0);
+  await js(() => document.querySelector(".sb-nav .nav-item").click());
+  await toAlbums();
+  await app.until("!!document.querySelector('.al-preview [data-tl-row]')", 10_000);
+  await app.sleep(500);
+  results.previewRestore = await previewPosition();
+  assert.equal(results.previewRestore.title, before.title);
+  assert(Math.abs(results.previewRestore.top - before.top) <= 2, "Albums should restore the viewport when reopened from the sidebar");
   await js(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   await app.sleep(400);
   results.previewEsc = await js(() => ({ closed: !document.querySelector(".al-preview"), focus: document.activeElement?.dataset?.albumIndex }));

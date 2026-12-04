@@ -37,6 +37,7 @@ export interface AlbumView {
   rail: RailEntry[];
   rowsStart: number;
   rows: AlbumRow[];
+  positions: [number | null, number | null];
 }
 
 export interface AlbumTrack extends TrackRow {
@@ -57,9 +58,10 @@ export interface AlbumDetail extends AlbumRow {
 export const albums = {
   available: usingRealLibrary,
   /** `favorites`: Favorites → Albums (no format / source filter). */
-  favoritesQuery: (sort: AlbumSortKey, dir: 1 | -1, blockStart: number, n: number) => invoke<AlbumView>("favorite_albums_query", { sort, dir, blockStart, n }),
-  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number) =>
-    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n }),
+  favoritesQuery: (sort: AlbumSortKey, dir: 1 | -1, blockStart: number, n: number, locate?: [number | null, number | null]) =>
+    invoke<AlbumView>("favorite_albums_query", { sort, dir, blockStart, n, locate }),
+  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null]) =>
+    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate }),
   rows: (viewId: number, start: number, n: number) => invoke<AlbumRow[]>("albums_rows", { viewId, start, n }),
   detail: (id: number) => invoke<AlbumDetail | null>("album_detail", { id }),
 };

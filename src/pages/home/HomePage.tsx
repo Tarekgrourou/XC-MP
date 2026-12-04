@@ -182,7 +182,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
                       className="section-action"
                       onClick={() => {
                         setPrefs({ albumsSort: "added", albumsDir: -1 });
-                        navigate("albums");
+                        navigate("albums", {});
                       }}
                     >
                       {t("home.added.seeAll")}

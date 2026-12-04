@@ -41,7 +41,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   const choose = (next: Tab) => {
     if (next === tab) return;
     // each tab starts at the top with its own filter and focus
-    saveEntry(entry, { tab: next, scrollTop: 0, filter: undefined, focus: undefined });
+    saveEntry(entry, { tab: next, scrollTop: 0, filter: undefined, focus: undefined, albumGrid: undefined });
     scrollRef.current?.scrollTo({ top: 0 });
     setTab(next);
   };

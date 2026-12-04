@@ -58,6 +58,7 @@
   position: relative;
   flex: 1;
   min-inline-size: 0;
+  overflow-anchor: none;
   outline: none;
 }
 .al-vrow {
