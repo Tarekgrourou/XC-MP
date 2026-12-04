@@ -1,0 +1,74 @@
+/* Library states (S-01, S-02, S-03, S-09, S-10). var() only, logical properties only. */
+.ls-state {
+  min-block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-200);
+  padding: var(--space-1000) var(--space-600);
+  text-align: center;
+  color: var(--text-muted);
+  border-radius: var(--radius-xl);
+  transition: box-shadow var(--duration-fast) var(--ease-std);
+}
+.ls-state h1 {
+  margin: 0;
+  color: var(--text-primary);
+}
+.ls-state[data-drop] {
+  box-shadow: inset 0 0 0 var(--border-2) var(--accent);
+}
+.ls-sentence {
+  margin: 0;
+  max-inline-size: calc(var(--space-1000) * 12);
+  color: var(--text-secondary);
+}
+.ls-note,
+.ls-formats {
+  margin: 0;
+}
+.ls-actions {
+  display: flex;
+  gap: var(--space-200);
+  margin-block-start: var(--space-200);
+}
+
+.ls-scan,
+.ls-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--control-lg);
+  padding-inline: var(--space-300) var(--space-100);
+  margin-block-end: var(--space-200);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+}
+.ls-scan-count {
+  flex: 1;
+  color: var(--text-muted);
+}
+.ls-banner {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+.ls-banner-text {
+  flex: 1;
+  color: var(--text-primary);
+}
+
+.ls-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-200);
+  padding: var(--space-200) var(--space-200) var(--space-200) var(--space-300);
+  border-radius: var(--radius-lg);
+  background: var(--surface-overlay);
+  box-shadow: var(--elev-3);
+  color: var(--text-primary);
+}
+.ls-toast-icon {
+  color: var(--status-warning);
+}

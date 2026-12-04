@@ -1,0 +1,833 @@
+pub mod albums;
+pub mod art;
+pub mod artists;
+pub mod collections;
+pub mod home;
+pub mod lyrics;
+pub mod audio;
+pub mod db;
+pub mod identity;
+pub mod library;
+pub mod player;
+pub mod queue;
+pub mod repair;
+pub mod scan;
+pub mod tags;
+
+use library::{Library, Row, SortSpec, ViewInfo};
+use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
+use scan::{Progress, SourceInfo};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tauri::{Emitter, Manager, State};
+
+enum ScanJob {
+    /// Boot / manual rescan of every source (incremental unless `cold`).
+    All { cold: bool },
+    Source { id: i64, cold: bool },
+}
+
+static ART: std::sync::OnceLock<Arc<art::ArtService>> = std::sync::OnceLock::new();
+
+/// `xcart://localhost/album/<id>?s=<px>` (WebView2: `http://xcart.localhost/album/<id>?s=<px>`).
+/// 200 JPEG · 404 no art (disc placeholder) · 503 not now (scan running / queue full: ask again later).
+fn art_protocol(req: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+    let uri = req.uri();
+    let id = uri.path().trim_end_matches('/').rsplit('/').next().and_then(|s| s.parse::<i64>().ok());
+    let px = uri.query().and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("s="))).and_then(|s| s.parse::<u32>().ok()).unwrap_or(256);
+    let respond = move |status: u16, body: Vec<u8>, cache: &str| {
+        let r = tauri::http::Response::builder()
+            .status(status)
+            .header("Content-Type", if status == 200 { "image/jpeg" } else { "text/plain" })
+            .header("Cache-Control", cache)
+            .header("Access-Control-Allow-Origin", "*")
+            .body(body)
+            .unwrap();
+        responder.respond(r);
+    };
+    let (Some(id), Some(svc)) = (id, ART.get()) else { return respond(404, vec![], "no-store") };
+    svc.request(
+        id,
+        px,
+        Box::new(move |reply| match reply {
+            art::Reply::Image(b) => respond(200, b, "max-age=300"),
+            art::Reply::None => respond(404, vec![], "max-age=60"),
+            art::Reply::Later => respond(503, vec![], "no-store"),
+        }),
+    );
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ArtStats {
+    made: u64,
+    hits: u64,
+    none: u64,
+    dropped: u64,
+    later: u64,
+    made_ms_p50: f64,
+    made_ms_p95: f64,
+    made_ms_max: f64,
+    cache_bytes: u64,
+    cache_dir: String,
+}
+
+#[tauri::command]
+fn art_stats() -> Option<ArtStats> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let s = ART.get()?;
+    let mut us = s.stats.made_us.lock().unwrap().clone();
+    us.sort_unstable();
+    let pct = |p: f64| if us.is_empty() { 0.0 } else { us[((us.len() - 1) as f64 * p) as usize] as f64 / 1000.0 };
+    Some(ArtStats {
+        made: s.stats.made.load(Relaxed),
+        hits: s.stats.hits.load(Relaxed),
+        none: s.stats.none.load(Relaxed),
+        dropped: s.stats.dropped.load(Relaxed),
+        later: s.stats.later.load(Relaxed),
+        made_ms_p50: pct(0.5),
+        made_ms_p95: pct(0.95),
+        made_ms_max: pct(1.0),
+        cache_bytes: s.cache_bytes(),
+        cache_dir: s.cache_dir().to_string_lossy().to_string(),
+    })
+}
+
+/// Settings › Library › Artwork cache: bytes on disk.
+#[tauri::command]
+async fn art_cache_size() -> u64 {
+    tauri::async_runtime::spawn_blocking(|| ART.get().map(|a| a.cache_bytes()).unwrap_or(0)).await.unwrap_or(0)
+}
+
+/// Settings › Library › Clear artwork cache: bytes freed.
+#[tauri::command]
+async fn art_cache_clear() -> u64 {
+    tauri::async_runtime::spawn_blocking(|| ART.get().map(|a| a.clear_cache()).unwrap_or(0)).await.unwrap_or(0)
+}
+
+struct AppState {
+    lib: Arc<Library>,
+    player: player::Player,
+    jobs: Sender<ScanJob>,
+    paused: Arc<AtomicBool>,
+    progress: Arc<Mutex<Option<Progress>>>,
+}
+
+type Res<T> = Result<T, String>;
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Status {
+    total: usize,
+    sources: Vec<SourceInfo>,
+    scanning: Option<Progress>,
+    paused: bool,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RowsReply {
+    view_id: u64,
+    start: usize,
+    rows: Vec<Row>,
+    ms: f64,
+}
+
+#[tauri::command]
+fn library_status(st: State<AppState>) -> Res<Status> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    Ok(Status {
+        total: st.lib.total(),
+        sources: scan::sources(&c).map_err(err)?,
+        scanning: st.progress.lock().unwrap().clone(),
+        paused: st.paused.load(Ordering::Relaxed),
+    })
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn library_query(st: State<AppState>, sort: SortSpec, filter: String, hide_unavailable: bool, block_start: usize, n: usize) -> Res<ViewInfo> {
+    st.lib.query(sort, &filter, hide_unavailable, block_start, n).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn library_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Res<RowsReply> {
+    let t = Instant::now();
+    let rows = st.lib.rows(view_id, start, n).map_err(err)?;
+    Ok(RowsReply { view_id, start, rows, ms: t.elapsed().as_secs_f64() * 1000.0 })
+}
+
+/// Binary row window for the scroll path (see Library::rows_bin).
+#[tauri::command(rename_all = "camelCase")]
+fn library_rows_bin(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Res<tauri::ipc::Response> {
+    st.lib.rows_bin(view_id, start, n).map(tauri::ipc::Response::new).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn library_ids(st: State<AppState>, view_id: u64, start: usize, end: usize) -> Vec<i64> {
+    st.lib.ids(view_id, start, end)
+}
+
+#[tauri::command]
+fn source_add(st: State<AppState>, path: String) -> Res<i64> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    // A1: a folder inside a source is already in the library (one file = one track id): refuse with a message.
+    if let Some(p) = repair::containing_source(&c, &path).map_err(err)? {
+        return Err(if repair::norm(&p.path) == repair::norm(&path) { "source-exists".into() } else { format!("source-inside:{}", p.path) });
+    }
+    // A folder that contains sources absorbs them: their tracks (ids, favorites, playlists) move to the new source.
+    let tx = c.transaction().map_err(err)?;
+    let id = scan::add_source(&tx, &path).map_err(err)?;
+    for s in repair::source_rows(&tx).map_err(err)?.into_iter().filter(|s| s.id != id && repair::is_within(&s.path, &path)) {
+        repair::absorb(&tx, s.id, id).map_err(err)?;
+    }
+    tx.commit().map_err(err)?;
+    st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)?;
+    Ok(id)
+}
+
+/// Remove source confirm: what leaves the library with it (tracks, favorites, playlist entries).
+#[tauri::command]
+fn source_impact(st: State<AppState>, id: i64) -> Res<(i64, i64, i64)> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    c.query_row(
+        "SELECT (SELECT COUNT(*) FROM tracks WHERE source_id = ?1),
+                (SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.source_id = ?1),
+                (SELECT COUNT(*) FROM playlist_items p JOIN tracks t ON t.id = p.track_id WHERE t.source_id = ?1)",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )
+    .map_err(err)
+}
+
+/// Settings › Library › Rescan (one source).
+#[tauri::command]
+fn source_rescan(st: State<AppState>, id: i64) -> Res<()> {
+    st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)
+}
+
+#[tauri::command]
+fn source_remove(app: tauri::AppHandle, st: State<AppState>, id: i64) -> Res<()> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    scan::remove_source(&mut c, id).map_err(err)?;
+    st.lib.rebuild().map_err(err)?;
+    let _ = app.emit("library-changed", st.lib.total());
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn source_relocate(st: State<AppState>, id: i64, new_path: String) -> Res<()> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    let target = scan::relocate_source(&mut c, id, &new_path).map_err(err)?;
+    st.lib.rebuild().map_err(err)?;
+    st.jobs.send(ScanJob::Source { id: target, cold: false }).map_err(err)
+}
+
+#[tauri::command]
+fn scan_pause(st: State<AppState>, paused: bool) {
+    st.paused.store(paused, Ordering::Relaxed);
+}
+
+#[tauri::command]
+fn rescan(st: State<AppState>) -> Res<()> {
+    st.jobs.send(ScanJob::All { cold: false }).map_err(err)
+}
+
+// ---------- albums (Stage 5B) ----------
+
+#[tauri::command(rename_all = "camelCase")]
+#[allow(clippy::too_many_arguments)]
+fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>) -> albums::AlbumViewInfo {
+    st.lib.albums_query_locating(sort, dir, format, source, false, block_start, n, locate.unwrap_or_default())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<albums::AlbumRow> {
+    st.lib.albums_rows(view_id, start, n)
+}
+
+#[tauri::command]
+fn album_detail(st: State<AppState>, id: i64) -> Res<Option<albums::AlbumDetail>> {
+    st.lib.album_detail(id).map_err(err)
+}
+
+// ---------- artists (Stage 5C) ----------
+
+#[tauri::command(rename_all = "camelCase")]
+fn artists_query(st: State<AppState>, sort: artists::ArtistSort, dir: i8, filter: String, block_start: usize, n: usize) -> artists::ArtistViewInfo {
+    st.lib.artists_query(sort, dir, &filter, block_start, n)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<artists::ArtistRow> {
+    st.lib.artists_rows(view_id, start, n)
+}
+
+#[tauri::command]
+fn artist_detail(st: State<AppState>, id: i64) -> Res<Option<artists::ArtistDetail>> {
+    st.lib.artist_detail(id).map_err(err)
+}
+
+#[tauri::command]
+fn artist_albums(st: State<AppState>, id: i64) -> Res<Vec<albums::AlbumRow>> {
+    st.lib.artist_albums(id).map_err(err)
+}
+
+/// Lyrics for the current track (embedded only). Off the command thread: reading tags touches the file.
+#[tauri::command]
+async fn track_lyrics(st: State<'_, AppState>, id: i64) -> Res<Option<lyrics::Lyrics>> {
+    let db = st.lib.db_path().to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || {
+        let c = db::open_reader(&db).map_err(err)?;
+        let path: Option<String> = c.query_row("SELECT path FROM tracks WHERE id = ?1 AND missing = 0", [id], |r| r.get(0)).ok();
+        Ok(path.and_then(|p| lyrics::read(std::path::Path::new(&p))))
+    })
+    .await
+    .map_err(err)?
+}
+
+/// The UI waits for this before its first query (see client.ts TauriBackend.ready).
+#[tauri::command]
+fn library_ready(st: State<AppState>) -> Option<usize> {
+    st.lib.ready()
+}
+
+#[tauri::command]
+fn home_data(st: State<AppState>) -> Res<home::HomeData> {
+    st.lib.home().map_err(err)
+}
+
+// ---------- library actions (Stage 5A) ----------
+
+#[tauri::command(rename_all = "camelCase")]
+fn library_search(st: State<AppState>, query: String, per_group: usize) -> Res<library::SearchResult> {
+    st.lib.search(&query, per_group).map_err(err)
+}
+
+#[tauri::command]
+fn library_properties(st: State<AppState>, id: i64) -> Res<Option<scan::Properties>> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    scan::properties(&c, id).map_err(err)
+}
+
+/// "Show in folder": Explorer opens the folder with the file selected.
+#[tauri::command]
+fn library_reveal(st: State<AppState>, id: i64) -> Res<()> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    let path: String = c.query_row("SELECT path FROM tracks WHERE id = ?1", [id], |r| r.get(0)).map_err(err)?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // raw_arg: Explorer needs /select,"path" exactly as written
+        std::process::Command::new("explorer").raw_arg(format!("/select,\"{path}\"")).spawn().map_err(err)?;
+    }
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MissingTrack {
+    id: i64,
+    title: String,
+    artist: Option<String>,
+    path: String,
+}
+
+#[tauri::command]
+fn library_missing(st: State<AppState>, limit: usize) -> Res<Vec<MissingTrack>> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    Ok(scan::missing(&c, limit).map_err(err)?.into_iter().map(|(id, title, artist, path)| MissingTrack { id, title, artist, path }).collect())
+}
+
+/// S-06 Locate…: relink a missing track to a file the user picked; the source is then rescanned.
+#[tauri::command(rename_all = "camelCase")]
+fn library_relink(app: tauri::AppHandle, st: State<AppState>, id: i64, path: String) -> Res<()> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    let source = scan::relink(&mut c, id, &path)?;
+    st.lib.rebuild().map_err(err)?;
+    let _ = app.emit("library-changed", st.lib.total());
+    st.jobs.send(ScanJob::Source { id: source, cold: false }).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
+    st.player.shuffle_view(view_id, name);
+}
+
+/// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
+#[tauri::command(rename_all = "camelCase")]
+fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String) -> Res<()> {
+    let ids = match kind.as_str() {
+        "album" => st.lib.album_track_ids(id),
+        "playlist" => st.lib.playlist_track_ids(id),
+        "favorites" => st.lib.favorite_track_ids(),
+        _ => st.lib.artist_track_ids(id),
+    }
+    .map_err(err)?;
+    match mode.as_str() {
+        "next" => st.player.add(&ids, true),
+        "queue" => st.player.add(&ids, false),
+        "shuffle" => st.player.shuffle_ids(ids, name),
+        _ => st.player.play_ids(ids, 0, name),
+    }
+    Ok(())
+}
+
+// ---------- favorites, playlists, pins (Stage 5D) ----------
+
+/// Tells every page that favorites, playlists or pins changed. `what`: "favorites" | "playlists" | "pins".
+fn collections_changed(app: &tauri::AppHandle, what: &str, detail: serde_json::Value) {
+    let _ = app.emit("collections-changed", serde_json::json!({ "what": what, "detail": detail }));
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn fav_set(app: tauri::AppHandle, st: State<AppState>, kind: collections::FavKind, ids: Vec<i64>, on: bool) -> Res<Vec<Option<i64>>> {
+    let prev = st.lib.fav_set(kind, &ids, on).map_err(err)?;
+    collections_changed(&app, "favorites", serde_json::json!({ "kind": kind, "ids": ids, "on": ids.iter().map(|_| on).collect::<Vec<_>>() }));
+    Ok(prev)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn fav_restore(app: tauri::AppHandle, st: State<AppState>, kind: collections::FavKind, ids: Vec<i64>, prev: Vec<Option<i64>>) -> Res<()> {
+    st.lib.fav_restore(kind, &ids, &prev).map_err(err)?;
+    collections_changed(&app, "favorites", serde_json::json!({ "kind": kind, "ids": ids, "on": prev.iter().map(|p| p.is_some()).collect::<Vec<_>>() }));
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_overview(st: State<AppState>) -> Res<collections::FavOverview> {
+    // prototype shelves: 6 recently favorited · 5 most played · 8 albums · 6 artists
+    st.lib.favorites_overview(6, 5, 8, 6).map_err(err)
+}
+
+/// Favorites → Tracks: a track view scoped to favorites (same sort / filter / rows API as All Music).
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_query(st: State<AppState>, sort: SortSpec, filter: String, block_start: usize, n: usize) -> Res<ViewInfo> {
+    let scope: std::collections::HashSet<i64> = st.lib.favorite_track_ids().map_err(err)?.into_iter().collect();
+    st.lib.query_scoped(sort, &filter, false, Some(&scope), block_start, n).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn favorite_albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>) -> albums::AlbumViewInfo {
+    st.lib.albums_query_locating(sort, dir, albums::FormatFilter::All, None, true, block_start, n, locate.unwrap_or_default())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
+    st.lib.favorite_artists().map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlists_list(st: State<AppState>) -> Res<Vec<collections::PlaylistInfo>> {
+    st.lib.playlists().map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_detail(st: State<AppState>, id: i64) -> Res<Option<collections::PlaylistInfo>> {
+    st.lib.playlist_detail(id).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_rows(st: State<AppState>, id: i64, start: u32, n: u32) -> Res<Vec<collections::PlaylistRow>> {
+    st.lib.playlist_rows(id, start, n).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_rows_bin(st: State<AppState>, id: i64, start: u32, n: u32) -> Res<tauri::ipc::Response> {
+    st.lib.playlist_rows_bin(id, start, n).map(tauri::ipc::Response::new).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_create(app: tauri::AppHandle, st: State<AppState>, name: String, ids: Vec<i64>) -> Res<i64> {
+    let id = st.lib.playlist_create(&name, &ids).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    Ok(id)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_rename(app: tauri::AppHandle, st: State<AppState>, id: i64, name: String, description: Option<String>) -> Res<()> {
+    st.lib.playlist_rename(id, &name, description.as_deref()).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_delete(app: tauri::AppHandle, st: State<AppState>, id: i64, deleted: bool) -> Res<()> {
+    st.lib.playlist_delete(id, deleted).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_add(app: tauri::AppHandle, st: State<AppState>, id: i64, ids: Vec<i64>, at: Option<u32>) -> Res<u32> {
+    let first = st.lib.playlist_add(id, &ids, at).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(first)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_remove(app: tauri::AppHandle, st: State<AppState>, id: i64, positions: Vec<u32>) -> Res<Vec<collections::RemovedItem>> {
+    let removed = st.lib.playlist_remove(id, &positions).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(removed)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_restore(app: tauri::AppHandle, st: State<AppState>, id: i64, items: Vec<collections::RemovedItem>) -> Res<()> {
+    st.lib.playlist_restore(id, &items).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn playlist_move(app: tauri::AppHandle, st: State<AppState>, id: i64, from: Vec<u32>, to: u32) -> Res<u32> {
+    let first = st.lib.playlist_move(id, &from, to).map_err(err)?;
+    collections_changed(&app, "playlists", serde_json::json!({ "id": id, "items": true }));
+    Ok(first)
+}
+
+/// Track ids of an album / artist / playlist / the favorites, in play order ("Add to playlist" on a group).
+#[tauri::command(rename_all = "camelCase")]
+fn group_track_ids(st: State<AppState>, kind: String, id: i64) -> Res<Vec<i64>> {
+    match kind.as_str() {
+        "album" => st.lib.album_track_ids(id),
+        "playlist" => st.lib.playlist_track_ids(id),
+        "favorites" => st.lib.favorite_track_ids(),
+        _ => st.lib.artist_track_ids(id),
+    }
+    .map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn pins_list(st: State<AppState>) -> Res<Vec<collections::PinInfo>> {
+    st.lib.pins().map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn pin_set(app: tauri::AppHandle, st: State<AppState>, kind: String, id: i64, on: bool) -> Res<()> {
+    st.lib.pin_set(&kind, id, on).map_err(err)?;
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn pins_reorder(app: tauri::AppHandle, st: State<AppState>, order: Vec<(String, i64)>) -> Res<()> {
+    st.lib.pins_reorder(&order).map_err(err)?;
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+// ---------- player (Stage 4) ----------
+
+fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
+    match e {
+        player::UiEvent::State(s) => {
+            let _ = app.emit("player-state", s);
+        }
+        player::UiEvent::QueueChanged => {
+            let _ = app.emit("queue-changed", ());
+        }
+        player::UiEvent::OutputLost(d) => {
+            log::warn!("output device lost: {d}");
+            let _ = app.emit("output-lost", d);
+        }
+        player::UiEvent::OutputRestored(d) => {
+            log::info!("output device back: {d}");
+            let _ = app.emit("output-restored", d);
+        }
+        player::UiEvent::Unplayable { title, format } => {
+            log::warn!("can't play {format}: {title}");
+            let _ = app.emit("track-unplayable", serde_json::json!({ "title": title, "format": format }));
+        }
+    }
+}
+
+#[tauri::command]
+fn player_state(st: State<AppState>) -> player::PlayerState {
+    st.player.state()
+}
+#[tauri::command(rename_all = "camelCase")]
+fn player_play_view(st: State<AppState>, view_id: u64, index: usize, name: String) {
+    st.player.play_view(view_id, index, name);
+}
+#[tauri::command(rename_all = "camelCase")]
+fn player_play_ids(st: State<AppState>, ids: Vec<i64>, index: usize, name: String) {
+    st.player.play_ids(ids, index, name);
+}
+#[tauri::command]
+fn player_toggle(st: State<AppState>) {
+    st.player.toggle();
+}
+#[tauri::command]
+fn player_set_paused(st: State<AppState>, paused: bool) {
+    st.player.set_paused(paused);
+}
+#[tauri::command]
+fn player_seek(st: State<AppState>, ms: u64) {
+    st.player.seek(ms);
+}
+#[tauri::command]
+fn player_next(st: State<AppState>) {
+    st.player.next();
+}
+#[tauri::command]
+fn player_previous(st: State<AppState>) {
+    st.player.previous();
+}
+#[tauri::command]
+fn player_set_volume(st: State<AppState>, volume: f32, muted: bool) {
+    st.player.set_volume(volume, muted);
+}
+#[tauri::command]
+fn player_set_shuffle(st: State<AppState>, on: bool) {
+    st.player.set_shuffle(on);
+}
+#[tauri::command]
+fn player_set_repeat(st: State<AppState>, repeat: queue::Repeat) {
+    st.player.set_repeat(repeat);
+}
+#[tauri::command]
+fn player_set_queue_end(st: State<AppState>, wrap: bool) {
+    st.player.set_queue_end_wrap(wrap);
+}
+#[tauri::command]
+fn player_outputs(st: State<AppState>) -> Vec<audio::output::DeviceInfo> {
+    st.player.outputs()
+}
+#[tauri::command]
+fn player_set_output(st: State<AppState>, id: Option<String>) {
+    st.player.set_output(id);
+}
+#[tauri::command]
+fn player_set_replaygain(st: State<AppState>, mode: player::ReplayGainMode) {
+    st.player.set_replaygain(mode);
+}
+/// Test hook for the S-10 path (gate test); runs exactly what a real device error runs.
+#[tauri::command]
+fn player_simulate_loss(st: State<AppState>) {
+    st.player.simulate_device_loss();
+}
+#[tauri::command]
+fn queue_view(st: State<AppState>) -> player::QueueView {
+    st.player.queue_view()
+}
+#[tauri::command]
+fn queue_add(st: State<AppState>, ids: Vec<i64>, next: bool) {
+    st.player.add(&ids, next);
+}
+#[tauri::command]
+fn queue_remove(st: State<AppState>, index: usize) {
+    st.player.remove_up_next(index);
+}
+#[tauri::command]
+fn queue_move(st: State<AppState>, from: usize, to: usize) {
+    st.player.move_up_next(from, to);
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn queue_clear(st: State<AppState>) {
+    st.player.clear_up_next();
+}
+
+/// Scan worker: owns the writer connection, runs jobs in order, rebuilds the index and notifies the UI.
+fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBool>, progress: Arc<Mutex<Option<Progress>>>) -> Sender<ScanJob> {
+    let (tx, rx) = channel::<ScanJob>();
+    std::thread::spawn(move || {
+        let Ok(mut c) = db::open(lib.db_path()) else { return };
+        let mut watchers: Vec<(i64, Watcher)> = Vec::new();
+        while let Ok(job) = rx.recv() {
+            let targets: Vec<(i64, String, bool)> = match job {
+                ScanJob::All { cold } => scan::sources(&c).unwrap_or_default().into_iter().map(|s| (s.id, s.path, cold)).collect(),
+                ScanJob::Source { id, cold } => scan::source_path(&c, id).ok().flatten().map(|p| vec![(id, p, cold)]).unwrap_or_default(),
+            };
+            for (id, path, cold) in targets {
+                let last_emit = Mutex::new(Instant::now() - Duration::from_secs(1));
+                let last_rebuild = Mutex::new(Instant::now());
+                let on_progress = |p: Progress| {
+                    *progress.lock().unwrap() = Some(p.clone());
+                    let mut le = last_emit.lock().unwrap();
+                    if le.elapsed() >= Duration::from_millis(250) || matches!(p.phase, scan::Phase::Done) {
+                        *le = Instant::now();
+                        let _ = app.emit("scan-progress", &p);
+                    }
+                    // S-02: albums appear while the scan runs (index refresh at most every 3 s).
+                    let mut lr = last_rebuild.lock().unwrap();
+                    if lr.elapsed() >= Duration::from_secs(3) && matches!(p.phase, scan::Phase::Reading) {
+                        *lr = Instant::now();
+                        if lib.rebuild().is_ok() {
+                            let _ = app.emit("library-changed", lib.total());
+                        }
+                    }
+                };
+                match scan::scan_source(&mut c, id, Path::new(&path), cold, &paused, &on_progress) {
+                    Ok(s) => log::info!("scan {} (cold {cold}): {s:?}", path),
+                    Err(e) => {
+                        // A1: a scan that fails never leaves its source on "Scanning"
+                        log::error!("scan {path} failed: {e}");
+                        let _ = c.execute("UPDATE sources SET status = 'cant_read', issue = NULL WHERE id = ?1 AND status = 'scanning'", [id]);
+                    }
+                }
+                *progress.lock().unwrap() = None;
+                let _ = lib.rebuild();
+                let _ = app.emit("library-changed", lib.total());
+            }
+            // Watch folders after the boot scan, and re-create watchers when the set of sources changes.
+            if sources_changed(&c, &watchers) {
+                watchers = watch_sources(&c, WATCH_TX.lock().unwrap().clone());
+            }
+        }
+    });
+    tx
+}
+
+type Watcher = notify_debouncer_full::Debouncer<notify_debouncer_full::notify::RecommendedWatcher, notify_debouncer_full::RecommendedCache>;
+
+// Watchers send rescan jobs to the scanner; set in `run` once the scanner exists.
+static WATCH_TX: Mutex<Option<Sender<ScanJob>>> = Mutex::new(None);
+
+fn sources_changed(c: &rusqlite::Connection, watchers: &[(i64, Watcher)]) -> bool {
+    let ids: Vec<i64> = scan::sources(c).unwrap_or_default().iter().map(|s| s.id).collect();
+    ids.len() != watchers.len() || ids.iter().zip(watchers).any(|(a, (b, _))| a != b)
+}
+
+fn watch_sources(c: &rusqlite::Connection, tx: Option<Sender<ScanJob>>) -> Vec<(i64, Watcher)> {
+    let Some(tx) = tx else { return vec![] };
+    let mut out = Vec::new();
+    for s in scan::sources(c).unwrap_or_default() {
+        let tx = tx.clone();
+        let id = s.id;
+        let Ok(mut d) = new_debouncer(Duration::from_secs(2), None, move |res: DebounceEventResult| {
+            // Any change (or an overflow error) → incremental rescan of this source (< 3 s at 100k).
+            if res.map(|evs| !evs.is_empty()).unwrap_or(true) {
+                let _ = tx.send(ScanJob::Source { id, cold: false });
+            }
+        }) else {
+            continue;
+        };
+        if d.watch(Path::new(&s.path), RecursiveMode::Recursive).is_ok() {
+            out.push((id, d));
+        }
+    }
+    out
+}
+
+fn db_path(app: &tauri::App) -> PathBuf {
+    if let Ok(p) = std::env::var("XCMP_DB") {
+        return PathBuf::from(p);
+    }
+    app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from(".")).join("library.db")
+}
+
+/// Every panic goes to the log file: thread, message and location, plus a backtrace for the first few
+/// (a library with many broken files must not fill the log with them). Panics in tag reading, artwork and
+/// decoding are caught per file; anything else still ends the app after this is written.
+fn install_panic_hook() {
+    static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let n = COUNT.fetch_add(1, Ordering::Relaxed);
+        let thread = std::thread::current();
+        let name = thread.name().unwrap_or("unnamed");
+        if n < 5 {
+            log::error!("PANIC in thread {name}: {info}
+{}", std::backtrace::Backtrace::force_capture());
+        } else {
+            log::error!("PANIC in thread {name}: {info}");
+        }
+        default(info);
+    }));
+}
+
+/// Preferences file for tauri-plugin-store. A throwaway database (XCMP_DB, used by benches and gates) gets its own
+/// prefs file next to it, so test runs never change the user's real preferences.
+#[tauri::command]
+fn prefs_file() -> String {
+    match std::env::var("XCMP_DB") {
+        Ok(db) => PathBuf::from(db).with_extension("prefs.json").to_string_lossy().into_owned(),
+        Err(_) => "prefs.json".into(),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    install_panic_hook();
+    tauri::Builder::default()
+        // Logs stay on this machine: one rotating file in the app's log folder, nothing is sent anywhere.
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .clear_targets()
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: Some("xcmp".into()) }))
+                .level(log::LevelFilter::Info)
+                .max_file_size(1_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(3))
+                .build(),
+        )
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        // window size, position and maximized state (approved 2026-12-03)
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
+        .setup(|app| {
+            log::info!("XC-MP {} starting", app.package_info().version);
+            // Stage 6 gate: prove a panic reaches the log and the app keeps running (a side thread dies, nothing else)
+            if std::env::var_os("XCMP_TEST_PANIC").is_some() {
+                let _ = std::thread::Builder::new().name("panic-test".into()).spawn(|| panic!("XCMP_TEST_PANIC"));
+            }
+            let path = db_path(app);
+            // A1 / A9: absorb nested sources and merge duplicates of renamed / moved sources (backup first)
+            if let Err(e) = repair::boot_repair(&path) {
+                log::error!("boot repair failed: {e}");
+            }
+            let lib = Arc::new(Library::open(&path)?);
+            let paused = Arc::new(AtomicBool::new(false));
+            let progress = Arc::new(Mutex::new(None));
+            let jobs = spawn_scanner(app.handle().clone(), lib.clone(), paused.clone(), progress.clone());
+            let art_dir = match std::env::var("XCMP_DB") {
+                // throwaway databases get their own artwork cache next to them
+                Ok(_) => path.with_extension("art"),
+                Err(_) => app.path().app_cache_dir().unwrap_or_else(|_| PathBuf::from(".")).join("art"),
+            };
+            let prog = progress.clone();
+            let _ = ART.set(art::ArtService::start(lib.clone(), art_dir, Arc::new(move || prog.lock().unwrap().is_some())));
+            *WATCH_TX.lock().unwrap() = Some(jobs.clone());
+            // Index first (the UI can query right away), then the incremental boot scan.
+            let (lib2, handle, jobs2) = (lib.clone(), app.handle().clone(), jobs.clone());
+            std::thread::spawn(move || {
+                if lib2.rebuild().is_ok() {
+                    let _ = handle.emit("library-changed", lib2.total());
+                }
+                let _ = jobs2.send(ScanJob::All { cold: false });
+            });
+            let handle = app.handle().clone();
+            let player = player::Player::start(lib.clone(), None, Box::new(move |e| emit_player(&handle, e)))?;
+            app.manage(AppState { lib, player, jobs, paused, progress });
+            Ok(())
+        })
+        .on_window_event(|w, e| {
+            // keep the queue and position on exit (restored paused)
+            if let tauri::WindowEvent::CloseRequested { .. } = e {
+                if let Some(st) = w.try_state::<AppState>() {
+                    st.player.save_session();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            prefs_file,
+            player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
+            player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
+            queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
+            albums_query, albums_rows, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
+            library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
+            fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
+            playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
+            playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
+            library_status, library_query, library_rows, library_rows_bin, library_ids, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

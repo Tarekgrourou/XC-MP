@@ -1,0 +1,129 @@
+{
+  "add1000EndMs": 1.1969999999999998,
+  "add1000TopMs": 11.9646,
+  "checks": [
+    {
+      "check": "unfavorite + Undo keeps the date",
+      "ok": true
+    },
+    {
+      "check": "overview counts 5000 / 200 / 50",
+      "ok": true
+    },
+    {
+      "check": "overview mosaic has 4 albums",
+      "ok": true
+    },
+    {
+      "check": "Favorites → Tracks view has 5000 rows",
+      "ok": true
+    },
+    {
+      "check": "Favorites → Albums view has 200 rows, all flagged",
+      "ok": true
+    },
+    {
+      "check": "Favorites → Artists has 50 rows",
+      "ok": true
+    },
+    {
+      "check": "20 move + move back leave the order unchanged",
+      "ok": true
+    },
+    {
+      "check": "Alt ↓ then Alt ↑ swap and restore",
+      "ok": true
+    },
+    {
+      "check": "remove 100 → 10,900 rows",
+      "ok": true
+    },
+    {
+      "check": "Undo remove restores the exact order",
+      "ok": true
+    },
+    {
+      "check": "positions stay 0..n-1 (12,000)",
+      "ok": true
+    },
+    {
+      "check": "delete hides, Undo brings it back",
+      "ok": true
+    },
+    {
+      "check": "playlist detail: 12,000 tracks, 4-album mosaic",
+      "ok": true
+    },
+    {
+      "check": "three pins listed in order",
+      "ok": true
+    },
+    {
+      "check": "pins reorder",
+      "ok": true
+    }
+  ],
+  "fav5000Ms": 5.445,
+  "favAlbumsQueryMs": {
+    "max": 1.04,
+    "n": 20,
+    "p50": 0.31,
+    "p95": 1.04,
+    "p99": 1.04
+  },
+  "favArtistsMs": {
+    "max": 17.52,
+    "n": 20,
+    "p50": 16.69,
+    "p95": 17.52,
+    "p99": 17.52
+  },
+  "favToggleMs": {
+    "max": 3.21,
+    "n": 50,
+    "p50": 0.04,
+    "p95": 0.08,
+    "p99": 3.21
+  },
+  "favTracksQueryMs": {
+    "max": 11.17,
+    "n": 20,
+    "p50": 1.9,
+    "p95": 11.17,
+    "p99": 11.17
+  },
+  "moveRowMs": {
+    "max": 41.96,
+    "n": 20,
+    "p50": 16.72,
+    "p95": 41.96,
+    "p99": 41.96
+  },
+  "ok": true,
+  "overviewMs": {
+    "max": 5.84,
+    "n": 20,
+    "p50": 4.46,
+    "p95": 5.84,
+    "p99": 5.84
+  },
+  "playlistCreate10kMs": 8.375300000000001,
+  "playlistId": 1,
+  "playlistRows60Ms": {
+    "max": 1.37,
+    "n": 30,
+    "p50": 0.5,
+    "p95": 0.63,
+    "p99": 1.37
+  },
+  "playlistsListMs": {
+    "max": 2.11,
+    "n": 20,
+    "p50": 1.79,
+    "p95": 2.11,
+    "p99": 2.11
+  },
+  "remove100Ms": 14.9467,
+  "restore100Ms": 14.169899999999998,
+  "smallPlaylistId": 2
+}

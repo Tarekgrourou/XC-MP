@@ -1,0 +1,91 @@
+{
+  "settings": {
+    "openMs": [
+      20.8,
+      19.3,
+      21.2,
+      20.5,
+      18
+    ],
+    "catMs": [
+      13.6,
+      23.5,
+      29.9,
+      19.5,
+      21.4,
+      18.1,
+      19.4
+    ],
+    "categories": [
+      "General",
+      "Appearance",
+      "Language & region",
+      "Playback",
+      "Audio",
+      "Library",
+      "About"
+    ],
+    "themeMs": 43.7,
+    "modifiedDot": 1,
+    "signal": "Source\nFLAC 16/44.1\nDevice mode\nShared (Windows mixer)\nSent to device\n44.1 kHz\nWindows mixer\nShared mode · mixes system sounds\nApp volume\nMuted\nSignal modified\nChanged by Windows mixer, App volume.",
+    "queueEndPref": "repeat",
+    "escCloses": true
+  },
+  "language": {
+    "switchMs": 108,
+    "afterSwitch": {
+      "dir": "rtl",
+      "lang": "ar",
+      "open": true,
+      "cat": "اللغة والمنطقة"
+    },
+    "plurals": {
+      "western": [
+        "0 → لا أغاني",
+        "1 → أغنية واحدة",
+        "2 → أغنيتان",
+        "3 → 3 أغانٍ",
+        "10 → 10 أغانٍ",
+        "11 → 11 أغنية",
+        "99 → 99 أغنية",
+        "100 → 100 أغنية",
+        "101 → 101 أغنية",
+        "1000 → 1,000 أغنية"
+      ],
+      "arabic": [
+        "0 → لا أغاني",
+        "1 → أغنية واحدة",
+        "2 → أغنيتان",
+        "3 → ٣ أغانٍ",
+        "10 → ١٠ أغانٍ",
+        "11 → ١١ أغنية",
+        "99 → ٩٩ أغنية",
+        "100 → ١٠٠ أغنية",
+        "101 → ١٠١ أغنية",
+        "1000 → ١٬٠٠٠ أغنية"
+      ]
+    },
+    "dates": {
+      "western": [
+        "6 أكتوبر 2023",
+        "أكتوبر 6، 2023",
+        "2023-10-06"
+      ],
+      "arabic": [
+        "٦ أكتوبر ٢٠٢٣",
+        "أكتوبر ٦، ٢٠٢٣",
+        "٢٠٢٣-١٠-٠٦"
+      ]
+    },
+    "allMusic": {
+      "count": "٣"
+    },
+    "detectOn": "ltr",
+    "detectOff": "rtl"
+  },
+  "cache": {
+    "before": "Artwork cache\n284.3 KB of thumbnails. Rebuilt from your files when needed; your files are never touched.\nClear artwork cache",
+    "clearMs": 16.6,
+    "after": "Artwork cache\nArtwork cache cleared · 284.3 KB freed\nClear artwork cache"
+  }
+}

@@ -1,0 +1,7 @@
+<!-- CR-01 placeholder app icon: the sprite's disc (i-disc) on surface.raised, ink text.primary (tokens.json light).
+     Replace with Tarek's icon: save src-tauri/icons/source.png (1024 × 1024) and run `npm run icons`. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 24 24">
+  <rect width="24" height="24" rx="5" fill="#F6F6F8"/>
+  <circle cx="12" cy="12" r="8.5" fill="none" stroke="#202124" stroke-width="1.7"/>
+  <circle cx="12" cy="12" r="2.5" fill="none" stroke="#202124" stroke-width="1.7"/>
+</svg>

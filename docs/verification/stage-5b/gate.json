@@ -1,0 +1,69 @@
+{
+  "memoryStartMB": 312,
+  "lazyAfterFirstScreen": {
+    "made": 14,
+    "hits": 11,
+    "none": 8,
+    "dropped": 0,
+    "later": 0,
+    "madeMsP50": 22.279,
+    "madeMsP95": 32.128,
+    "madeMsMax": 46.547,
+    "cacheBytes": 291075,
+    "cacheDir": "C:/Users/Tarek/AppData/Local/Temp/claude/f5cd3cdbaa88fea2/607b63ec-6951-4025-a305-8d85c2cc4e09/scratchpad/art5b.art",
+    "cardsInDom": 24
+  },
+  "lazyAfterJumpToMiddle": {
+    "made": 24,
+    "hits": 11,
+    "none": 20,
+    "dropped": 0,
+    "later": 0,
+    "madeMsP50": 22.279,
+    "madeMsP95": 45.758,
+    "madeMsMax": 47.433,
+    "cacheBytes": 494737,
+    "cacheDir": "C:/Users/Tarek/AppData/Local/Temp/claude/f5cd3cdbaa88fea2/607b63ec-6951-4025-a305-8d85c2cc4e09/scratchpad/art5b.art"
+  },
+  "preview": {
+    "region": "Album preview: Wall",
+    "expanded": "true",
+    "focus": "tl-row",
+    "twoColumns": false
+  },
+  "previewEsc": {
+    "closed": true,
+    "focus": "1"
+  },
+  "album05": {
+    "title": "Static atlas Box",
+    "discs": [
+      "Disc 16 tracks · 17 min",
+      "Disc 26 tracks · 12 min"
+    ],
+    "rows": 12,
+    "facts": "2002 · 12 tracks · 28 min",
+    "actions": [
+      "Play",
+      "Shuffle",
+      "Play next",
+      "Add to queue",
+      "Add to Favorites (disabled)",
+      "Pin to sidebar (disabled)",
+      "More actions"
+    ]
+  },
+  "artStatsEnd": {
+    "made": 25,
+    "hits": 14,
+    "none": 29,
+    "dropped": 0,
+    "later": 0,
+    "madeMsP50": 22.279,
+    "madeMsP95": 45.758,
+    "madeMsMax": 47.433,
+    "cacheBytes": 519448,
+    "cacheDir": "C:/Users/Tarek/AppData/Local/Temp/claude/f5cd3cdbaa88fea2/607b63ec-6951-4025-a305-8d85c2cc4e09/scratchpad/art5b.art"
+  },
+  "memoryEndMB": 362
+}

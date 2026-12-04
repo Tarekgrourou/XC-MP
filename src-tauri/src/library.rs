@@ -1,0 +1,779 @@
+//! Library views for the UI: same contract as the Stage 2 worker (query → count + first rows, rows, ids).
+//! - Sort: collation ranks (ICU4X) held in memory, sorted id lists cached per column.
+//! - Filter: FTS5 trigram for tokens of 3+ characters; folded in-memory scan for shorter tokens and CJK.
+//! - Rows: one `WHERE t.id IN rarray(?)` (primary-key lookups, no OFFSET).
+
+use crate::db;
+use crate::identity::fold;
+use icu_collator::options::{CollatorOptions, Strength};
+use icu_collator::preferences::CollationNumericOrdering;
+use icu_collator::{Collator, CollatorPreferences};
+use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::Instant;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SortKey {
+    Title,
+    Artist,
+    Album,
+    Year,
+    Duration,
+    Format,
+    Genre,
+    Bitrate,
+    SampleRate,
+    Plays,
+    Added,
+    LastPlayed,
+    Filename,
+    Path,
+    Size,
+    /// "Library order": artist → album → disc → track (no sort column highlighted)
+    Library,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct SortSpec {
+    pub key: SortKey,
+    pub dir: i8,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Row {
+    pub id: i64,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artist: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year: Option<i32>,
+    pub duration_sec: f64,
+    /// Quality badge text; absent when unknown (D-04). For unsupported files: the format from the extension.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
+    pub favorite: bool,
+    pub missing: bool,
+    pub unsupported: bool,
+    pub offline: bool,
+    // optional columns (View → Columns)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub genre: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bitrate: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<i64>,
+    pub plays: i64,
+    pub added_at: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_played: Option<i64>,
+    pub path: String,
+    pub size: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub album_id: Option<i64>,
+    /// first credited artist (Go to artist)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artist_id: Option<i64>,
+}
+
+/// A result group entry in the search palette.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NamedHit {
+    pub id: i64,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year: Option<i32>,
+    pub count: i64,
+    /// 0 name starts with the query · 1 a word starts with it · 2 contains it · 3 matched another field
+    pub rank: u8,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResult {
+    pub query: String,
+    pub ms: f64,
+    pub top: Option<serde_json::Value>,
+    pub artists: Vec<NamedHit>,
+    pub albums: Vec<NamedHit>,
+    pub tracks: Vec<Row>,
+    pub track_ranks: Vec<u8>,
+    pub track_total: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewInfo {
+    pub view_id: u64,
+    pub count: usize,
+    pub total: usize,
+    pub ms: f64,
+    pub sort_ms: f64,
+    pub filter_ms: f64,
+    pub sort_cached: bool,
+    /// "fts" | "fts+memory" | "memory" | "none"
+    pub filter_path: &'static str,
+    pub rows_start: usize,
+    pub rows: Vec<Row>,
+}
+
+pub(crate) const MISSING: u32 = u32::MAX;
+
+struct Index {
+    ids: Vec<i64>,
+    pos_of: HashMap<i64, u32>,
+    title_rank: Vec<u32>,
+    artist_rank: Vec<u32>,
+    album_rank: Vec<u32>,
+    format_rank: Vec<u32>,
+    year: Vec<u32>,
+    duration: Vec<u32>,
+    disc: Vec<u32>,
+    track: Vec<u32>,
+    /// source offline (S-09)
+    offline: Vec<bool>,
+    genre_rank: Vec<u32>,
+    bitrate: Vec<u32>,
+    sample_rate: Vec<u32>,
+    plays: Vec<u32>,
+    added: Vec<u32>,
+    last_played: Vec<u32>,
+    filename_rank: Vec<u32>,
+    path_rank: Vec<u32>,
+    size: Vec<u32>,
+    title_fold: Vec<String>,
+    /// palette: (album id, folded title, title, album artist, year, tracks)
+    albums: Vec<(i64, String, String, Option<String>, Option<i32>, i64)>,
+    /// palette: (artist id, folded name, name, albums, tracks)
+    artists: Vec<(i64, String, String, i64, i64)>,
+    /// "title \u{1} artist \u{1} album", folded. The separator keeps a token from matching across fields.
+    all_fold: Vec<String>,
+    sorts: Mutex<HashMap<(SortKey, i8), Arc<Vec<u32>>>>,
+}
+
+pub fn format_label(codec: Option<&str>, sample_rate: Option<i64>, bit_depth: Option<i64>, bitrate: Option<i64>) -> Option<String> {
+    let codec = codec?;
+    let lossless = matches!(codec, "FLAC" | "ALAC" | "WAV" | "AIFF" | "WavPack" | "APE");
+    if lossless {
+        if let (Some(b), Some(sr)) = (bit_depth, sample_rate) {
+            let khz = sr as f64 / 1000.0;
+            let khz = if (khz - khz.round()).abs() < 1e-9 { format!("{}", khz as i64) } else { format!("{khz:.1}") };
+            return Some(format!("{codec} {b}/{khz}"));
+        }
+    } else if let Some(br) = bitrate.filter(|b| *b > 0) {
+        return Some(format!("{codec} {br}"));
+    }
+    Some(codec.to_string())
+}
+
+fn collator() -> icu_collator::CollatorBorrowed<'static> {
+    let mut prefs = CollatorPreferences::default();
+    prefs.numeric_ordering = Some(CollationNumericOrdering::True);
+    let mut opts = CollatorOptions::default();
+    opts.strength = Some(Strength::Primary);
+    Collator::try_new(prefs, opts).expect("root collation data is compiled in")
+}
+
+/// Rank of each value in collation order (equal strings share a rank, None → MISSING).
+pub(crate) fn ranks(values: &[Option<Rc<str>>]) -> Vec<u32> {
+    let c = collator();
+    let mut distinct: Vec<Rc<str>> = values.iter().flatten().cloned().collect();
+    distinct.sort_unstable();
+    distinct.dedup();
+    distinct.sort_by(|a, b| c.compare(a, b));
+    let mut rank: HashMap<Rc<str>, u32> = HashMap::with_capacity(distinct.len());
+    let mut k = 0u32;
+    for (i, s) in distinct.iter().enumerate() {
+        if i > 0 && c.compare(&distinct[i - 1], s) != std::cmp::Ordering::Equal {
+            k += 1;
+        }
+        rank.insert(s.clone(), k);
+    }
+    values.iter().map(|v| v.as_ref().map_or(MISSING, |s| rank[s])).collect()
+}
+
+fn is_cjk(s: &str) -> bool {
+    s.chars().any(|c| matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF))
+}
+
+impl Index {
+    fn build(c: &Connection) -> rusqlite::Result<Index> {
+        let mut q = c.prepare(
+            "SELECT t.id, COALESCE(t.title, t.path), t.title IS NULL, t.artist_text, al.title, t.year, t.duration_ms,
+                    t.codec, t.sample_rate, t.bit_depth, t.bitrate, t.disc, t.track_no, s.status IN ('offline', 'not_found'),
+                    g.name, t.added_at, pe.n, pe.last, t.path, t.size
+             FROM tracks t LEFT JOIN albums al ON al.id = t.album_id JOIN sources s ON s.id = t.source_id
+             LEFT JOIN genres g ON g.id = t.genre_id
+             LEFT JOIN (SELECT track_id, COUNT(*) AS n, MAX(played_at) AS last FROM play_events GROUP BY track_id) pe ON pe.track_id = t.id
+             ORDER BY t.id",
+        )?;
+        let mut ids = Vec::new();
+        let (mut titles, mut artists, mut albums, mut formats) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut year, mut duration, mut disc, mut track) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut offline = Vec::new();
+        let (mut genres, mut bitrate, mut sample_rate, mut plays, mut added, mut last_played) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut filenames, mut paths, mut size) = (Vec::new(), Vec::new(), Vec::new());
+        // seconds since 2000-01-01 fit in u32 for 136 years: enough to order dates
+        let secs = |ms: Option<i64>| ms.map_or(MISSING, |v| ((v / 1000) - 946_684_800).clamp(0, u32::MAX as i64 - 1) as u32);
+        let mut rows = q.query([])?;
+        while let Some(r) = rows.next()? {
+            ids.push(r.get::<_, i64>(0)?);
+            let mut title: String = r.get(1)?;
+            if r.get::<_, bool>(2)? {
+                // no title tag: display the file name
+                title = Path::new(&title).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or(title);
+            }
+            titles.push(Some(Rc::<str>::from(title)));
+            artists.push(r.get::<_, Option<String>>(3)?.map(Rc::<str>::from));
+            albums.push(r.get::<_, Option<String>>(4)?.map(Rc::<str>::from));
+            year.push(r.get::<_, Option<i64>>(5)?.map_or(MISSING, |v| v as u32));
+            duration.push(r.get::<_, Option<i64>>(6)?.map_or(0, |v| v as u32));
+            formats.push(format_label(r.get::<_, Option<String>>(7)?.as_deref(), r.get(8)?, r.get(9)?, r.get(10)?).map(Rc::<str>::from));
+            disc.push(r.get::<_, Option<i64>>(11)?.map_or(0, |v| v as u32));
+            track.push(r.get::<_, Option<i64>>(12)?.map_or(0, |v| v as u32));
+            offline.push(r.get::<_, bool>(13)?);
+            genres.push(r.get::<_, Option<String>>(14)?.map(Rc::<str>::from));
+            added.push(secs(r.get::<_, Option<i64>>(15)?));
+            plays.push(r.get::<_, Option<i64>>(16)?.unwrap_or(0) as u32);
+            last_played.push(secs(r.get::<_, Option<i64>>(17)?));
+            let path: String = r.get(18)?;
+            filenames.push(Some(Rc::<str>::from(Path::new(&path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default())));
+            paths.push(Some(Rc::<str>::from(path)));
+            size.push(r.get::<_, i64>(19)?.clamp(0, u32::MAX as i64 - 1) as u32);
+            bitrate.push(r.get::<_, Option<i64>>(10)?.map_or(MISSING, |v| v as u32));
+            sample_rate.push(r.get::<_, Option<i64>>(8)?.map_or(MISSING, |v| v as u32));
+        }
+        // palette indexes (a few thousand albums and artists)
+        let mut albums_ix = Vec::new();
+        {
+            let mut q = c.prepare(
+                "SELECT al.id, al.title, ar.name, al.year, (SELECT COUNT(*) FROM tracks t WHERE t.album_id = al.id)
+                 FROM albums al LEFT JOIN artists ar ON ar.id = al.album_artist_id WHERE al.title IS NOT NULL",
+            )?;
+            let mut r = q.query([])?;
+            while let Some(r) = r.next()? {
+                let title: String = r.get(1)?;
+                albums_ix.push((r.get(0)?, fold(&title), title, r.get(2)?, r.get(3)?, r.get(4)?));
+            }
+        }
+        let mut artists_ix = Vec::new();
+        {
+            let mut q = c.prepare(
+                "SELECT ar.id, ar.name, COUNT(DISTINCT t.album_id), COUNT(DISTINCT ta.track_id)
+                 FROM artists ar JOIN track_artists ta ON ta.artist_id = ar.id JOIN tracks t ON t.id = ta.track_id GROUP BY ar.id",
+            )?;
+            let mut r = q.query([])?;
+            while let Some(r) = r.next()? {
+                let name: String = r.get(1)?;
+                artists_ix.push((r.get(0)?, fold(&name), name, r.get(2)?, r.get(3)?));
+            }
+        }
+        let pos_of = ids.iter().enumerate().map(|(i, id)| (*id, i as u32)).collect();
+        let f = |v: &Option<Rc<str>>| v.as_deref().map(fold).unwrap_or_default();
+        let all_fold = (0..ids.len()).map(|i| format!("{}\u{1}{}\u{1}{}", f(&titles[i]), f(&artists[i]), f(&albums[i]))).collect();
+        let title_fold = titles.iter().map(f).collect();
+        Ok(Index {
+            all_fold,
+            title_fold,
+            albums: albums_ix,
+            artists: artists_ix,
+            genre_rank: ranks(&genres),
+            filename_rank: ranks(&filenames),
+            path_rank: ranks(&paths),
+            bitrate,
+            sample_rate,
+            plays,
+            added,
+            last_played,
+            size,
+            title_rank: ranks(&titles),
+            artist_rank: ranks(&artists),
+            album_rank: ranks(&albums),
+            format_rank: ranks(&formats),
+            ids,
+            pos_of,
+            year,
+            duration,
+            disc,
+            track,
+            offline,
+            sorts: Mutex::new(HashMap::new()),
+        })
+    }
+
+    fn sorted(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
+        let dir = if spec.dir < 0 { -1 } else { 1 };
+        if let Some(hit) = self.sorts.lock().unwrap().get(&(spec.key, dir)) {
+            return (hit.clone(), true);
+        }
+        let p: &Vec<u32> = match spec.key {
+            SortKey::Title => &self.title_rank,
+            SortKey::Artist | SortKey::Library => &self.artist_rank,
+            SortKey::Genre => &self.genre_rank,
+            SortKey::Bitrate => &self.bitrate,
+            SortKey::SampleRate => &self.sample_rate,
+            SortKey::Plays => &self.plays,
+            SortKey::Added => &self.added,
+            SortKey::LastPlayed => &self.last_played,
+            SortKey::Filename => &self.filename_rank,
+            SortKey::Path => &self.path_rank,
+            SortKey::Size => &self.size,
+            SortKey::Album => &self.album_rank,
+            SortKey::Year => &self.year,
+            SortKey::Duration => &self.duration,
+            SortKey::Format => &self.format_rank,
+        };
+        let mut perm: Vec<u32> = (0..self.ids.len() as u32).collect();
+        // Missing values last in both directions; stable tie-breaks: artist → album → disc → track → id.
+        perm.sort_unstable_by(|&a, &b| {
+            let (pa, pb) = (p[a as usize], p[b as usize]);
+            let primary = match (pa == MISSING, pb == MISSING) {
+                (true, false) => std::cmp::Ordering::Greater,
+                (false, true) => std::cmp::Ordering::Less,
+                _ => if dir < 0 { pb.cmp(&pa) } else { pa.cmp(&pb) },
+            };
+            let (a, b) = (a as usize, b as usize);
+            primary
+                .then(self.artist_rank[a].cmp(&self.artist_rank[b]))
+                .then(self.album_rank[a].cmp(&self.album_rank[b]))
+                .then(self.disc[a].cmp(&self.disc[b]))
+                .then(self.track[a].cmp(&self.track[b]))
+                .then(self.ids[a].cmp(&self.ids[b]))
+        });
+        let perm = Arc::new(perm);
+        self.sorts.lock().unwrap().insert((spec.key, dir), perm.clone());
+        (perm, false)
+    }
+}
+
+struct Views {
+    next: u64,
+    map: HashMap<u64, Arc<Vec<u32>>>,
+    order: VecDeque<u64>,
+}
+
+pub struct Library {
+    db_path: PathBuf,
+    reader: Mutex<Connection>,
+    index: RwLock<Option<Arc<Index>>>,
+    views: Mutex<Views>,
+    albums: RwLock<Option<Arc<crate::albums::AlbumIndex>>>,
+    pub(crate) album_views: Mutex<crate::albums::AlbumViews>,
+    artists: RwLock<Option<Arc<crate::artists::ArtistIndex>>>,
+    pub(crate) artist_views: Mutex<crate::artists::ArtistViews>,
+    /// favorite album grouping keys and artist folded names (5D), kept in memory for row flags and filters
+    pub(crate) favs: RwLock<crate::collections::FavSets>,
+    /// writer for favorites, playlists and pins (opened on first use)
+    pub(crate) writer: Mutex<Option<Connection>>,
+}
+
+impl Library {
+    pub fn open(db_path: &Path) -> rusqlite::Result<Library> {
+        // make sure the schema exists before opening read-only; drop playlists deleted in an earlier session
+        let favs = {
+            let c = db::open(db_path)?;
+            crate::collections::purge_deleted(&c)?;
+            crate::collections::FavSets::load(&c)?
+        };
+        Ok(Library {
+            favs: RwLock::new(favs),
+            writer: Mutex::new(None),
+            db_path: db_path.to_path_buf(),
+            reader: Mutex::new(db::open_reader(db_path)?),
+            index: RwLock::new(None),
+            views: Mutex::new(Views { next: 1, map: HashMap::new(), order: VecDeque::new() }),
+            albums: RwLock::new(None),
+            album_views: Mutex::new(Default::default()),
+            artists: RwLock::new(None),
+            artist_views: Mutex::new(Default::default()),
+        })
+    }
+
+    pub(crate) fn album_index(&self) -> Option<Arc<crate::albums::AlbumIndex>> {
+        self.albums.read().unwrap().clone()
+    }
+
+    pub(crate) fn artist_index(&self) -> Option<Arc<crate::artists::ArtistIndex>> {
+        self.artists.read().unwrap().clone()
+    }
+
+    pub(crate) fn reader(&self) -> std::sync::MutexGuard<'_, Connection> {
+        self.reader.lock().unwrap()
+    }
+
+    pub fn db_path(&self) -> &Path {
+        &self.db_path
+    }
+
+    /// Rebuilds the in-memory index (after a scan). Returns the build time in ms and the track count.
+    pub fn rebuild(&self) -> rusqlite::Result<(f64, usize)> {
+        let t = Instant::now();
+        let (idx, albums) = {
+            let c = db::open_reader(&self.db_path)?;
+            (Index::build(&c)?, crate::albums::AlbumIndex::build(&c)?)
+        };
+        let artists = {
+            let c = db::open_reader(&self.db_path)?;
+            crate::artists::ArtistIndex::build(&c)?
+        };
+        *self.artists.write().unwrap() = Some(Arc::new(artists));
+        let n = idx.ids.len();
+        *self.index.write().unwrap() = Some(Arc::new(idx));
+        *self.albums.write().unwrap() = Some(Arc::new(albums));
+        Ok((t.elapsed().as_secs_f64() * 1000.0, n))
+    }
+
+    /// Track count once the first index is built; None before (start-up).
+    pub fn ready(&self) -> Option<usize> {
+        self.index.read().unwrap().as_ref().map(|i| i.ids.len())
+    }
+
+    pub fn total(&self) -> usize {
+        self.index.read().unwrap().as_ref().map_or(0, |i| i.ids.len())
+    }
+
+    fn filter(&self, idx: &Index, perm: &Arc<Vec<u32>>, text: &str) -> rusqlite::Result<(Arc<Vec<u32>>, &'static str)> {
+        use rayon::prelude::*;
+        let tokens: Vec<String> = fold(text).split_whitespace().map(str::to_string).collect();
+        if tokens.is_empty() {
+            return Ok((perm.clone(), "none"));
+        }
+        // Tokens the trigram index can answer (3+ chars, not CJK) narrow the candidates through FTS5;
+        // the rest (1–2 chars, CJK) are checked in memory, on the candidates only.
+        let (long, short): (Vec<&String>, Vec<&String>) = tokens.iter().partition(|t| t.chars().count() >= 3 && !is_cjk(t));
+        let candidates: Option<Vec<bool>> = if long.is_empty() {
+            None
+        } else {
+            let q = long.iter().map(|t| format!("\"{}\"", t.replace('"', "\"\""))).collect::<Vec<_>>().join(" AND ");
+            let c = self.reader.lock().unwrap();
+            let mut st = c.prepare_cached("SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?1")?;
+            let mut hit = vec![false; idx.ids.len()];
+            for id in st.query_map(params![q], |r| r.get::<_, i64>(0))? {
+                if let Some(p) = idx.pos_of.get(&id?) {
+                    hit[*p as usize] = true;
+                }
+            }
+            Some(hit)
+        };
+        let path = match (&candidates, short.is_empty()) {
+            (Some(_), true) => "fts",
+            (Some(_), false) => "fts+memory",
+            (None, _) => "memory",
+        };
+        let keep = |p: u32| {
+            let p = p as usize;
+            candidates.as_ref().is_none_or(|h| h[p]) && short.iter().all(|t| idx.all_fold[p].contains(t.as_str()))
+        };
+        let out: Vec<u32> = if candidates.is_some() && short.is_empty() {
+            perm.iter().copied().filter(|p| keep(*p)).collect()
+        } else {
+            perm.par_iter().copied().filter(|p| keep(*p)).collect()
+        };
+        Ok((Arc::new(out), path))
+    }
+
+    /// Rows for a view window as compact binary (little-endian), decoded in the UI; skips the JSON cost on the
+    /// scroll path. Per row: u32 id · u32 duration_ms · u16 year (0 = none) · u8 flags · strings
+    /// (u16 byte length + UTF-8): title, then artist / album / format when their flag is set.
+    pub fn rows_bin(&self, view_id: u64, start: usize, n: usize) -> rusqlite::Result<Vec<u8>> {
+        Ok(encode_rows(&self.rows(view_id, start, n)?))
+    }
+}
+
+/// The compact row format (see `rows_bin`); also used for playlist rows (5D).
+pub fn encode_rows(rows: &[Row]) -> Vec<u8> {
+    {
+        let mut b = Vec::with_capacity(rows.len() * 96 + 4);
+        b.extend_from_slice(&(rows.len() as u32).to_le_bytes());
+        fn put(b: &mut Vec<u8>, s: &str) {
+            let mut end = s.len().min(u16::MAX as usize);
+            while !s.is_char_boundary(end) {
+                end -= 1;
+            }
+            b.extend_from_slice(&(end as u16).to_le_bytes());
+            b.extend_from_slice(&s.as_bytes()[..end]);
+        }
+        for r in rows {
+            b.extend_from_slice(&(r.id as u32).to_le_bytes());
+            b.extend_from_slice(&((r.duration_sec * 1000.0).round() as u32).to_le_bytes());
+            b.extend_from_slice(&(r.year.unwrap_or(0).clamp(0, u16::MAX as i32) as u16).to_le_bytes());
+            let flags = (r.favorite as u8)
+                | (r.missing as u8) << 1
+                | (r.unsupported as u8) << 2
+                | (r.offline as u8) << 3
+                | (r.artist.is_some() as u8) << 4
+                | (r.album.is_some() as u8) << 5
+                | (r.format.is_some() as u8) << 6;
+            b.push(flags);
+            put(&mut b, &r.title);
+            for s in [&r.artist, &r.album, &r.format].into_iter().flatten() {
+                put(&mut b, s);
+            }
+            // optional columns: u32 bitrate (0 none) · u32 sample rate (0 none) · u32 plays · f64 added ms ·
+            // f64 last played ms (0 none) · f64 size · u8 has genre + genre · path
+            b.extend_from_slice(&(r.bitrate.unwrap_or(0).max(0) as u32).to_le_bytes());
+            b.extend_from_slice(&(r.sample_rate.unwrap_or(0).max(0) as u32).to_le_bytes());
+            b.extend_from_slice(&(r.plays.max(0) as u32).to_le_bytes());
+            b.extend_from_slice(&(r.added_at as f64).to_le_bytes());
+            b.extend_from_slice(&(r.last_played.unwrap_or(0) as f64).to_le_bytes());
+            b.extend_from_slice(&(r.size as f64).to_le_bytes());
+            b.push(r.genre.is_some() as u8);
+            if let Some(g) = &r.genre {
+                put(&mut b, g);
+            }
+            put(&mut b, &r.path);
+            b.extend_from_slice(&(r.album_id.unwrap_or(0).max(0) as u32).to_le_bytes());
+            b.extend_from_slice(&(r.artist_id.unwrap_or(0).max(0) as u32).to_le_bytes());
+        }
+        b
+    }
+}
+
+impl Library {
+
+    pub fn query(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
+        self.query_scoped(sort, filter, hide_unavailable, None, block_start, n)
+    }
+
+    /// `scope`: only these track ids (Favorites → Tracks).
+    pub fn query_scoped(&self, sort: SortSpec, filter: &str, hide_unavailable: bool, scope: Option<&std::collections::HashSet<i64>>, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
+        let t0 = Instant::now();
+        let Some(idx) = self.index.read().unwrap().clone() else {
+            return Ok(ViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, sort_ms: 0.0, filter_ms: 0.0, sort_cached: false, filter_path: "none", rows_start: 0, rows: vec![] });
+        };
+        let (mut perm, cached) = idx.sorted(sort);
+        if hide_unavailable && idx.offline.iter().any(|o| *o) {
+            perm = Arc::new(perm.iter().copied().filter(|p| !idx.offline[*p as usize]).collect());
+        }
+        if let Some(scope) = scope {
+            perm = Arc::new(perm.iter().copied().filter(|p| scope.contains(&idx.ids[*p as usize])).collect());
+        }
+        let t1 = Instant::now();
+        let (view, path) = self.filter(&idx, &perm, filter)?;
+        let t2 = Instant::now();
+        let view_id = {
+            let mut v = self.views.lock().unwrap();
+            let id = v.next;
+            v.next += 1;
+            v.map.insert(id, view.clone());
+            v.order.push_back(id);
+            while v.order.len() > 4 {
+                let old = v.order.pop_front().unwrap();
+                v.map.remove(&old);
+            }
+            id
+        };
+        let rows_start = if block_start < view.len() { block_start } else if view.is_empty() { 0 } else { (view.len() - 1) / n * n };
+        let rows = self.rows_for(&idx, &view, rows_start, n)?;
+        Ok(ViewInfo {
+            view_id,
+            count: view.len(),
+            total: idx.ids.len(),
+            ms: t2.duration_since(t0).as_secs_f64() * 1000.0,
+            sort_ms: t1.duration_since(t0).as_secs_f64() * 1000.0,
+            filter_ms: t2.duration_since(t1).as_secs_f64() * 1000.0,
+            sort_cached: cached,
+            filter_path: path,
+            rows_start,
+            rows,
+        })
+    }
+
+    pub fn rows(&self, view_id: u64, start: usize, n: usize) -> rusqlite::Result<Vec<Row>> {
+        let Some(idx) = self.index.read().unwrap().clone() else { return Ok(vec![]) };
+        let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return Ok(vec![]) };
+        self.rows_for(&idx, &view, start, n)
+    }
+
+    pub fn ids(&self, view_id: u64, start: usize, end: usize) -> Vec<i64> {
+        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
+        let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
+        let end = end.min(view.len());
+        view[start.min(end)..end].iter().map(|p| idx.ids[*p as usize]).collect()
+    }
+
+    fn rows_for(&self, idx: &Index, view: &[u32], start: usize, n: usize) -> rusqlite::Result<Vec<Row>> {
+        let end = (start + n).min(view.len());
+        if start >= end {
+            return Ok(vec![]);
+        }
+        let ids: Vec<i64> = view[start..end].iter().map(|p| idx.ids[*p as usize]).collect();
+        self.rows_by_ids(&ids)
+    }
+
+    /// Global search (palette): artists, albums and tracks, ranked name starts → word starts → contains.
+    pub fn search(&self, query: &str, per_group: usize) -> rusqlite::Result<SearchResult> {
+        let t0 = Instant::now();
+        let q = fold(query.trim());
+        let empty = SearchResult { query: query.to_string(), ms: 0.0, top: None, artists: vec![], albums: vec![], tracks: vec![], track_ranks: vec![], track_total: 0 };
+        let Some(idx) = self.index.read().unwrap().clone() else { return Ok(empty) };
+        if q.is_empty() {
+            return Ok(empty);
+        }
+        let rank = |name: &str| -> Option<u8> {
+            if name.starts_with(&q) {
+                Some(0)
+            } else if name.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with(&q)) {
+                Some(1)
+            } else if name.contains(&q) {
+                Some(2)
+            } else {
+                None
+            }
+        };
+        let mut artists: Vec<NamedHit> = idx
+            .artists
+            .iter()
+            .filter_map(|(id, f, name, albums, tracks)| rank(f).map(|r| NamedHit { id: *id, name: name.clone(), sub: None, year: None, count: if *albums > 0 { *albums } else { *tracks }, rank: r }))
+            .collect();
+        artists.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.count.cmp(&a.count)).then(a.name.len().cmp(&b.name.len())));
+        artists.truncate(per_group);
+        let mut albums: Vec<NamedHit> = idx
+            .albums
+            .iter()
+            .filter_map(|(id, f, title, aa, year, n)| rank(f).map(|r| NamedHit { id: *id, name: title.clone(), sub: aa.clone(), year: *year, count: *n, rank: r }))
+            .collect();
+        albums.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.name.len().cmp(&b.name.len())));
+        albums.truncate(per_group);
+        // tracks: the same matching as the list filter, then ranked by how the title matches
+        let (perm, _) = idx.sorted(SortSpec { key: SortKey::Library, dir: 1 });
+        let (matched, _) = self.filter(&idx, &perm, query)?;
+        let mut scored: Vec<(u8, u32)> = matched.iter().map(|p| (rank(&idx.title_fold[*p as usize]).unwrap_or(3), *p)).collect();
+        scored.sort_by_key(|(r, _)| *r); // stable: library order within a rank
+        let track_total = scored.len();
+        scored.truncate(per_group);
+        let ids: Vec<i64> = scored.iter().map(|(_, p)| idx.ids[*p as usize]).collect();
+        let tracks = self.rows_by_ids(&ids)?;
+        let track_ranks: Vec<u8> = scored.iter().map(|(r, _)| *r).collect();
+        // top result: best rank across groups; artist before album before track on a tie
+        let top = [
+            artists.first().map(|a| (a.rank, 0, serde_json::json!({ "kind": "artist", "item": a }))),
+            albums.first().map(|a| (a.rank, 1, serde_json::json!({ "kind": "album", "item": a }))),
+            tracks.first().map(|t| (track_ranks[0], 2, serde_json::json!({ "kind": "track", "item": t }))),
+        ]
+        .into_iter()
+        .flatten()
+        .min_by_key(|(r, k, _)| (*r, *k))
+        .map(|(_, _, v)| v);
+        Ok(SearchResult { query: query.to_string(), ms: t0.elapsed().as_secs_f64() * 1000.0, top, artists, albums, tracks, track_ranks, track_total })
+    }
+
+    /// Track ids of an album in disc → track order (play / Play next from the palette).
+    pub fn album_track_ids(&self, album_id: i64) -> rusqlite::Result<Vec<i64>> {
+        let c = self.reader.lock().unwrap();
+        let mut st = c.prepare_cached("SELECT id FROM tracks WHERE album_id = ?1 ORDER BY disc, track_no, id")?;
+        let ids = st.query_map(params![album_id], |r| r.get(0))?.collect();
+        ids
+    }
+
+    /// Track ids of an artist in library order.
+    pub fn artist_track_ids(&self, artist_id: i64) -> rusqlite::Result<Vec<i64>> {
+        let ids: std::collections::HashSet<i64> = {
+            let c = self.reader.lock().unwrap();
+            let mut st = c.prepare_cached("SELECT track_id FROM track_artists WHERE artist_id = ?1")?;
+            let v: rusqlite::Result<std::collections::HashSet<i64>> = st.query_map(params![artist_id], |r| r.get(0))?.collect();
+            v?
+        };
+        let Some(idx) = self.index.read().unwrap().clone() else { return Ok(vec![]) };
+        let (perm, _) = idx.sorted(SortSpec { key: SortKey::Library, dir: 1 });
+        Ok(perm.iter().map(|p| idx.ids[*p as usize]).filter(|id| ids.contains(id)).collect())
+    }
+
+    /// All track ids of a view, in view order (a play context snapshot).
+    pub fn view_ids(&self, view_id: u64) -> Vec<i64> {
+        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
+        let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
+        view.iter().map(|p| idx.ids[*p as usize]).collect()
+    }
+
+    /// Rows for track ids, in the given order (queue panel, now playing).
+    pub fn rows_by_ids(&self, ids: &[i64]) -> rusqlite::Result<Vec<Row>> {
+        if ids.is_empty() {
+            return Ok(vec![]);
+        }
+        let values: Rc<Vec<rusqlite::types::Value>> = Rc::new(ids.iter().map(|i| rusqlite::types::Value::Integer(*i)).collect());
+        let c = self.reader.lock().unwrap();
+        let mut st = c.prepare_cached(
+            "SELECT t.id, t.title, t.path, t.artist_text, al.title, t.year, t.duration_ms, t.codec, t.sample_rate, t.bit_depth, t.bitrate,
+                    t.missing, t.unsupported, f.track_id IS NOT NULL, s.status IN ('offline', 'not_found'),
+                    g.name, t.added_at, t.size,
+                    (SELECT COUNT(*) FROM play_events pe WHERE pe.track_id = t.id),
+                    (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id,
+                    (SELECT ta.artist_id FROM track_artists ta WHERE ta.track_id = t.id ORDER BY ta.pos LIMIT 1)
+             FROM tracks t
+             LEFT JOIN albums al ON al.id = t.album_id
+             LEFT JOIN favorites f ON f.track_id = t.id
+             LEFT JOIN genres g ON g.id = t.genre_id
+             JOIN sources s ON s.id = t.source_id
+             WHERE t.id IN rarray(?1)",
+        )?;
+        let mut by_id: HashMap<i64, Row> = HashMap::with_capacity(ids.len());
+        let mut q = st.query(params![values])?;
+        while let Some(r) = q.next()? {
+            let unsupported: bool = r.get(12)?;
+            let codec: Option<String> = r.get(7)?;
+            let title = r.get::<_, Option<String>>(1)?.unwrap_or_else(|| {
+                let p: String = r.get(2).unwrap_or_default();
+                Path::new(&p).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or(p)
+            });
+            let row = Row {
+                id: r.get(0)?,
+                title,
+                artist: r.get(3)?,
+                album: r.get(4)?,
+                year: r.get(5)?,
+                duration_sec: r.get::<_, Option<i64>>(6)?.map_or(0.0, |ms| ms as f64 / 1000.0),
+                format: if unsupported { codec } else { format_label(codec.as_deref(), r.get(8)?, r.get(9)?, r.get(10)?) },
+                missing: r.get(11)?,
+                unsupported,
+                favorite: r.get(13)?,
+                offline: r.get(14)?,
+                genre: r.get(15)?,
+                bitrate: r.get::<_, Option<i64>>(10)?.filter(|b| *b > 0),
+                sample_rate: r.get(8)?,
+                added_at: r.get(16)?,
+                size: r.get(17)?,
+                plays: r.get(18)?,
+                last_played: r.get(19)?,
+                path: r.get(2)?,
+                album_id: r.get(20)?,
+                artist_id: r.get(21)?,
+            };
+            by_id.insert(row.id, row);
+        }
+        // get + clone: the same track can appear twice in a queue
+        Ok(ids.iter().filter_map(|id| by_id.get(id).cloned()).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_labels() {
+        assert_eq!(format_label(Some("FLAC"), Some(44100), Some(16), None).as_deref(), Some("FLAC 16/44.1"));
+        assert_eq!(format_label(Some("FLAC"), Some(96000), Some(24), None).as_deref(), Some("FLAC 24/96"));
+        assert_eq!(format_label(Some("MP3"), Some(44100), None, Some(320)).as_deref(), Some("MP3 320"));
+        assert_eq!(format_label(None, Some(44100), Some(16), None), None);
+    }
+
+    #[test]
+    fn collation_ranks() {
+        let v: Vec<Option<Rc<str>>> = ["b", "Á", "a", "a10", "a2"].iter().map(|s| Some(Rc::from(*s))).chain([None]).collect();
+        let r = ranks(&v);
+        assert_eq!(r[1], r[2]); // "Á" == "a" at primary strength
+        assert!(r[4] < r[3]); // numeric: a2 < a10
+        assert_eq!(r[5], MISSING);
+    }
+}

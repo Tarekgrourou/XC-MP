@@ -1,0 +1,76 @@
+/* Screen 08 Favorites. Collection header (INTERACTION-PATTERNS § Headers): mosaic 160 (2 × 2), caption eyebrow,
+   title-1, one meta line, actions under the meta. Bottom-aligned like the album and artist headers (2026-12-02). */
+.fv-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-600);
+}
+.fv-mosaic {
+  flex: none;
+  inline-size: var(--mosaic-art);
+  block-size: var(--mosaic-art);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  border-radius: var(--art-radius);
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+.fv-mosaic .xc-art {
+  border-radius: 0;
+}
+.fv-head-text {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-100);
+}
+.fv-eyebrow {
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.fv-title {
+  margin: 0;
+}
+.fv-meta {
+  margin: 0 0 var(--space-200);
+  color: var(--text-secondary);
+}
+
+.fv-tabs {
+  margin-block: var(--space-500) var(--space-400);
+}
+
+/* The library pages inside a tab: no second page padding or entry fade. */
+.fv-panel > .page {
+  padding: 0;
+  animation: none;
+}
+
+.fv-overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-600);
+}
+.fv-artists {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--home-rot-min), 1fr));
+  gap: var(--space-100) var(--space-400);
+}
+
+/* Scoped empty state: heading, one sentence, one action. */
+.fv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-200);
+  padding-block: var(--space-600);
+}
+.fv-empty p {
+  margin: 0;
+}

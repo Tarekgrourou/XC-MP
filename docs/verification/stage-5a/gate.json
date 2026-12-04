@@ -1,0 +1,80 @@
+{
+  "columns": {
+    "menu": [
+      "#",
+      "Title",
+      "Artist",
+      "Album",
+      "Year",
+      "Genre",
+      "Time",
+      "Format",
+      "Bitrate",
+      "Sample rate",
+      "Plays",
+      "Date added",
+      "Last played",
+      "Filename",
+      "Path",
+      "Size"
+    ],
+    "ms": 301.8999999910593
+  },
+  "contextMenu": [
+    "Play next",
+    "Add to queue",
+    "Add to playlist (disabled)",
+    "Go to album (disabled)",
+    "Go to artist (disabled)",
+    "Show in folder",
+    "Properties"
+  ],
+  "properties": [
+    "Title",
+    "Artist",
+    "Album",
+    "Album artist",
+    "Year",
+    "Disc",
+    "Track",
+    "Format",
+    "Duration",
+    "Sample rate",
+    "Bit depth",
+    "Path",
+    "Size",
+    "Modified",
+    "Added",
+    "Plays"
+  ],
+  "selectionBar": "6 tracks selected \u00c2\u00b7 Play 6 \u00c2\u00b7 Play next \u00c2\u00b7 Add to queue \u00c2\u00b7 Add to playlist \u00c2\u00b7 Add to Favorites",
+  "search": {
+    "groups": [
+      "Top result",
+      "Artists",
+      "Albums",
+      "Tracks"
+    ],
+    "options": 16,
+    "active": "sp-opt-1"
+  },
+  "searchIpc": {
+    "n": 50,
+    "p50": 5.4000000059604645,
+    "p95": 11.099999994039536,
+    "max": 11.5
+  },
+  "enterOpens": {
+    "page": "All Music",
+    "filter": "The Harbour Sleepers",
+    "count": "Filtered \u00c2\u00b7 220 of 99,946"
+  },
+  "missing": 3,
+  "missingNote": "run 1 (3 test files moved out, then restored); run 2 had none",
+  "searchIpcRun1": {
+    "n": 50,
+    "p50": 5.4000000059604645,
+    "p95": 11.800000011920929,
+    "max": 12.299999997019768
+  }
+}

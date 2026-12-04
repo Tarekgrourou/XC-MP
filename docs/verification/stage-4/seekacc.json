@@ -1,0 +1,24 @@
+{
+  "flac10h": {
+    "examples": [],
+    "sampleExact": 300,
+    "seekToFirstAudioMs": {
+      "max": 71.31,
+      "n": 300,
+      "p50": 11.27,
+      "p95": 34.27
+    },
+    "seeks": 300
+  },
+  "mp3_2h": {
+    "examples": [],
+    "seekToFirstAudioMs": {
+      "max": 0.53,
+      "n": 100,
+      "p50": 0.27,
+      "p95": 0.42
+    },
+    "seeks": 100,
+    "withinOneFrame": 100
+  }
+}

@@ -1,0 +1,293 @@
+/* XC-IconButton · registry: 24/28/32/40 · radius-md (square) · full (round) · text.secondary → text.primary on hover */
+.xc-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  transition:
+    background var(--duration-fast) var(--ease-std),
+    color var(--duration-fast) var(--ease-std);
+}
+.xc-icon-btn[data-size="xs"] {
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+}
+.xc-icon-btn[data-size="md"] {
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
+}
+.xc-icon-btn[data-size="lg"] {
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+.xc-icon-btn[data-look="ghost"]:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.xc-icon-btn[data-look="ghost"]:active {
+  background: var(--surface-pressed);
+}
+/* Toggled: accent + dot (non-color cue), aria-pressed. */
+.xc-icon-btn[aria-pressed="true"] {
+  color: var(--accent);
+}
+.xc-toggle-dot {
+  position: absolute;
+  inset-block-end: var(--space-050);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  inline-size: var(--space-100);
+  block-size: var(--space-100);
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+.xc-icon-btn[data-look="solid-round"] {
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--surface-panel);
+}
+.xc-icon-btn[data-look="solid-round"]:hover {
+  opacity: var(--opacity-hover-hint);
+}
+.xc-icon-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+  background: none;
+  color: var(--text-secondary);
+}
+.xc-icon-btn[data-look="solid-round"]:disabled {
+  background: var(--text-primary);
+  color: var(--surface-panel);
+}
+
+/* Glyphs that mirror in RTL (README § RTL "Mirror"). */
+:root:dir(rtl) .mirror {
+  scale: -1 1;
+}
+
+/* XC-Button · h 28/32 · pad-x 10/12 · radius-md · icon gap 6 · primary = ink (D-01) */
+.xc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-150);
+  flex: none;
+  block-size: var(--control-sm);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  white-space: nowrap;
+  transition: background var(--duration-fast) var(--ease-std);
+}
+.xc-btn[data-size="md"] {
+  block-size: var(--control-md);
+  padding-inline: var(--space-300);
+}
+.xc-btn[data-variant="primary"] {
+  background: var(--text-primary);
+  color: var(--surface-panel);
+}
+.xc-btn[data-variant="primary"][data-size="md"] {
+  font-size: var(--type-body-strong-size);
+  line-height: var(--type-body-strong-line);
+  font-weight: var(--weight-semibold);
+}
+.xc-btn[data-variant="primary"]:hover {
+  opacity: var(--opacity-hover-hint);
+}
+.xc-btn[data-variant="secondary"] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+}
+.xc-btn[data-variant="ghost"] {
+  color: var(--text-primary);
+}
+.xc-btn[data-variant="secondary"]:hover,
+.xc-btn[data-variant="ghost"]:hover {
+  background: var(--surface-hover);
+}
+.xc-btn[data-variant="secondary"]:active,
+.xc-btn[data-variant="ghost"]:active {
+  background: var(--surface-pressed);
+}
+.xc-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/* XC-Tabs · panel look: segmented, equal width, h 32, gap 2, label 12 */
+.xc-tabs {
+  display: flex;
+  gap: var(--space-050);
+  padding: var(--space-050);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.xc-tab {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-150);
+  /* h 32 overall: container pad 2 + tab 28 + pad 2 */
+  block-size: var(--control-sm);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-std);
+}
+/* B5: at narrow sidebar widths the label ellipsizes; the icon and count never shrink or overlap */
+.xc-tab > span:not(.xc-tab-count) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xc-tab > .icon,
+.xc-tab > .xc-tab-count {
+  flex: none;
+}
+.xc-tab:hover {
+  color: var(--text-primary);
+}
+.xc-tab[aria-selected="true"],
+.xc-tab[aria-checked="true"] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
+}
+.xc-tab-count {
+  color: var(--text-muted);
+}
+
+/* XC-Tabs · underline look: page level, h 36, label 12, accent indicator 1.5; scrolls horizontally when short */
+.xc-tabs[data-look="underline"] {
+  gap: var(--space-300);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border-block-end: var(--border-1) solid var(--border-subtle);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.xc-tabs[data-look="underline"] .xc-tab {
+  flex: none;
+  block-size: var(--tab-underline-h);
+  border-radius: 0;
+  padding-inline: 0;
+  margin-block-end: calc(var(--border-1) * -1);
+  border-block-end: var(--border-1-5) solid transparent;
+}
+.xc-tabs[data-look="underline"] .xc-tab[aria-selected="true"] {
+  background: none;
+  box-shadow: none;
+  border-block-end-color: var(--accent);
+}
+.xc-tabs[data-look="underline"] .xc-tab:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+
+/* XC-Slider · track 4 · thumb 12 (hover / drag) · hit 24 · fill text.primary, accent while dragging */
+.xc-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: var(--control-xs);
+  cursor: pointer;
+  touch-action: none;
+  border-radius: var(--radius-sm);
+}
+.xc-slider-track {
+  position: relative;
+  flex: 1;
+  block-size: var(--space-100);
+  border-radius: var(--radius-full);
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+.xc-slider-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--text-primary);
+}
+.xc-slider[data-dragging] .xc-slider-fill {
+  background: var(--accent);
+}
+.xc-slider-thumb {
+  position: absolute;
+  inline-size: var(--space-300);
+  block-size: var(--space-300);
+  margin-inline-start: calc(var(--space-300) / -2);
+  border-radius: var(--radius-full);
+  background: var(--surface-panel);
+  box-shadow: var(--elev-1);
+  opacity: var(--opacity-0);
+}
+.xc-slider:hover .xc-slider-thumb,
+.xc-slider:focus-visible .xc-slider-thumb,
+.xc-slider[data-dragging] .xc-slider-thumb {
+  opacity: 1;
+}
+
+/* XC-Scrollbar · 12 wide · thumb inset (3 → 2, nearest space token) · radius-md · min 32 · border.default */
+::-webkit-scrollbar {
+  inline-size: var(--space-300);
+  block-size: var(--space-300);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border: var(--space-050) solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--radius-md);
+  min-block-size: var(--control-md);
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* XC-Toggle · 32 × 18 · thumb 14 · off track border.strong, on accent · thumb elev-1 */
+.xc-toggle {
+  position: relative;
+  flex: none;
+  inline-size: var(--toggle-w);
+  block-size: var(--toggle-h);
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  transition: background var(--duration-fast) var(--ease-std);
+}
+.xc-toggle[aria-checked="true"] {
+  background: var(--accent);
+}
+.xc-toggle:disabled {
+  opacity: var(--opacity-disabled);
+}
+.xc-toggle-thumb {
+  position: absolute;
+  inset-block-start: var(--space-050);
+  inset-inline-start: var(--space-050);
+  inline-size: var(--toggle-thumb);
+  block-size: var(--toggle-thumb);
+  border-radius: var(--radius-full);
+  background: var(--surface-panel);
+  box-shadow: var(--elev-1);
+  transition: inset-inline-start var(--duration-fast) var(--ease-std);
+}
+.xc-toggle[aria-checked="true"] .xc-toggle-thumb {
+  inset-inline-start: calc(var(--toggle-w) - var(--toggle-thumb) - var(--space-050));
+}
+/* the thumb is a state marker, not a direction: it keeps the logical end in RTL */
+
+/* Segmented (XC-Tabs panel look as a radio group): sized to its labels in Settings rows */
+.xc-seg .xc-tab {
+  flex: 0 1 auto;
+  padding-inline: var(--space-300);
+}

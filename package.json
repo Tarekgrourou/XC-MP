@@ -1,0 +1,38 @@
+{
+  "name": "xcmp",
+  "private": true,
+  "version": "1.0.0-rc.1",
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/build-tokens.mjs && node scripts/export-icons.mjs && node scripts/copy-fonts.mjs",
+    "predev": "npm run gen",
+    "dev": "vite",
+    "prebuild": "npm run gen",
+    "build": "node scripts/check-styles.mjs && node scripts/check-strings.mjs && tsc && vite build",
+    "check:styles": "node scripts/check-styles.mjs",
+    "check:strings": "node scripts/check-strings.mjs",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "build:bench": "npm run gen && node scripts/check-styles.mjs && node scripts/check-strings.mjs && tsc && vite build --mode bench",
+    "bench:webview": "node scripts/bench-webview.mjs",
+    "icons": "tauri icon src-tauri/icons/source.png -o src-tauri/icons"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "^3.14.31",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-store": "^2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans": "^5",
+    "@fontsource/ibm-plex-sans-arabic": "^5",
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.16"
+  }
+}

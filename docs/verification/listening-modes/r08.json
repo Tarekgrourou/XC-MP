@@ -1,0 +1,68 @@
+{
+ "focused": {
+  "osFocus": true,
+  "stepped": {
+   "gpu": 7.8,
+   "renderer": 12.5,
+   "app": 19.8,
+   "other": 0.3,
+   "quiet": false,
+   "bars": 1,
+   "play": "running",
+   "timing": "steps(4)"
+  },
+  "smooth": {
+   "gpu": 24,
+   "renderer": 12.8,
+   "app": 2.3,
+   "other": 1.3,
+   "quiet": false,
+   "bars": 1,
+   "play": "running",
+   "timing": "cubic-bezier(0.2, 0, 0, 1)"
+  },
+  "none": {
+   "gpu": 4.2,
+   "renderer": 9.9,
+   "app": 2.1,
+   "other": 1,
+   "quiet": false,
+   "bars": 1,
+   "play": "running",
+   "timing": "ease"
+  }
+ },
+ "unfocused": {
+  "gpu": 14.6,
+  "renderer": 19.3,
+  "app": 2.1,
+  "other": 4.7,
+  "quiet": true,
+  "bars": 1,
+  "play": "paused",
+  "timing": "steps(4)"
+ },
+ "minimized": {
+  "gpu": 7.3,
+  "renderer": 9.4,
+  "app": 2.9,
+  "other": 1.3,
+  "quiet": true,
+  "bars": 1,
+  "play": "paused",
+  "timing": "steps(4)",
+  "visibility": "visible"
+ },
+ "restored": {
+  "quiet": false,
+  "bars": 1,
+  "play": "running",
+  "timing": "steps(4)"
+ },
+ "offscreen": {
+  "before": 1,
+  "after": 0,
+  "rowsMounted": 56,
+  "back": 1
+ }
+}

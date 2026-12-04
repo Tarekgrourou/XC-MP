@@ -1,0 +1,149 @@
+{
+ "total": 5423,
+ "sources": [
+  "5 F:\\0-MSC-TYPE-C-A-FLAC ok 1280",
+  "6 F:\\0-MSC-TYPE-C-C-FLAC ok 1173",
+  "7 F:\\0-MSC-TYPE-C-D-FLAC ok 438",
+  "8 E:\\MUSIC-V2 ok 660",
+  "10 G:\\MSC-DS ok 636",
+  "11 F:\\0-MSC-TYPE-C-B-FLAC1 ok 461",
+  "12 E:\\v31 ok 775"
+ ],
+ "album": {
+  "id": 139,
+  "name": "ZUSHI"
+ },
+ "widths": {
+  "1100": {
+   "seeAll": {
+    "top": 0,
+    "preview": false,
+    "first": "With a Little Help from My Friends",
+    "expectedFirst": "With a Little Help from My Friends"
+   },
+   "before": {
+    "title": "Album preview: ZUSHI",
+    "top": 6984,
+    "rel": 172
+   },
+   "afterSidebar": {
+    "title": "Album preview: ZUSHI",
+    "top": 6984,
+    "rel": 172
+   },
+   "backPage": true,
+   "afterForward": {
+    "title": "Album preview: ZUSHI",
+    "top": 6984,
+    "rel": 172
+   },
+   "rescanSource": "F:\\0-MSC-TYPE-C-C-FLAC (1173 tracks)",
+   "afterRemove": {
+    "title": "Album preview: ZUSHI",
+    "top": 5804,
+    "rel": 172
+   },
+   "afterRescan": {
+    "title": "Album preview: ZUSHI",
+    "top": 6984,
+    "rel": 172
+   },
+   "afterRescanAnchorCheck": 172,
+   "expanded": 4,
+   "rail": {
+    "offset": 0,
+    "below": "James Ferraro",
+    "end": false
+   }
+  },
+  "1440": {
+   "seeAll": {
+    "top": 0,
+    "preview": false,
+    "first": "MUSIC",
+    "expectedFirst": "MUSIC"
+   },
+   "before": {
+    "title": "Album preview: ZUSHI",
+    "top": 7071,
+    "rel": 175
+   },
+   "afterSidebar": {
+    "title": "Album preview: ZUSHI",
+    "top": 7071,
+    "rel": 175
+   },
+   "backPage": true,
+   "afterForward": {
+    "title": "Album preview: ZUSHI",
+    "top": 7071,
+    "rel": 175
+   },
+   "rescanSource": "F:\\0-MSC-TYPE-C-C-FLAC (1173 tracks)",
+   "afterRemove": {
+    "title": "Album preview: ZUSHI",
+    "top": 5876,
+    "rel": 175
+   },
+   "afterRescan": {
+    "title": "Album preview: ZUSHI",
+    "top": 7071,
+    "rel": 175
+   },
+   "afterRescanAnchorCheck": 175,
+   "expanded": 4,
+   "rail": {
+    "offset": 0,
+    "below": "James Ferraro",
+    "end": false
+   }
+  }
+ },
+ "playbar": {
+  "960": {
+   "seek": 107,
+   "seekOverflow": 0,
+   "outputOverlap": false
+  },
+  "1100": {
+   "seek": 247,
+   "seekOverflow": 0,
+   "outputOverlap": false
+  },
+  "1440": {
+   "seek": 406,
+   "seekOverflow": 0,
+   "outputOverlap": false
+  }
+ },
+ "settingsMenus": [
+  {
+   "opened": true,
+   "items": 2,
+   "covered": 0,
+   "inDialog": true,
+   "inViewport": true,
+   "category": 2,
+   "index": 0
+  },
+  {
+   "opened": true,
+   "items": 3,
+   "covered": 0,
+   "inDialog": true,
+   "inViewport": true,
+   "category": 2,
+   "index": 1
+  },
+  {
+   "opened": true,
+   "items": 6,
+   "covered": 0,
+   "inDialog": true,
+   "inViewport": true,
+   "category": 4,
+   "index": 0
+  }
+ ],
+ "fails": []
+}

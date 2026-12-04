@@ -1,0 +1,95 @@
+{
+ "scanSeen": false,
+ "bootScanS": 10.2,
+ "sources": [
+  "F:\\0-MSC-TYPE-C-A-FLAC · ok · 1280 tracks",
+  "F:\\0-MSC-TYPE-C-C-FLAC · ok · 1173 tracks",
+  "F:\\0-MSC-TYPE-C-D-FLAC · ok · 438 tracks",
+  "E:\\MUSIC-V2 · ok · 660 tracks",
+  "G:\\MSC-DS · ok · 636 tracks",
+  "F:\\0-MSC-TYPE-C-B-FLAC1 · ok · 461 tracks",
+  "E:\\v31 · ok · 775 tracks"
+ ],
+ "total": 5423,
+ "healthChip": "Library up to date · scanned just now",
+ "sourceMenu": [
+  "Rescan",
+  "Change location…",
+  "Remove…"
+ ],
+ "removeConfirm": "Remove source\n\nRemove “0-MSC-TYPE-C-A-FLAC” from the library? 1,280 tracks will leave the library. 0 favorites go with them. 0 playlist entries are removed. Files on disk are not touched.\n\nCancel\nRemove",
+ "album": {
+  "name": "A Hundred Days Off",
+  "count": 10
+ },
+ "albumTrackIds": 10,
+ "queueBefore": {
+  "up": [
+   8,
+   9,
+   10
+  ],
+  "ctx": 9,
+  "ctxUnique": 9
+ },
+ "queueAfterDrag": {
+  "up": [
+   9,
+   10,
+   8
+  ],
+  "ctx": 9,
+  "ctxUnique": 9
+ },
+ "dragOk": true,
+ "info": [
+  "TRACK",
+  "SOURCE AUDIO",
+  "FILE",
+  "OUTPUT"
+ ],
+ "playbar": {
+  "1100": {
+   "seek": 247,
+   "outputEnd": 852,
+   "queueStart": 856,
+   "overlap": false
+  },
+  "1440": {
+   "seek": 406,
+   "outputEnd": 1192,
+   "queueStart": 1196,
+   "overlap": false
+  },
+  "1920": {
+   "seek": 886,
+   "outputEnd": 1672,
+   "queueStart": 1676,
+   "overlap": false
+  }
+ },
+ "home": {
+  "seeAll": [
+   "See all",
+   "See all"
+  ],
+  "favButtons": [
+   "Play favorites",
+   "Shuffle"
+  ],
+  "favCovers": 5,
+  "headerToFirstSection": 248
+ },
+ "home1920": {
+  "page": 1308,
+  "workspace": 1320
+ },
+ "searchArt": 5,
+ "log": [
+  "[2026-12-03][23:47:49][xcmp_lib::repair][INFO] library backup: C:/Users/Tarek/AppData/Local/Temp/xcmp-gate/real\\library.db.bak-20261203-234749",
+  "[2026-12-03][23:47:49][xcmp_lib::repair][INFO] boot repair: RepairReport { backup: Some(\"C:/Users/Tarek/AppData/Local/Temp/xcmp-gate/real\\\\library.db.bak-20261203-234749\"), absorbed_sources: [(13, 12), (14, 11)], merged_tracks: 13, removed_sources: 2 }"
+ ],
+ "backups": [
+  "library.db.bak-20261203-234749"
+ ]
+}

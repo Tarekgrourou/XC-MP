@@ -1,0 +1,324 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "hardwareConcurrency": 12,
+    "viewport": "1440×900",
+    "devicePixelRatio": 1,
+    "density": "balanced",
+    "rowHeight": "36px"
+  },
+  "generation": {
+    "rows": 0,
+    "generateMs": null,
+    "indexMs": null
+  },
+  "scroll": [
+    {
+      "name": "steady 1,000 px/s",
+      "frames": {
+        "n": 480,
+        "p50": 8.3,
+        "p95": 8.4,
+        "p99": 8.5,
+        "max": 8.6,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1308
+    },
+    {
+      "name": "steady 3,000 px/s",
+      "frames": {
+        "n": 480,
+        "p50": 8.3,
+        "p95": 8.4,
+        "p99": 8.5,
+        "max": 8.5,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1308
+    },
+    {
+      "name": "steady 8,000 px/s",
+      "frames": {
+        "n": 480,
+        "p50": 8.3,
+        "p95": 8.5,
+        "p99": 8.5,
+        "max": 8.7,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1308
+    },
+    {
+      "name": "5 flings (15,000 px/s, decaying)",
+      "frames": {
+        "n": 1116,
+        "p50": 8.3,
+        "p95": 8.4,
+        "p99": 8.5,
+        "max": 8.8,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1308
+    }
+  ],
+  "jumps": {
+    "count": 50,
+    "jumpToFilledMs": {
+      "n": 50,
+      "p50": 24.9,
+      "p95": 32.9,
+      "p99": 40.1,
+      "max": 40.1,
+      "mean": 24.76
+    },
+    "longAnimationFrames": 0
+  },
+  "fetch": {
+    "blocks": 105,
+    "roundTripMs": {
+      "n": 105,
+      "p50": 6.5,
+      "p95": 11,
+      "p99": 13.1,
+      "max": 13.2,
+      "mean": 6.86
+    },
+    "workerMs": {
+      "n": 105,
+      "p50": 6.5,
+      "p95": 11,
+      "p99": 13.1,
+      "max": 13.2,
+      "mean": 6.85
+    }
+  },
+  "sort": [
+    {
+      "column": "Title",
+      "pass": "asc (cold)",
+      "workerSortMs": 10.14,
+      "cached": false,
+      "clickToPaintMs": 30.9
+    },
+    {
+      "column": "Title",
+      "pass": "desc (cold)",
+      "workerSortMs": 10.2,
+      "cached": false,
+      "clickToPaintMs": 24.9
+    },
+    {
+      "column": "Title",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.7
+    },
+    {
+      "column": "Title",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.6
+    },
+    {
+      "column": "Artist",
+      "pass": "asc (cold)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.5
+    },
+    {
+      "column": "Artist",
+      "pass": "desc (cold)",
+      "workerSortMs": 13.15,
+      "cached": false,
+      "clickToPaintMs": 33.4
+    },
+    {
+      "column": "Artist",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 18.5
+    },
+    {
+      "column": "Artist",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 23
+    },
+    {
+      "column": "Album",
+      "pass": "asc (cold)",
+      "workerSortMs": 12.46,
+      "cached": false,
+      "clickToPaintMs": 25
+    },
+    {
+      "column": "Album",
+      "pass": "desc (cold)",
+      "workerSortMs": 11.88,
+      "cached": false,
+      "clickToPaintMs": 24.9
+    },
+    {
+      "column": "Album",
+      "pass": "asc (cached)",
+      "workerSortMs": 0.02,
+      "cached": true,
+      "clickToPaintMs": 16.6
+    },
+    {
+      "column": "Album",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.7
+    },
+    {
+      "column": "Format",
+      "pass": "asc (cold)",
+      "workerSortMs": 12.26,
+      "cached": false,
+      "clickToPaintMs": 24.7
+    },
+    {
+      "column": "Format",
+      "pass": "desc (cold)",
+      "workerSortMs": 13.17,
+      "cached": false,
+      "clickToPaintMs": 25.2
+    },
+    {
+      "column": "Format",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.4
+    },
+    {
+      "column": "Format",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.8
+    },
+    {
+      "column": "Time",
+      "pass": "asc (cold)",
+      "workerSortMs": 12.17,
+      "cached": false,
+      "clickToPaintMs": 24.8
+    },
+    {
+      "column": "Time",
+      "pass": "desc (cold)",
+      "workerSortMs": 13.08,
+      "cached": false,
+      "clickToPaintMs": 33.4
+    },
+    {
+      "column": "Time",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.7
+    },
+    {
+      "column": "Time",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 16.8
+    }
+  ],
+  "filter": [
+    {
+      "chars": 1,
+      "query": "l",
+      "matches": 88523,
+      "workerFilterMs": 2.44,
+      "keyToPaintMs": 16.5
+    },
+    {
+      "chars": 2,
+      "query": "la",
+      "matches": 26408,
+      "workerFilterMs": 1.56,
+      "keyToPaintMs": 16.7
+    },
+    {
+      "chars": 3,
+      "query": "lan",
+      "matches": 12971,
+      "workerFilterMs": 3.08,
+      "keyToPaintMs": 24.9
+    },
+    {
+      "chars": 4,
+      "query": "lant",
+      "matches": 6686,
+      "workerFilterMs": 3.5,
+      "keyToPaintMs": 16.7
+    },
+    {
+      "chars": 5,
+      "query": "lante",
+      "matches": 6686,
+      "workerFilterMs": 3.82,
+      "keyToPaintMs": 16.8
+    },
+    {
+      "chars": 6,
+      "query": "lanter",
+      "matches": 6686,
+      "workerFilterMs": 4.87,
+      "keyToPaintMs": 24.7
+    },
+    {
+      "chars": 7,
+      "query": "lantern",
+      "matches": 6686,
+      "workerFilterMs": 4.52,
+      "keyToPaintMs": 25.1
+    },
+    {
+      "chars": 8,
+      "query": "lantern ",
+      "matches": 6686,
+      "workerFilterMs": 4.81,
+      "keyToPaintMs": 24.9
+    },
+    {
+      "chars": 9,
+      "query": "lantern w",
+      "matches": 2716,
+      "workerFilterMs": 5.11,
+      "keyToPaintMs": 25
+    },
+    {
+      "chars": 10,
+      "query": "lantern we",
+      "matches": 561,
+      "workerFilterMs": 5.1,
+      "keyToPaintMs": 25
+    }
+  ],
+  "mainHeapMB": 11.3,
+  "cpuThrottle": "1×"
+}

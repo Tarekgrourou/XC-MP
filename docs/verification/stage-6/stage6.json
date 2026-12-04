@@ -1,0 +1,23 @@
+{
+ "shellMs": 729,
+ "alive": true,
+ "logFiles": [
+  "xcmp.log"
+ ],
+ "log": {
+  "starting": true,
+  "panic": true,
+  "backtrace": true,
+  "uiError": true,
+  "lines": [
+   "[2026-12-03][20:19:06][xcmp_lib][INFO] XC-MP 1.0.0-rc.1 starting",
+   "[2026-12-03][20:19:06][xcmp_lib][ERROR] PANIC in thread panic-test: panicked at src\\lib.rs:744:88:",
+   "[2026-12-03][20:19:08][webview::main][ERROR] [ui] Uncaught Error: stage6-ui-test (http://tauri.localhost/:1:27)",
+   "[2026-12-03][20:19:09][xcmp_lib][INFO] scan D:\\XCMP-TestLib\\Music (cold false): ScanStats { source_id: 1, status: \"ok\", found: 99946, read: 0, added: 0, updated: 0, unchanged: 99946, marked_missing: 0, restored: 0, unsupported: 0, unreadable_dirs: 0, walk_ms: 694, read_ms: 0, write_ms: 0, total_ms: 845 }"
+  ]
+ },
+ "prefsIsolated": {
+  "realPrefsUnchanged": true,
+  "gatePrefsFile": true
+ }
+}

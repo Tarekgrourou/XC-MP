@@ -1,0 +1,36 @@
+/* Properties dialog: label / value pairs in sections. */
+.xc-props-section {
+  display: contents;
+}
+.xc-props-section + .xc-props-section .xc-props-head {
+  margin-block-start: var(--space-300);
+}
+.xc-props-head {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.xc-props {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-400);
+  row-gap: var(--space-150);
+}
+.xc-props-row {
+  display: contents;
+}
+.xc-props dt {
+  color: var(--text-secondary);
+}
+.xc-props dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  /* values align to the interface edge, not the text edge */
+  text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
+  user-select: text;
+}

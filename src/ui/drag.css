@@ -1,0 +1,42 @@
+/* Drag and drop (README § Interactions): source dims to 50 % (opacity.inactive), 2 px accent line at the drop
+   point, accent ring around a whole target. Above menus, below nothing else. */
+.drag-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+[data-drag-source] {
+  opacity: var(--opacity-inactive);
+}
+:root[data-dragging],
+:root[data-dragging] * {
+  cursor: grabbing;
+  user-select: none;
+}
+.drag-line {
+  position: fixed;
+  block-size: var(--border-2);
+  margin-block-start: calc(var(--border-2) / -2);
+  background: var(--accent);
+  border-radius: var(--radius-full);
+}
+.drag-ring {
+  position: fixed;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--border-2) var(--accent);
+}
+.drag-chip {
+  /* physical on purpose: it follows pointer coordinates, which are physical in both directions */
+  position: fixed;
+  top: 0;
+  left: 0;
+  margin-block-start: var(--space-200);
+  margin-left: var(--space-200);
+  padding: var(--space-100) var(--space-200);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: var(--elev-2);
+  white-space: nowrap;
+}

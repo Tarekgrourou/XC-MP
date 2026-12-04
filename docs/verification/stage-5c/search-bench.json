@@ -1,0 +1,749 @@
+{
+  "albums": {
+    "count": 9257,
+    "detail": {
+      "max": 0.61,
+      "n": 100,
+      "p50": 0.08,
+      "p95": 0.13,
+      "p99": 0.61
+    },
+    "filters": [
+      {
+        "count": 9146,
+        "filter": "Flac",
+        "ms": 2.59
+      },
+      {
+        "count": 0,
+        "filter": "HiRes",
+        "ms": 0.01
+      },
+      {
+        "count": 8380,
+        "filter": "Lossy",
+        "ms": 2.46
+      }
+    ],
+    "query": [
+      {
+        "count": 9257,
+        "key": "Artist",
+        "ms": 3.38,
+        "rail": 20
+      },
+      {
+        "count": 9257,
+        "key": "Artist",
+        "ms": 2.63,
+        "rail": 20
+      },
+      {
+        "count": 9257,
+        "key": "Title",
+        "ms": 4.54,
+        "rail": 22
+      },
+      {
+        "count": 9257,
+        "key": "Title",
+        "ms": 2.35,
+        "rail": 22
+      },
+      {
+        "count": 9257,
+        "key": "Year",
+        "ms": 1.43,
+        "rail": 8
+      },
+      {
+        "count": 9257,
+        "key": "Year",
+        "ms": 0.63,
+        "rail": 8
+      },
+      {
+        "count": 9257,
+        "key": "Added",
+        "ms": 0.64,
+        "rail": 0
+      },
+      {
+        "count": 9257,
+        "key": "Added",
+        "ms": 0.01,
+        "rail": 0
+      },
+      {
+        "count": 9257,
+        "key": "LastPlayed",
+        "ms": 0.67,
+        "rail": 0
+      },
+      {
+        "count": 9257,
+        "key": "LastPlayed",
+        "ms": 0.01,
+        "rail": 0
+      },
+      {
+        "count": 9257,
+        "key": "Plays",
+        "ms": 0.65,
+        "rail": 0
+      },
+      {
+        "count": 9257,
+        "key": "Plays",
+        "ms": 0.01,
+        "rail": 0
+      }
+    ],
+    "rows60": {
+      "max": 0.01,
+      "n": 300,
+      "p50": 0.0,
+      "p95": 0.01,
+      "p99": 0.01
+    }
+  },
+  "artists": {
+    "count": 1957,
+    "detail": {
+      "max": 1.57,
+      "n": 100,
+      "p50": 0.46,
+      "p95": 0.65,
+      "p99": 1.57
+    },
+    "filterCount": 132,
+    "filterMs": 0.6,
+    "query": [
+      {
+        "count": 1957,
+        "key": "Name",
+        "ms": 0.82,
+        "rail": 20
+      },
+      {
+        "count": 1957,
+        "key": "Name",
+        "ms": 0.77,
+        "rail": 20
+      },
+      {
+        "count": 1957,
+        "key": "Plays",
+        "ms": 0.09,
+        "rail": 0
+      },
+      {
+        "count": 1957,
+        "key": "Plays",
+        "ms": 0.0,
+        "rail": 0
+      },
+      {
+        "count": 1957,
+        "key": "Recent",
+        "ms": 0.07,
+        "rail": 0
+      },
+      {
+        "count": 1957,
+        "key": "Recent",
+        "ms": 0.0,
+        "rail": 0
+      },
+      {
+        "count": 1957,
+        "key": "Added",
+        "ms": 0.08,
+        "rail": 0
+      },
+      {
+        "count": 1957,
+        "key": "Added",
+        "ms": 0.0,
+        "rail": 0
+      }
+    ]
+  },
+  "filterFts": {
+    "max": 49.25,
+    "n": 175,
+    "p50": 2.7,
+    "p95": 8.86,
+    "p99": 44.84
+  },
+  "filterMemory": {
+    "max": 8.33,
+    "n": 35,
+    "p50": 1.32,
+    "p95": 5.82,
+    "p99": 8.33
+  },
+  "firstArtistSortMs": 31.401400000000002,
+  "globalQueries": [
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 5.24,
+      "q": "lantern",
+      "tracks": 6678
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 4.8,
+      "q": "harbour",
+      "tracks": 6819
+    },
+    {
+      "albums": 0,
+      "artists": 0,
+      "ms": 1.83,
+      "q": "salt road",
+      "tracks": 336
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 3.42,
+      "q": "ghost",
+      "tracks": 6585
+    },
+    {
+      "albums": 0,
+      "artists": 5,
+      "ms": 2.06,
+      "q": "okafor",
+      "tracks": 3126
+    },
+    {
+      "albums": 0,
+      "artists": 5,
+      "ms": 1.87,
+      "q": "eloise",
+      "tracks": 789
+    },
+    {
+      "albums": 2,
+      "artists": 0,
+      "ms": 3.52,
+      "q": "velvet signal",
+      "tracks": 442
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 8.85,
+      "q": "the",
+      "tracks": 36020
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 4.69,
+      "q": "sea",
+      "tracks": 6534
+    },
+    {
+      "albums": 0,
+      "artists": 0,
+      "ms": 2.63,
+      "q": "glass house",
+      "tracks": 576
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 3.9,
+      "q": "storm",
+      "tracks": 7061
+    },
+    {
+      "albums": 5,
+      "artists": 0,
+      "ms": 3.99,
+      "q": "collection",
+      "tracks": 4729
+    },
+    {
+      "albums": 5,
+      "artists": 0,
+      "ms": 2.29,
+      "q": "greatest hits",
+      "tracks": 745
+    },
+    {
+      "albums": 5,
+      "artists": 0,
+      "ms": 6.31,
+      "q": "box",
+      "tracks": 13752
+    },
+    {
+      "albums": 0,
+      "artists": 5,
+      "ms": 2.09,
+      "q": "ليل",
+      "tracks": 2036
+    },
+    {
+      "albums": 0,
+      "artists": 5,
+      "ms": 1.87,
+      "q": "مدينة",
+      "tracks": 1749
+    },
+    {
+      "albums": 0,
+      "artists": 5,
+      "ms": 1.52,
+      "q": "夜",
+      "tracks": 1951
+    },
+    {
+      "albums": 0,
+      "artists": 5,
+      "ms": 1.27,
+      "q": "風",
+      "tracks": 2129
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 8.66,
+      "q": "a",
+      "tracks": 88933
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 3.41,
+      "q": "gh",
+      "tracks": 21033
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 4.33,
+      "q": "lo",
+      "tracks": 35232
+    },
+    {
+      "albums": 0,
+      "artists": 1,
+      "ms": 1.85,
+      "q": "sun/moon",
+      "tracks": 554
+    },
+    {
+      "albums": 0,
+      "artists": 1,
+      "ms": 1.23,
+      "q": "ac/dc",
+      "tracks": 480
+    },
+    {
+      "albums": 0,
+      "artists": 0,
+      "ms": 0.78,
+      "q": "zzzz",
+      "tracks": 0
+    },
+    {
+      "albums": 2,
+      "artists": 0,
+      "ms": 2.08,
+      "q": "rain frost",
+      "tracks": 429
+    },
+    {
+      "albums": 1,
+      "artists": 1,
+      "ms": 2.67,
+      "q": "night radio",
+      "tracks": 595
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 3.64,
+      "q": "copper",
+      "tracks": 6173
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 4.84,
+      "q": "kestrel",
+      "tracks": 6504
+    },
+    {
+      "albums": 5,
+      "artists": 5,
+      "ms": 3.97,
+      "q": "island",
+      "tracks": 6692
+    },
+    {
+      "albums": 1,
+      "artists": 0,
+      "ms": 2.37,
+      "q": "marble city",
+      "tracks": 401
+    }
+  ],
+  "globalSearch": {
+    "max": 10.23,
+    "n": 210,
+    "p50": 3.07,
+    "p95": 8.75,
+    "p99": 9.44
+  },
+  "indexBuildMs": 1510.0787,
+  "queries": [
+    {
+      "matches": 6678,
+      "ms": 44.84,
+      "path": "fts",
+      "q": "lantern"
+    },
+    {
+      "matches": 6819,
+      "ms": 22.43,
+      "path": "fts",
+      "q": "harbour"
+    },
+    {
+      "matches": 336,
+      "ms": 49.25,
+      "path": "fts",
+      "q": "salt road"
+    },
+    {
+      "matches": 6585,
+      "ms": 8.32,
+      "path": "fts",
+      "q": "ghost"
+    },
+    {
+      "matches": 3126,
+      "ms": 7.05,
+      "path": "fts",
+      "q": "okafor"
+    },
+    {
+      "matches": 789,
+      "ms": 6.36,
+      "path": "fts",
+      "q": "eloise"
+    },
+    {
+      "matches": 442,
+      "ms": 24.05,
+      "path": "fts",
+      "q": "velvet signal"
+    },
+    {
+      "matches": 36020,
+      "ms": 12.09,
+      "path": "fts",
+      "q": "the"
+    },
+    {
+      "matches": 6534,
+      "ms": 3.11,
+      "path": "fts",
+      "q": "sea"
+    },
+    {
+      "matches": 576,
+      "ms": 11.03,
+      "path": "fts",
+      "q": "glass house"
+    },
+    {
+      "matches": 7061,
+      "ms": 5.57,
+      "path": "fts",
+      "q": "storm"
+    },
+    {
+      "matches": 4729,
+      "ms": 14.55,
+      "path": "fts",
+      "q": "collection"
+    },
+    {
+      "matches": 745,
+      "ms": 8.86,
+      "path": "fts",
+      "q": "greatest hits"
+    },
+    {
+      "matches": 13752,
+      "ms": 3.27,
+      "path": "fts",
+      "q": "box"
+    },
+    {
+      "matches": 2036,
+      "ms": 6.23,
+      "path": "fts",
+      "q": "ليل"
+    },
+    {
+      "matches": 1749,
+      "ms": 8.46,
+      "path": "fts",
+      "q": "مدينة"
+    },
+    {
+      "matches": 1951,
+      "ms": 8.33,
+      "path": "memory",
+      "q": "夜"
+    },
+    {
+      "matches": 2129,
+      "ms": 5.82,
+      "path": "memory",
+      "q": "風"
+    },
+    {
+      "matches": 88933,
+      "ms": 1.58,
+      "path": "memory",
+      "q": "a"
+    },
+    {
+      "matches": 21033,
+      "ms": 1.2,
+      "path": "memory",
+      "q": "gh"
+    },
+    {
+      "matches": 35232,
+      "ms": 1.68,
+      "path": "memory",
+      "q": "lo"
+    },
+    {
+      "matches": 554,
+      "ms": 9.49,
+      "path": "fts",
+      "q": "sun/moon"
+    },
+    {
+      "matches": 480,
+      "ms": 2.85,
+      "path": "fts",
+      "q": "ac/dc"
+    },
+    {
+      "matches": 0,
+      "ms": 0.71,
+      "path": "fts",
+      "q": "zzzz"
+    },
+    {
+      "matches": 429,
+      "ms": 5.9,
+      "path": "fts",
+      "q": "rain frost"
+    },
+    {
+      "matches": 595,
+      "ms": 7.89,
+      "path": "fts",
+      "q": "night radio"
+    },
+    {
+      "matches": 6173,
+      "ms": 5.81,
+      "path": "fts",
+      "q": "copper"
+    },
+    {
+      "matches": 6504,
+      "ms": 3.57,
+      "path": "fts",
+      "q": "kestrel"
+    },
+    {
+      "matches": 6692,
+      "ms": 4.17,
+      "path": "fts",
+      "q": "island"
+    },
+    {
+      "matches": 401,
+      "ms": 7.35,
+      "path": "fts",
+      "q": "marble city"
+    }
+  ],
+  "rowFetch200": {
+    "max": 1.66,
+    "n": 500,
+    "p50": 0.48,
+    "p95": 1.05,
+    "p99": 1.47
+  },
+  "sorts": [
+    {
+      "cached": false,
+      "key": "Title",
+      "sortMs": 8.97
+    },
+    {
+      "cached": true,
+      "key": "Title",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Album",
+      "sortMs": 11.04
+    },
+    {
+      "cached": true,
+      "key": "Album",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Year",
+      "sortMs": 9.54
+    },
+    {
+      "cached": true,
+      "key": "Year",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Duration",
+      "sortMs": 9.68
+    },
+    {
+      "cached": true,
+      "key": "Duration",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Format",
+      "sortMs": 11.24
+    },
+    {
+      "cached": true,
+      "key": "Format",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Genre",
+      "sortMs": 9.01
+    },
+    {
+      "cached": true,
+      "key": "Genre",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Bitrate",
+      "sortMs": 9.91
+    },
+    {
+      "cached": true,
+      "key": "Bitrate",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "SampleRate",
+      "sortMs": 9.3
+    },
+    {
+      "cached": true,
+      "key": "SampleRate",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Plays",
+      "sortMs": 9.25
+    },
+    {
+      "cached": true,
+      "key": "Plays",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Added",
+      "sortMs": 8.66
+    },
+    {
+      "cached": true,
+      "key": "Added",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "LastPlayed",
+      "sortMs": 9.35
+    },
+    {
+      "cached": true,
+      "key": "LastPlayed",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Filename",
+      "sortMs": 8.43
+    },
+    {
+      "cached": true,
+      "key": "Filename",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Path",
+      "sortMs": 6.85
+    },
+    {
+      "cached": true,
+      "key": "Path",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Size",
+      "sortMs": 9.52
+    },
+    {
+      "cached": true,
+      "key": "Size",
+      "sortMs": 0.0
+    },
+    {
+      "cached": false,
+      "key": "Library",
+      "sortMs": 8.91
+    },
+    {
+      "cached": true,
+      "key": "Library",
+      "sortMs": 0.0
+    }
+  ],
+  "tracks": 99946
+}

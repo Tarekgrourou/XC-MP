@@ -1,0 +1,436 @@
+/* All Music table · XC-TableToolbar (h 40, gap 8) · XC-TrackTable (header h 28, caption caps, sticky on surface.panel)
+   · XC-TrackRow (h by density, pad 0 4 0 10, gap 12). var() only, logical properties only. */
+
+.tm-page {
+  padding-block-end: 0;
+}
+
+.tm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  block-size: var(--control-lg);
+  margin-block-end: var(--space-100);
+}
+.tm-filter {
+  flex: 0 1 calc(var(--space-1000) * 7);
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-muted);
+}
+.tm-filter:focus-within {
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+}
+.tm-filter input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.tm-filter:has(input:focus-visible) {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.tm-filter input::placeholder {
+  color: var(--text-muted);
+}
+.tm-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.tm-count {
+  min-inline-size: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-count[data-filtered] {
+  color: var(--accent);
+}
+.tm-selcount {
+  flex: none;
+  margin-inline-end: var(--space-100);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.tm-spacer {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* density segment (XC-Tabs segment, icon-only) */
+.tm-dens {
+  flex: none;
+  display: flex;
+  gap: var(--space-050);
+  padding: var(--space-050);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+}
+.tm-dens-btn {
+  inline-size: var(--control-sm);
+  block-size: var(--control-xs);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.tm-dens-btn:hover {
+  color: var(--text-primary);
+}
+.tm-dens-btn[aria-pressed="true"] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+}
+.tm-dens-btn:focus-visible,
+.tm-tbtn:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+
+/* View / Sort / Columns buttons */
+.tm-tbtn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-250) var(--space-150);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.tm-tbtn:hover,
+.tm-tbtn[aria-expanded="true"] {
+  background: var(--surface-hover);
+}
+.tm-tbtn-key {
+  color: var(--text-secondary);
+}
+.tm-tbtn-val {
+  font-weight: var(--weight-semibold);
+}
+.tm-tbtn-mod {
+  color: var(--status-warning);
+  font-weight: var(--weight-semibold);
+}
+.tm-tbtn-chev {
+  color: var(--text-muted);
+}
+
+/* Manage views dialog */
+.tm-views {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tm-views-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-block-size: var(--control-md);
+}
+.tm-views-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-muted {
+  color: var(--text-muted);
+}
+
+/* ---------- grid ---------- */
+.tm-table {
+  min-inline-size: 0;
+}
+.tm-grid {
+  outline: none;
+}
+.tm-head,
+.tm-row {
+  display: grid;
+  grid-template-columns: var(--tm-cols);
+  align-items: center;
+  column-gap: var(--space-300);
+  padding-inline: var(--space-250) var(--space-100);
+}
+.tm-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  block-size: var(--control-sm);
+  background: var(--surface-panel);
+  border-block-end: var(--border-1) solid var(--border-subtle);
+  color: var(--text-muted);
+}
+.tm-hcell {
+  position: relative;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.tm-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-inline-size: 0;
+  block-size: var(--control-xs);
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  border-radius: var(--radius-sm);
+}
+.tm-sort:hover,
+.tm-hcell[aria-sort] .tm-sort {
+  color: var(--text-primary);
+}
+.tm-asc {
+  scale: 1 -1;
+}
+.tm-end {
+  justify-content: flex-end;
+  text-align: end;
+}
+.tm-num {
+  justify-content: center;
+}
+.tm-sr-only {
+  position: absolute;
+  inline-size: var(--border-1);
+  block-size: var(--border-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tm-list {
+  position: relative;
+  /* Containment: row mounts and hovers don't invalidate layout / paint outside the list. */
+  contain: content;
+}
+.tm-row {
+  contain: content;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--row-track);
+  border-radius: var(--radius-md);
+  cursor: default;
+  user-select: none;
+}
+.tm-row:hover {
+  background: var(--surface-hover);
+}
+.tm-row[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+/* Focus ring moves to the active row while the grid has keyboard focus (never removed). */
+.tm-grid:focus-visible .tm-row[data-focused] {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.tm-grid:focus-visible:not(:has(.tm-row[data-focused])) {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+
+.tm-lead {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.tm-index {
+  color: var(--text-muted);
+}
+.tm-title {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
+}
+.tm-text {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-sub {
+  color: var(--text-secondary);
+}
+.tm-row[data-missing] .tm-text,
+.tm-row[data-missing] .tm-sub {
+  opacity: var(--opacity-inactive);
+}
+.tm-row[data-unavailable] .tm-title,
+.tm-row[data-unavailable] .tm-sub {
+  opacity: var(--opacity-inactive);
+}
+.tm-drive {
+  color: var(--text-muted);
+  flex: none;
+}
+.tm-state-note {
+  flex: none;
+  color: var(--status-warning);
+}
+/* S-06: inline Locate… on the hovered / focused missing row */
+.tm-locate {
+  flex: none;
+  min-block-size: var(--control-xs);
+  padding-inline: var(--space-150);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+.tm-locate:hover {
+  background: var(--surface-hover);
+}
+.tm-locate:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+.tm-badge-warn {
+  background: var(--status-warning-bg);
+  box-shadow: inset 0 0 0 var(--border-1) var(--status-warning);
+  color: var(--status-warning);
+  text-transform: var(--type-caption-transform);
+}
+.tm-warn {
+  color: var(--status-warning);
+  flex: none;
+}
+/* XC-Badge · h 16 · pad 0 5 (→ 4) · radius-sm · surface.raised + border.default ring */
+.tm-badge {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--icon-md);
+  padding-inline: var(--space-100);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+/* XC-Favorite inline: on = state.favorite; off is hidden until hover / focus. */
+.tm-fav {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.tm-fav[data-on] {
+  color: var(--state-favorite);
+}
+.tm-more {
+  display: grid;
+  place-items: center;
+}
+
+/* S-04 skeleton (only after 300 ms) */
+.tm-skeleton:hover {
+  background: none;
+}
+.tm-bone {
+  block-size: var(--space-250);
+  border-radius: var(--radius-sm);
+  background: var(--surface-skeleton);
+  inline-size: 60%;
+}
+.tm-bone-short {
+  inline-size: 40%;
+}
+
+/* No matches: replaces the rows only; toolbar and header stay. */
+.tm-empty {
+  padding-block: var(--space-1000);
+  text-align: center;
+  color: var(--text-muted);
+}
+.tm-empty p {
+  margin: 0;
+}
+.tm-empty .t-heading {
+  color: var(--text-primary);
+  margin-block-end: var(--space-100);
+}
+
+/* Playing row: accent title + EQ bars (non-colour cue); paused shows a pause glyph. */
+.tm-row[data-playing] .tm-title .tm-text {
+  color: var(--state-playing);
+  font-weight: var(--weight-semibold);
+}
+.tm-paused {
+  color: var(--state-playing);
+}
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--space-050);
+  block-size: var(--icon-sm);
+}
+.eq-bars span {
+  inline-size: var(--space-050);
+  block-size: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--state-playing);
+  transform-origin: bottom;
+  /* R-08: stepped (4 steps per 300 ms ≈ 13 fps) so the compositor has fewer frames to draw */
+  animation: eq var(--duration-slow) steps(4) infinite alternate;
+}
+/* R-08: paused while the window is unfocused, hidden or minimized */
+:root[data-window-quiet] .eq-bars span {
+  animation-play-state: paused;
+}
+.eq-bars span:nth-child(2) {
+  animation-delay: calc(var(--duration-fast) * -1);
+}
+.eq-bars span:nth-child(3) {
+  animation-delay: calc(var(--duration-std) * -1);
+}
+@keyframes eq {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+/* reduced motion: durations are 0 → static bars */
+
+/* column edge: drag to resize, double-click to fit (sits in the column gap, inline-end side) */
+.tm-resize {
+  position: absolute;
+  inset-block: var(--space-100);
+  inset-inline-end: calc(var(--space-300) / -2 - var(--space-100));
+  inline-size: var(--space-200);
+  cursor: col-resize;
+  touch-action: none;
+}
+.tm-resize::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - var(--border-1) / 2);
+  inline-size: var(--border-1);
+  background: var(--border-default);
+  opacity: 0;
+}
+.tm-hcell:hover .tm-resize::after,
+.tm-resize:active::after {
+  opacity: 1;
+}
+.tm-sort[draggable="true"] {
+  cursor: default;
+}

@@ -1,0 +1,62 @@
+[package]
+name = "xcmp"
+version = "1.0.0-rc.1"
+description = "XC-MP desktop music player"
+default-run = "xcmp"
+edition = "2024"
+
+[lib]
+# `_lib` suffix avoids a bin/lib name clash on Windows (cargo#8519)
+name = "xcmp_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# Bench and playback test tools: built only with `--features dev-tools`, so the installer never ships them.
+#   cargo build --release --features dev-tools --bin scanbench
+[features]
+dev-tools = []
+
+[[bin]]
+name = "scanbench"
+path = "src/bin/scanbench.rs"
+required-features = ["dev-tools"]
+
+[[bin]]
+name = "playtest"
+path = "src/bin/playtest.rs"
+required-features = ["dev-tools"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-store = "2"
+# logs to %LOCALAPPDATA%\com.xcmp.desktop\logs only (approved 2026-12-03)
+tauri-plugin-log = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lofty = "0.25.5"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+rusqlite = { version = "0.43.0", features = ["bundled", "array"] }
+walkdir = "2.5.1"
+rayon = "1.12.0"
+notify = "9.0.0"
+notify-debouncer-full = "0.8.0"
+icu_collator = "2.4.0"
+icu_normalizer = "2.4.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-window-state = "2"
+symphonia = { version = "0.6.1", default-features = false, features = ["aac", "alac", "flac", "mp3", "isomp4", "ogg", "vorbis", "wav", "aiff", "pcm", "opt-simd", "all-meta"] }
+cpal = "0.18"
+rtrb = "0.4"
+rubato = "5"
+windows-sys = { version = "0.60", features = ["Win32_System_Com", "Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+# unwind (not abort) so a panic inside one file's tag parsing is caught per file and never kills a scan
+panic = "unwind"
+strip = true

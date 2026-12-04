@@ -1,0 +1,107 @@
+/* XC-MiniPlayer · mini card (PB-04): 248 × 348 window, padding 16, art 216; controls over the art on hover or focus.
+   Build values: layout.tokens.json mini-*; transport 32 (registry XC-Transport mini), play 52 (prototype). */
+.mini {
+  box-sizing: border-box;
+  inline-size: 100vw;
+  block-size: 100vh;
+  padding: var(--space-400);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  overflow: hidden;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  user-select: none;
+}
+.mini-art {
+  position: relative;
+  flex: none;
+  inline-size: var(--mini-art);
+  block-size: var(--mini-art);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.mini-art .xc-art {
+  block-size: 100%;
+}
+.mini-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-200);
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity var(--duration-std) var(--ease-std);
+}
+.mini:hover .mini-over,
+.mini-over:focus-within {
+  opacity: 1;
+}
+.mini-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-050);
+}
+.mini-over .xc-icon-btn[data-look="ghost"] {
+  background: var(--surface-overlay);
+}
+.mini-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-250);
+  padding-block-end: var(--space-600);
+}
+.mini-transport .mini-btn {
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
+  border-radius: var(--radius-full);
+}
+.mini-transport .mini-play {
+  inline-size: var(--mini-play);
+  block-size: var(--mini-play);
+}
+.mini-text {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block-start: var(--space-300);
+}
+.mini-seek {
+  display: flex;
+  flex-direction: column;
+  padding-block-start: var(--space-150);
+}
+.mini-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
+  color: var(--text-secondary);
+}
+.mini-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+}
+.mini-state[data-playing] {
+  color: var(--accent);
+}
+.mini-spacer {
+  flex: 1;
+}
+.mini-muted {
+  color: var(--text-secondary);
+}
+.mini-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* metadata keeps its own direction but aligns to the interface edge (README § RTL) */
+.mini [dir="auto"] {
+  text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
+}

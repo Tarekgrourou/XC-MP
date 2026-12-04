@@ -1,0 +1,97 @@
+// Library commands added in Stage 5A (properties, reveal, missing files, relink, search, group playback).
+// The frontend only sends commands; the Rust side does the work (CLAUDE.md).
+import { usingRealLibrary } from "./client";
+import type { TrackRow } from "./types";
+
+const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
+  import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
+
+export interface Properties {
+  id: number;
+  path: string;
+  size: number;
+  modified: number;
+  title?: string | null;
+  artist?: string | null;
+  album?: string | null;
+  albumArtist?: string | null;
+  year?: number | null;
+  genre?: string | null;
+  disc?: number | null;
+  trackNo?: number | null;
+  durationMs?: number | null;
+  codec?: string | null;
+  sampleRate?: number | null;
+  bitDepth?: number | null;
+  bitrate?: number | null;
+  addedAt: number;
+  plays: number;
+  lastPlayed?: number | null;
+  missing: boolean;
+  unsupported: boolean;
+}
+
+export interface MissingTrack {
+  id: number;
+  title: string;
+  artist?: string | null;
+  path: string;
+}
+
+export interface NamedHit {
+  id: number;
+  name: string;
+  sub?: string;
+  year?: number;
+  count: number;
+  rank: number;
+}
+
+export type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow };
+
+export interface SearchResult {
+  query: string;
+  ms: number;
+  top: TopHit | null;
+  artists: NamedHit[];
+  albums: NamedHit[];
+  tracks: TrackRow[];
+  trackRanks: number[];
+  trackTotal: number;
+}
+
+export type GroupMode = "play" | "shuffle" | "next" | "queue";
+
+export const actions = {
+  available: usingRealLibrary,
+  properties: (id: number) => invoke<Properties | null>("library_properties", { id }),
+  reveal: (id: number) => invoke<void>("library_reveal", { id }),
+  missing: (limit: number) => invoke<MissingTrack[]>("library_missing", { limit }),
+  relink: (id: number, path: string) => invoke<void>("library_relink", { id, path }),
+  search: (query: string, perGroup: number) => invoke<SearchResult>("library_search", { query, perGroup }),
+  shuffleView: (viewId: number, name: string) => invoke<void>("player_shuffle_view", { viewId, name }),
+  /** Track ids of an album / artist / playlist / the favorites, in play order. */
+  groupIds: (kind: "album" | "artist" | "playlist" | "favorites", id: number) => invoke<number[]>("group_track_ids", { kind, id }),
+  playGroup: (kind: "album" | "artist" | "playlist" | "favorites", id: number, name: string, mode: GroupMode) =>
+    invoke<void>("player_play_group", { kind, id, name, mode }),
+};
+
+/** Extensions offered by Locate… (formats the scanner reads). */
+const AUDIO_EXTENSIONS = ["flac", "mp3", "m4a", "mp4", "aac", "wav", "aif", "aiff", "ogg", "oga"];
+
+/** S-06 Locate…: pick the file's new location and relink it. "outside": the file is not under a library folder. */
+export async function locateTrack(id: number, dialogTitle: string, filterName: string, oldPath?: string): Promise<"ok" | "cancel" | "outside" | "error"> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({
+    title: dialogTitle,
+    defaultPath: oldPath ? oldPath.replace(/[\\/][^\\/]*$/, "") : undefined,
+    filters: [{ name: filterName, extensions: AUDIO_EXTENSIONS }],
+  });
+  if (typeof picked !== "string") return "cancel";
+  try {
+    await actions.relink(id, picked);
+    return "ok";
+  } catch (e) {
+    return String(e).includes("outside-sources") ? "outside" : "error";
+  }
+}

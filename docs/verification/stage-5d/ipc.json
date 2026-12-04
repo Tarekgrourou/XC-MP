@@ -1,0 +1,42 @@
+{
+  "favToggle": {
+    "p50": 68.4,
+    "p95": 89.2
+  },
+  "favoritesOverview": {
+    "p50": 15.5,
+    "p95": 47
+  },
+  "favoritesTracksQuery": {
+    "p50": 6.6,
+    "p95": 18.8
+  },
+  "favoriteAlbumsQuery": {
+    "p50": 2.6,
+    "p95": 5.5
+  },
+  "favoriteArtists": {
+    "p50": 21.6,
+    "p95": 24.3
+  },
+  "playlistsList": {
+    "p50": 4.2,
+    "p95": 5.2
+  },
+  "playlistDetail": {
+    "p50": 4.3,
+    "p95": 5.8
+  },
+  "playlistRows200": {
+    "p50": 3.9,
+    "p95": 4.9
+  },
+  "playlistMoveStep": {
+    "p50": 14.3,
+    "p95": 16
+  },
+  "groupIds12k": {
+    "p50": 3.5,
+    "p95": 9.1
+  }
+}

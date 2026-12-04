@@ -1,0 +1,220 @@
+// Persisted UI preferences (README § State). The Tauri store is the source of truth;
+// a localStorage mirror lets the first paint use the right theme before the store loads.
+import { configureLocale } from "../i18n";
+import { useSyncExternalStore } from "react";
+import { TOKENS } from "../styles/token-names";
+import { PANEL_LIMITS, clampWidth } from "../shell/layout-tokens";
+
+export type Theme = "light" | "dark";
+export type Accent = (typeof TOKENS.accents)[number];
+export type Density = (typeof TOKENS.densities)[number];
+export type ArtRadius = (typeof TOKENS.artRadius)[number];
+export type Lang = "en" | "ar";
+export type PanelTab = "queue" | "info" | "lyrics";
+export type StartPage = "home" | "last" | "all-music";
+export type TopPage = "home" | "favorites" | "all-music" | "albums" | "artists";
+export type ReplayGain = "off" | "track" | "album";
+export type QueueEnd = "stop" | "repeat";
+export type DirMode = "auto" | "ltr" | "rtl";
+export type Digits = "western" | "arabic";
+export type DateFormat = "dmy" | "mdy" | "iso";
+
+export interface Prefs {
+  theme: Theme;
+  accent: Accent;
+  density: Density;
+  artRadius: ArtRadius;
+  lang: Lang;
+  /** Remembered widths; the effective width may be smaller while the window is narrow. */
+  sidebarW: number;
+  panelW: number;
+  panelOpen: boolean;
+  panelTab: PanelTab;
+  /** Playback volume 0…1 (the engine applies a cubic curve) and mute; saved output device (null = system default). */
+  volume: number;
+  muted: boolean;
+  outputId: string | null;
+  /** All Music columns, widths, sort and saved views; validated by pages/all-music-view.ts. */
+  allMusic: unknown;
+  /** Albums page: sort, direction, format and source filters */
+  albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
+  albumsDir: 1 | -1;
+  albumsFormat: "all" | "flac" | "hiRes" | "lossy";
+  albumsSource: number | null;
+  /** Artists page: sort and direction */
+  artistsSort: "name" | "plays" | "recent" | "added";
+  artistsDir: 1 | -1;
+  /** Settings › General: the page shown at start; `lastPage` is the last top-level page visited. */
+  openOn: StartPage;
+  lastPage: TopPage;
+  /** Settings › Playback */
+  replayGain: ReplayGain;
+  queueEnd: QueueEnd;
+  /** Settings › Library › Unavailable tracks: the default; the S-09 banner's Hide / Show changes it for the session. */
+  hideUnavailable: boolean;
+  /** Settings › Language & region (RTL board R-03): layout direction, digits (Arabic interface only), date order,
+   *  and whether metadata keeps its own text direction (dir="auto") or follows the interface. */
+  dirMode: DirMode;
+  digits: Digits;
+  dateFormat: DateFormat;
+  detectDir: boolean;
+  /** Listening modes (PB-06): the last mode used, and whether clicking the play-bar artwork opens it. */
+  lmLast: "fs" | "mini";
+  lmArtLast: boolean;
+  /** Mini player window: always on top. */
+  miniTop: boolean;
+}
+
+const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
+  sidebarW: PANEL_LIMITS.sidebar.def,
+  panelW: PANEL_LIMITS.panel.def,
+  panelOpen: true,
+  panelTab: "queue",
+  volume: 0.7,
+  muted: false,
+  outputId: null,
+  allMusic: null,
+  albumsSort: "artist",
+  albumsDir: 1,
+  albumsFormat: "all",
+  albumsSource: null,
+  artistsSort: "name",
+  artistsDir: 1,
+  openOn: "home",
+  lastPage: "home",
+  replayGain: "track",
+  queueEnd: "stop",
+  hideUnavailable: false,
+  dirMode: "auto",
+  digits: "western",
+  dateFormat: "dmy",
+  detectDir: true,
+  lmLast: "fs",
+  lmArtLast: true,
+  miniTop: true,
+};
+const CACHE_KEY = "xcmp.prefs";
+const STORE_FILE = "prefs.json";
+
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+function readCache(): Prefs {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? sanitize(JSON.parse(raw)) : DEFAULTS;
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+function pick<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(v as T) ? (v as T) : fallback;
+}
+
+function sanitize(p: Partial<Prefs>): Prefs {
+  return {
+    theme: pick(p.theme, ["light", "dark"] as const, DEFAULTS.theme),
+    accent: pick(p.accent, TOKENS.accents, DEFAULTS.accent),
+    density: pick(p.density, TOKENS.densities, DEFAULTS.density),
+    artRadius: pick(p.artRadius, TOKENS.artRadius, DEFAULTS.artRadius),
+    lang: pick(p.lang, ["en", "ar"] as const, DEFAULTS.lang),
+    sidebarW: typeof p.sidebarW === "number" ? clampWidth("sidebar", p.sidebarW) : DEFAULTS.sidebarW,
+    panelW: typeof p.panelW === "number" ? clampWidth("panel", p.panelW) : DEFAULTS.panelW,
+    panelOpen: typeof p.panelOpen === "boolean" ? p.panelOpen : DEFAULTS.panelOpen,
+    panelTab: pick(p.panelTab, ["queue", "info", "lyrics"] as const, DEFAULTS.panelTab),
+    volume: typeof p.volume === "number" ? Math.min(1, Math.max(0, p.volume)) : DEFAULTS.volume,
+    muted: typeof p.muted === "boolean" ? p.muted : DEFAULTS.muted,
+    outputId: typeof p.outputId === "string" ? p.outputId : null,
+    allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
+    albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
+    albumsDir: p.albumsDir === -1 ? -1 : 1,
+    albumsFormat: pick(p.albumsFormat, ["all", "flac", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
+    albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
+    artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
+    artistsDir: p.artistsDir === -1 ? -1 : 1,
+    openOn: pick(p.openOn, ["home", "last", "all-music"] as const, DEFAULTS.openOn),
+    lastPage: pick(p.lastPage, ["home", "favorites", "all-music", "albums", "artists"] as const, DEFAULTS.lastPage),
+    replayGain: pick(p.replayGain, ["off", "track", "album"] as const, DEFAULTS.replayGain),
+    queueEnd: pick(p.queueEnd, ["stop", "repeat"] as const, DEFAULTS.queueEnd),
+    hideUnavailable: typeof p.hideUnavailable === "boolean" ? p.hideUnavailable : DEFAULTS.hideUnavailable,
+    dirMode: pick(p.dirMode, ["auto", "ltr", "rtl"] as const, DEFAULTS.dirMode),
+    digits: pick(p.digits, ["western", "arabic"] as const, DEFAULTS.digits),
+    dateFormat: pick(p.dateFormat, ["dmy", "mdy", "iso"] as const, DEFAULTS.dateFormat),
+    detectDir: typeof p.detectDir === "boolean" ? p.detectDir : DEFAULTS.detectDir,
+    lmLast: pick(p.lmLast, ["fs", "mini"] as const, DEFAULTS.lmLast),
+    lmArtLast: typeof p.lmArtLast === "boolean" ? p.lmArtLast : DEFAULTS.lmArtLast,
+    miniTop: typeof p.miniTop === "boolean" ? p.miniTop : DEFAULTS.miniTop,
+  };
+}
+
+let state: Prefs = readCache();
+const listeners = new Set<() => void>();
+
+export function applyPrefs(p: Prefs = state) {
+  const el = document.documentElement;
+  el.dataset.theme = p.theme;
+  el.dataset.accent = p.accent;
+  el.dataset.density = p.density;
+  el.dataset.artRadius = p.artRadius;
+  el.lang = p.lang;
+  el.dir = p.dirMode === "auto" ? (p.lang === "ar" ? "rtl" : "ltr") : p.dirMode;
+  el.dataset.detectDir = p.detectDir ? "on" : "off";
+  configureLocale(p.lang, p.digits, p.dateFormat);
+}
+
+async function storeHandle() {
+  const { load } = await import("@tauri-apps/plugin-store");
+  const { invoke } = await import("@tauri-apps/api/core");
+  // a throwaway DB (benches, gates) gets its own prefs file; normal runs use STORE_FILE in the app data folder
+  const file = await invoke<string>("prefs_file").catch(() => STORE_FILE);
+  return load(file, { autoSave: 200, defaults: {} });
+}
+
+export function setPrefs(patch: Partial<Prefs>) {
+  state = sanitize({ ...state, ...patch });
+  applyPrefs(state);
+  localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+  listeners.forEach((l) => l());
+  if (isTauri) void storeHandle().then((s) => s.set("prefs", state));
+}
+
+/** Another window (the mini player, or main) changed the prefs: follow theme, language and the rest. */
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== CACHE_KEY || !e.newValue) return;
+    try {
+      state = sanitize(JSON.parse(e.newValue));
+    } catch {
+      return;
+    }
+    applyPrefs(state);
+    listeners.forEach((l) => l());
+  });
+}
+
+/** Reconcile with the Tauri store once at startup (it wins over the cache). */
+export async function hydratePrefs() {
+  if (!isTauri) return;
+  const s = await storeHandle();
+  const saved = await s.get<Partial<Prefs>>("prefs");
+  if (saved) setPrefs(saved);
+}
+
+/** Change listener outside React (engine settings follow prefs). */
+export function subscribePrefs(l: () => void) {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+
+/** Defaults, for the Settings "modified" dot. */
+export const PREF_DEFAULTS: Readonly<Prefs> = DEFAULTS;
+
+export function usePrefs(): Prefs {
+  return useSyncExternalStore(
+    (l) => (listeners.add(l), () => listeners.delete(l)),
+    () => state,
+  );
+}
+
+/** Current prefs outside React (keyboard shortcuts). */
+export const getPrefs = (): Prefs => state;

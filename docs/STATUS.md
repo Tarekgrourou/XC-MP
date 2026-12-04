@@ -1,0 +1,80 @@
+# XC-MP · build status
+
+Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
+
+## Read first
+1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
+2. This file.
+3. `docs/RISKS.md` and `docs/DECISIONS.md`.
+4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
+5. The latest gate: `docs/verification/stage-6/numbers.md`.
+6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
+
+## Stages
+| Stage | What | State |
+|---|---|---|
+| 0 | Scaffold, token build, fonts, icon sprite, theme / accent / density | Done |
+| 1 | App shell with mock data, breakpoints, resizable panels | Done |
+| 2 | All Music table, virtualized, 100k rows | Done |
+| 3 | Rust library: SQLite + FTS5, scanner, states S-01 to S-10 | Done |
+| 4 | Playback engine (Symphonia + cpal) and queue | Accepted, pending Tarek's physical unplug test (R-07) |
+| 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
+| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
+| 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
+| 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
+| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | Done, gate accepted 2026-12-03. Customize Home cut (needs the v1.1 Settings › Home design) |
+| LM | Listening modes: PB-06 menu, full-screen player (PB-05), mini player window 248 × 348 (PB-04) | Done 2026-12-03; R-08 decided and mitigated. No tinted background |
+| 6 | Packaging: NSIS installer, app icon, WebView2, logs, crash handling, About, clean-machine check | Built 2026-12-03 (plan approved). Clean-machine check pending (Tarek). Placeholder icon until CR-01 |
+
+Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
+
+## Open risks (details in `docs/RISKS.md`)
+| ID | Risk | State |
+|---|---|---|
+| R-01 | Scroll under 4× CPU throttle | Open, small: Albums +2 points at 8k from the sidebar tree (5C). 5D playlist table (binary rows) matches All Music in like runs; a fully idle-machine run of both is still owed (see stage-5d/numbers.md) |
+| R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
+| R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
+| R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |
+| R-05 | AAC gapless (Symphonia ignores iTunSMPB) | Accepted for v1 |
+| R-06 | Opus is "Can't play" in v1 | Accepted; re-open if a user library has `.opus` |
+| R-07 | Physical device loss unverified | Open until Tarek's unplug checklist (`verification/stage-4/numbers.md`) |
+| R-08 | Now-playing equalizer bars cost GPU time (whole-window composite at 120 Hz) | Mitigated: bars pause when unfocused or minimized and step at about 13 fps; GPU 7.8 % while playing (was 24 %) |
+
+## Decisions made during the build
+- Design (in `CLAUDE.md`): D-01 ink primary, D-03, D-04, D-07, 13 type roles, no high-contrast theme.
+- B-01 to B-03 (`docs/DECISIONS.md`): no-album-artist albums group by folder + album + year; undecodable tags read as properties only; missing files are flagged, never deleted.
+- Build corrections (`docs/design/CHANGELOG.md`): play bar on `surface.panel` with top border; seek fill always accent; Listening view sorts by last played, newest first; lyrics empty-state copy without the `.lrc` hint.
+- Registry wins over the prototype when they conflict: context menu in README order (no Edit tags, no Remove from library); search keys Enter opens / Ctrl Enter plays; selection bar replaces the toolbar.
+- Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
+- Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.
+- Listening modes: mini player is a separate always-on-top window, 248 × 348 (prototype card, approved over the registry's 420). M mutes in full screen (registry), so the mini player is Ctrl M. Playback position updates 10 times a second.
+- Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
+- Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Favorites, playlists and pins live in the app database only (5D). Delete playlist = toast with Undo (10 s). Alt ↑ / ↓ move rows in playlists, Up next and Pinned (build value). Drag and drop is pointer-based (WebView2 hands HTML5 drags to the native file-drop handler). Customize Home comes with Settings in 5E.
+- From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
+- Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
+
+## Left before v1 ships
+- Clean-machine install check (`verification/stage-6/numbers.md` checklist).
+- App icon: Tarek's 1024 × 1024 PNG → `src-tauri/icons/source.png`, then `npm run icons` (CR-01).
+- **Unsigned installer:** Windows shows an "unknown publisher" (SmartScreen) warning. Revisit code signing if XC-MP is distributed.
+- Open risks above: R-01 idle-machine run, R-04 cold scan, R-07 unplug test.
+- Arabic strings: native review of all drafts (including `mini.*`, `fs.*`, `lm.*`).
+- Customize Home: waits for the v1.1 Settings › Home design.
+
+## Tarek runs himself
+- Real-sample scan (`D:\XCMP-RealSample`, read-only) and a cold-cache scan.
+- Physical device unplug test (R-07).
+- Drive type / Defender exclusion check (R-04).
+
+## Test hooks
+Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBench`, `__xcmpNavigate` and `__xcmpSetPrefs` for the gate scripts. **Checked 2026-12-02: none of them, and no bench chunk, is in the normal build** (`npm run build` → `dist/`, which `tauri build` embeds); the same search finds them in a bench-mode build. Re-check with: `npm run build` then search `dist/assets` for `__xcmp`.
+
+## Useful commands
+- Dev UI with mock data: `npm run dev` (port 1420; no backend, so actions are disabled).
+- Release app for benches and gates: `npx tauri build --no-bundle --config src-tauri/tauri.bench.conf.json`.
+- Build the bench tools first (they are not in the installer): `cargo build --release --features dev-tools --bin scanbench` (in `src-tauri`).
+- Installer: `npx tauri build` → `src-tauri/target/release/bundle/nsis/`. Bench and gate builds use `tauri.bench.conf.json` and must not ship.
+- Backend bench: `src-tauri/target/release/scanbench.exe cold|incremental|search <lib> <db>` (test library `D:\XCMP-TestLib`, throwaway db in a scratch folder; never the user's database).
+- WebView bench: `XCMP_DB=<db> node scripts/bench-webview.mjs --only scroll --rates 1,4 --tag <name> --out <dir>`.
+- Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).
+- Guards: `node scripts/check-styles.mjs`, `npx tsc --noEmit`.

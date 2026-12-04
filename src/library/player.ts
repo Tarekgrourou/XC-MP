@@ -1,0 +1,190 @@
+// Playback state for the UI. The engine lives in Rust; this store only mirrors "player-state" /
+// "queue-changed" and sends commands. Position is interpolated between 10 Hz updates for a smooth bar.
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { usingRealLibrary } from "./client";
+import { getPrefs, subscribePrefs } from "../prefs/prefs";
+import type { TrackRow } from "./types";
+
+export type PlayState = "stopped" | "playing" | "paused";
+export type RepeatMode = "off" | "all" | "one";
+
+export interface OutputDevice {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export interface PlayerState {
+  state: PlayState;
+  track: TrackRow | null;
+  positionMs: number;
+  durationMs: number;
+  output: OutputDevice | null;
+  outputLost: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  /** Signal path: rate the engine writes to the Windows mixer, and the ReplayGain applied to this track (dB). */
+  outRate: number | null;
+  gainDb: number | null;
+}
+
+export interface QueueView {
+  now: TrackRow | null;
+  upNext: TrackRow[];
+  contextName: string | null;
+  contextUpcoming: TrackRow[];
+  contextRemaining: number;
+  history: TrackRow[];
+  shuffle: boolean;
+  repeat: RepeatMode;
+}
+
+type ToastInput =
+  | { kind: "output-lost"; device: string }
+  | { kind: "output-restored"; device: string }
+  | { kind: "unplayable"; title: string; format: string }
+  /** 5D: result of a user action, optionally with Undo (INTERACTION-PATTERNS § Feedback: 5 s; delete playlist 10 s) */
+  | { kind: "info"; text: string; action?: { label: string; run: () => void }; ttl?: number };
+export type Toast = ToastInput & { id: number };
+
+const EMPTY: PlayerState = { state: "stopped", track: null, positionMs: 0, durationMs: 0, output: null, outputLost: false, shuffle: false, repeat: "off", outRate: null, gainDb: null };
+
+let state: PlayerState = EMPTY;
+let stateAt = 0; // performance.now() when `state` arrived
+let queue: QueueView | null = null;
+let toasts: Toast[] = [];
+let toastId = 0;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+const invoke = <T,>(cmd: string, args?: Record<string, unknown>) =>
+  import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
+
+async function refreshQueue() {
+  queue = await invoke<QueueView>("queue_view");
+  emit();
+}
+
+function pushToast(t: ToastInput) {
+  const toast: Toast = { ...t, id: ++toastId };
+  // S-10: "reconnected · Resume" replaces "disconnected"
+  if (t.kind === "output-restored") toasts = toasts.filter((x) => x.kind !== "output-lost");
+  toasts = [...toasts.filter((x) => x.kind !== t.kind || t.kind === "unplayable"), toast];
+  emit();
+  if (t.kind === "unplayable") setTimeout(() => dismissToast(toast.id), 8000); // S-07: closes after 8 s
+}
+
+/** A toast for the result of a user action. Replaces an earlier info toast (one at a time). */
+export function pushInfoToast(t: { text: string; action?: { label: string; run: () => void }; ttl?: number }) {
+  const toast: Toast = { kind: "info", ...t, id: ++toastId };
+  toasts = [...toasts.filter((x) => x.kind !== "info"), toast];
+  emit();
+  setTimeout(() => dismissToast(toast.id), t.ttl ?? 5000);
+}
+
+export function dismissToast(id: number) {
+  toasts = toasts.filter((t) => t.id !== id);
+  emit();
+}
+
+let started = false;
+function start() {
+  if (started || !usingRealLibrary) return;
+  started = true;
+  void invoke<PlayerState>("player_state").then((s) => {
+    state = s;
+    stateAt = performance.now();
+    emit();
+  });
+  void refreshQueue();
+  // Settings › Playback: ReplayGain and When the queue ends follow the prefs (sent at start and on change)
+  let sent = "";
+  const syncEngine = () => {
+    const { replayGain, queueEnd } = getPrefs();
+    if (sent === replayGain + queueEnd) return;
+    sent = replayGain + queueEnd;
+    void invoke("player_set_replaygain", { mode: replayGain });
+    void invoke("player_set_queue_end", { wrap: queueEnd === "repeat" });
+  };
+  syncEngine();
+  subscribePrefs(syncEngine);
+  void import("@tauri-apps/api/event").then(({ listen }) => {
+    void listen<PlayerState>("player-state", (e) => {
+      state = e.payload;
+      stateAt = performance.now();
+      emit();
+    });
+    void listen("queue-changed", () => void refreshQueue());
+    void listen<string>("output-lost", (e) => pushToast({ kind: "output-lost", device: e.payload }));
+    void listen<string>("output-restored", (e) => pushToast({ kind: "output-restored", device: e.payload }));
+    void listen<{ title: string; format: string }>("track-unplayable", (e) => pushToast({ kind: "unplayable", ...e.payload }));
+  });
+}
+
+const subscribe = (l: () => void) => {
+  start();
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
+export const usePlayer = () => useSyncExternalStore(subscribe, () => state);
+export const useQueue = () => useSyncExternalStore(subscribe, () => queue);
+export const useToasts = () => useSyncExternalStore(subscribe, () => toasts);
+
+/** Position that advances between engine updates while playing. 10 updates a second: under 1 px a step even on the
+ *  widest seek bar (full screen, 2-minute track), where a per-frame re-render cost ~25 % of the main thread. */
+const POSITION_TICK_MS = 100;
+export function usePosition() {
+  const s = usePlayer();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (s.state !== "playing") return;
+    const id = window.setInterval(() => tick((n) => n + 1), POSITION_TICK_MS);
+    return () => window.clearInterval(id);
+  }, [s.state]);
+  const extra = s.state === "playing" ? performance.now() - stateAt : 0;
+  return Math.min(s.durationMs || Infinity, s.positionMs + extra);
+}
+
+// ---------- commands ----------
+export const player = {
+  available: usingRealLibrary,
+  playView: (viewId: number, index: number, name: string) => invoke("player_play_view", { viewId, index, name }),
+  playIds: (ids: number[], index: number, name: string) => invoke("player_play_ids", { ids, index, name }),
+  toggle: () => invoke("player_toggle"),
+  resume: () => invoke("player_set_paused", { paused: false }),
+  seek: (ms: number) => {
+    // optimistic: the bar jumps now, the engine confirms within a few ms
+    state = { ...state, positionMs: ms };
+    stateAt = performance.now();
+    emit();
+    return invoke("player_seek", { ms: Math.max(0, Math.round(ms)) });
+  },
+  next: () => invoke("player_next"),
+  previous: () => invoke("player_previous"),
+  setVolume: (volume: number, muted: boolean) => invoke("player_set_volume", { volume, muted }),
+  setShuffle: (on: boolean) => invoke("player_set_shuffle", { on }),
+  setRepeat: (repeat: RepeatMode) => invoke("player_set_repeat", { repeat }),
+  outputs: () => invoke<OutputDevice[]>("player_outputs"),
+  setOutput: (id: string | null) => invoke("player_set_output", { id }),
+  add: (ids: number[], next: boolean) => invoke("queue_add", { ids, next }),
+  removeUpNext: (index: number) => invoke("queue_remove", { index }),
+  /** Up next: the entry at `from` goes before the one now at `to` (5D, Alt ↑ / Alt ↓). */
+  moveUpNext: (from: number, to: number) => invoke("queue_move", { from, to }),
+  clearUpNext: () => invoke("queue_clear"),
+};
+
+// ---------- "what's playing" for list rows (changes only when the track or play state changes) ----------
+let playingKey: { id: number; state: PlayState } = { id: 0, state: "stopped" };
+export function usePlaying() {
+  return useSyncExternalStore(subscribe, () => {
+    const id = state.track?.id ?? 0;
+    if (id !== playingKey.id || state.state !== playingKey.state) playingKey = { id, state: state.state };
+    return playingKey;
+  });
+}
+
+/** Current player state outside React (keyboard shortcuts). */
+export const getPlayerState = (): PlayerState => state;

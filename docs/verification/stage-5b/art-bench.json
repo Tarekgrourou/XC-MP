@@ -1,0 +1,140 @@
+{
+  "albums": 9257,
+  "cacheBytes": 107235147,
+  "cached": {
+    "images": 5039,
+    "none": 4218,
+    "requestMs": {
+      "max": 7.53,
+      "n": 9257,
+      "p50": 0.63,
+      "p95": 0.91,
+      "p99": 1.16
+    },
+    "wallS": 6.23
+  },
+  "cold": {
+    "images": 5039,
+    "later": 0,
+    "made": 5039,
+    "none": 4218,
+    "perThumbMs": {
+      "max": 92.12,
+      "n": 5039,
+      "p50": 18.03,
+      "p95": 35.14,
+      "p99": 40.58
+    },
+    "thumbsPerS": 70.2,
+    "wallS": 71.77
+  },
+  "duringScan": {
+    "cacheBytes": 0,
+    "later": 26,
+    "made": 0,
+    "requests": 40
+  },
+  "edgeCases": {
+    "big3000#1130": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#2051": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#209": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#2378": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#2460": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#2540": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#3219": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#3701": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#436": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#5032": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#7551": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "big3000#8087": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "corrupt#5521": {
+      "expect": "none",
+      "got": "none",
+      "reply": "none"
+    },
+    "corrupt-folder+embedded#1": {
+      "expect": "embedded",
+      "got": "embedded",
+      "reply": "image"
+    },
+    "nonsquare#3644": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "onepixel#7561": {
+      "expect": "none",
+      "got": "none",
+      "reply": "none"
+    },
+    "oversized#8137": {
+      "expect": "none",
+      "got": "none",
+      "reply": "none"
+    },
+    "progressive#4299": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    },
+    "webp#4727": {
+      "expect": "folder",
+      "got": "folder",
+      "reply": "image"
+    }
+  },
+  "manifest": {
+    "ok": 9147,
+    "unlisted": 110,
+    "wrong": 0,
+    "wrongSample": []
+  }
+}

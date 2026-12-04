@@ -1,0 +1,74 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "hardwareConcurrency": 12,
+    "viewport": "1440×900",
+    "devicePixelRatio": 1,
+    "density": "balanced",
+    "rowHeight": "36px"
+  },
+  "scroll": [
+    {
+      "name": "steady 1,000 px/s",
+      "frames": {
+        "n": 462,
+        "p50": 8.3,
+        "p95": 8.5,
+        "p99": 18.4,
+        "max": 25.1,
+        "mean": 8.68
+      },
+      "over16_7ms": "1.7 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1332
+    },
+    {
+      "name": "steady 3,000 px/s",
+      "frames": {
+        "n": 439,
+        "p50": 8.3,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 24.9,
+        "mean": 9.11
+      },
+      "over16_7ms": "3.9 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1332
+    },
+    {
+      "name": "steady 8,000 px/s",
+      "frames": {
+        "n": 421,
+        "p50": 8.3,
+        "p95": 16.7,
+        "p99": 25,
+        "max": 33.2,
+        "mean": 9.5
+      },
+      "over16_7ms": "5.5 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1332
+    },
+    {
+      "name": "5 flings (15,000 px/s, decaying)",
+      "frames": {
+        "n": 1047,
+        "p50": 8.3,
+        "p95": 16.6,
+        "p99": 16.8,
+        "max": 33.4,
+        "mean": 8.88
+      },
+      "over16_7ms": "3.3 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1339
+    }
+  ],
+  "only": "scroll",
+  "cpuThrottle": "4×"
+}
