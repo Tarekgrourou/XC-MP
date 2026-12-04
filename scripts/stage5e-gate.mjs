@@ -2,6 +2,7 @@
 // artwork cache, against the real backend (release bench app, throwaway database with `scanbench collections` data).
 //   node scripts/stage5e-gate.mjs [db] [--only settings|language|cache|home]
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { launch } from "./webview-cdp.mjs";
 
@@ -102,6 +103,11 @@ try {
     // switch to Arabic through the row's menu: click → interface mirrored, Arabic text painted, Settings still open
     await js(() => document.querySelector(".set-body .tm-tbtn").click());
     await app.until("!!document.querySelector('[role=menu]')", 5000);
+    assert(await js(() => {
+      const item = document.querySelector("[role=menu] [role^=menuitem]:nth-child(2)");
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return item.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    }), "Settings must not cover its menu options");
     r.switchMs = await timed("[role=menu] [role^=menuitem]:nth-child(2)",
       "document.documentElement.dir === 'rtl' && /[\u0600-\u06FF]/.test(document.querySelector('.set-body-title')?.innerText ?? '')");
     r.afterSwitch = await js(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang,

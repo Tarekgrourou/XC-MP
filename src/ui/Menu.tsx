@@ -205,7 +205,8 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
       ) : null}
     </div>
   );
-  return createPortal(body, document.body);
+  // Keep a dialog's menus above its scrim and outside its scrollable content.
+  return createPortal(body, returnFocus?.closest(".xc-dialog") ?? document.body);
 }
 
 /** Convenience: state + open helpers for a button-anchored menu. */
