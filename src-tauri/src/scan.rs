@@ -70,17 +70,18 @@ struct Existing {
 
 /// In-memory id caches so the writer doesn't look up artists / albums / genres per row.
 #[derive(Default)]
-struct Caches {
+pub(crate) struct Caches {
     artists: HashMap<String, i64>,
     genres: HashMap<String, i64>,
     albums: HashMap<String, i64>,
 }
 
 impl Caches {
-    fn load(c: &Connection) -> rusqlite::Result<Self> {
+    pub(crate) fn load(c: &Connection) -> rusqlite::Result<Self> {
         let mut me = Caches::default();
-        for (table, map) in [("artists", &mut me.artists), ("genres", &mut me.genres)] {
-            let mut st = c.prepare(&format!("SELECT fold, id FROM {table}"))?;
+        // artists are one identity per folded name; genres are kept exactly as tagged (v6, CR-03)
+        for (sql, map) in [("SELECT fold, id FROM artists", &mut me.artists), ("SELECT name, id FROM genres", &mut me.genres)] {
+            let mut st = c.prepare(sql)?;
             for r in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
                 let (k, v) = r?;
                 map.insert(k, v);
@@ -105,15 +106,26 @@ impl Caches {
         Ok(id)
     }
 
-    fn genre(&mut self, c: &Connection, name: &str) -> rusqlite::Result<i64> {
-        let f = fold(name);
-        if let Some(id) = self.genres.get(&f) {
+    pub(crate) fn genre(&mut self, c: &Connection, name: &str) -> rusqlite::Result<i64> {
+        if let Some(id) = self.genres.get(name) {
             return Ok(*id);
         }
-        c.execute("INSERT INTO genres(name, fold) VALUES (?1, ?2)", params![name, f])?;
+        c.execute("INSERT INTO genres(name, fold) VALUES (?1, ?2)", params![name, fold(name)])?;
         let id = c.last_insert_rowid();
-        self.genres.insert(f, id);
+        self.genres.insert(name.to_string(), id);
         Ok(id)
+    }
+
+    /// Every genre of a track, in tag order; the first is also `tracks.genre_id` (1.0 queries).
+    pub(crate) fn set_genres(&mut self, c: &Connection, track_id: i64, genres: &[String]) -> rusqlite::Result<Option<i64>> {
+        c.prepare_cached("DELETE FROM track_genres WHERE track_id = ?1")?.execute(params![track_id])?;
+        let mut first = None;
+        for (pos, g) in genres.iter().enumerate() {
+            let gid = self.genre(c, g)?;
+            first.get_or_insert(gid);
+            c.prepare_cached("INSERT INTO track_genres(track_id, genre_id, pos) VALUES (?1, ?2, ?3)")?.execute(params![track_id, gid, pos as i64])?;
+        }
+        Ok(first)
     }
 }
 
@@ -347,7 +359,7 @@ fn write_track(
             }
         })
     };
-    let genre_id = match p.genre.as_deref() {
+    let genre_id = match p.genres.first() {
         Some(g) => Some(caches.genre(c, g)?),
         None => None,
     };
@@ -357,20 +369,23 @@ fn write_track(
     let id = if let Some(id) = prev {
         c.prepare_cached(
             "UPDATE tracks SET mtime=?2, size=?3, title=?4, artist_text=?5, album_id=?6, disc=?7, track_no=?8, year=?9, genre_id=?10,
-             duration_ms=?11, codec=?12, sample_rate=?13, bit_depth=?14, bitrate=?15, missing=0, unsupported=?16, source_id=?17, path=?18 WHERE id=?1",
+             duration_ms=?11, codec=?12, sample_rate=?13, bit_depth=?14, bitrate=?15, missing=0, unsupported=?16, source_id=?17, path=?18,
+             release_type=?19, label=?20, comment=?21 WHERE id=?1",
         )?
-        .execute(params![id, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, source_id, path_s])?;
+        .execute(params![id, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, source_id, path_s, p.release_type, p.label, p.comment])?;
         c.prepare_cached("DELETE FROM track_artists WHERE track_id = ?1")?.execute(params![id])?;
         c.prepare_cached("DELETE FROM tracks_fts WHERE rowid = ?1")?.execute(params![id])?;
         id
     } else {
         c.prepare_cached(
             "INSERT INTO tracks(source_id, path, mtime, size, title, artist_text, album_id, disc, track_no, year, genre_id, duration_ms,
-             codec, sample_rate, bit_depth, bitrate, unsupported, added_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
+             codec, sample_rate, bit_depth, bitrate, unsupported, added_at, release_type, label, comment)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
         )?
-        .execute(params![source_id, path_s, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, now_ms()])?;
+        .execute(params![source_id, path_s, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, now_ms(), p.release_type, p.label, p.comment])?;
         c.last_insert_rowid()
     };
+    caches.set_genres(c, id, &p.genres)?;
     for (pos, a) in p.artists.iter().enumerate() {
         let aid = caches.artist(c, a)?;
         c.prepare_cached("INSERT OR IGNORE INTO track_artists(track_id, artist_id, pos) VALUES (?1, ?2, ?3)")?.execute(params![id, aid, pos as i64])?;

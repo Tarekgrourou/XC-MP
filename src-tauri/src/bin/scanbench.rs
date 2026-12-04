@@ -6,6 +6,7 @@
 //!   scanbench search      <lib> <db>   filter / search and row-fetch timings
 //!   scanbench real        <dir>        read every file in a real folder (read-only) and report failures
 //!   scanbench collections _ <db>      5D: favorites, playlists, pins on a throwaway database (timings + checks)
+//!   scanbench migrate     _ <db>      1.1 A: open (v6 migration + backup) and run the one-time tag re-read; use a COPY
 use rusqlite::params;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -43,6 +44,46 @@ fn scan(dbp: &Path, lib: &Path, cold: bool) -> Value {
     json!({ "stats": stats, "indexBuildMs": index_ms, "indexedTracks": n })
 }
 
+/// 1.1 Stage A gate: migration on a copy of a real library. Reports schema before / after, backup, row counts
+/// (must be equal), the re-read stats and timings.
+fn migrate(dbp: &Path) -> Value {
+    let counts = |c: &rusqlite::Connection| -> Value {
+        let n = |t: &str| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0)).unwrap_or(-1);
+        json!({ "tracks": n("tracks"), "albums": n("albums"), "artists": n("artists"), "genres": n("genres"), "favorites": n("favorites"),
+                "playlists": n("playlists"), "playlist_items": n("playlist_items"), "play_events": n("play_events"), "pins": n("pins") })
+    };
+    let (v0, before) = {
+        let c = rusqlite::Connection::open(dbp).unwrap();
+        (c.pragma_query_value(None, "user_version", |r| r.get::<_, i32>(0)).unwrap(), counts(&c))
+    };
+    let t = Instant::now();
+    let mut c = db::open(dbp).unwrap();
+    let open_ms = t.elapsed().as_secs_f64() * 1000.0;
+    let v1: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+    let backups: Vec<String> = std::fs::read_dir(dbp.parent().unwrap_or(Path::new(".")))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .filter(|n| n.contains(".bak-"))
+        .collect();
+    let pending = xcmp_lib::retag::pending(&c);
+    let t = Instant::now();
+    let stats = xcmp_lib::retag::run(&mut c, &AtomicBool::new(false), &|_, _| {}).unwrap();
+    let retag_ms = t.elapsed().as_secs_f64() * 1000.0;
+    let q = |sql: &str| c.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+    let after = counts(&c);
+    json!({
+        "schema": { "before": v0, "after": v1 }, "open_ms": open_ms, "backups": backups, "retag_pending": pending,
+        "retag": stats, "retag_ms": retag_ms, "retag_still_pending": xcmp_lib::retag::pending(&c),
+        "rows_before": before, "rows_after": after,
+        "track_genres": q("SELECT COUNT(*) FROM track_genres"),
+        "albums_by_track_artist": q("SELECT COUNT(*) FROM albums WHERE album_artist_id IS NULL AND artist_id IS NOT NULL"),
+        "albums_unknown_artist": q("SELECT COUNT(*) FROM albums WHERE artist_id IS NULL"),
+        "fk_problems": q("SELECT COUNT(*) FROM pragma_foreign_key_check"),
+        "integrity": c.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)).unwrap(),
+    })
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let cmd = args.get(1).map(String::as_str).unwrap_or("");
@@ -66,6 +107,7 @@ fn main() {
         "lyrics" => lyrics_check(&lib),
         "real" => real(&lib),
         "dump" => dump(&lib),
+        "migrate" => migrate(&dbp),
         _ => {
             eprintln!("usage: scanbench cold|incremental|mutate|verify|search <lib> <db> · scanbench real <dir>");
             std::process::exit(2);

@@ -278,7 +278,7 @@ impl Library {
         let c = self.reader();
         let mut st = c.prepare_cached(
             "SELECT ar.id, ar.name, ar.fold,
-                    (SELECT COUNT(*) FROM albums al WHERE al.album_artist_id = ar.id),
+                    (SELECT COUNT(*) FROM albums al WHERE al.artist_id = ar.id),
                     (SELECT COUNT(*) FROM track_artists ta WHERE ta.artist_id = ar.id),
                     (SELECT COUNT(*) FROM play_events p JOIN track_artists ta ON ta.track_id = p.track_id WHERE ta.artist_id = ar.id)
              FROM artists ar WHERE ar.id = ?1",
@@ -588,7 +588,7 @@ impl Library {
             let hit: Option<(i64, String, Option<String>)> = match kind.as_str() {
                 "album" => c
                     .query_row(
-                        "SELECT al.id, COALESCE(al.title, al.folder), ar.name FROM albums al LEFT JOIN artists ar ON ar.id = al.album_artist_id WHERE al.gkey = ?1",
+                        "SELECT al.id, COALESCE(al.title, al.folder), ar.name FROM albums al LEFT JOIN artists ar ON ar.id = al.artist_id WHERE al.gkey = ?1",
                         params![rf],
                         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
                     )

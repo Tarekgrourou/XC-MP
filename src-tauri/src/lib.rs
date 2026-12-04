@@ -5,12 +5,14 @@ pub mod collections;
 pub mod home;
 pub mod lyrics;
 pub mod audio;
+pub mod classify;
 pub mod db;
 pub mod identity;
 pub mod library;
 pub mod player;
 pub mod queue;
 pub mod repair;
+pub mod retag;
 pub mod scan;
 pub mod tags;
 
@@ -28,6 +30,8 @@ enum ScanJob {
     /// Boot / manual rescan of every source (incremental unless `cold`).
     All { cold: bool },
     Source { id: i64, cold: bool },
+    /// 1.1: the one-time tag re-read after the v6 migration (no-op when not pending).
+    Retag,
 }
 
 static ART: std::sync::OnceLock<Arc<art::ArtService>> = std::sync::OnceLock::new();
@@ -642,9 +646,23 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
         let Ok(mut c) = db::open(lib.db_path()) else { return };
         let mut watchers: Vec<(i64, Watcher)> = Vec::new();
         while let Ok(job) = rx.recv() {
+            if matches!(job, ScanJob::Retag) {
+                if retag::pending(&c) {
+                    let t = Instant::now();
+                    match retag::run(&mut c, &paused, &|done, total| log::debug!("retag {done}/{total}")) {
+                        Ok(s) => log::info!("tag re-read (v6) in {:?}: {s:?}", t.elapsed()),
+                        Err(e) => log::error!("tag re-read (v6) failed, resumes next start: {e}"),
+                    }
+                    if lib.rebuild().is_ok() {
+                        let _ = app.emit("library-changed", lib.total());
+                    }
+                }
+                continue;
+            }
             let targets: Vec<(i64, String, bool)> = match job {
                 ScanJob::All { cold } => scan::sources(&c).unwrap_or_default().into_iter().map(|s| (s.id, s.path, cold)).collect(),
                 ScanJob::Source { id, cold } => scan::source_path(&c, id).ok().flatten().map(|p| vec![(id, p, cold)]).unwrap_or_default(),
+                ScanJob::Retag => unreachable!(),
             };
             for (id, path, cold) in targets {
                 let last_emit = Mutex::new(Instant::now() - Duration::from_secs(1));
@@ -803,6 +821,8 @@ pub fn run() {
                     let _ = handle.emit("library-changed", lib2.total());
                 }
                 let _ = jobs2.send(ScanJob::All { cold: false });
+                // after the boot scan, so new and changed files come first
+                let _ = jobs2.send(ScanJob::Retag);
             });
             let handle = app.handle().clone();
             let player = player::Player::start(lib.clone(), None, Box::new(move |e| emit_player(&handle, e)))?;

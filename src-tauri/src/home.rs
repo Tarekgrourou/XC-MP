@@ -152,14 +152,14 @@ impl Library {
 
         // ---- album artists you came back to (last 30 days) ----
         let mut q = c.prepare_cached(
-            "SELECT al.album_artist_id, ar.name, COUNT(*) FROM play_events p JOIN tracks t ON t.id = p.track_id
-             JOIN albums al ON al.id = t.album_id JOIN artists ar ON ar.id = al.album_artist_id
-             WHERE p.played_at >= ?1 GROUP BY al.album_artist_id ORDER BY COUNT(*) DESC LIMIT 5",
+            "SELECT al.artist_id, ar.name, COUNT(*) FROM play_events p JOIN tracks t ON t.id = p.track_id
+             JOIN albums al ON al.id = t.album_id JOIN artists ar ON ar.id = al.artist_id
+             WHERE p.played_at >= ?1 GROUP BY al.artist_id ORDER BY COUNT(*) DESC LIMIT 5",
         )?;
         let artists_raw: Vec<(i64, String, u32)> = q.query_map(params![now - 30 * DAY], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
         let mut album_counts: HashMap<i64, u32> = HashMap::new();
         for (id, _, _) in &artists_raw {
-            let n: u32 = c.query_row("SELECT COUNT(*) FROM albums WHERE album_artist_id = ?1", params![id], |r| r.get(0))?;
+            let n: u32 = c.query_row("SELECT COUNT(*) FROM albums WHERE artist_id = ?1", params![id], |r| r.get(0))?;
             album_counts.insert(*id, n);
         }
         let artists_back = artists_raw.into_iter().map(|(id, name, plays)| ArtistPlays { id, name, plays, albums: album_counts[&id] }).collect();

@@ -202,6 +202,25 @@ pub(crate) fn ranks(values: &[Option<Rc<str>>]) -> Vec<u32> {
     values.iter().map(|v| v.as_ref().map_or(MISSING, |s| rank[s])).collect()
 }
 
+/// Like `ranks`, in letter-rail order (CR-11): A–Z (collator inside a letter), then `#` in Unicode order; no name last.
+pub(crate) fn rail_ranks(values: &[Option<Rc<str>>]) -> Vec<u32> {
+    let c = collator();
+    let mut distinct: Vec<Rc<str>> = values.iter().flatten().cloned().collect();
+    distinct.sort_unstable();
+    distinct.dedup();
+    let cmp = |a: &str, b: &str| crate::classify::rail_cmp(Some(a), Some(b), |x, y| c.compare(x, y));
+    distinct.sort_by(|a, b| cmp(a, b));
+    let mut rank: HashMap<Rc<str>, u32> = HashMap::with_capacity(distinct.len());
+    let mut k = 0u32;
+    for (i, s) in distinct.iter().enumerate() {
+        if i > 0 && cmp(&distinct[i - 1], s) != std::cmp::Ordering::Equal {
+            k += 1;
+        }
+        rank.insert(s.clone(), k);
+    }
+    values.iter().map(|v| v.as_ref().map_or(MISSING, |s| rank[s])).collect()
+}
+
 fn is_cjk(s: &str) -> bool {
     s.chars().any(|c| matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF))
 }

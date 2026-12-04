@@ -33,7 +33,13 @@ pub struct Parsed {
     pub disc: Option<u32>,
     pub track_no: Option<u32>,
     pub year: Option<i32>,
+    /// first genre (1.0 column); `genres` holds every genre exactly as tagged, in tag order
     pub genre: Option<String>,
+    pub genres: Vec<String>,
+    /// 1.1: release type (MusicBrainz album type / RELEASETYPE), label (or publisher), comment; as tagged
+    pub release_type: Option<String>,
+    pub label: Option<String>,
+    pub comment: Option<String>,
     pub duration_ms: Option<u64>,
     pub codec: Option<String>,
     pub sample_rate: Option<u32>,
@@ -84,6 +90,23 @@ pub fn split_artists(values: impl IntoIterator<Item = String>) -> Vec<String> {
 }
 
 /// Year from a date tag. Accepts "YYYY" and full dates "YYYY-MM-DD[...]". Anything else (e.g. "2023-04", "19xx") → None.
+/// Multi-value genres, kept exactly as tagged (CR-03: no merging, no case folding).
+/// Splits ID3v2.4 null separators and `;` only: `/` and `,` are common inside genre names (R&B/Soul).
+/// Exact duplicates are dropped; order is tag order.
+pub fn split_genres(values: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for v in values {
+        for part in v.split(['\0', ';']) {
+            if let Some(g) = clean(part) {
+                if !out.contains(&g) {
+                    out.push(g);
+                }
+            }
+        }
+    }
+    out
+}
+
 pub fn parse_year(s: &str) -> Option<i32> {
     let s = s.trim().trim_matches('\0');
     let b = s.as_bytes();
@@ -214,7 +237,11 @@ fn read_inner(path: &Path) -> ReadResult {
         p.album_artist = s(ItemKey::AlbumArtist);
         p.mb_release_group = s(ItemKey::MusicBrainzReleaseGroupId).map(|x| x.to_lowercase());
         p.compilation = s(ItemKey::FlagCompilation).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
-        p.genre = s(ItemKey::Genre);
+        p.genres = split_genres(tag.get_strings(ItemKey::Genre).map(str::to_string));
+        p.genre = p.genres.first().cloned();
+        p.release_type = s(ItemKey::MusicBrainzReleaseType);
+        p.label = s(ItemKey::Label).or_else(|| s(ItemKey::Publisher));
+        p.comment = s(ItemKey::Comment).or_else(|| s(ItemKey::Description));
         p.track_no = s(ItemKey::TrackNumber).as_deref().and_then(parse_num);
         p.disc = s(ItemKey::DiscNumber).as_deref().and_then(parse_num);
         p.year = s(ItemKey::RecordingDate).or_else(|| s(ItemKey::Year)).as_deref().and_then(parse_year);
@@ -254,6 +281,15 @@ mod tests {
         assert_eq!(split_artists(v(&["A\0AC/DC\0B"])), v(&["A", "AC/DC", "B"]));
         assert_eq!(split_artists(v(&["A", "B", "a"])), v(&["A", "B"]));
         assert_eq!(split_artists(v(&["  ", ""])), Vec::<String>::new());
+    }
+
+    #[test]
+    fn splits_genres_as_tagged() {
+        let v = |xs: &[&str]| xs.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(split_genres(v(&["Rock\0Pop"])), v(&["Rock", "Pop"]));
+        assert_eq!(split_genres(v(&["R&B/Soul; Jazz"])), v(&["R&B/Soul", "Jazz"]));
+        assert_eq!(split_genres(v(&["rock", "Rock", "rock"])), v(&["rock", "Rock"]));
+        assert_eq!(split_genres(v(&[" ", ""])), Vec::<String>::new());
     }
 
     #[test]

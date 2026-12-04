@@ -148,21 +148,25 @@ pub fn merge_track(c: &Connection, keep: i64, drop: i64) -> rusqlite::Result<()>
     c.execute("UPDATE play_events SET track_id = ?1 WHERE track_id = ?2", params![keep, drop])?;
     c.execute("DELETE FROM track_artists WHERE track_id = ?1", params![keep])?;
     c.execute("UPDATE track_artists SET track_id = ?1 WHERE track_id = ?2", params![keep, drop])?;
+    c.execute("DELETE FROM track_genres WHERE track_id = ?1", params![keep])?;
+    c.execute("UPDATE track_genres SET track_id = ?1 WHERE track_id = ?2", params![keep, drop])?;
+    // a rating survives the merge (the higher one when both have one)
+    c.execute("UPDATE tracks SET rating = max(rating, (SELECT rating FROM tracks WHERE id = ?2)) WHERE id = ?1", params![keep, drop])?;
     c.execute("DELETE FROM tracks_fts WHERE rowid IN (?1, ?2)", params![keep, drop])?;
     let row: Option<Vec<rusqlite::types::Value>> = c
         .query_row(
             "SELECT source_id, path, mtime, size, title, artist_text, album_id, disc, track_no, year, genre_id, duration_ms,
-                    codec, sample_rate, bit_depth, bitrate, unsupported FROM tracks WHERE id = ?1",
+                    codec, sample_rate, bit_depth, bitrate, unsupported, release_type, label, comment FROM tracks WHERE id = ?1",
             params![drop],
-            |r| (0..17).map(|i| r.get::<_, rusqlite::types::Value>(i)).collect(),
+            |r| (0..20).map(|i| r.get::<_, rusqlite::types::Value>(i)).collect(),
         )
         .optional()?;
     let Some(v) = row else { return Ok(()) };
     c.execute("DELETE FROM tracks WHERE id = ?1", params![drop])?;
     c.execute(
         "UPDATE tracks SET source_id=?2, path=?3, mtime=?4, size=?5, title=?6, artist_text=?7, album_id=?8, disc=?9, track_no=?10,
-         year=?11, genre_id=?12, duration_ms=?13, codec=?14, sample_rate=?15, bit_depth=?16, bitrate=?17, unsupported=?18, missing=0
-         WHERE id=?1",
+         year=?11, genre_id=?12, duration_ms=?13, codec=?14, sample_rate=?15, bit_depth=?16, bitrate=?17, unsupported=?18,
+         release_type=?19, label=?20, comment=?21, missing=0 WHERE id=?1",
         rusqlite::params_from_iter(std::iter::once(rusqlite::types::Value::Integer(keep)).chain(v)),
     )?;
     reindex_fts(c, keep)
@@ -179,13 +183,28 @@ pub fn reindex_fts(c: &Connection, id: i64) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// CR-04 artist fallback, stored in `albums.artist_id`: the album artist; else the track artist most of the album's
+/// tracks list first (ties: the earliest track); else NULL = "Unknown artist". Only rows that change are written.
+pub fn refresh_album_artists(c: &Connection) -> rusqlite::Result<()> {
+    const TRACK_ARTIST: &str = "(SELECT ta.artist_id FROM tracks t JOIN track_artists ta ON ta.track_id = t.id AND ta.pos = 0
+        WHERE t.album_id = albums.id
+        GROUP BY ta.artist_id ORDER BY COUNT(*) DESC, MIN(COALESCE(t.disc, 0) * 100000 + COALESCE(t.track_no, 0)), ta.artist_id LIMIT 1)";
+    c.execute_batch(&format!(
+        "UPDATE albums SET artist_id = album_artist_id WHERE album_artist_id IS NOT NULL AND artist_id IS NOT album_artist_id;
+         UPDATE albums SET artist_id = {TRACK_ARTIST} WHERE album_artist_id IS NULL AND artist_id IS NOT {TRACK_ARTIST};"
+    ))
+}
+
 /// Albums / artists / genres no track points at any more, and unavailable sources that have no tracks left.
+/// Then the CR-04 artist fallback for albums whose tracks changed.
 pub fn cleanup(c: &Connection) -> rusqlite::Result<()> {
+    refresh_album_artists(c)?;
     c.execute_batch(
         "DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks WHERE album_id IS NOT NULL);
          DELETE FROM artists WHERE id NOT IN (SELECT artist_id FROM track_artists)
                                AND id NOT IN (SELECT album_artist_id FROM albums WHERE album_artist_id IS NOT NULL);
-         DELETE FROM genres WHERE id NOT IN (SELECT genre_id FROM tracks WHERE genre_id IS NOT NULL);
+         DELETE FROM genres WHERE id NOT IN (SELECT genre_id FROM track_genres)
+                              AND id NOT IN (SELECT genre_id FROM tracks WHERE genre_id IS NOT NULL);
          DELETE FROM sources WHERE status IN ('offline', 'not_found') AND id NOT IN (SELECT DISTINCT source_id FROM tracks);",
     )
 }

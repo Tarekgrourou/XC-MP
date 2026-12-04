@@ -2,7 +2,7 @@
 //! sort key, filters (format, source), the A–Z / decade rail, and album detail.
 //! Rows are fetched by position in a stored view (no OFFSET), like the track views.
 
-use crate::library::{ranks, Library, Row, MISSING};
+use crate::library::{rail_ranks, Library, Row, MISSING};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -137,7 +137,7 @@ impl AlbumIndex {
              FROM albums al
              JOIN tracks t ON t.album_id = al.id
              JOIN sources s ON s.id = t.source_id
-             LEFT JOIN artists ar ON ar.id = al.album_artist_id
+             LEFT JOIN artists ar ON ar.id = al.artist_id
              LEFT JOIN (SELECT t2.album_id AS aid, COUNT(*) AS n, MAX(p.played_at) AS last
                         FROM play_events p JOIN tracks t2 ON t2.id = p.track_id GROUP BY t2.album_id) pe ON pe.aid = al.id
              GROUP BY al.id
@@ -182,8 +182,9 @@ impl AlbumIndex {
         }
         let pos_of = ids.iter().enumerate().map(|(i, id)| (*id, i as u32)).collect();
         Ok(AlbumIndex {
-            title_rank: ranks(&titles),
-            artist_rank: ranks(&artists),
+            // CR-11: name sorts follow the letter rail (# after Z, Unknown last)
+            title_rank: rail_ranks(&titles),
+            artist_rank: rail_ranks(&artists),
             ids,
             gkey,
             pos_of,
@@ -290,16 +291,9 @@ impl AlbumIndex {
     }
 }
 
-/// Rail letter: A–Z for Latin letters (accents folded), "#" for digits and symbols, "…" for other scripts.
+/// Rail letter (CR-11): A–Z with accents folded, "#" for everything else, "?" for no name (Unknown artist).
 pub(crate) fn letter(name: Option<&str>) -> String {
-    let Some(name) = name else { return "…".into() };
-    let folded = crate::identity::fold(name);
-    match folded.chars().find(|c| !c.is_whitespace()) {
-        Some(c) if c.is_ascii_alphabetic() => c.to_ascii_uppercase().to_string(),
-        Some(c) if c.is_ascii() => "#".into(),
-        Some(_) => "…".into(),
-        None => "#".into(),
-    }
+    crate::classify::rail_label(name)
 }
 
 pub struct AlbumViews {
@@ -425,7 +419,7 @@ mod tests {
     fn rail_letters() {
         assert_eq!(letter(Some("Ásgeir")), "A");
         assert_eq!(letter(Some("10cc")), "#");
-        assert_eq!(letter(Some("ليل")), "…");
-        assert_eq!(letter(None), "…");
+        assert_eq!(letter(Some("ليل")), "#");
+        assert_eq!(letter(None), "?");
     }
 }
