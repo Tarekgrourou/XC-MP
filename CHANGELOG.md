@@ -17,3 +17,20 @@
 
 ### Change requests (open)
 - **CR-01 App icon (logged 2026-12-03).** The frozen v1.0 package has no app icon, so the Windows installer, taskbar and Start menu use a plain placeholder: `src-tauri/icons/placeholder.svg`, the disc from the sprite on a flat square, ink on the light surface. Tarek is making the real icon. To swap it in, save a 1024 × 1024 PNG as `src-tauri/icons/source.png` and run `npm run icons`, which regenerates every size. The design package should add the icon in v1.1.
+
+## 1.0.0-rc.2 · 2026-12-04
+
+Fixes from rc.1 real-library testing (`docs/ISSUES.md`): A bugs, B design mismatches, C1 approved for v1. No new features, no design changes.
+
+- A1, A3, A4, A9: Sources re-link renamed or moved folders, merge nested sources and show "folder not found".
+- A2: Rescan, Change location and Remove on every source; the remove confirm shows the item count.
+- A4: A scan reports progress as soon as it starts, so the health chip never says "up to date" mid-scan.
+- A5: Dragging a row inside Up next reorders it instead of adding a copy.
+- A6, B2: The queue panel and Ctrl K show album artwork.
+- A7, B6, B7: Home has See all on Favorites and New, Play favorites / Shuffle, and covers in favorite rows.
+- A8, B1, B4, B5: The play bar seek grows with the window and the device name ellipsizes; Home fills the workspace; tab labels ellipsize.
+- B3: Sidebar Artists tree album rows show the cover before title and year.
+- B8: Info panel groups are Track, Source audio, File and Output.
+- B9: Home has no doubled gap above the first section.
+- C1: The mouse wheel over the volume control changes the volume.
+- Also: Settings menus open above the dialog and every option can be clicked; the play bar seek group fits its column at the minimum width; Sidebar A–Z scrolls the letter heading to the top of the artist list; Albums restore the open preview and viewport when you come back.
