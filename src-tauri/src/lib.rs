@@ -289,6 +289,13 @@ fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: a
     st.lib.albums_query_locating(sort, dir, format, source, false, block_start, n, locate.unwrap_or_default())
 }
 
+/// Selected albums in an album view (Select all, Ctrl / Shift clicks): their ids and track ids.
+#[tauri::command(rename_all = "camelCase")]
+fn albums_selection(st: State<AppState>, view_id: u64, positions: Option<Vec<u32>>) -> serde_json::Value {
+    let (albums, tracks) = st.lib.albums_selection(view_id, positions);
+    serde_json::json!({ "albums": albums, "tracks": tracks })
+}
+
 #[tauri::command(rename_all = "camelCase")]
 fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<albums::AlbumRow> {
     st.lib.albums_rows(view_id, start, n)
@@ -903,7 +910,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
+            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,

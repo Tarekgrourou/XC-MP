@@ -7,7 +7,7 @@ const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
   import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
 
 export type AlbumSortKey = "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
-export type FormatFilter = "all" | "flac" | "hiRes" | "lossy";
+export type FormatFilter = "all" | "lossless" | "hiRes" | "lossy";
 
 export interface AlbumRow {
   id: number;
@@ -21,6 +21,12 @@ export interface AlbumRow {
   offline: boolean;
   /** in Favorites (5D) */
   favorite: boolean;
+  /** List view (CR-05): format as plain text when every track shares it, the shared genre, source, first added (ms), plays */
+  format?: string;
+  genre?: string;
+  sourceId: number;
+  added: number;
+  plays: number;
 }
 
 export interface RailEntry {
@@ -63,6 +69,8 @@ export const albums = {
   query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null]) =>
     invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate }),
   rows: (viewId: number, start: number, n: number) => invoke<AlbumRow[]>("albums_rows", { viewId, start, n }),
+  /** a selection in a view (positions), or every album when positions is null: album ids and their tracks */
+  selection: (viewId: number, positions: number[] | null) => invoke<{ albums: number[]; tracks: number[] }>("albums_selection", { viewId, positions }),
   detail: (id: number) => invoke<AlbumDetail | null>("album_detail", { id }),
 };
 

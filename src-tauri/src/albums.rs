@@ -394,6 +394,31 @@ impl Library {
         AlbumViewInfo { view_id, count: view.len(), total: idx.len(), ms: t0.elapsed().as_secs_f64() * 1000.0, rail_kind, rail, rows_start, rows, positions }
     }
 
+    /// Album ids and their track ids for a selection in an album view (grid / list Select all, Ctrl / Shift
+    /// clicks): `positions` in the view, or every album when None. Albums in view order, tracks in album order.
+    pub fn albums_selection(&self, view_id: u64, positions: Option<Vec<u32>>) -> (Vec<i64>, Vec<i64>) {
+        let Some(aidx) = self.album_index() else { return (vec![], vec![]) };
+        let Some(view) = self.album_views.lock().unwrap().map.get(&view_id).cloned() else { return (vec![], vec![]) };
+        let album_ids: Vec<i64> = match positions {
+            Some(mut ps) => {
+                ps.sort_unstable();
+                ps.dedup();
+                ps.iter().filter_map(|i| view.get(*i as usize)).map(|p| aidx.ids[*p as usize]).collect()
+            }
+            None => view.iter().map(|p| aidx.ids[*p as usize]).collect(),
+        };
+        let Some(idx) = self.index.read().unwrap().clone() else { return (album_ids, vec![]) };
+        let slot: HashMap<i64, usize> = album_ids.iter().enumerate().map(|(i, a)| (*a, i)).collect();
+        let mut per: Vec<Vec<i64>> = vec![Vec::new(); album_ids.len()];
+        // library order keeps disc → track inside an album
+        for p in idx.library_order().iter() {
+            if let Some(i) = slot.get(&idx.album_of[*p as usize]) {
+                per[*i].push(idx.ids[*p as usize]);
+            }
+        }
+        (album_ids, per.concat())
+    }
+
     pub fn albums_rows(&self, view_id: u64, start: usize, n: usize) -> Vec<AlbumRow> {
         let Some(idx) = self.album_index() else { return vec![] };
         let Some(view) = self.album_views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
