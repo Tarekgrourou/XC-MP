@@ -9,7 +9,7 @@ import { Icon } from "../../ui/Icon";
 
 interface Props {
   id: number;
-  px: 256 | 600;
+  px: 256 | 512 | 600;
   /** artwork version (library changes): pass from the page, or leave out to subscribe here */
   version: number;
   className?: string;

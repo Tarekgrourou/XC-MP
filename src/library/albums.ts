@@ -76,7 +76,7 @@ export function useArtVersion() {
   return useSyncExternalStore(client.subscribeChanged, client.getChanged);
 }
 
-export const artUrl = (id: number, px: 256 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
+export const artUrl = (id: number, px: 256 | 512 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
 
 // ---------- Home (Stage 5C) ----------
 export interface Unfinished extends AlbumRow {

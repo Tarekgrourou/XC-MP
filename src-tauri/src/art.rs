@@ -26,8 +26,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Instant, UNIX_EPOCH};
 
-/// Thumbnail edge sizes: cards (256) and headers / previews (600).
-pub const SIZES: [u32; 2] = [256, 600];
+/// Thumbnail edge sizes: cards (256), large grid tiles at 3–4 across (512, CR-05) and headers (600).
+/// 256 and 600 are made together on first request; 512 only when a large tile asks for it.
+pub const SIZES: [u32; 3] = [256, 512, 600];
+const LARGE_TILE: u32 = 512;
+
+/// The cached size that serves a request for `px`.
+pub fn size_for(px: u32) -> u32 {
+    SIZES.into_iter().find(|s| px <= *s).unwrap_or(SIZES[SIZES.len() - 1])
+}
 const MAX_SIDE: u32 = 8000;
 const MAX_ALLOC: u64 = 192 * 1024 * 1024;
 /// Images smaller than this on either side are treated as no art (tracking pixels, broken placeholders).
@@ -118,7 +125,7 @@ impl ArtService {
 
     /// Answer from the cache when the recorded source is unchanged; otherwise queue a job.
     pub fn request(self: &Arc<Self>, album: i64, px: u32, respond: Respond) {
-        let px = if px > SIZES[0] { SIZES[1] } else { SIZES[0] };
+        let px = size_for(px);
         match self.cached(album, px) {
             Some(Reply::Image(b)) => {
                 self.stats.hits.fetch_add(1, Ordering::Relaxed);
@@ -260,7 +267,10 @@ impl ArtService {
         };
         let mut out = Vec::new();
         for size in SIZES {
-            // make both sizes from one decode; the large one is cheap once the image is in memory
+            if size == LARGE_TILE && px != LARGE_TILE {
+                continue; // only for large grid tiles: keeps scan-time work and disk use as in 1.0
+            }
+            // make the sizes from one decode; the large ones are cheap once the image is in memory
             let thumb = if img.width() > size || img.height() > size { img.thumbnail(size, size) } else { img.clone() };
             let mut buf = Vec::new();
             let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 85);
@@ -392,6 +402,16 @@ mod tests {
         let mut cut = jpeg(400, 400);
         cut.truncate(cut.len() / 3);
         let _ = decode(&cut); // truncated: the lenient JPEG decoder may return the readable part; never panics
+    }
+
+    #[test]
+    fn requested_sizes_map_to_cached_ones() {
+        assert_eq!(size_for(64), 256);
+        assert_eq!(size_for(256), 256);
+        assert_eq!(size_for(300), 512);
+        assert_eq!(size_for(512), 512);
+        assert_eq!(size_for(600), 600);
+        assert_eq!(size_for(2000), 600);
     }
 
     #[test]
