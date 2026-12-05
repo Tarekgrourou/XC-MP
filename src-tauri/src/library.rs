@@ -448,6 +448,11 @@ impl Index {
         (perm, false)
     }
 
+    /// Library order (artist → album → disc → track), cached like any sort.
+    pub(crate) fn library_order(&self) -> Arc<Vec<u32>> {
+        self.sorted(SortSpec { key: SortKey::Library, dir: 1 }).0
+    }
+
     /// Does track `p` pass the Browse narrowing?
     pub(crate) fn passes(&self, p: usize, n: &Narrow) -> bool {
         (n.quality == 0 || self.quality[p] == n.quality)

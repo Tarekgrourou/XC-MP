@@ -374,6 +374,22 @@ impl Library {
         Ok(ids.iter().filter_map(|id| heads.remove(id)).collect())
     }
 
+    /// Track ids of a Browse group in library order, narrowed by the quality chip (Play all · Shuffle).
+    pub fn browse_track_ids(&self, kind: GroupKind, key: i64, quality: u8) -> Vec<i64> {
+        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
+        let narrow = crate::library::Narrow {
+            quality,
+            genre: (kind == GroupKind::Genres).then_some(key),
+            decade: (kind == GroupKind::Decades).then_some(key as i32),
+        };
+        idx.library_order()
+            .iter()
+            .map(|p| *p as usize)
+            .filter(|p| idx.passes(*p, &narrow) && (kind != GroupKind::Artists || idx.artist_of[*p] == key))
+            .map(|p| idx.ids[p])
+            .collect()
+    }
+
     /// A track's genres as tagged, in tag order (Go to genre, CR-12).
     pub fn track_genres(&self, track_id: i64) -> rusqlite::Result<Vec<GenreRef>> {
         let c = self.reader.lock().unwrap();
@@ -456,5 +472,59 @@ mod tests {
         let t = Tracks { album: &album, artist: &artist, year: &year, album_year: &album_year, duration: &duration, plays: &plays, last: &last, quality: &q, genre_off: &off, genre_list: &list };
         let g = aggregate(&t, GroupKind::Decades, 0);
         assert_eq!(g.iter().find(|g| g.key == 2000).unwrap().albums, vec![12, 11]);
+    }
+
+    /// Songs › Grouped through the real query path: album groups in album-artist order, starts returned with the
+    /// view, and the quality chip / genre narrowing applied before grouping.
+    #[test]
+    fn songs_grouped_query() {
+        use crate::library::{Library, SortKey, SortSpec};
+        let dir = std::env::temp_dir().join(format!("xcmp-browse-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("library.db");
+        let c = crate::db::open(&db).unwrap();
+        c.execute("INSERT INTO sources(path, status) VALUES ('M:/', 'ok')", []).unwrap();
+        c.execute_batch(
+            "INSERT INTO artists(id, name, fold) VALUES (1, 'Beta', 'beta'), (2, 'Alpha', 'alpha');
+             INSERT INTO genres(id, name, fold) VALUES (1, 'Rock', 'rock'), (2, 'Jazz', 'jazz');
+             INSERT INTO albums(id, gkey, folder, title, artist_id, year) VALUES (10, 'b1', 'f', 'Zed', 1, 2001), (11, 'a1', 'f', 'Moon', 2, 1999), (12, 'a2', 'f', 'Apple', 2, 2010);",
+        )
+        .unwrap();
+        // (id, album, track_no, codec, bits, rate)
+        for (id, album, no, codec, bits, rate) in [(1, 10, 1, "FLAC", 16, 44100), (2, 10, 2, "FLAC", 24, 96000), (3, 11, 1, "MP3", 0, 44100), (4, 12, 2, "FLAC", 16, 44100), (5, 12, 1, "FLAC", 16, 44100)] {
+            c.execute(
+                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, track_no, codec, bit_depth, sample_rate)
+                 VALUES (?1, 1, ?2, 0, 1, 't', 1000, 0, ?3, ?4, ?5, NULLIF(?6, 0), ?7)",
+                params![id, format!("M:/{id}.x"), album, no, codec, bits, rate],
+            )
+            .unwrap();
+        }
+        c.execute_batch("INSERT INTO track_genres(track_id, genre_id, pos) VALUES (1, 1, 0), (1, 2, 1), (3, 2, 0);").unwrap();
+        drop(c);
+        let lib = Library::open(&db).unwrap();
+        lib.rebuild().unwrap();
+        let q = |key: SortKey, dir: i8, narrow: crate::library::Narrow| lib.query_browse(SortSpec { key, dir }, true, narrow, "", false, None, 0, 50).unwrap();
+        let all = crate::library::Narrow::default();
+        // Album artist: Alpha (Apple 2010, Moon 1999 by title) then Beta (Zed); tracks in disc / track order
+        let v = q(SortKey::AlbumArtist, 1, all);
+        assert_eq!(v.group_albums, vec![12, 11, 10]);
+        assert_eq!(v.groups, vec![0, 2, 3]);
+        assert_eq!(v.rows.iter().map(|r| r.id).collect::<Vec<_>>(), vec![5, 4, 3, 1, 2]);
+        // Year, newest first
+        assert_eq!(q(SortKey::Year, -1, all).group_albums, vec![12, 10, 11]);
+        // Album title A–Z
+        assert_eq!(q(SortKey::Album, 1, all).group_albums, vec![12, 11, 10]);
+        // Hi-Res chip: only track 2 (24 bit / 96 kHz)
+        let v = q(SortKey::AlbumArtist, 1, crate::library::Narrow { quality: 2, ..all });
+        assert_eq!((v.count, v.group_albums.clone()), (1, vec![10]));
+        // Lossless chip: album 10 keeps only its 16-bit track
+        let v = q(SortKey::AlbumArtist, 1, crate::library::Narrow { quality: 1, ..all });
+        assert_eq!((v.count, v.groups.clone(), v.group_albums.clone()), (3, vec![0, 2], vec![12, 10]));
+        // Genre Jazz (tracks 1 and 3); no genre tag (2, 4, 5)
+        assert_eq!(q(SortKey::AlbumArtist, 1, crate::library::Narrow { genre: Some(2), ..all }).count, 2);
+        assert_eq!(q(SortKey::AlbumArtist, 1, crate::library::Narrow { genre: Some(0), ..all }).count, 3);
+        // Group track ids for Shuffle: genre Jazz under the Lossy chip → track 3
+        assert_eq!(lib.browse_track_ids(GroupKind::Genres, 2, 3), vec![3]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

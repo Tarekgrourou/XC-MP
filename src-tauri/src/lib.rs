@@ -162,6 +162,16 @@ fn library_query(st: State<AppState>, sort: SortSpec, filter: String, hide_unava
 
 // ---------- Browse (1.1 Stage B, CR-03) ----------
 
+/// Browse group kinds for Play all / Shuffle: "albumArtist" (CR-04 artist key), "genre", "decade".
+fn browse_kind(kind: &str) -> Option<browse::GroupKind> {
+    match kind {
+        "albumArtist" => Some(browse::GroupKind::Artists),
+        "genre" => Some(browse::GroupKind::Genres),
+        "decade" => Some(browse::GroupKind::Decades),
+        _ => None,
+    }
+}
+
 #[tauri::command(rename_all = "camelCase")]
 #[allow(clippy::too_many_arguments)]
 fn browse_query(st: State<AppState>, sort: SortSpec, grouped: bool, narrow: library::Narrow, filter: String, hide_unavailable: bool, block_start: usize, n: usize) -> Res<ViewInfo> {
@@ -394,12 +404,15 @@ fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
 
 /// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
 #[tauri::command(rename_all = "camelCase")]
-fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String) -> Res<()> {
-    let ids = match kind.as_str() {
-        "album" => st.lib.album_track_ids(id),
-        "playlist" => st.lib.playlist_track_ids(id),
-        "favorites" => st.lib.favorite_track_ids(),
-        _ => st.lib.artist_track_ids(id),
+fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String, quality: Option<u8>) -> Res<()> {
+    let ids = match browse_kind(&kind) {
+        Some(k) => Ok(st.lib.browse_track_ids(k, id, quality.unwrap_or(0))),
+        None => match kind.as_str() {
+            "album" => st.lib.album_track_ids(id),
+            "playlist" => st.lib.playlist_track_ids(id),
+            "favorites" => st.lib.favorite_track_ids(),
+            _ => st.lib.artist_track_ids(id),
+        },
     }
     .map_err(err)?;
     match mode.as_str() {
@@ -527,7 +540,10 @@ fn playlist_move(app: tauri::AppHandle, st: State<AppState>, id: i64, from: Vec<
 
 /// Track ids of an album / artist / playlist / the favorites, in play order ("Add to playlist" on a group).
 #[tauri::command(rename_all = "camelCase")]
-fn group_track_ids(st: State<AppState>, kind: String, id: i64) -> Res<Vec<i64>> {
+fn group_track_ids(st: State<AppState>, kind: String, id: i64, quality: Option<u8>) -> Res<Vec<i64>> {
+    if let Some(k) = browse_kind(&kind) {
+        return Ok(st.lib.browse_track_ids(k, id, quality.unwrap_or(0)));
+    }
     match kind.as_str() {
         "album" => st.lib.album_track_ids(id),
         "playlist" => st.lib.playlist_track_ids(id),
