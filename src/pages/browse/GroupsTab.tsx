@@ -1,0 +1,553 @@
+// Browse › Artists · Genres · Decades (CR-03). Grouped: one block per group (header + album strip), virtualized,
+// with the letter index when sorted by name. Table (Artists, Genres): sortable directory rows, virtualized.
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { albumHeads, browse, type GroupKind, type GroupRow, type GroupSort, type GroupsView, type Quality } from "../../library/browse";
+import { library } from "../../library/client";
+import { actions } from "../../library/actions";
+import { num, t, type MessageKey } from "../../i18n";
+import { usePrefs } from "../../prefs/prefs";
+import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
+import { railLetter } from "../../library/rail";
+import { Button } from "../../ui/controls";
+import { Icon } from "../../ui/Icon";
+import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
+import { createRangeStore, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { AlbumArtLive } from "../albums/AlbumArt";
+import { formatLength } from "../albums/AlbumTracklist";
+import { monogram } from "../artists/ArtistAvatar";
+import { relative } from "../home/HomePage";
+import { ToolButton } from "../TableControls";
+import { tabSession, updateBrowse, useBrowse, type GroupSortSpec } from "./browse-state";
+import { ViewSegment } from "./SongsParts";
+
+const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const sum = (...names: string[]) => names.reduce((s, n) => s + cssPx(n), 0);
+/** Artists Table sorts by name and shows no play numbers until this many plays are counted (CR-13). */
+const PLAYS_NEEDED = 20;
+
+type Item = { kind: "letter"; letter: string; n: number } | { kind: "group"; g: GroupRow };
+
+const isUnknown = (kind: GroupKind, g: GroupRow) => (kind === "decades" ? g.key < 0 : g.key === 0);
+export function groupName(kind: GroupKind, g: GroupRow): string {
+  if (!isUnknown(kind, g)) return g.name ?? "";
+  return t(kind === "artists" ? "albums.rail.unknown" : kind === "genres" ? "browse.noGenre" : "browse.unknownYear");
+}
+const share = (n: number, of: number) => t("browse.share", { n: of ? (Math.round((n / of) * 1000) / 10).toLocaleString() : "0" });
+
+/** Open a group: artist page, or (until the Stage E pages) Browse › Songs narrowed to the genre or decade. */
+function openGroup(kind: GroupKind, g: GroupRow) {
+  if (kind === "artists") {
+    if (g.key > 0) navigate("artist", { artistId: g.key });
+    return;
+  }
+  const name = groupName(kind, g);
+  navigate("browse", kind === "genres" ? { tab: "songs", genre: g.key, narrowName: name } : { tab: "songs", decade: g.key, narrowName: name });
+}
+
+const playKind = (kind: GroupKind): "albumArtist" | "genre" | "decade" => (kind === "artists" ? "albumArtist" : kind === "genres" ? "genre" : "decade");
+
+interface Props {
+  kind: GroupKind;
+  entry: NavEntry;
+  scrollRef: RefObject<HTMLElement | null>;
+  quality: Quality;
+  totalPlays: number;
+  /** Browse header + tabs + scan banner */
+  top: ReactNode;
+  chips: ReactNode;
+  /** a quality chip with no tracks (CR-13) */
+  chipEmpty?: ReactNode;
+}
+
+export function GroupsTab({ kind, entry, scrollRef, quality, totalPlays, top, chips, chipEmpty }: Props) {
+  const client = library();
+  const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
+  const { memory } = useBrowse();
+  const { density } = usePrefs();
+  const viewKind: "grouped" | "table" = kind === "artists" ? memory.artistsView : kind === "genres" ? memory.genresView : "grouped";
+  const stored: GroupSortSpec = kind === "artists" ? memory.artistsSort[viewKind] : kind === "genres" ? memory.genresSort[viewKind] : memory.decadesSort;
+  // CR-13: before 20 counted plays the Artists Table sorts by Artist and shows no play numbers
+  const beforePlays = kind === "artists" && viewKind === "table" && totalPlays < PLAYS_NEEDED;
+  const sort: GroupSortSpec = beforePlays && (stored.key === "plays" || stored.key === "lastPlayed") ? { key: "name", dir: 1 } : stored;
+  const session = tabSession(kind);
+  const [filter, setFilter] = useState(session.filter);
+  // the rows and the sort they were fetched with (letters follow the rows, not a sort still on its way)
+  const [view, setView] = useState<(GroupsView & { byKey: GroupSort }) | null>(null);
+  const filterRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    void client.ready.then(() => browse.groups(kind, quality, sort.key, sort.dir, filter)).then((v) => live && setView({ ...v, byKey: sort.key }));
+    return () => {
+      live = false;
+    };
+  }, [client, kind, quality, sort.key, sort.dir, filter, changed]);
+  useEffect(() => {
+    session.filter = filter;
+    saveEntry(entry, { filter });
+  }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ctrl F focuses the filter
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && filterRef.current) {
+        e.preventDefault();
+        filterRef.current.focus();
+        filterRef.current.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const setSort = (s: GroupSortSpec) => {
+    if (kind === "artists") updateBrowse({ artistsSort: { ...memory.artistsSort, [viewKind]: s } });
+    else if (kind === "genres") updateBrowse({ genresSort: { ...memory.genresSort, [viewKind]: s } });
+    else updateBrowse({ decadesSort: s });
+  };
+  const setViewKind = (v: "grouped" | "table") => (kind === "artists" ? updateBrowse({ artistsView: v }) : updateBrowse({ genresView: v }));
+
+  const rows = view?.rows ?? [];
+  const byName = view?.byKey === "name" && kind === "artists";
+  const items = useMemo<Item[]>(() => {
+    if (!byName) return rows.map((g) => ({ kind: "group", g }));
+    const out: Item[] = [];
+    const counts = new Map<string, number>();
+    const letterOf = (g: GroupRow) => (g.key === 0 ? "?" : railLetter(g.name ?? ""));
+    for (const g of rows) counts.set(letterOf(g), (counts.get(letterOf(g)) ?? 0) + 1);
+    let current = "";
+    for (const g of rows) {
+      const l = letterOf(g);
+      if (l !== current) {
+        current = l;
+        out.push({ kind: "letter", letter: l, n: counts.get(l) ?? 0 });
+      }
+      out.push({ kind: "group", g });
+    }
+    return out;
+  }, [rows, byName]);
+
+  const filtered = filter.trim() !== "" || quality !== 0;
+  const total = view?.rows.length ?? 0;
+  const noun: MessageKey = kind === "artists" ? "browse.count.artists" : kind === "genres" ? "browse.count.genres" : "browse.count.decades";
+  const unknown = rows.find((g) => isUnknown(kind, g));
+  const tracked = view ? view.tracks - (unknown?.tracks ?? 0) : 0;
+
+  return (
+    <div className="page bz-page">
+      {top}
+      <div className="tm-toolbar" role="toolbar" aria-label={t(`browse.tab.${kind}` as MessageKey)}>
+        {kind !== "decades" ? (
+          <label className="tm-filter">
+            <Icon name="filter" size="sm" />
+            <input
+              ref={filterRef}
+              className="t-body"
+              type="search"
+              placeholder={t(kind === "artists" ? "browse.filter.artists" : "browse.filter.genres")}
+              aria-label={t(kind === "artists" ? "browse.filter.artists" : "browse.filter.genres")}
+              aria-keyshortcuts="Control+F"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && filter) {
+                  e.stopPropagation();
+                  setFilter("");
+                }
+              }}
+            />
+          </label>
+        ) : null}
+        <span className="t-meta tm-count" data-filtered={filtered || undefined} aria-live="polite">
+          {view ? (filter.trim() ? t("allMusic.count.filtered", { shown: total, total: total }) : t(noun, { n: total })) : ""}
+        </span>
+        <span className="tm-spacer" />
+        {kind !== "decades" ? (
+          <ViewSegment
+            label={t("browse.view.label")}
+            value={viewKind}
+            options={[
+              { value: "grouped", label: t("browse.view.grouped") },
+              { value: "table", label: t("browse.view.table") },
+            ]}
+            onChange={setViewKind}
+          />
+        ) : null}
+        <GroupSortButton kind={kind} sort={sort} onChange={setSort} lockedToName={beforePlays} />
+      </div>
+      {chips}
+      {kind === "genres" && view && view.tracks ? <p className="t-meta bz-note">{t("browse.genres.note", { pct: share(tracked, view.tracks) })}</p> : null}
+      {kind === "decades" && view && view.tracks ? <p className="t-meta bz-note">{t("browse.decades.note", { pct: share(tracked, view.tracks) })}</p> : null}
+      {beforePlays ? <p className="t-meta bz-note">{t("browse.beforePlays", { n: PLAYS_NEEDED })}</p> : null}
+      {view && !rows.length && chipEmpty && !filter.trim() ? (
+        <div className="tm-empty">{chipEmpty}</div>
+      ) : view && !rows.length ? (
+        <div className="tm-empty">
+          <p className="t-heading">{t("allMusic.empty.noMatch.title")}</p>
+        </div>
+      ) : viewKind === "table" ? (
+        <GroupTable kind={kind} rows={rows} sort={sort} onSort={setSort} tracks={view?.tracks ?? 0} hidePlays={beforePlays} scrollRef={scrollRef} entry={entry} density={density} showRail={byName} items={items} />
+      ) : (
+        <GroupedList kind={kind} items={items} tracks={view?.tracks ?? 0} quality={quality} scrollRef={scrollRef} entry={entry} density={density} showRail={byName} />
+      )}
+    </div>
+  );
+}
+
+// ---------- sort menu ----------
+
+const SORT_KEYS: Record<GroupKind, GroupSort[]> = {
+  artists: ["name", "albums", "tracks", "length", "plays", "lastPlayed"],
+  genres: ["tracks", "name", "albums", "artists", "plays", "lastPlayed"],
+  decades: ["name"],
+};
+const sortName = (kind: GroupKind, s: GroupSortSpec): string =>
+  kind === "decades" ? t(s.dir === -1 ? "browse.decades.newest" : "browse.decades.oldest") : t(`browse.sort.${s.key}` as MessageKey);
+
+function GroupSortButton({ kind, sort, onChange, lockedToName }: { kind: GroupKind; sort: GroupSortSpec; onChange: (s: GroupSortSpec) => void; lockedToName: boolean }) {
+  const menu = useMenu();
+  const entries: MenuEntry[] =
+    kind === "decades"
+      ? [
+          { id: "new", label: t("browse.decades.newest"), checked: sort.dir === -1, onSelect: () => onChange({ key: "name", dir: -1 }) },
+          { id: "old", label: t("browse.decades.oldest"), checked: sort.dir === 1, onSelect: () => onChange({ key: "name", dir: 1 }) },
+        ]
+      : [
+          { kind: "heading", id: "h", label: t("browse.sort.heading") },
+          ...SORT_KEYS[kind].map(
+            (k): MenuEntry => ({
+              id: k,
+              label: t(`browse.sort.${k}` as MessageKey),
+              checked: sort.key === k,
+              disabled: lockedToName && (k === "plays" || k === "lastPlayed"),
+              // numbers start biggest first; names A–Z
+              onSelect: () => onChange({ key: k, dir: k === "name" ? 1 : -1 }),
+            }),
+          ),
+          { kind: "separator", id: "s" },
+          { id: "asc", label: t("sort.ascending"), checked: sort.dir === 1, onSelect: () => onChange({ ...sort, dir: 1 }) },
+          { id: "desc", label: t("sort.descending"), checked: sort.dir === -1, onSelect: () => onChange({ ...sort, dir: -1 }) },
+        ];
+  return (
+    <>
+      <ToolButton onOpen={(el) => menu.openFromButton(el, "end")} expanded={!!menu.state}>
+        {kind === "decades" ? null : <span className="tm-tbtn-key">{t("sort.button")}</span>}
+        <span className="tm-tbtn-val">
+          {sortName(kind, sort)}
+          {kind === "decades" || sort.key === "name" ? "" : sort.dir === 1 ? " ↑" : " ↓"}
+        </span>
+      </ToolButton>
+      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("sort.button")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+    </>
+  );
+}
+
+// ---------- shared: virtual list plumbing and the letter index ----------
+
+function useListOffset(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
+  const [m, setM] = useState(0);
+  useLayoutEffect(() => {
+    let el = ref.current as HTMLElement | null;
+    let y = 0;
+    // offset of the list inside the scrolling workspace
+    while (el && !el.classList.contains("workspace")) {
+      y += el.offsetTop;
+      el = el.offsetParent as HTMLElement | null;
+    }
+    setM(y);
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  return m;
+}
+
+function LetterRail({ items, onJump }: { items: Item[]; onJump: (i: number) => void }) {
+  return (
+    <nav className="az-rail bz-rail" aria-label={t("albums.rail.label")}>
+      {items.map((it, i) =>
+        it.kind === "letter" ? (
+          <button key={it.letter} type="button" className="az-letter t-badge" aria-label={t("tree.letter", { letter: it.letter, n: it.n })} onClick={() => onJump(i)}>
+            {it.letter}
+          </button>
+        ) : null,
+      )}
+    </nav>
+  );
+}
+
+// ---------- Grouped ----------
+
+interface ListProps {
+  kind: GroupKind;
+  items: Item[];
+  tracks: number;
+  scrollRef: RefObject<HTMLElement | null>;
+  entry: NavEntry;
+  density: string;
+  showRail: boolean;
+}
+
+function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, showRail }: ListProps & { quality: Quality }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // block: padding · header · gap · cover · caption (title + year) · divider. Letter heading: control.md.
+  const sizes = useMemo(
+    () => ({
+      block: sum("--space-400", "--space-400", "--control-lg", "--space-300", "--art-md", "--space-150", "--type-body-line", "--type-meta-line", "--border-1"),
+      letter: cssPx("--control-md"),
+      tile: cssPx("--art-md"),
+      gap: cssPx("--space-400"),
+    }),
+    [density], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const fit = Math.max(1, Math.floor((width + sizes.gap) / (sizes.tile + sizes.gap)));
+  // artists: up to 6 covers, more than 6 → 5 + "+N more albums" (CR-03); genres and decades fill the width
+  const maxTiles = kind === "artists" ? Math.min(6, fit) : fit;
+  const margin = useListOffset(listRef, [items.length > 0]);
+  const ranges = useMemo(() => createRangeStore(4), []);
+  const restored = useRef(!entry.scrollTop);
+  const virtualizer = useQuietVirtualizer(
+    { count: items.length, getScrollElement: () => scrollRef.current, estimateSize: (i) => (items[i]?.kind === "letter" ? sizes.letter : sizes.block), overscan: 4, scrollMargin: margin },
+    (v) => {
+      const vi = v.getVirtualItems();
+      ranges.set(vi[0]?.index ?? 0, vi[vi.length - 1]?.index ?? -1, v.options.count);
+      if (restored.current) saveEntry(entry, { scrollTop: scrollRef.current?.scrollTop ?? 0 });
+    },
+  );
+  useEffect(() => virtualizer.measure(), [sizes, items, virtualizer]);
+  useLayoutEffect(() => {
+    if (restored.current || !items.length || !scrollRef.current) return;
+    restored.current = true;
+    scrollRef.current.scrollTop = entry.scrollTop ?? 0;
+  });
+  const r = useSyncExternalStore(ranges.subscribe, ranges.get);
+  useEffect(() => {
+    const want: number[] = [];
+    for (let i = r.from; i <= r.to; i++) {
+      const it = items[i];
+      if (it?.kind === "group") want.push(...it.g.strip.slice(0, maxTiles));
+    }
+    albumHeads.want(want);
+  }, [items, r.from, r.to, maxTiles]);
+
+  const out = [];
+  const starts = virtualizer.measurementsCache;
+  for (let i = r.from; i <= r.to && i < items.length; i++) {
+    const it = items[i];
+    const y = (starts[i]?.start ?? 0) - margin;
+    out.push(
+      it.kind === "letter" ? (
+        <h2 key={`l${it.letter}`} className="bz-letter t-caption" style={{ translate: `0 ${y}px` }}>
+          {it.letter}
+        </h2>
+      ) : (
+        <GroupBlock key={`g${it.g.key}`} kind={kind} g={it.g} y={y} tracks={tracks} quality={quality} maxTiles={maxTiles} />
+      ),
+    );
+  }
+  return (
+    <div className="bz-body">
+      <div ref={listRef} className="bz-list" role="list" style={{ blockSize: virtualizer.getTotalSize() }}>
+        {out}
+      </div>
+      {showRail ? <LetterRail items={items} onJump={(i) => virtualizer.scrollToIndex(i, { align: "start" })} /> : null}
+    </div>
+  );
+}
+
+const GroupBlock = memo(function GroupBlock({ kind, g, y, tracks, quality, maxTiles }: { kind: GroupKind; g: GroupRow; y: number; tracks: number; quality: Quality; maxTiles: number }) {
+  const name = groupName(kind, g);
+  const unknown = isUnknown(kind, g);
+  const facts =
+    kind === "artists"
+      ? [t("albums.meta", { n: g.albums }), t("album.tracks", { n: g.tracks }), formatLength(g.durationMs / 1000)]
+      : kind === "genres"
+        ? [t("album.tracks", { n: g.tracks }), share(g.tracks, tracks), t("albums.meta", { n: g.albums }), t("browse.count.artists", { n: g.artists })]
+        : [t("album.tracks", { n: g.tracks }), share(g.tracks, tracks), t("albums.meta", { n: g.albums })];
+  const more = g.albums > maxTiles;
+  const shown = more ? g.strip.slice(0, Math.max(0, maxTiles - 1)) : g.strip.slice(0, maxTiles);
+  const canOpen = kind !== "artists" || !unknown;
+  return (
+    <section className="bz-group" role="listitem" aria-label={name} style={{ translate: `0 ${y}px` }}>
+      <div className="bz-group-head">
+        <span className="bz-mark t-badge" data-unknown={unknown || undefined} aria-hidden>
+          {kind === "artists" ? (unknown ? "?" : monogram(name)) : kind === "genres" ? <Icon name="tag" size="sm" /> : unknown ? "?" : `${String(g.key).slice(2)}s`}
+        </span>
+        <div className="bz-group-text">
+          {canOpen ? (
+            <button type="button" className="bz-group-name t-heading" dir="auto" onClick={() => openGroup(kind, g)}>
+              {name}
+            </button>
+          ) : (
+            <span className="bz-group-name t-heading" dir="auto">{name}</span>
+          )}
+          <span className="t-meta bz-group-meta">{facts.join(" · ")}</span>
+        </div>
+        <Button
+          variant="secondary"
+          icon={kind === "artists" ? "play" : "shuffle"}
+          disabled={!actions.available}
+          onClick={() => void actions.playGroup(playKind(kind), g.key, name, kind === "artists" ? "play" : "shuffle", quality)}
+        >
+          {t(kind === "artists" ? "browse.playAll" : "allMusic.shuffle")}
+        </Button>
+      </div>
+      <div className="bz-strip">
+        {shown.map((id) => (
+          <StripTile key={id} id={id} />
+        ))}
+        {more ? (
+          <button type="button" className="bz-more" onClick={() => openGroup(kind, g)} disabled={!canOpen}>
+            <span className="t-heading">{t("browse.more.n", { n: num(g.albums - shown.length) })}</span>
+            <span className="t-meta">{t("browse.more.albums", { n: g.albums - shown.length })}</span>
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+});
+
+function StripTile({ id }: { id: number }) {
+  // subscribes itself: GroupBlock is memoized and does not re-render when heads arrive
+  useSyncExternalStore(albumHeads.subscribe, albumHeads.getVersion);
+  const h = albumHeads.get(id);
+  return (
+    <button type="button" className="bz-tile" onClick={() => navigate("album", { albumId: id })} aria-label={h?.title}>
+      <span className="bz-tile-art">
+        <AlbumArtLive id={id} px={256} title={h?.title} />
+      </span>
+      <span className="t-body bz-tile-title" dir="auto">{h?.title ?? ""}</span>
+      <span className="t-meta bz-tile-year">{h?.year ?? ""}</span>
+    </button>
+  );
+}
+
+// ---------- Table ----------
+
+interface Col {
+  key: GroupSort | "share";
+  label: MessageKey;
+  end?: boolean;
+}
+const TABLE_COLS: Record<"artists" | "genres", Col[]> = {
+  artists: [
+    { key: "name", label: "browse.col.artist" },
+    { key: "albums", label: "browse.col.albums", end: true },
+    { key: "tracks", label: "browse.col.tracks", end: true },
+    { key: "length", label: "browse.col.length", end: true },
+    { key: "plays", label: "browse.col.plays", end: true },
+    { key: "lastPlayed", label: "browse.col.lastPlayed" },
+  ],
+  genres: [
+    { key: "name", label: "browse.col.genre" },
+    { key: "tracks", label: "browse.col.tracks", end: true },
+    { key: "share", label: "browse.col.share", end: true },
+    { key: "albums", label: "browse.col.albums", end: true },
+    { key: "artists", label: "browse.col.artists", end: true },
+    { key: "plays", label: "browse.col.plays", end: true },
+    { key: "lastPlayed", label: "browse.col.lastPlayed" },
+  ],
+};
+
+function GroupTable({ kind, rows, sort, onSort, tracks, hidePlays, scrollRef, entry, density, showRail, items }: Omit<ListProps, "items"> & { rows: GroupRow[]; sort: GroupSortSpec; onSort: (s: GroupSortSpec) => void; hidePlays: boolean; items: Item[] }) {
+  const cols = TABLE_COLS[kind === "genres" ? "genres" : "artists"];
+  const listRef = useRef<HTMLDivElement>(null);
+  const rowH = useMemo(() => cssPx("--row-directory"), [density]); // eslint-disable-line react-hooks/exhaustive-deps
+  const margin = useListOffset(listRef, [rows.length > 0]);
+  const ranges = useMemo(() => createRangeStore(8), []);
+  const restored = useRef(!entry.scrollTop);
+  const virtualizer = useQuietVirtualizer(
+    { count: rows.length, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin: margin },
+    (v) => {
+      const vi = v.getVirtualItems();
+      ranges.set(vi[0]?.index ?? 0, vi[vi.length - 1]?.index ?? -1, v.options.count);
+      if (restored.current) saveEntry(entry, { scrollTop: scrollRef.current?.scrollTop ?? 0 });
+    },
+  );
+  useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
+  useLayoutEffect(() => {
+    if (restored.current || !rows.length || !scrollRef.current) return;
+    restored.current = true;
+    scrollRef.current.scrollTop = entry.scrollTop ?? 0;
+  });
+  const r = useSyncExternalStore(ranges.subscribe, ranges.get);
+  const now = Date.now();
+  const click = (c: Col) => {
+    if (c.key === "share") return onSort({ key: "tracks", dir: sort.key === "tracks" && sort.dir === -1 ? 1 : -1 });
+    if (hidePlays && (c.key === "plays" || c.key === "lastPlayed")) return;
+    onSort({ key: c.key, dir: sort.key === c.key ? (sort.dir === 1 ? -1 : 1) : c.key === "name" ? 1 : -1 });
+  };
+  const sortedCol = (c: Col) => (c.key === "share" ? false : sort.key === c.key);
+  const out = [];
+  for (let i = r.from; i <= r.to && i < rows.length; i++) {
+    const g = rows[i];
+    const name = groupName(kind, g);
+    const unknown = isUnknown(kind, g);
+    out.push(
+      <div key={g.key} className="bz-trow" role="row" aria-rowindex={i + 2} style={{ translate: `0 ${i * rowH}px` }}>
+        <div role="gridcell" className="bz-tname">
+          <span className="bz-mark bz-mark-sm t-badge" data-unknown={unknown || undefined} aria-hidden>
+            {kind === "artists" ? (unknown ? "?" : monogram(name)) : <Icon name="tag" size="xs" />}
+          </span>
+          {kind === "artists" && unknown ? (
+            <span className="t-body meta" dir="auto">{name}</span>
+          ) : (
+            <button type="button" className="bz-tlink t-body meta" dir="auto" onClick={() => openGroup(kind, g)}>
+              {name}
+            </button>
+          )}
+        </div>
+        {kind === "genres" ? null : <div role="gridcell" className="t-tech tm-end">{num(g.albums)}</div>}
+        {kind === "genres" ? (
+          <>
+            <div role="gridcell" className="t-tech tm-end">{num(g.tracks)}</div>
+            <div role="gridcell" className="t-tech tm-end">{share(g.tracks, tracks)}</div>
+            <div role="gridcell" className="t-tech tm-end">{num(g.albums)}</div>
+            <div role="gridcell" className="t-tech tm-end">{num(g.artists)}</div>
+          </>
+        ) : (
+          <>
+            <div role="gridcell" className="t-tech tm-end">{num(g.tracks)}</div>
+            <div role="gridcell" className="t-tech tm-end">{formatLength(g.durationMs / 1000)}</div>
+          </>
+        )}
+        <div role="gridcell" className="t-tech tm-end">{hidePlays ? t("browse.plays.none") : num(g.plays)}</div>
+        <div role="gridcell" className="t-meta bz-rel">{hidePlays || !g.lastPlayed ? t("unit.never") : relative(g.lastPlayed, now)}</div>
+      </div>,
+    );
+  }
+  return (
+    <div className="bz-body">
+      <div className="bz-table" role="grid" aria-rowcount={rows.length + 1} data-kind={kind === "genres" ? "genres" : "artists"}>
+        <div className="bz-thead" role="row" aria-rowindex={1}>
+          {cols.map((c) => (
+            <div key={c.key} role="columnheader" className={c.end ? "tm-end" : undefined} aria-sort={sortedCol(c) ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
+              <button type="button" className="tm-sort t-caption" onClick={() => click(c)} disabled={hidePlays && (c.key === "plays" || c.key === "lastPlayed")}>
+                <span>{t(c.label)}</span>
+                {sortedCol(c) ? <Icon name="down" size="xs" className={sort.dir === 1 ? "tm-asc" : undefined} /> : null}
+              </button>
+            </div>
+          ))}
+        </div>
+        <div ref={listRef} className="bz-tlist" style={{ blockSize: virtualizer.getTotalSize() }}>
+          {out}
+        </div>
+      </div>
+      {showRail ? (
+        <LetterRail
+          items={items}
+          onJump={(i) => {
+            // the letter's first row in the table: count the groups before it
+            const row = items.slice(0, i).filter((x) => x.kind === "group").length;
+            virtualizer.scrollToIndex(row, { align: "start" });
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

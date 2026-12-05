@@ -1,0 +1,403 @@
+/* Browse hub (CR-03). Sizes map to the token scales (no new tokens in 1.1): album header cover art.sm,
+   strip covers art.md, artist / genre marks control.lg, table rows row.directory. */
+
+.bz-header {
+  margin-block-end: var(--space-200);
+}
+.bz-tabs {
+  margin-block-end: var(--space-300);
+}
+.bz-page {
+  padding-block-end: 0;
+}
+
+/* first-scan banner under the tabs (CR-13) */
+.bz-scan {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  padding: var(--space-200) var(--space-300);
+  margin-block-end: var(--space-300);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+}
+.bz-scan-bar {
+  flex: 1;
+  max-inline-size: calc(var(--space-1000) * 6);
+  block-size: var(--space-100);
+  border-radius: var(--radius-full);
+  background: var(--surface-pressed);
+  overflow: hidden;
+}
+.bz-scan-bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--accent);
+  transition: inline-size var(--duration-std) var(--ease-std);
+}
+
+/* quality chips: the active chip is ink with a check mark (the mark is the non-color cue) */
+.bz-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+  margin-block-end: var(--space-300);
+}
+.bz-chips-label {
+  color: var(--text-muted);
+  margin-inline-end: var(--space-100);
+}
+.bz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-150);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-300);
+  border-radius: var(--radius-full);
+  background: var(--surface-panel);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-primary);
+}
+.bz-chip:hover {
+  background: var(--surface-hover);
+}
+.bz-chip[aria-checked="true"] {
+  background: var(--text-primary);
+  color: var(--surface-panel);
+  box-shadow: none;
+}
+.bz-chip-count {
+  color: var(--text-muted);
+}
+.bz-chip[aria-checked="true"] .bz-chip-count {
+  color: inherit;
+  opacity: var(--opacity-hover-hint);
+}
+.bz-chip:focus-visible,
+.bz-seg-btn:focus-visible,
+.bz-tile:focus-visible,
+.bz-more:focus-visible,
+.bz-group-name:focus-visible,
+.bz-tlink:focus-visible,
+.bz-head-title:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+
+/* Grouped · Flat / Table: the density segment's look with text */
+.bz-seg-btn {
+  inline-size: auto;
+  padding-inline: var(--space-200);
+}
+.bz-seg-btn[aria-checked="true"] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+}
+
+/* genre / decade narrowing pill (until the Stage E pages) */
+.bz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-200) var(--space-050);
+  border-radius: var(--radius-full);
+  background: var(--surface-selected);
+  color: var(--text-primary);
+}
+
+.bz-note {
+  margin: 0 0 var(--space-300);
+  color: var(--text-muted);
+}
+
+.bz-empty {
+  padding-block: var(--space-1000);
+  text-align: center;
+  color: var(--text-muted);
+}
+.bz-empty p {
+  margin: 0;
+}
+.bz-empty .t-heading {
+  color: var(--text-primary);
+  margin-block-end: var(--space-100);
+}
+.bz-empty .xc-btn {
+  margin-block-start: var(--space-300);
+}
+
+/* ---------- Songs › Grouped: album header row in the track list ---------- */
+.bz-head {
+  contain: content;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: calc(var(--art-sm) + var(--space-150) * 2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  padding-inline: var(--space-250) var(--space-200);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.bz-head-art {
+  flex: none;
+  inline-size: var(--art-sm);
+  block-size: var(--art-sm);
+}
+.bz-head-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.bz-head-title {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  text-align: start;
+  border-radius: var(--radius-sm);
+}
+.bz-head-title:hover {
+  text-decoration: underline;
+}
+.bz-head-meta {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.bz-head-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+}
+.bz-head-play {
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+}
+
+/* ---------- Artists · Genres · Decades ---------- */
+.bz-body {
+  display: flex;
+  align-items: flex-start;
+}
+.bz-list,
+.bz-table {
+  flex: 1;
+  min-inline-size: 0;
+}
+.bz-list {
+  position: relative;
+  contain: content;
+}
+.bz-rail {
+  position: sticky;
+  inset-block-start: var(--space-200);
+  max-block-size: calc(100vh - var(--space-1000) * 4);
+}
+
+.bz-letter {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--control-md);
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  padding-inline: var(--space-100);
+  color: var(--text-muted);
+}
+
+.bz-group {
+  contain: content;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  padding-block: var(--space-400);
+  border-block-end: var(--border-1) solid var(--border-subtle);
+}
+.bz-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  block-size: var(--control-lg);
+  margin-block-end: var(--space-300);
+}
+.bz-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+}
+/* Unknown artist, No genre tag, unknown year: dashed mark (CR-03 / CR-04) */
+.bz-mark[data-unknown] {
+  box-shadow: none;
+  border: var(--border-1) dashed var(--border-strong);
+}
+.bz-mark-sm {
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+}
+.bz-group-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.bz-group-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  text-align: start;
+  border-radius: var(--radius-sm);
+}
+button.bz-group-name:hover {
+  text-decoration: underline;
+}
+.bz-group-meta {
+  color: var(--text-muted);
+}
+
+.bz-strip {
+  display: flex;
+  gap: var(--space-400);
+  overflow: hidden;
+}
+.bz-tile,
+.bz-more {
+  flex: none;
+  inline-size: var(--art-md);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+  border-radius: var(--radius-md);
+}
+.bz-tile-art {
+  inline-size: var(--art-md);
+  block-size: var(--art-md);
+  margin-block-end: var(--space-150);
+}
+.bz-tile:hover .bz-tile-art {
+  opacity: var(--opacity-hover-hint);
+}
+.bz-tile-title {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.bz-tile-year {
+  min-block-size: var(--type-meta-line);
+  color: var(--text-muted);
+}
+.bz-more {
+  block-size: var(--art-md);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+}
+.bz-more .t-heading {
+  color: var(--text-primary);
+}
+.bz-more:not(:disabled):hover {
+  background: var(--surface-hover-raised);
+}
+
+/* Table */
+.bz-table[data-kind="artists"] {
+  --bz-cols: minmax(var(--col-title-min), 3fr) var(--col-plays-w) var(--col-plays-w) var(--col-added-w) var(--col-plays-w) var(--col-last-w);
+}
+.bz-table[data-kind="genres"] {
+  --bz-cols: minmax(var(--col-title-min), 3fr) var(--col-plays-w) var(--col-plays-w) var(--col-plays-w) var(--col-plays-w) var(--col-plays-w) var(--col-last-w);
+}
+.bz-thead,
+.bz-trow {
+  display: grid;
+  grid-template-columns: var(--bz-cols);
+  align-items: center;
+  column-gap: var(--space-300);
+  padding-inline: var(--space-250);
+}
+.bz-thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  block-size: var(--control-sm);
+  background: var(--surface-panel);
+  border-block-end: var(--border-1) solid var(--border-subtle);
+  color: var(--text-muted);
+}
+.bz-thead .tm-end .tm-sort {
+  justify-content: flex-end;
+  inline-size: 100%;
+}
+.bz-tlist {
+  position: relative;
+  contain: content;
+}
+.bz-trow {
+  contain: content;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--row-directory);
+  border-block-end: var(--border-1) solid var(--border-subtle);
+}
+.bz-trow:hover {
+  background: var(--surface-hover);
+}
+.bz-tname {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+}
+.bz-tlink {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  text-align: start;
+  border-radius: var(--radius-sm);
+}
+.bz-tlink:hover {
+  text-decoration: underline;
+}
+.bz-rel {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.bz-rel::first-letter {
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-scan-bar > span {
+    transition: none;
+  }
+}

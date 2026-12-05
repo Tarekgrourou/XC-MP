@@ -17,6 +17,9 @@ export interface ViewInfo {
   sortMs: number;
   filterMs: number;
   sortCached: boolean;
+  /** grouped views: index where each album group starts, and its album id (0 = no album) */
+  groups?: number[];
+  groupAlbums?: number[];
 }
 
 interface ViewReply extends ViewInfo {
@@ -110,6 +113,8 @@ class TauriBackend implements Backend {
 
   async query(q: ViewQuery, blockStart: number, n: number) {
     if (q.scope === "favorites") return (await this.invoke)<ViewReply>("favorites_query", { sort: q.sort, filter: q.filter, blockStart, n });
+    if (q.grouped || q.narrow)
+      return (await this.invoke)<ViewReply>("browse_query", { sort: q.sort, grouped: !!q.grouped, narrow: q.narrow ?? { quality: 0 }, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
     return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
   }
   async rows(viewId: number, start: number, n: number) {
@@ -202,7 +207,7 @@ class LibraryClient {
     const qid = ++this.qid;
     const m = await this.backend.query(q, Math.floor(Math.max(0, nearIndex) / BLOCK) * BLOCK, BLOCK);
     if (qid !== this.qid) return null;
-    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached };
+    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached, groups: m.groups, groupAlbums: m.groupAlbums };
     this.viewId = m.viewId;
     this.lastView = info;
     this.blocks.clear();
