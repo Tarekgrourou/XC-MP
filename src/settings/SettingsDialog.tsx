@@ -101,7 +101,7 @@ function General() {
       <SegRow k="openOn" label="set.openOn" help="set.openOn.help" options={[
         { value: "home", label: t("set.openOn.home") },
         { value: "last", label: t("set.openOn.last") },
-        { value: "all-music", label: t("set.openOn.allMusic") },
+        { value: "browse", label: t("nav.browse") },
       ]} />
     </Group>
   );

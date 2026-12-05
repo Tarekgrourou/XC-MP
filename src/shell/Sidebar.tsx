@@ -19,15 +19,18 @@ import { PlaylistsList } from "./PlaylistsList";
 import { usePlaylists } from "../library/playlist-menu";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
-// "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope). Genres and History are hidden in v1 (decided 2026-12-03;
-// History is covered by the All Music saved view "Listening").
+// CR-02: Home · Browse · Albums · Favorites. "Manage · Duplicates" stays out (1.1 scope); All Music and Artists
+// live in Browse (Songs, Artists tabs).
 const BROWSE: { page: PageId; icon: IconName }[] = [
   { page: "home", icon: "home" },
+  { page: "browse", icon: "browse" },
+  { page: "albums", icon: "albums" },
   { page: "favorites", icon: "heart" },
-  { page: "all-music", icon: "note" },
-  { page: "albums", icon: "disc" },
-  { page: "artists", icon: "user" },
 ];
+
+/** The 1.1 sprite draws a filled glyph for the current page (home-f, browse-f, albums-f, heart-f). */
+const filled = (icon: IconName): IconName => (`${icon}-f` in FILLED ? (`${icon}-f` as IconName) : icon);
+const FILLED: Record<string, true> = { "home-f": true, "browse-f": true, "albums-f": true, "heart-f": true };
 
 function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   const { current } = useNav();
@@ -39,7 +42,7 @@ function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
       aria-current={active ? "page" : undefined}
       onClick={() => navigate(page)}
     >
-      <Icon name={icon} size="md" />
+      <Icon name={active ? filled(icon) : icon} size="md" />
       <span className="nav-label t-body">{PAGE_TITLES[page]}</span>
     </button>
   );

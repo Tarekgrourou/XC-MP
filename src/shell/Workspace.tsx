@@ -2,10 +2,9 @@
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { useRef } from "react";
-import { AllMusic } from "../pages/AllMusic";
+import { BrowsePage } from "../pages/browse/BrowsePage";
 import { AlbumsPage } from "../pages/albums/AlbumsPage";
 import { AlbumPage } from "../pages/albums/AlbumPage";
-import { ArtistsPage } from "../pages/artists/ArtistsPage";
 import { HomePage } from "../pages/home/HomePage";
 import { ArtistPage } from "../pages/artists/ArtistPage";
 import { FavoritesPage } from "../pages/favorites/FavoritesPage";
@@ -67,13 +66,6 @@ export function Workspace() {
       </main>
     );
   }
-  if (current.page === "artists") {
-    return (
-      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
-        <ArtistsPage key={`artists-${index}`} entry={current} scrollRef={scrollRef} />
-      </main>
-    );
-  }
   if (current.page === "artist") {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
@@ -88,10 +80,10 @@ export function Workspace() {
       </main>
     );
   }
-  if (current.page === "all-music") {
+  if (current.page === "browse") {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
-        <AllMusic key={`all-music-${index}`} entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
+        <BrowsePage key={`browse-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

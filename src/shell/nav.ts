@@ -4,7 +4,8 @@ import { t, type MessageKey } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
-export type PageId = "home" | "favorites" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
+/** "all-music" and "artists" are 1.0 routes: navigate() sends them to Browse › Songs / Artists (CR-02). */
+export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
 
 export interface AlbumGridPosition {
   anchor?: { id: number; index: number; offset: number; preview: boolean };
@@ -25,8 +26,13 @@ export interface NavEntry {
   playlistId?: number;
   /** playlist page: open with the name field in edit mode (new playlist, Rename) */
   rename?: boolean;
-  /** Favorites: overview | tracks | albums | artists */
+  /** Favorites: overview | tracks | albums | artists · Browse: songs | artists | genres | decades */
   tab?: string;
+  /** Browse › Songs narrowed to a genre (0 = no genre tag) or decade (-1 = unknown year) until Stage E's pages */
+  genre?: number;
+  decade?: number;
+  /** label of that narrowing (genre name as tagged) */
+  narrowName?: string;
 }
 
 /** Pages record their state into their own entry while they are shown (no re-render). */
@@ -39,7 +45,7 @@ interface NavState {
   index: number;
 }
 
-const TOP: readonly PageId[] = ["home", "favorites", "all-music", "albums", "artists"];
+const TOP: readonly PageId[] = ["home", "favorites", "browse", "albums"];
 /** Settings › General › Open on start. */
 function startPage(): PageId {
   const p = getPrefs();
@@ -59,6 +65,8 @@ const emit = () => {
 
 /** `init` opens the page in a given state (e.g. All Music filtered); it always makes a new history entry. */
 export function navigate(page: PageId, init?: Omit<NavEntry, "page" | "scrollTop" | "focus">) {
+  if (page === "all-music") return navigate("browse", { tab: "songs", ...init });
+  if (page === "artists") return navigate("browse", { tab: "artists", ...init });
   if (state.stack[state.index].page === page && !init) return;
   const entry = page === "albums" && !init ? { ...lastAlbums, page } : { page, ...init };
   state = { stack: [...state.stack.slice(0, state.index + 1), entry], index: state.index + 1 };
@@ -112,6 +120,7 @@ export function installHistoryShortcuts() {
 const TITLE_KEYS: Record<PageId, MessageKey> = {
   home: "nav.home",
   favorites: "nav.favorites",
+  browse: "nav.browse",
   "all-music": "nav.allMusic",
   albums: "nav.albums",
   album: "nav.album",

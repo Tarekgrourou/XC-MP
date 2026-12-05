@@ -11,8 +11,8 @@ export type Density = (typeof TOKENS.densities)[number];
 export type ArtRadius = (typeof TOKENS.artRadius)[number];
 export type Lang = "en" | "ar";
 export type PanelTab = "queue" | "info" | "lyrics";
-export type StartPage = "home" | "last" | "all-music";
-export type TopPage = "home" | "favorites" | "all-music" | "albums" | "artists";
+export type StartPage = "home" | "last" | "browse";
+export type TopPage = "home" | "favorites" | "browse" | "albums";
 export type ReplayGain = "off" | "track" | "album";
 export type QueueEnd = "stop" | "repeat";
 export type DirMode = "auto" | "ltr" | "rtl";
@@ -36,6 +36,8 @@ export interface Prefs {
   outputId: string | null;
   /** All Music columns, widths, sort and saved views; validated by pages/all-music-view.ts. */
   allMusic: unknown;
+  /** Browse (1.1): last tab, each tab's view and sort (browse-state.ts validates it) */
+  browse: unknown;
   /** Albums page: sort, direction, format and source filters */
   albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
   albumsDir: 1 | -1;
@@ -74,6 +76,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   muted: false,
   outputId: null,
   allMusic: null,
+  browse: null,
   albumsSort: "artist",
   albumsDir: 1,
   albumsFormat: "all",
@@ -126,14 +129,16 @@ function sanitize(p: Partial<Prefs>): Prefs {
     muted: typeof p.muted === "boolean" ? p.muted : DEFAULTS.muted,
     outputId: typeof p.outputId === "string" ? p.outputId : null,
     allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
+    browse: p.browse && typeof p.browse === "object" ? p.browse : null,
     albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
     albumsDir: p.albumsDir === -1 ? -1 : 1,
     albumsFormat: pick(p.albumsFormat, ["all", "flac", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
     albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
     artistsDir: p.artistsDir === -1 ? -1 : 1,
-    openOn: pick(p.openOn, ["home", "last", "all-music"] as const, DEFAULTS.openOn),
-    lastPage: pick(p.lastPage, ["home", "favorites", "all-music", "albums", "artists"] as const, DEFAULTS.lastPage),
+    // 1.0 "all-music" / "artists" pages live in Browse now
+    openOn: pick((p.openOn as string) === "all-music" ? "browse" : p.openOn, ["home", "last", "browse"] as const, DEFAULTS.openOn),
+    lastPage: pick(["all-music", "artists"].includes(p.lastPage as string) ? "browse" : p.lastPage, ["home", "favorites", "browse", "albums"] as const, DEFAULTS.lastPage),
     replayGain: pick(p.replayGain, ["off", "track", "album"] as const, DEFAULTS.replayGain),
     queueEnd: pick(p.queueEnd, ["stop", "repeat"] as const, DEFAULTS.queueEnd),
     hideUnavailable: typeof p.hideUnavailable === "boolean" ? p.hideUnavailable : DEFAULTS.hideUnavailable,
