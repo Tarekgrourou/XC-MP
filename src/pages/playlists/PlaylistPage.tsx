@@ -2,6 +2,8 @@
 // description · n tracks · length; bottom-aligned, decided 2026-12-02) → playlist table with handle and position.
 // Rows load by position in 200-row blocks (keyset in the backend) and render virtualized. Order is the user's:
 // Alt ↑ / Alt ↓ move rows (build value, decided 2026-12-02), drag the handle (5D part 6). Delete removes with Undo.
+import type { GenreRef } from "../../library/browse";
+import { genreEntries, trackGenres } from "../browse/genre-menu";
 import { beginDrag, onDrop, type DragPayload, type DropHit } from "../../ui/drag";
 import { PinButton } from "../../ui/PinButton";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
@@ -211,14 +213,14 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       anchor.current = i;
     }
   };
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; row: PlaylistRow; opener: HTMLElement | null } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const openCtx = (at: MenuAnchor, i: number, opener: HTMLElement | null) => {
     const row = getRow(i);
     if (!row) return;
     if (!sel.has(i)) setSel(new Set([i]));
     setFocus(i);
-    setCtx({ at, i, row, opener: opener ?? gridRef.current });
+    void trackGenres(row.id).then((genres) => setCtx({ ...{ at, i, row, opener: opener ?? gridRef.current }, genres }));
   };
   live.current = { getRow, onRowClick, playAt, openCtx, startRowDrag };
   const pageRows = () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 400) / rowH) - 2);
@@ -246,7 +248,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     e.preventDefault();
   };
 
-  const ctxEntries = (c: { i: number; row: PlaylistRow }): MenuEntry[] => {
+  const ctxEntries = (c: { i: number; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
     const pos = targets(c.i);
     const single = pos.length === 1;
     const live = player.available && !c.row.missing && !c.row.unsupported && !c.row.offline;
@@ -260,8 +262,10 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { kind: "separator", id: "s1" },
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !c.row.albumId, onSelect: () => c.row.albumId && navigate("album", { albumId: c.row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !c.row.artistId, onSelect: () => c.row.artistId && navigate("artist", { artistId: c.row.artistId }) },
+      ...genreEntries(single ? c.genres : []),
       { kind: "separator", id: "s2" },
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !actions.available || c.row.missing, onSelect: () => void actions.reveal(c.row.id) },
+      { kind: "separator", id: "s4" },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !actions.available, onSelect: () => setPropsId(c.row.id) },
       { kind: "separator", id: "s3" },
       { id: "remove", label: t("pl.remove"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void remove(pos) },

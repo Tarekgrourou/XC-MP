@@ -15,10 +15,12 @@ import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { PropertiesDialog } from "./PropertiesDialog";
+import type { GenreRef } from "../library/browse";
+import { genreEntries, trackGenres } from "./browse/genre-menu";
 import "./albums/albums.css";
 import { AlbumArtLive, CoverPlaceholder } from "./albums/AlbumArt";
 
-export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntry[] {
+export function trackMenu(tr: TrackRow, onProps: (id: number) => void, genres: GenreRef[] = []): MenuEntry[] {
   const live = player.available && !tr.missing && !tr.unsupported && !tr.offline;
   return [
     { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add([tr.id], true) },
@@ -27,8 +29,10 @@ export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntr
     { kind: "separator", id: "s1" },
     { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !tr.albumId, onSelect: () => tr.albumId && navigate("album", { albumId: tr.albumId }) },
     { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
+    ...genreEntries(genres),
     { kind: "separator", id: "s2" },
     { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || tr.missing, onSelect: () => void actions.reveal(tr.id) },
+    { kind: "separator", id: "s3" },
     { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => onProps(tr.id) },
   ];
 }
@@ -37,7 +41,7 @@ export function trackMenu(tr: TrackRow, onProps: (id: number) => void): MenuEntr
 export function CompactTracks({ tracks, context, label, covers = false }: { tracks: TrackRow[]; context: string; label: string; covers?: boolean }) {
   const playing = usePlaying();
   const [sel, setSel] = useState(-1);
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: TrackRow; opener: HTMLElement | null } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: TrackRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [props, setProps] = useState<number | null>(null);
   const ids = tracks.map((x) => x.id);
   const playAt = (i: number) => {
@@ -62,7 +66,7 @@ export function CompactTracks({ tracks, context, label, covers = false }: { trac
     }
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && at >= 0) {
       const i = Number(rows[at].dataset.tlRow);
-      setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, tr: tracks[i], opener: rows[at] });
+      void trackGenres(tracks[i].id).then((genres) => setCtx({ ...{ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, tr: tracks[i], opener: rows[at] }, genres }));
     } else return;
     e.preventDefault();
   };
@@ -90,7 +94,7 @@ export function CompactTracks({ tracks, context, label, covers = false }: { trac
                 onContextMenu={(e: MouseEvent) => {
                   e.preventDefault();
                   setSel(i);
-                  setCtx({ at: { x: e.clientX, y: e.clientY }, tr, opener: e.currentTarget as HTMLElement });
+                  void trackGenres(tr.id).then((genres) => setCtx({ ...{ at: { x: e.clientX, y: e.clientY }, tr, opener: e.currentTarget as HTMLElement }, genres }));
                 }}
               >
                 <div role="gridcell" className="tl-lead">
@@ -144,7 +148,7 @@ export function CompactTracks({ tracks, context, label, covers = false }: { trac
           })}
         </div>
       </div>
-      {ctx ? <Menu entries={trackMenu(ctx.tr, setProps)} anchor={ctx.at} label={t("ctx.label", { name: ctx.tr.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx ? <Menu entries={trackMenu(ctx.tr, setProps, ctx.genres)} anchor={ctx.at} label={t("ctx.label", { name: ctx.tr.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
     </>
   );
