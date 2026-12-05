@@ -57,3 +57,81 @@
 .pl-table .tm-row {
   block-size: var(--row-track);
 }
+
+/* ---------- Playlists page (CR-06) ---------- */
+.pls-grid {
+  position: relative;
+  overflow-anchor: none;
+  outline: none;
+}
+.pls-row {
+  position: absolute;
+  contain: layout style;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: grid;
+  column-gap: var(--space-300);
+  align-items: start;
+}
+.pls-tile {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-050);
+  border-radius: var(--radius-md);
+  outline: none;
+  cursor: default;
+}
+.pls-tile:focus-visible .pls-cover {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.pls-cover {
+  position: relative;
+  aspect-ratio: 1;
+  margin-block-end: var(--space-100);
+  border-radius: var(--art-radius);
+  overflow: hidden;
+  background: var(--surface-raised);
+  box-shadow: var(--elev-art);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.pls-cover[data-kind="mosaic"] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  place-items: stretch;
+}
+.pls-cover[data-kind="single"] {
+  place-items: stretch;
+}
+.pls-cover .xc-art {
+  border-radius: 0;
+  box-shadow: none;
+}
+.pls-play {
+  position: absolute;
+  inset-block-end: var(--space-200);
+  inset-inline-start: var(--space-200);
+  opacity: var(--opacity-overlay);
+}
+.pls-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.pls-name-text,
+.pls-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pls-pin {
+  flex: none;
+  color: var(--text-muted);
+}
+.pls-meta {
+  color: var(--text-secondary);
+}

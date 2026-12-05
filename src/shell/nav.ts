@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
 /** "all-music" and "artists" are 1.0 routes: navigate() sends them to Browse › Songs / Artists (CR-02). */
-export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
+export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "playlists" | "genres" | "history";
 
 export interface AlbumGridPosition {
   anchor?: { id: number; index: number; offset: number; preview: boolean };
@@ -129,6 +129,7 @@ const TITLE_KEYS: Record<PageId, MessageKey> = {
   artists: "nav.artists",
   artist: "nav.artist",
   playlist: "nav.playlist",
+  playlists: "playlists.title",
   genres: "nav.genres",
   history: "nav.history",
 };

@@ -120,6 +120,12 @@ export function PlaylistsList() {
           {t("pl.new")}
         </Button>
       </div>
+      {/* CR-06: the Playlists page */}
+      <button type="button" className="nav-item pl-side-all" aria-current={current.page === "playlists" ? "page" : undefined} onClick={() => navigate("playlists")}>
+        <Icon name="playlists" size="md" />
+        <span className="nav-label t-body">{t("tree.allPlaylists")}</span>
+        <span className="tree-count t-tech">{num(list.length)}</span>
+      </button>
       <div ref={scrollRef} className="lib-tree pl-side-list" onKeyDown={onKey}>
         <div className="tree-body" style={{ blockSize: virtualizer.getTotalSize() }}>
           {rows}

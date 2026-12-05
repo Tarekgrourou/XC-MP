@@ -9,6 +9,7 @@ import { HomePage } from "../pages/home/HomePage";
 import { ArtistPage } from "../pages/artists/ArtistPage";
 import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { PlaylistPage } from "../pages/playlists/PlaylistPage";
+import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
 import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -63,6 +64,13 @@ export function Workspace() {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <PlaylistPage key={`playlist-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "playlists") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
+        <PlaylistsPage key={`playlists-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
