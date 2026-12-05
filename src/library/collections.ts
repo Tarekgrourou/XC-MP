@@ -138,6 +138,9 @@ export interface PlaylistInfo {
   missing: number;
   createdAt: number;
   updatedAt: number;
+  /** playback last started from this playlist (CR-06); absent = never */
+  playedAt?: number;
+  /** the first 4 different albums in playlist order (CR-06) */
   mosaic?: number[];
 }
 
@@ -152,6 +155,8 @@ export interface RemovedItem {
 export const playlists = {
   list: () => invoke<PlaylistInfo[]>("playlists_list"),
   detail: (id: number) => invoke<PlaylistInfo | null>("playlist_detail", { id }),
+  /** a row was played from the playlist's page: its "Last played" (Play / Shuffle are marked in Rust) */
+  played: (id: number) => invoke<void>("playlist_played", { id }),
   /** compact binary rows (the scroll path, like All Music); positions are start + k */
   rows: (id: number, start: number, n: number) =>
     invoke<ArrayBuffer>("playlist_rows_bin", { id, start, n }).then((buf) => decodeRows(buf).map((r, k): PlaylistRow => ({ ...r, pos: start + k }))),

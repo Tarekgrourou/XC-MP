@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 6;
+const SCHEMA_VERSION: i32 = 7;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -112,6 +112,9 @@ CREATE TABLE IF NOT EXISTS pins(
 /// release type / label / comment tags (CR-09). `genres` is rebuilt so a name is unique as written ("rock" and "Rock"
 /// are two genres; ids are kept). Existing tracks get `track_genres` from their 1.0 genre now; the one-time tag
 /// re-read (`retag::run`, flag `session.retag_v6`) fills in the rest in the background.
+/// 1.1 Stage C (CR-06): when playback last started from a playlist (unix ms; NULL = never).
+const SCHEMA_V7: &str = "ALTER TABLE playlists ADD COLUMN played_at INTEGER;";
+
 const SCHEMA_V6: &str = r#"
 CREATE TABLE genres_v6(
   id INTEGER PRIMARY KEY,
@@ -226,6 +229,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
             c.execute("INSERT OR REPLACE INTO session(key, value) VALUES (?1, 'pending')", [RETAG_FLAG])?;
         }
     }
+    if v < 7 {
+        c.execute_batch(SCHEMA_V7)?;
+    }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
@@ -280,7 +286,7 @@ mod tests {
         }
         let c = open(&path).unwrap();
         let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
-        assert_eq!(v, 6);
+        assert_eq!(v, SCHEMA_VERSION);
         let backups = std::fs::read_dir(&dir).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".bak-")).count();
         assert_eq!(backups, 1, "backup before the migration");
         let q = |sql: &str| -> i64 { c.query_row(sql, [], |r| r.get(0)).unwrap() };
@@ -288,6 +294,7 @@ mod tests {
         assert_eq!(q("SELECT COUNT(*) FROM favorites"), 1);
         assert_eq!(q("SELECT genre_id FROM track_genres WHERE track_id = 1 AND pos = 0"), 7, "genre ids kept");
         assert_eq!(q("SELECT SUM(rating) FROM tracks"), 0);
+        assert_eq!(q("SELECT COUNT(*) FROM pragma_table_info('playlists') WHERE name = 'played_at'"), 1, "v7 column");
         // CR-04: album artist → track artist → Unknown (NULL)
         assert_eq!(q("SELECT artist_id FROM albums WHERE id = 1"), 1);
         assert_eq!(q("SELECT artist_id FROM albums WHERE id = 2"), 2);

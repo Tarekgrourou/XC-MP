@@ -404,7 +404,7 @@ fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
 
 /// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
 #[tauri::command(rename_all = "camelCase")]
-fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, mode: String, quality: Option<u8>) -> Res<()> {
+fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, id: i64, name: String, mode: String, quality: Option<u8>) -> Res<()> {
     let ids = match browse_kind(&kind) {
         Some(k) => Ok(st.lib.browse_track_ids(k, id, quality.unwrap_or(0))),
         None => match kind.as_str() {
@@ -421,7 +421,23 @@ fn player_play_group(st: State<AppState>, kind: String, id: i64, name: String, m
         "shuffle" => st.player.shuffle_ids(ids, name),
         _ => st.player.play_ids(ids, 0, name),
     }
+    if kind == "playlist" && matches!(mode.as_str(), "play" | "shuffle") {
+        mark_playlist_played(&app, &st, id);
+    }
     Ok(())
+}
+
+/// A row of a playlist was played from its page: the playlist's "Last played" (CR-06).
+#[tauri::command]
+fn playlist_played(app: tauri::AppHandle, st: State<AppState>, id: i64) {
+    mark_playlist_played(&app, &st, id);
+}
+
+fn mark_playlist_played(app: &tauri::AppHandle, st: &State<AppState>, id: i64) {
+    match st.lib.playlist_played(id) {
+        Ok(()) => collections_changed(app, "playlists", serde_json::json!({ "id": id })),
+        Err(e) => log::warn!("playlist {id} played_at: {e}"),
+    }
 }
 
 // ---------- favorites, playlists, pins (Stage 5D) ----------
@@ -890,7 +906,7 @@ pub fn run() {
             albums_query, albums_rows, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
-            playlists_list, playlist_detail, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
+            playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
         .run(tauri::generate_context!())

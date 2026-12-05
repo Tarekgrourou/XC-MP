@@ -111,6 +111,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     const r = getRow(i);
     if (!r || r.missing || r.unsupported || r.offline || !player.available) return;
     void allIds().then((ids) => player.playIds(ids, i, info?.name ?? ""));
+    void playlists.played(id);
   };
   const targets = (i: number): number[] => (sel.has(i) ? [...sel].sort((a, b) => a - b) : [i]);
   const remove = async (positions: number[]) => {

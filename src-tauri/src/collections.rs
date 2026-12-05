@@ -116,7 +116,10 @@ pub struct PlaylistInfo {
     pub missing: u32,
     pub created_at: i64,
     pub updated_at: i64,
-    /// header mosaic: up to 4 album ids (detail only)
+    /// playback last started from this playlist (CR-06)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub played_at: Option<i64>,
+    /// mosaic: the first 4 different albums in playlist order (CR-06)
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mosaic: Vec<i64>,
 }
@@ -390,7 +393,7 @@ impl Library {
     fn playlist_info(&self, c: &Connection, id: i64) -> R<Option<PlaylistInfo>> {
         c.query_row(
             "SELECT p.id, p.name, p.description, p.created_at, p.updated_at,
-                    COUNT(i.id), COALESCE(SUM(t.duration_ms), 0), COALESCE(SUM(t.missing), 0)
+                    COUNT(i.id), COALESCE(SUM(t.duration_ms), 0), COALESCE(SUM(t.missing), 0), p.played_at
              FROM playlists p LEFT JOIN playlist_items i ON i.playlist_id = p.id LEFT JOIN tracks t ON t.id = i.track_id
              WHERE p.id = ?1 AND p.deleted_at IS NULL GROUP BY p.id",
             params![id],
@@ -404,6 +407,7 @@ impl Library {
                     tracks: r.get::<_, i64>(5)? as u32,
                     duration_sec: r.get::<_, i64>(6)? as f64 / 1000.0,
                     missing: r.get::<_, i64>(7)? as u32,
+                    played_at: r.get(8)?,
                     mosaic: vec![],
                 })
             },
@@ -411,11 +415,14 @@ impl Library {
         .optional()
     }
 
-    /// Sidebar list, by name.
+    /// Sidebar list and the Playlists page (with mosaics), by name; the page sorts on its own.
     pub fn playlists(&self) -> R<Vec<PlaylistInfo>> {
         let c = self.reader();
         let ids: Vec<i64> = c.prepare_cached("SELECT id FROM playlists WHERE deleted_at IS NULL")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
         let mut out: Vec<PlaylistInfo> = ids.iter().filter_map(|id| self.playlist_info(&c, *id).transpose()).collect::<R<_>>()?;
+        for p in &mut out {
+            p.mosaic = mosaic(&c, p.id)?;
+        }
         out.sort_by_cached_key(|p| (crate::identity::fold(&p.name), p.id));
         Ok(out)
     }
@@ -424,20 +431,16 @@ impl Library {
     pub fn playlist_detail(&self, id: i64) -> R<Option<PlaylistInfo>> {
         let c = self.reader();
         let Some(mut p) = self.playlist_info(&c, id)? else { return Ok(None) };
-        let mut st = c.prepare_cached(
-            "SELECT t.album_id FROM playlist_items i JOIN tracks t ON t.id = i.track_id
-             WHERE i.playlist_id = ?1 AND t.album_id IS NOT NULL ORDER BY i.pos LIMIT 400",
-        )?;
-        for a in st.query_map(params![id], |r| r.get::<_, i64>(0))? {
-            let a = a?;
-            if !p.mosaic.contains(&a) {
-                p.mosaic.push(a);
-                if p.mosaic.len() == 4 {
-                    break;
-                }
-            }
-        }
+        p.mosaic = mosaic(&c, id)?;
         Ok(Some(p))
+    }
+
+    /// Playback started from this playlist (Play, Shuffle, or a row in it): its "Last played" (CR-06).
+    pub fn playlist_played(&self, id: i64) -> R<()> {
+        self.write(|tx| {
+            tx.execute("UPDATE playlists SET played_at = ?2 WHERE id = ?1", params![id, db::now_ms()])?;
+            Ok(())
+        })
     }
 
     /// Rows from position `start` (keyset on the position index).
@@ -671,6 +674,25 @@ fn move_block(items: &[i64], from: &[u32], to: u32) -> (Vec<i64>, u32) {
     let first = insert_at as u32;
     rest.splice(insert_at..insert_at, block);
     (rest, first)
+}
+
+/// The first 4 different albums in playlist order (looks at the first 400 items).
+fn mosaic(c: &Connection, id: i64) -> R<Vec<i64>> {
+    let mut st = c.prepare_cached(
+        "SELECT t.album_id FROM playlist_items i JOIN tracks t ON t.id = i.track_id
+         WHERE i.playlist_id = ?1 AND t.album_id IS NOT NULL ORDER BY i.pos LIMIT 400",
+    )?;
+    let mut out = Vec::new();
+    for a in st.query_map(params![id], |r| r.get::<_, i64>(0))? {
+        let a = a?;
+        if !out.contains(&a) {
+            out.push(a);
+            if out.len() == 4 {
+                break;
+            }
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
