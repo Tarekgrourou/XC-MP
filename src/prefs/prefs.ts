@@ -38,11 +38,17 @@ export interface Prefs {
   allMusic: unknown;
   /** Browse (1.1): last tab, each tab's view and sort (browse-state.ts validates it) */
   browse: unknown;
-  /** Albums page: sort, direction, format and source filters */
+  /** Albums page: sort, direction, Quality (CR-03 classes) and source filters */
   albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
   albumsDir: 1 | -1;
-  albumsFormat: "all" | "flac" | "hiRes" | "lossy";
+  albumsFormat: "all" | "lossless" | "hiRes" | "lossy";
   albumsSource: number | null;
+  /** Albums (CR-05): Grid · List · Split; covers across in Grid (3–7, null = fit the width); the Ctrl + scroll tip
+   * was seen; List's optional columns */
+  albumsView: "grid" | "list" | "split";
+  albumsAcross: number | null;
+  albumsTipSeen: boolean;
+  albumsListCols: ("plays" | "added" | "genre" | "source")[];
   /** Artists page: sort and direction */
   artistsSort: "name" | "plays" | "recent" | "added";
   artistsDir: 1 | -1;
@@ -81,6 +87,10 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   albumsDir: 1,
   albumsFormat: "all",
   albumsSource: null,
+  albumsView: "grid",
+  albumsAcross: null,
+  albumsTipSeen: false,
+  albumsListCols: [],
   artistsSort: "name",
   artistsDir: 1,
   openOn: "home",
@@ -132,8 +142,13 @@ function sanitize(p: Partial<Prefs>): Prefs {
     browse: p.browse && typeof p.browse === "object" ? p.browse : null,
     albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
     albumsDir: p.albumsDir === -1 ? -1 : 1,
-    albumsFormat: pick(p.albumsFormat, ["all", "flac", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
+    // 1.0 "flac" is Lossless now (CR-03 classes)
+    albumsFormat: pick((p.albumsFormat as string) === "flac" ? "lossless" : p.albumsFormat, ["all", "lossless", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
     albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
+    albumsView: pick(p.albumsView, ["grid", "list", "split"] as const, DEFAULTS.albumsView),
+    albumsAcross: typeof p.albumsAcross === "number" && p.albumsAcross >= 3 && p.albumsAcross <= 7 ? Math.round(p.albumsAcross) : null,
+    albumsTipSeen: p.albumsTipSeen === true,
+    albumsListCols: Array.isArray(p.albumsListCols) ? (["plays", "added", "genre", "source"] as const).filter((c) => (p.albumsListCols as unknown[]).includes(c)) : [],
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
     artistsDir: p.artistsDir === -1 ? -1 : 1,
     // 1.0 "all-music" / "artists" pages live in Browse now

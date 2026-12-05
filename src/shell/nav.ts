@@ -20,6 +20,8 @@ export interface NavEntry {
   albumGrid?: AlbumGridPosition;
   /** album page */
   albumId?: number;
+  /** Albums › Split: the album shown in the detail pane */
+  splitId?: number;
   /** artist page */
   artistId?: number;
   /** playlist page */
