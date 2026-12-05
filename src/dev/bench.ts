@@ -2,6 +2,7 @@
 // scroll frame times, block fetch latency, jump-to-filled time, sort / filter worker time and input-to-paint.
 import { library } from "../library/client";
 import { navigate } from "../shell/nav";
+import { setPrefs } from "../prefs/prefs";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
@@ -85,7 +86,7 @@ function setFilter(value: string) {
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
 /** 1.1: "all-music" is Browse › Songs in its remembered view; songs-flat / songs-grouped pick the view. */
-export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist"; playlistId?: number } = {}) {
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist"; playlistId?: number; across?: number } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -108,6 +109,8 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-f
   };
 
   const ready = await client.ready;
+  // 1.1 Albums: always the Grid; `across` picks the cover size (3–7), none = fitted to the width as in 1.0
+  if (opts.page === "albums") setPrefs({ albumsView: "grid", albumsAcross: opts.across ?? null, albumsTipSeen: true });
   if (opts.page === "songs-flat" || opts.page === "songs-grouped") {
     const { updateBrowse } = await import("../pages/browse/browse-state");
     updateBrowse({ tab: "songs", songsGrouped: opts.page === "songs-grouped" });
