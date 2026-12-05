@@ -1,0 +1,61 @@
+{
+  "lang": {
+    "10-albums-grid-light": "en",
+    "11-albums-grid-3across-readout": "en",
+    "10b-albums-grid-7across-light": "en",
+    "10c-albums-grid-selected-light": "en",
+    "10d-albums-selection-menu-light": "en",
+    "10e-albums-grid-menu-light": "en",
+    "10f-albums-quality-hires-light": "en",
+    "12-albums-list-light": "en",
+    "13-albums-split-light": "en",
+    "18-playlists-light": "en",
+    "10-albums-grid-dark": "en",
+    "12-albums-list-dark": "en",
+    "13-albums-split-dark": "en",
+    "18-playlists-dark": "en",
+    "14-albums-split-1100": "en",
+    "10-albums-grid-1100": "en",
+    "10-albums-grid-rtl": "ar",
+    "13-albums-split-rtl": "ar",
+    "18-playlists-rtl": "ar"
+  },
+  "playlists": 8,
+  "gridDefault": "4",
+  "ctrlWheel": [
+    "3",
+    "3",
+    "3",
+    "3",
+    "3"
+  ],
+  "zoomAfterCtrlWheel": 1,
+  "acrossPref": 3,
+  "selection": {
+    "meta": "2 albums selected",
+    "selected": 2,
+    "hoverMore": true
+  },
+  "selectionMenu": [
+    "Play",
+    "Play next",
+    "Add to queue",
+    "Add to playlist"
+  ],
+  "gridMenu": [
+    "Cover size",
+    "Sort by",
+    "View",
+    "Select all\nCtrl A",
+    "Refresh artwork"
+  ],
+  "hiResCount": "Filtered · 79 of 475 albums · Hi-Res",
+  "splitAfterDown": {
+    "current": "Super Trouper",
+    "detail": "Super Trouper"
+  },
+  "splitNarrow": {
+    "listW": 320,
+    "narrow": null
+  }
+}
