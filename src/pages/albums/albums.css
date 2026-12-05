@@ -467,3 +467,257 @@
 .al-sizer {
   pointer-events: none;
 }
+
+/* ---------- Albums 1.1 (CR-05): views, readout, tip, marks, selection ---------- */
+.al-views {
+  margin-inline-end: var(--space-100);
+}
+.al-views .tm-dens-btn[aria-checked="true"] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+}
+/* readout and tip float over the grid, pinned to the visible workspace */
+.al-overlay {
+  /* takes no room in the row (full width, pulled back by the same amount) and sticks to the visible middle */
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 45%;
+  flex: 0 0 100%;
+  margin-inline-end: calc(-100% - var(--space-200));
+  block-size: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+.al-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-300);
+  padding: var(--space-150) var(--space-300);
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--surface-panel);
+  box-shadow: var(--elev-3);
+  animation: menu-in var(--duration-fast) var(--ease-enter);
+}
+.al-readout-steps {
+  display: inline-flex;
+  gap: var(--space-150);
+  opacity: var(--opacity-inactive);
+}
+.al-readout-steps [data-on] {
+  opacity: 1;
+  font-weight: var(--weight-semibold);
+}
+.al-tip-dock {
+  position: fixed;
+  z-index: 4;
+  inset-inline: 0;
+  inset-block-end: calc(var(--playbar-h) + var(--space-300));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.al-tip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-300);
+  padding-block: var(--space-100);
+  padding-inline: var(--space-300) var(--space-100);
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: var(--elev-3);
+  animation: menu-in var(--duration-std) var(--ease-enter);
+}
+.al-tip-ok {
+  block-size: var(--control-xs);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-full);
+  color: var(--text-link);
+}
+.al-tip-ok:hover {
+  background: var(--surface-hover);
+}
+.al-tip-ok:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+.al-card-mark {
+  position: absolute;
+  inset-block-start: var(--space-200);
+  inset-inline-start: var(--space-200);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  padding-inline: var(--space-150);
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: var(--elev-1);
+}
+.al-card-mark[data-mark="playing"] {
+  color: var(--state-playing);
+}
+.al-card-check {
+  position: absolute;
+  inset-block-end: var(--space-200);
+  inset-inline-start: var(--space-200);
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+.al-card[aria-selected="true"] .xc-art {
+  outline: var(--border-2) solid var(--accent);
+  outline-offset: var(--border-2);
+}
+/* with More on the end, Play moves to the start (G3) */
+.al-card-art:has(.al-card-more) .al-card-play {
+  inset-inline-end: auto;
+  inset-inline-start: var(--space-200);
+}
+.al-card[aria-selected="true"] .al-card-art:has(.al-card-more) .al-card-play {
+  inset-inline-start: calc(var(--space-200) * 2 + var(--control-xs));
+}
+.al-card-more {
+  position: absolute;
+  inset-block-end: var(--space-200);
+  inset-inline-end: var(--space-200);
+  opacity: var(--opacity-overlay);
+}
+
+/* ---------- List ---------- */
+.al-list {
+  flex: 1;
+  min-inline-size: 0;
+}
+.al-list-body {
+  position: relative;
+  overflow-anchor: none;
+}
+.al-list-row {
+  block-size: var(--row-directory);
+}
+.al-list-cell {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+}
+.al-list-album {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  min-inline-size: 0;
+}
+.al-list-art {
+  flex: none;
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+}
+.al-list-mark {
+  flex: none;
+  color: var(--state-playing);
+}
+.al-list-q {
+  flex: none;
+  color: var(--text-muted);
+}
+.al-list-row .tm-more {
+  opacity: 0;
+}
+.al-list-row:hover .tm-more,
+.al-list-row[data-focused] .tm-more,
+.al-list-row .tm-more:focus-visible {
+  opacity: 1;
+}
+.al-list-row[data-playing] .t-body-strong {
+  color: var(--state-playing);
+}
+
+/* ---------- Split ---------- */
+.al-split {
+  display: flex;
+  gap: var(--space-400);
+  min-block-size: var(--album-art-compact);
+}
+.al-split-list {
+  position: relative;
+  flex: 0 1 var(--panel-w);
+  min-inline-size: var(--album-card-min);
+  overflow-y: auto;
+  overflow-anchor: none;
+  outline: none;
+  border-inline-end: var(--border-1) solid var(--border-subtle);
+  padding-inline-end: var(--space-200);
+}
+.al-split-list:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.al-split-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0 var(--space-200);
+  contain: layout style;
+  block-size: var(--row-directory);
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  padding-inline: var(--space-150);
+  border-radius: var(--radius-md);
+  cursor: default;
+  user-select: none;
+}
+.al-split-row:hover {
+  background: var(--surface-hover);
+}
+.al-split-row[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+.al-split-list:focus-visible .al-split-row[data-current] {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.al-split-skel {
+  background: var(--surface-skeleton);
+  opacity: var(--opacity-inactive);
+  block-size: calc(var(--row-directory) - var(--space-100));
+}
+.al-split-art {
+  flex: none;
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+}
+.al-split-text {
+  min-inline-size: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.al-split-title,
+.al-split-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-split-meta {
+  color: var(--text-secondary);
+}
+.al-split-row[data-playing] .al-split-title,
+.al-split-mark {
+  color: var(--state-playing);
+}
+.al-split-detail {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+}

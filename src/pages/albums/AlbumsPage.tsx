@@ -1,6 +1,7 @@
-// Albums (screen 03 / 04): directory header (count, Sort · Format · Source) → card grid (fluid, min 152),
-// virtualized by row, with the inline preview as its own row under the clicked card's row → A–Z / decade rail
-// on the inline-end edge (hidden below 1100). Grid only in v1: the Grid / List / Split switch is hidden.
+// Albums (CR-05): directory header (count, Grid · List · Split, Sort · Quality · Source) → the view. Views share
+// one album view (Rust), its row blocks, the selection and the menus. Grid: fluid covers, 7 → 3 across with
+// Ctrl + scroll or pinch (snapped, "N across" readout, remembered, one-time tip), virtualized by row, A–Z / decade
+// rail. List and Split live in their own files. The 1.0 inline preview is gone (click opens the album page).
 import { RAIL_LETTERS } from "../../library/rail";
 import { pinMenuEntry } from "../../library/pins";
 import { actions } from "../../library/actions";
@@ -10,25 +11,39 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { albums, useArtVersion, type AlbumRow, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
 import { library } from "../../library/client";
+import { player, usePlayer, useQueue } from "../../library/player";
 import { useLibraryStatus } from "../../library/status";
 import { t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { useBreakpoint } from "../../shell/breakpoints";
 import { navigate, saveEntry, type AlbumGridPosition, type NavEntry } from "../../shell/nav";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
+import { Button, IconButton } from "../../ui/controls";
 import { ToolButton } from "../TableControls";
 import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
 import { CardRow, type CardHandlers } from "./AlbumCard";
 import { playAlbum } from "./AlbumActions";
-import { AlbumPreview } from "./AlbumPreview";
+import { AlbumList } from "./AlbumList";
+import { AlbumSplit } from "./AlbumSplit";
 import "./albums.css";
 
 const BLOCK = 120;
 const SETTLE_MS = 600;
+const ACROSS_MIN = 3;
+const ACROSS_MAX = 7;
+/** Ctrl + scroll: one wheel notch (100) or a pinch of this much is one step */
+const STEP_DELTA = 60;
+const READOUT_MS = 1200;
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const isRtl = () => document.documentElement.dir === "rtl";
 
-const SORTS: { key: AlbumSortKey; label: MessageKey }[] = [
+export type AlbumsView = "grid" | "list" | "split";
+export const VIEWS: { key: AlbumsView; icon: "grid" | "list" | "split"; label: MessageKey }[] = [
+  { key: "grid", icon: "grid", label: "albums.view.grid" },
+  { key: "list", icon: "list", label: "albums.view.list" },
+  { key: "split", icon: "split", label: "albums.view.split" },
+];
+export const SORTS: { key: AlbumSortKey; label: MessageKey }[] = [
   { key: "artist", label: "albums.sort.artist" },
   { key: "title", label: "albums.sort.title" },
   { key: "year", label: "albums.sort.year" },
@@ -36,35 +51,48 @@ const SORTS: { key: AlbumSortKey; label: MessageKey }[] = [
   { key: "lastPlayed", label: "albums.sort.lastPlayed" },
   { key: "plays", label: "albums.sort.plays" },
 ];
-const FORMATS: { key: FormatFilter; label: MessageKey }[] = [
+const QUALITIES: { key: FormatFilter; label: MessageKey; rule?: MessageKey }[] = [
   { key: "all", label: "albums.format.all" },
-  { key: "flac", label: "albums.format.flac" },
-  { key: "hiRes", label: "albums.format.hiRes" },
-  { key: "lossy", label: "albums.format.lossy" },
+  { key: "lossless", label: "albums.format.lossless", rule: "albums.rule.lossless" },
+  { key: "hiRes", label: "albums.format.hiRes", rule: "albums.rule.hiRes" },
+  { key: "lossy", label: "albums.format.lossy", rule: "albums.rule.lossy" },
 ];
+
+/** Selected albums: positions in the current view, or every album. Cleared when the view changes. */
+export interface Selection {
+  all: boolean;
+  set: Set<number>;
+  anchor: number;
+}
+const NONE: Selection = { all: false, set: new Set(), anchor: -1 };
+export const isSelected = (s: Selection, i: number) => s.all || s.set.has(i);
+export const selectionSize = (s: Selection, count: number) => (s.all ? count : s.set.size);
+
+/** Shared by the three views: the album view's rows, loaded in blocks. */
+export interface AlbumData {
+  view: AlbumView;
+  getAlbum: (i: number) => AlbumRow | undefined;
+  ensure: (from: number, to: number) => void;
+  /** bumps when a block arrives */
+  version: number;
+}
 
 export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; scope?: "favorites" }) {
   const client = library();
   const prefs = usePrefs();
-  const { mode } = useBreakpoint();
   const status = useLibraryStatus();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const favVersion = useFavVersion();
   const favKey = scope ? favVersion : 0;
-  const artVersion = useArtVersion();
+  const [artBump, setArtBump] = useState(0);
+  const artVersion = useArtVersion() + artBump;
   const [view, setView] = useState<AlbumView | null>(null);
   const blocks = useRef(new Map<number, AlbumRow[]>());
   const pending = useRef(new Set<number>());
-  const [, bump] = useState(0);
-  const [expanded, setExpanded] = useState<{ id: number; index: number } | null>(null);
-  const [focus, setFocus] = useState(entry.focus ?? 0);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [version, bump] = useState(0);
+  const [sel, setSel] = useState<Selection>(NONE);
+  const mode: AlbumsView = scope ? "grid" : prefs.albumsView;
   const restore = useRef<{ top: number; anchor: AlbumGridPosition["anchor"] } | null>(null);
-  // The grid is first laid out before the scrollbar exists, so its width (and column count) changes once more right after
-  // a restore. Until that settles, or the user takes over, the saved position stays the target and is not overwritten.
-  const settle = useRef<{ top: number; anchor: AlbumGridPosition["anchor"]; until: number } | null>(null);
-  const settling = () => settle.current !== null && performance.now() < settle.current.until;
 
   // ---------- data ----------
   useEffect(() => {
@@ -72,22 +100,20 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     void client.ready.then(async () => {
       while (live) {
         const saved = entry.albumGrid;
-        const locate: [number | null, number | null] = [saved?.anchor?.id ?? null, saved?.preview?.id ?? null];
+        const locate: [number | null, number | null] = [saved?.anchor?.id ?? null, entry.splitId ?? null];
         const v = scope
           ? await albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK, locate)
           : await albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK, locate);
         if (!live) return;
-        const latest = entry.albumGrid;
-        // A scroll or a preview click can move the anchor while a new view is being prepared.
-        if (locate[0] !== (latest?.anchor?.id ?? null) || locate[1] !== (latest?.preview?.id ?? null)) continue;
-        const [anchorIndex, previewIndex] = v.positions;
-        const anchor = latest?.anchor && anchorIndex !== null ? { ...latest.anchor, index: anchorIndex } : undefined;
-        const preview = previewIndex !== null ? latest?.preview : undefined;
+        // A scroll can move the anchor while a new view is being prepared.
+        if (locate[0] !== (entry.albumGrid?.anchor?.id ?? null)) continue;
+        const [anchorIndex] = v.positions;
+        const anchor = entry.albumGrid?.anchor && anchorIndex !== null ? { ...entry.albumGrid.anchor, index: anchorIndex } : undefined;
         restore.current = { top: entry.scrollTop ?? 0, anchor };
-        saveEntry(entry, { albumGrid: { anchor, preview } });
+        saveEntry(entry, { albumGrid: { anchor } });
         blocks.current = new Map([[0, v.rows]]);
         pending.current = new Set();
-        setExpanded(preview && previewIndex !== null ? { id: preview.id, index: previewIndex } : null);
+        setSel(NONE);
         setView(v);
         return;
       }
@@ -96,7 +122,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
       live = false;
     };
   }, [client, entry, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scope, favKey]);
-  const getAlbum = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
+  const getAlbum = useCallback((i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK], []);
   const ensure = useCallback(
     (from: number, to: number) => {
       if (!view) return;
@@ -115,8 +141,286 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     },
     [view],
   );
+  const data: AlbumData | null = useMemo(() => (view ? { view, getAlbum, ensure, version } : null), [view, getAlbum, ensure, version]);
+  const count = view?.count ?? 0;
 
-  // ---------- layout: fluid columns, min 152 (registry) ----------
+  // ---------- selection ----------
+  const select = useCallback(
+    (i: number, mods: { ctrl: boolean; shift: boolean }) =>
+      setSel((s) => {
+        if (mods.shift && s.anchor >= 0) {
+          const set = new Set(s.all ? Array.from({ length: count }, (_, k) => k) : s.set);
+          for (let k = Math.min(s.anchor, i); k <= Math.max(s.anchor, i); k++) set.add(k);
+          return { all: false, set, anchor: s.anchor };
+        }
+        const set = new Set(s.all ? Array.from({ length: count }, (_, k) => k) : s.set);
+        if (set.has(i)) set.delete(i);
+        else set.add(i);
+        return { all: false, set, anchor: i };
+      }),
+    [count],
+  );
+  const selectAll = useCallback(() => setSel({ all: true, set: new Set(), anchor: 0 }), []);
+  const clearSel = useCallback(() => setSel(NONE), []);
+  const selCount = selectionSize(sel, count);
+  /** album ids + track ids of the selection, in view order */
+  const selectionIds = () => (view ? albums.selection(view.viewId, sel.all ? null : [...sel.set]) : Promise.resolve({ albums: [], tracks: [] }));
+
+  // ---------- playing / in queue marks (CR-05) ----------
+  const ps = usePlayer();
+  const queue = useQueue();
+  const playingAlbum = ps.state !== "stopped" ? (ps.track?.albumId ?? -1) : -1;
+  const queuedKey = queue?.upNext.map((r) => r.albumId ?? 0).join() ?? "";
+  const queued = useMemo(() => new Set(queuedKey.split(",").map(Number).filter(Boolean)), [queuedKey]);
+
+  // ---------- menus ----------
+  const [ctx, setCtx] = useState<{ x: number; y: number; a: AlbumRow | null; index: number; opener: HTMLElement | null } | null>(null);
+  const open = (a: AlbumRow) => navigate("album", { albumId: a.id });
+  const albumEntries = (a: AlbumRow): MenuEntry[] => {
+    const off = a.offline;
+    return [
+      { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => playAlbum(a, "play") },
+      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(a, "next") },
+      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(a, "queue") },
+      playlistMenuEntry(a.tracks, () => actions.groupIds("album", a.id), off),
+      pinMenuEntry("album", a.id),
+      { kind: "separator", id: "s" },
+      { id: "open", label: t("album.openPage"), icon: "disc", shortcut: "↵", onSelect: () => open(a) },
+      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },
+    ];
+  };
+  const selectionEntries = (): MenuEntry[] => {
+    const name = t("albums.selection.name", { n: selCount });
+    const tracks = () => selectionIds().then((s) => s.tracks);
+    return [
+      { kind: "heading", id: "h", label: t("albums.selected", { n: selCount }) },
+      { id: "play", label: t("album.play"), icon: "play", disabled: !player.available, onSelect: () => void tracks().then((ids) => player.playIds(ids, 0, name)) },
+      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void tracks().then((ids) => player.add(ids, true)) },
+      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void tracks().then((ids) => player.add(ids, false)) },
+      playlistMenuEntry(0, tracks, !player.available),
+    ];
+  };
+  const across = useRef(0); // the Grid's current column count, for the Cover size menu
+  const setAcross = (n: number) => setPrefs({ albumsAcross: Math.max(ACROSS_MIN, Math.min(ACROSS_MAX, n)), albumsTipSeen: true });
+  const sortEntries = (): MenuEntry[] => [
+    { kind: "heading", id: "h", label: t("albums.sort.heading") },
+    ...SORTS.map((s): MenuEntry => ({ id: s.key, label: t(s.label), checked: prefs.albumsSort === s.key, onSelect: () => setPrefs({ albumsSort: s.key }) })),
+    { kind: "separator", id: "s" },
+    { id: "asc", label: t("sort.ascending"), checked: prefs.albumsDir === 1, onSelect: () => setPrefs({ albumsDir: 1 }) },
+    { id: "desc", label: t("sort.descending"), checked: prefs.albumsDir === -1, onSelect: () => setPrefs({ albumsDir: -1 }) },
+  ];
+  const viewEntries = (): MenuEntry[] => VIEWS.map((v, i) => ({ id: v.key, label: t(v.label), icon: v.icon, shortcut: `Ctrl ${i + 1}`, checked: mode === v.key, onSelect: () => setPrefs({ albumsView: v.key }) }));
+  // CR-12: the Albums grid menu (on the grid, not on a card)
+  const gridEntries = (): MenuEntry[] => [
+    ...(mode === "grid"
+      ? [
+          {
+            id: "size",
+            label: t("albums.coverSize"),
+            icon: "zoom-in",
+            submenu: [
+              ...[7, 6, 5, 4, 3].map((n): MenuEntry => ({ id: `a${n}`, label: t("albums.across", { n }), checked: across.current === n, onSelect: () => setAcross(n) })),
+              { kind: "separator", id: "s" },
+              { id: "bigger", label: t("albums.bigger"), shortcut: t("albums.biggerKey"), disabled: across.current <= ACROSS_MIN, onSelect: () => setAcross(across.current - 1) },
+              { id: "smaller", label: t("albums.smaller"), shortcut: t("albums.smallerKey"), disabled: across.current >= ACROSS_MAX, onSelect: () => setAcross(across.current + 1) },
+            ],
+          } satisfies MenuEntry,
+          { kind: "separator", id: "s1" } as MenuEntry,
+        ]
+      : []),
+    { id: "sort", label: t("albums.sortBy"), icon: "sort", submenu: sortEntries() },
+    ...(scope ? [] : [{ id: "view", label: t("albums.viewMenu"), icon: "layout", submenu: viewEntries() } satisfies MenuEntry]),
+    { kind: "separator", id: "s2" },
+    { id: "all", label: t("albums.selectAll"), shortcut: "Ctrl A", disabled: count === 0, onSelect: selectAll },
+    { id: "art", label: t("albums.refreshArt"), icon: "image", onSelect: () => setArtBump((x) => x + 1) },
+  ];
+  const ctxEntries = (c: NonNullable<typeof ctx>): MenuEntry[] =>
+    c.a === null ? gridEntries() : selCount > 1 && isSelected(sel, c.index) ? selectionEntries() : albumEntries(c.a);
+  const openCtx = useCallback((c: NonNullable<typeof ctx>) => setCtx(c), []);
+
+  // ---------- header ----------
+  const sortMenu = useMenu();
+  const fmtMenu = useMenu();
+  const srcMenu = useMenu();
+  const fmtEntries: MenuEntry[] = QUALITIES.map((f) => ({ id: f.key, label: t(f.label), checked: prefs.albumsFormat === f.key, onSelect: () => setPrefs({ albumsFormat: f.key }) }));
+  const srcEntries: MenuEntry[] = [
+    { id: "all", label: t("albums.source.all"), checked: prefs.albumsSource === null, onSelect: () => setPrefs({ albumsSource: null }) },
+    ...status.sources.map((s): MenuEntry => ({ id: String(s.id), label: s.path, checked: prefs.albumsSource === s.id, onSelect: () => setPrefs({ albumsSource: s.id }) })),
+  ];
+  const sourceName = status.sources.find((s) => s.id === prefs.albumsSource)?.path;
+  const quality = QUALITIES.find((f) => f.key === prefs.albumsFormat)!;
+  const filtered = view !== null && view.count !== view.total;
+  const meta = !view
+    ? null
+    : selCount > 0
+      ? t("albums.selected", { n: selCount })
+      : filtered
+        ? prefs.albumsFormat !== "all"
+          ? t("albums.metaFilteredQ", { shown: view.count, total: view.total, quality: t(quality.label) })
+          : t("albums.metaFiltered", { shown: view.count, total: view.total })
+        : t("albums.meta", { n: view.total });
+
+  // Ctrl 1–3 switch the view (not on the Favorites tab, which has its own Ctrl keys)
+  useEffect(() => {
+    if (scope) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const i = ["1", "2", "3"].indexOf(e.key);
+      if (i < 0) return;
+      e.preventDefault();
+      setPrefs({ albumsView: VIEWS[i].key });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [scope]);
+
+  const shared = { data, sel, select, selectAll, clearSel, open, openCtx, playingAlbum, queued, artVersion, scrollRef, entry };
+  const qualityEmpty = view !== null && count === 0 && prefs.albumsFormat !== "all";
+
+  return (
+    <div className="page al-page-grid" data-view={mode}>
+      {scope ? null : (
+        <header className="page-header">
+          <h1 className="t-title-1">{t("albums.title")}</h1>
+          {meta ? (
+            <span className="t-meta page-meta" data-filtered={filtered || selCount > 0 || undefined}>
+              {meta}
+            </span>
+          ) : null}
+          <div className="page-actions al-menus">
+            <div className="tm-dens al-views" role="radiogroup" aria-label={t("albums.viewMenu")}>
+              {VIEWS.map((v, i) => (
+                <IconButton
+                  key={v.key}
+                  icon={v.icon}
+                  size="sm"
+                  label={`${t(v.label)} (Ctrl ${i + 1})`}
+                  role="radio"
+                  aria-checked={mode === v.key}
+                  className="tm-dens-btn"
+                  onClick={() => setPrefs({ albumsView: v.key })}
+                />
+              ))}
+            </div>
+            <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state}>
+              <span className="tm-tbtn-key">{t("sort.button")}</span>
+              <span className="tm-tbtn-val">
+                {t(SORTS.find((s) => s.key === prefs.albumsSort)!.label)} {prefs.albumsDir === 1 ? "↑" : "↓"}
+              </span>
+            </ToolButton>
+            <ToolButton onOpen={(el) => fmtMenu.openFromButton(el, "end")} expanded={!!fmtMenu.state}>
+              <span className="tm-tbtn-key">{t("albums.format.button")}</span>
+              <span className="tm-tbtn-val">{prefs.albumsFormat === "all" ? t("albums.format.allShort") : t(quality.label)}</span>
+            </ToolButton>
+            <ToolButton onOpen={(el) => srcMenu.openFromButton(el, "end")} expanded={!!srcMenu.state}>
+              <span className="tm-tbtn-key">{t("albums.source.button")}</span>
+              <span className="tm-tbtn-val al-src-val" dir="auto">
+                {sourceName ?? t("albums.source.allShort")}
+              </span>
+            </ToolButton>
+          </div>
+        </header>
+      )}
+      {sortMenu.state ? <Menu entries={sortEntries()} anchor={sortMenu.state.anchor} label={t("sort.button")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
+      {fmtMenu.state ? <Menu entries={fmtEntries} anchor={fmtMenu.state.anchor} label={t("albums.format.button")} onClose={fmtMenu.close} returnFocus={fmtMenu.state.opener} /> : null}
+      {srcMenu.state ? <Menu entries={srcEntries} anchor={srcMenu.state.anchor} label={t("albums.source.button")} onClose={srcMenu.close} returnFocus={srcMenu.state.opener} /> : null}
+
+      {view && count === 0 ? (
+        qualityEmpty ? (
+          // CR-13: a Quality filter with no albums: the rule in one line, one way out
+          <div className="al-empty">
+            <p className="t-heading">{t("albums.empty.quality", { quality: t(quality.label) })}</p>
+            {quality.rule ? <p className="t-body tl-muted">{t(quality.rule)}</p> : null}
+            <Button variant="secondary" onClick={() => setPrefs({ albumsFormat: "all" })}>
+              {t("albums.empty.showAll")}
+            </Button>
+          </div>
+        ) : (
+          <div className="al-empty">
+            <p className="t-heading">{t("albums.empty.title")}</p>
+            {filtered || prefs.albumsSource !== null ? <p className="t-body tl-muted">{t("albums.empty.filtered")}</p> : null}
+          </div>
+        )
+      ) : mode === "list" ? (
+        <AlbumList {...shared} />
+      ) : mode === "split" ? (
+        <AlbumSplit {...shared} />
+      ) : (
+        <AlbumGridView {...shared} restore={restore} across={across} setAcross={setAcross} tipSeen={prefs.albumsTipSeen || !!scope} preferred={prefs.albumsAcross} />
+      )}
+      {ctx ? (
+        <Menu
+          entries={ctxEntries(ctx)}
+          anchor={{ x: ctx.x, y: ctx.y }}
+          label={ctx.a ? t("ctx.label", { name: ctx.a.title }) : t("albums.grid.label")}
+          onClose={() => setCtx(null)}
+          returnFocus={ctx.opener ?? undefined}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** What every view gets from the page. */
+export interface ViewProps {
+  data: AlbumData | null;
+  sel: Selection;
+  select: (i: number, mods: { ctrl: boolean; shift: boolean }) => void;
+  selectAll: () => void;
+  clearSel: () => void;
+  open: (a: AlbumRow) => void;
+  openCtx: (c: { x: number; y: number; a: AlbumRow | null; index: number; opener: HTMLElement | null }) => void;
+  playingAlbum: number;
+  queued: Set<number>;
+  artVersion: number;
+  scrollRef: RefObject<HTMLElement | null>;
+  entry: NavEntry;
+}
+
+/** Ctrl A selects all, Esc clears (Grid and List). */
+export function selectionKeys(e: KeyboardEvent<HTMLElement>, p: Pick<ViewProps, "selectAll" | "clearSel" | "sel">) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+    p.selectAll();
+    return true;
+  }
+  if (e.key === "Escape" && (p.sel.all || p.sel.set.size > 0)) {
+    p.clearSel();
+    return true;
+  }
+  return false;
+}
+
+/** Marks for one row of albums ("s" selected, "p" playing, "q" in queue), joined for memo. */
+export function rowMarks(row: (AlbumRow | undefined)[], first: number, p: Pick<ViewProps, "sel" | "playingAlbum" | "queued">) {
+  return row
+    .map((a, c) => (isSelected(p.sel, first + c) ? "s" : "") + (a && a.id === p.playingAlbum ? "p" : a && p.queued.has(a.id) ? "q" : ""))
+    .join();
+}
+
+// ---------- Grid ----------
+
+interface GridProps extends ViewProps {
+  restore: RefObject<{ top: number; anchor: AlbumGridPosition["anchor"] } | null>;
+  across: RefObject<number>;
+  setAcross: (n: number) => void;
+  tipSeen: boolean;
+  preferred: number | null;
+}
+
+function AlbumGridView(p: GridProps) {
+  const { data, scrollRef, entry, restore } = p;
+  const { mode } = useBreakpoint();
+  const view = data?.view ?? null;
+  const getAlbum = data?.getAlbum ?? (() => undefined);
+  const [focus, setFocus] = useState(entry.focus ?? 0);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  // The grid is first laid out before the scrollbar exists, so its width (and column count) changes once more right after
+  // a restore. Until that settles, or the user takes over, the saved position stays the target and is not overwritten.
+  const settle = useRef<{ top: number; anchor: AlbumGridPosition["anchor"]; until: number } | null>(null);
+  const settling = () => settle.current !== null && performance.now() < settle.current.until;
+
+  // ---------- layout: covers across (CR-05) ----------
   useLayoutEffect(() => {
     const el = gridRef.current;
     if (!el) return;
@@ -139,88 +443,64 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, [entry]);
-  const { cols, rowH } = useMemo(() => {
-    const min = cssPx("--album-card-min");
+  }, [entry]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { cols, rowH, px } = useMemo(() => {
     const gapX = cssPx("--space-300");
-    const c = Math.max(1, Math.floor((width + gapX) / (min + gapX)));
-    const cardW = width ? (width - gapX * (c - 1)) / c : min;
+    const fit = (min: number) => Math.max(1, Math.floor((width + gapX) / (min + gapX)));
+    // fitted to the width (min card) until the user picks a size; a picked size never makes covers smaller than art.md
+    const c = p.preferred ? Math.min(p.preferred, fit(cssPx("--art-md"))) : Math.min(ACROSS_MAX, fit(cssPx("--album-card-min")));
+    const cardW = width ? (width - gapX * (c - 1)) / c : cssPx("--album-card-min");
     // art + 6 + title line + 2 + meta line, then the row gap
     const text = cssPx("--space-150") + cssPx("--type-label-line") + cssPx("--space-050") + cssPx("--type-meta-line");
-    return { cols: c, rowH: cardW + text + cssPx("--space-400") };
-  }, [width]);
+    return { cols: c, rowH: cardW + text + cssPx("--space-400"), px: (cardW * devicePixelRatio > 256 ? 512 : 256) as 256 | 512 };
+  }, [width, p.preferred]);
+  p.across.current = cols;
   const count = view?.count ?? 0;
   const rows = Math.ceil(count / cols);
-  const previewRow = expanded ? Math.floor(expanded.index / cols) : -1;
-  // virtual items: card rows, plus one preview item after the expanded card's row
-  const items = rows + (expanded ? 1 : 0);
-  const isPreview = (i: number) => expanded !== null && i === previewRow + 1;
-  const cardRowOf = (i: number) => (expanded !== null && i > previewRow + 1 ? i - 1 : i);
-  const itemOfRow = (r: number) => (expanded !== null && r > previewRow ? r + 1 : r);
 
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
     if (gridRef.current) setScrollMargin(gridRef.current.offsetTop);
-  }, [view !== null]);
+  }, [view !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scrolling does not re-render this page: the virtualizer reports to a range store and only <GridLayer>
   // re-renders, when a row enters or leaves (same plumbing as All Music, R-01).
   const ranges = useMemo(() => createRangeStore(1), []);
-  const ensureRef = useRef(ensure);
-  ensureRef.current = ensure;
-  const mapRef = useRef(cardRowOf);
-  mapRef.current = cardRowOf;
-  const total = useRef(0);
+  const ensureRef = useRef(data?.ensure);
+  ensureRef.current = data?.ensure;
   const virtualizer = useQuietVirtualizer(
     {
-      count: items,
+      count: rows,
       getScrollElement: () => scrollRef.current,
-      estimateSize: (i) => (isPreview(i) ? entry.albumGrid?.preview?.height ?? rowH * 2.2 : rowH),
+      estimateSize: () => rowH,
       overscan: 2,
       scrollMargin,
       useAnimationFrameWithResizeObserver: true,
-      getItemKey: (i) => (isPreview(i) ? `p${expanded?.id}` : `r${cardRowOf(i)}`),
+      getItemKey: (i) => `r${i}`,
     },
     (v) => {
       const vi = v.getVirtualItems();
       const first = vi[0]?.index ?? 0;
       const last = vi[vi.length - 1]?.index ?? -1;
       ranges.set(first, last, v.options.count);
-      if (v.getTotalSize() !== total.current) {
-        total.current = v.getTotalSize(); // a preview was measured: positions moved
-        ranges.touch();
-      }
-      if (vi.length) ensureRef.current(mapRef.current(first) * cols - cols, (mapRef.current(last) + 1) * cols - 1 + cols * 2);
+      if (vi.length) ensureRef.current?.(first * cols - cols, (last + 1) * cols - 1 + cols * 2);
       if (!view || restore.current || settling() || !scrollRef.current) return;
       const scrollTop = scrollRef.current.scrollTop;
       const item = scrollTop >= scrollMargin ? v.getVirtualItemForOffset(scrollTop) : undefined;
-      const visiblePreview = item && isPreview(item.index) ? expanded : null;
-      const index = visiblePreview?.index ?? (item ? cardRowOf(item.index) * cols : 0);
-      const id = visiblePreview?.id ?? getAlbum(index)?.id;
-      // An open preview that is in view is the anchor (it keeps its place when rows before it are added or removed and
-      // the card rows regroup); otherwise the card row at the top of the viewport is.
-      const pm = expanded ? v.getVirtualItems().find((i) => i.index === previewRow + 1) : undefined;
-      const previewInView = !!pm && pm.start < scrollTop + scrollRef.current.clientHeight && pm.end > scrollTop;
-      const anchor =
-        pm && expanded && previewInView
-          ? { id: expanded.id, index: expanded.index, offset: scrollTop - pm.start, preview: true }
-          : item && id !== undefined
-            ? { id, index, offset: scrollTop - item.start, preview: !!visiblePreview }
-            : undefined;
-      const height = expanded ? v.itemSizeCache.get(`p${expanded.id}`) ?? entry.albumGrid?.preview?.height : undefined;
-      saveEntry(entry, { scrollTop, albumGrid: { anchor, preview: expanded ? { id: expanded.id, height } : undefined } });
+      const index = item ? item.index * cols : 0;
+      const id = getAlbum(index)?.id;
+      const anchor = item && id !== undefined ? { id, index, offset: scrollTop - item.start, preview: false } : undefined;
+      saveEntry(entry, { scrollTop, albumGrid: { anchor } });
     },
   );
-  // A preview spanning the viewport keeps its top-relative offset as its tracks reflow.
-  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item) => item.end <= (scrollRef.current?.scrollTop ?? 0);
-  // ---------- history: scroll and focus ----------
+  useEffect(() => virtualizer.measure(), [rowH, cols, virtualizer]);
+  // ---------- history: scroll and focus; a new size keeps the album at the top in place ----------
   useLayoutEffect(() => {
     const saved = restore.current;
     const el = scrollRef.current;
     if (!saved || !view || !width || !el || scrollMargin !== gridRef.current?.offsetTop) return;
     const anchor = saved.anchor;
-    const index = anchor?.preview && anchor.id === expanded?.id ? previewRow + 1 : anchor ? itemOfRow(Math.floor(anchor.index / cols)) : null;
-    const start = index === null ? undefined : virtualizer.getOffsetForIndex(index, "start")?.[0];
-    el.scrollTop = start === undefined ? saved.top : start + (anchor?.offset ?? 0);
+    const start = anchor ? virtualizer.getOffsetForIndex(Math.floor(anchor.index / cols), "start")?.[0] : undefined;
+    el.scrollTop = start === undefined ? saved.top : start + Math.min(anchor?.offset ?? 0, rowH - 1);
     restore.current = null;
     settle.current = { top: saved.top, anchor, until: performance.now() + SETTLE_MS };
   });
@@ -235,29 +515,63 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
   }, [scrollRef]);
   useEffect(() => saveEntry(entry, { focus }), [entry, focus]);
 
-  // ---------- interaction ----------
-  const changePreview = (next: typeof expanded) => {
-    saveEntry(entry, { albumGrid: { anchor: entry.albumGrid?.anchor, preview: next ? { id: next.id } : undefined } });
-    setExpanded(next);
+  // ---------- Ctrl + scroll / pinch: 7 → 3 across, snapped (CR-05); webview zoom stays off ----------
+  const [readout, setReadout] = useState<number | null>(null);
+  const colsRef = useRef(cols);
+  colsRef.current = cols;
+  const step = useRef({ acc: 0, timer: 0 });
+  const resize = (n: number) => {
+    const next = Math.max(ACROSS_MIN, Math.min(ACROSS_MAX, n));
+    window.clearTimeout(step.current.timer);
+    setReadout(next);
+    step.current.timer = window.setTimeout(() => setReadout(null), READOUT_MS);
+    if (next === colsRef.current) return;
+    // keep the album at the top of the view in place
+    const a = entry.albumGrid?.anchor;
+    restore.current = { top: scrollRef.current?.scrollTop ?? 0, anchor: a ? { ...a, offset: 0 } : undefined };
+    p.setAcross(next);
   };
-  const toggle = (index: number, a: AlbumRow) => changePreview(expanded?.id === a.id ? null : { id: a.id, index });
-  const open = (a: AlbumRow) => navigate("album", { albumId: a.id });
+  const resizeRef = useRef(resize);
+  resizeRef.current = resize;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const s = step.current;
+      s.acc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      if (Math.abs(s.acc) < STEP_DELTA) return;
+      // wheel up / pinch out → bigger covers → fewer across
+      const dir = s.acc > 0 ? 1 : -1;
+      s.acc = 0;
+      resizeRef.current(colsRef.current + dir);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      window.clearTimeout(step.current.timer); // eslint-disable-line react-hooks/exhaustive-deps
+    };
+  }, [scrollRef]);
+
+  // ---------- interaction ----------
+  const pendingFocus = useRef(-1);
+  const [, rerender] = useState(0);
   const focusCard = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
-    virtualizer.scrollToIndex(itemOfRow(Math.floor(j / cols)), { align: "auto" });
+    virtualizer.scrollToIndex(Math.floor(j / cols), { align: "auto" });
     pendingFocus.current = j; // focused once its card is rendered (after the scroll)
-    bump((x) => x + 1);
+    rerender((x) => x + 1);
   };
-  const pendingFocus = useRef(-1);
   const jumpRef = useRef((_: number) => {});
   jumpRef.current = (index: number) => {
-    virtualizer.scrollToIndex(itemOfRow(Math.floor(index / cols)), { align: "start" });
+    virtualizer.scrollToIndex(Math.floor(index / cols), { align: "start" });
     setFocus(index);
   };
   const jump = useCallback((index: number) => jumpRef.current(index), []);
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest(".al-preview")) return; // the preview handles its own keys
+    if (selectionKeys(e, p)) return e.preventDefault();
     const fwd = isRtl() ? "ArrowLeft" : "ArrowRight";
     const back = isRtl() ? "ArrowRight" : "ArrowLeft";
     const a = getAlbum(focus);
@@ -267,129 +581,95 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     else if (e.key === "ArrowUp") focusCard(focus - cols);
     else if (e.key === "Home") focusCard(0);
     else if (e.key === "End") focusCard(count - 1);
-    else if (e.key === "Enter" && a) (e.ctrlKey || e.metaKey ? open(a) : toggle(focus, a));
-    else if (e.key === "Escape" && expanded) changePreview(null);
+    else if (e.key === "Enter" && a) p.open(a);
+    else if (e.key === " " && a) p.select(focus, { ctrl: true, shift: e.shiftKey });
     else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && view?.railKind === "letters") {
       // type a letter: jump to it (XC-AZRail keyboard)
       const k = e.key.toUpperCase();
       const hit = view.rail.find((r) => r.label === (/[A-Z]/.test(k) ? k : /[0-9]/.test(k) ? "#" : ""));
       if (!hit) return;
-      virtualizer.scrollToIndex(itemOfRow(Math.floor(hit.index / cols)), { align: "start" });
+      virtualizer.scrollToIndex(Math.floor(hit.index / cols), { align: "start" });
       setFocus(hit.index);
       pendingFocus.current = hit.index;
     } else return;
     e.preventDefault();
   };
-  // card context menu
-  const [ctx, setCtx] = useState<{ x: number; y: number; a: AlbumRow; opener: HTMLElement } | null>(null);
-  const ctxEntries = (a: AlbumRow): MenuEntry[] => {
-    const off = a.offline;
-    return [
-      { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => playAlbum(a, "play") },
-      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(a, "next") },
-      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(a, "queue") },
-      playlistMenuEntry(a.tracks, () => actions.groupIds("album", a.id), off),
-      pinMenuEntry("album", a.id),
-      { kind: "separator", id: "s" },
-      { id: "open", label: t("album.open"), icon: "disc", shortcut: "Ctrl ↵", onSelect: () => open(a) },
-      { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },
-    ];
+  const handlers = useRef<CardHandlers>(null!);
+  handlers.current = {
+    toggle: () => {},
+    click: (i, a, mods) => {
+      if (mods.ctrl || mods.shift) return p.select(i, mods);
+      if (p.sel.all || p.sel.set.size > 0) p.clearSel();
+      p.open(a);
+    },
+    open: p.open,
+    setCtx: (c) => p.openCtx({ ...c, index: Number(c.opener.closest<HTMLElement>("[data-album-index]")?.dataset.albumIndex ?? -1) }),
+    setFocus,
+    play: (a) => playAlbum(a, "play"),
   };
-  const onCard = useRef({ toggle, open, setCtx, setFocus, play: (a: AlbumRow) => playAlbum(a, "play") });
-  onCard.current = { toggle, open, setCtx, setFocus, play: (a: AlbumRow) => playAlbum(a, "play") };
 
-  // ---------- header ----------
-  const sortMenu = useMenu();
-  const fmtMenu = useMenu();
-  const srcMenu = useMenu();
-  const sortEntries: MenuEntry[] = [
-    { kind: "heading", id: "h", label: t("albums.sort.heading") },
-    ...SORTS.map((s): MenuEntry => ({ id: s.key, label: t(s.label), checked: prefs.albumsSort === s.key, onSelect: () => setPrefs({ albumsSort: s.key }) })),
-    { kind: "separator", id: "s" },
-    { id: "asc", label: t("sort.ascending"), checked: prefs.albumsDir === 1, onSelect: () => setPrefs({ albumsDir: 1 }) },
-    { id: "desc", label: t("sort.descending"), checked: prefs.albumsDir === -1, onSelect: () => setPrefs({ albumsDir: -1 }) },
-  ];
-  const fmtEntries: MenuEntry[] = FORMATS.map((f) => ({ id: f.key, label: t(f.label), checked: prefs.albumsFormat === f.key, onSelect: () => setPrefs({ albumsFormat: f.key }) }));
-  const srcEntries: MenuEntry[] = [
-    { id: "all", label: t("albums.source.all"), checked: prefs.albumsSource === null, onSelect: () => setPrefs({ albumsSource: null }) },
-    ...status.sources.map((s): MenuEntry => ({ id: String(s.id), label: s.path, checked: prefs.albumsSource === s.id, onSelect: () => setPrefs({ albumsSource: s.id }) })),
-  ];
-  const sourceName = status.sources.find((s) => s.id === prefs.albumsSource)?.path;
-  const filtered = view !== null && view.count !== view.total;
   const showRail = mode !== "rail" && view !== null && view.railKind !== "none" && view.count > 0;
-
+  const [tipOpen, setTipOpen] = useState(!p.tipSeen);
   return (
-    <div className="page al-page-grid">
-      {scope ? null : <header className="page-header">
-        <h1 className="t-title-1">{t("albums.title")}</h1>
-        {view ? (
-          <span className="t-meta page-meta" data-filtered={filtered || undefined}>
-            {filtered ? t("albums.metaFiltered", { shown: view.count, total: view.total }) : t("albums.meta", { n: view.total })}
+    <div
+      className="al-body"
+      data-rail={showRail || undefined}
+      onContextMenu={(e) => {
+        if ((e.target as HTMLElement).closest(".al-card, .al-rail")) return;
+        e.preventDefault();
+        p.openCtx({ x: e.clientX, y: e.clientY, a: null, index: -1, opener: null });
+      }}
+    >
+      <div className="al-overlay" aria-live="polite">
+        {readout !== null ? (
+          <span className="al-readout t-label">
+            <strong>{t("albums.across", { n: readout })}</strong>
+            <span className="al-readout-steps" aria-hidden>
+              {[7, 6, 5, 4, 3].map((n) => (
+                <span key={n} data-on={n === readout || undefined}>
+                  {n}
+                </span>
+              ))}
+            </span>
           </span>
         ) : null}
-        <div className="page-actions al-menus">
-          <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state}>
-            <span className="tm-tbtn-key">{t("sort.button")}</span>
-            <span className="tm-tbtn-val">
-              {t(SORTS.find((s) => s.key === prefs.albumsSort)!.label)} {prefs.albumsDir === 1 ? "↑" : "↓"}
-            </span>
-          </ToolButton>
-          <ToolButton onOpen={(el) => fmtMenu.openFromButton(el, "end")} expanded={!!fmtMenu.state}>
-            <span className="tm-tbtn-key">{t("albums.format.button")}</span>
-            <span className="tm-tbtn-val">{prefs.albumsFormat === "all" ? t("albums.format.allShort") : t(FORMATS.find((f) => f.key === prefs.albumsFormat)!.label)}</span>
-          </ToolButton>
-          <ToolButton onOpen={(el) => srcMenu.openFromButton(el, "end")} expanded={!!srcMenu.state}>
-            <span className="tm-tbtn-key">{t("albums.source.button")}</span>
-            <span className="tm-tbtn-val al-src-val" dir="auto">{sourceName ?? t("albums.source.allShort")}</span>
-          </ToolButton>
-        </div>
-      </header>}
-      {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("sort.button")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
-      {fmtMenu.state ? <Menu entries={fmtEntries} anchor={fmtMenu.state.anchor} label={t("albums.format.button")} onClose={fmtMenu.close} returnFocus={fmtMenu.state.opener} /> : null}
-      {srcMenu.state ? <Menu entries={srcEntries} anchor={srcMenu.state.anchor} label={t("albums.source.button")} onClose={srcMenu.close} returnFocus={srcMenu.state.opener} /> : null}
-
-      <div className="al-body" data-rail={showRail || undefined}>
-        {view && count === 0 ? (
-          <div className="al-empty">
-            <p className="t-heading">{t("albums.empty.title")}</p>
-            {filtered || prefs.albumsFormat !== "all" || prefs.albumsSource !== null ? <p className="t-body tl-muted">{t("albums.empty.filtered")}</p> : null}
-          </div>
-        ) : null}
-        <div
-          ref={gridRef}
-          className="al-grid"
-          role="grid"
-          aria-label={t("albums.grid.label")}
-          aria-rowcount={rows}
-          aria-colcount={cols}
-          onKeyDown={onGridKey}
-        >
-          <GridLayer
-            ranges={ranges}
-            virtualizer={virtualizer}
-            scrollMargin={scrollMargin}
-            cols={cols}
-            count={count}
-            focus={focus}
-            expanded={expanded}
-            previewHeight={entry.albumGrid?.preview?.height}
-            previewRow={previewRow}
-            getAlbum={getAlbum}
-            handlers={onCard}
-            pendingFocus={pendingFocus}
-            gridRef={gridRef}
-            artVersion={artVersion}
-            onClosePreview={() => {
-              if (!expanded) return;
-              const i = expanded.index;
-              changePreview(null);
-              focusCard(i);
-            }}
-          />
-        </div>
-        {showRail && view ? <Rail view={view} onJump={jump} /> : null}
       </div>
-      {ctx ? <Menu entries={ctxEntries(ctx.a)} anchor={{ x: ctx.x, y: ctx.y }} label={t("ctx.label", { name: ctx.a.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      <div ref={gridRef} className="al-grid" role="grid" aria-label={t("albums.grid.label")} aria-rowcount={rows} aria-colcount={cols} aria-multiselectable onKeyDown={onGridKey}>
+        <GridLayer
+          ranges={ranges}
+          virtualizer={virtualizer}
+          scrollMargin={scrollMargin}
+          cols={cols}
+          count={count}
+          focus={focus}
+          getAlbum={getAlbum}
+          handlers={handlers}
+          pendingFocus={pendingFocus}
+          gridRef={gridRef}
+          artVersion={p.artVersion}
+          px={px}
+          marks={(row, first) => rowMarks(row, first, p)}
+          version={data?.version ?? 0}
+        />
+      </div>
+      {showRail && view ? <Rail view={view} onJump={jump} /> : null}
+      {tipOpen && !p.tipSeen ? (
+        <div className="al-tip-dock">
+          <div className="al-tip t-label" role="status">
+            {t("albums.tip")}
+            <button
+              type="button"
+              className="al-tip-ok t-label"
+              onClick={() => {
+                setTipOpen(false);
+                setPrefs({ albumsTipSeen: true });
+              }}
+            >
+              {t("albums.tip.ok")}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -401,19 +681,18 @@ interface GridLayerProps {
   cols: number;
   count: number;
   focus: number;
-  expanded: { id: number; index: number } | null;
-  previewHeight?: number;
-  previewRow: number;
   getAlbum: (i: number) => AlbumRow | undefined;
   handlers: RefObject<CardHandlers>;
   pendingFocus: RefObject<number>;
   gridRef: RefObject<HTMLDivElement | null>;
   artVersion: number;
-  onClosePreview: () => void;
+  px: 256 | 512;
+  marks: (row: (AlbumRow | undefined)[], first: number) => string;
+  version: number;
 }
 
 /** The only part that re-renders while scrolling (when a row enters or leaves) or when albums arrive. */
-function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, expanded, previewHeight, previewRow, getAlbum, handlers, pendingFocus, gridRef, artVersion, onClosePreview }: GridLayerProps) {
+function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getAlbum, handlers, pendingFocus, gridRef, artVersion, px, marks }: GridLayerProps) {
   useSyncExternalStore(ranges.subscribe, ranges.get);
   // keyboard focus waits until its card is rendered (after a scroll)
   useEffect(() => {
@@ -424,39 +703,29 @@ function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, expa
       el.focus({ preventScroll: true });
     }
   });
-  const isPreview = (i: number) => expanded !== null && i === previewRow + 1;
-  const cardRowOf = (i: number) => (expanded !== null && i > previewRow + 1 ? i - 1 : i);
   return (
     <>
       <div className="al-sizer" style={{ blockSize: virtualizer.getTotalSize() }} />
       {virtualizer.getVirtualItems().map((v) => {
         const top = v.start - scrollMargin;
-        if (isPreview(v.index) && expanded) {
-          return (
-            <div key={v.key} ref={virtualizer.measureElement} data-index={v.index} role="row" className="al-vrow al-vrow-preview" style={{ translate: `0 ${top}px` }}>
-              <div role="gridcell" aria-colspan={cols}>
-                <AlbumPreview id={expanded.id} onClose={onClosePreview} previousRowHeight={previewHeight} />
-              </div>
-            </div>
-          );
-        }
-        const r = cardRowOf(v.index);
-        const first = r * cols;
+        const first = v.index * cols;
         const row: (AlbumRow | undefined)[] = [];
         for (let c = 0; c < cols && first + c < count; c++) row.push(getAlbum(first + c));
         return (
           <CardRow
             key={v.key}
-            r={r}
+            r={v.index}
             first={first}
             cols={cols}
             top={top}
             row={row}
             idsKey={row.map((a) => a?.id ?? 0).join()}
             focus={focus >= first && focus < first + cols ? focus : -1}
-            expandedId={expanded && expanded.index >= first && expanded.index < first + cols ? expanded.id : -1}
+            expandedId={-1}
             handlers={handlers}
             artVersion={artVersion}
+            marks={marks(row, first)}
+            px={px}
           />
         );
       })}
