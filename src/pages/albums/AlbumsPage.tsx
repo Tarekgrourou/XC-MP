@@ -43,6 +43,8 @@ export const VIEWS: { key: AlbumsView; icon: "grid" | "list" | "split"; label: M
   { key: "list", icon: "list", label: "albums.view.list" },
   { key: "split", icon: "split", label: "albums.view.split" },
 ];
+/** Ctrl 1–3 */
+const VIEW_KEYS = ["Ctrl 1", "Ctrl 2", "Ctrl 3"];
 export const SORTS: { key: AlbumSortKey; label: MessageKey }[] = [
   { key: "artist", label: "albums.sort.artist" },
   { key: "title", label: "albums.sort.title" },
@@ -209,7 +211,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     { id: "asc", label: t("sort.ascending"), checked: prefs.albumsDir === 1, onSelect: () => setPrefs({ albumsDir: 1 }) },
     { id: "desc", label: t("sort.descending"), checked: prefs.albumsDir === -1, onSelect: () => setPrefs({ albumsDir: -1 }) },
   ];
-  const viewEntries = (): MenuEntry[] => VIEWS.map((v, i) => ({ id: v.key, label: t(v.label), icon: v.icon, shortcut: `Ctrl ${i + 1}`, checked: mode === v.key, onSelect: () => setPrefs({ albumsView: v.key }) }));
+  const viewEntries = (): MenuEntry[] => VIEWS.map((v, i) => ({ id: v.key, label: t(v.label), icon: v.icon, shortcut: VIEW_KEYS[i], checked: mode === v.key, onSelect: () => setPrefs({ albumsView: v.key }) }));
   // CR-12: the Albums grid menu (on the grid, not on a card)
   const gridEntries = (): MenuEntry[] => [
     ...(mode === "grid"
@@ -294,7 +296,8 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
                   key={v.key}
                   icon={v.icon}
                   size="sm"
-                  label={`${t(v.label)} (Ctrl ${i + 1})`}
+                  label={t(v.label)}
+                  shortcut={VIEW_KEYS[i]}
                   role="radio"
                   aria-checked={mode === v.key}
                   className="tm-dens-btn"
@@ -378,7 +381,8 @@ export interface ViewProps {
 }
 
 /** Ctrl A selects all, Esc clears (Grid and List). */
-export function selectionKeys(e: KeyboardEvent<HTMLElement>, p: Pick<ViewProps, "selectAll" | "clearSel" | "sel">) {
+type SelectionProps = Pick<ViewProps, "selectAll" | "clearSel" | "sel">;
+export function selectionKeys(e: KeyboardEvent, p: SelectionProps) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
     p.selectAll();
     return true;
