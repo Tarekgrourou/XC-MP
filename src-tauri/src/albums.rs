@@ -26,8 +26,9 @@ pub enum AlbumSort {
 #[serde(rename_all = "camelCase")]
 pub enum FormatFilter {
     All,
-    Flac,
-    /// any track above 48 kHz or above 16-bit
+    /// Quality (CR-03, CR-05): an album is in a class when any of its tracks is. "flac" is the 1.0 prefs value.
+    #[serde(alias = "flac")]
+    Lossless,
     HiRes,
     Lossy,
 }
@@ -51,6 +52,15 @@ pub struct AlbumRow {
     pub offline: bool,
     /// in Favorites (5D); set when the row is served
     pub favorite: bool,
+    /// List view (CR-05): format as plain text when every track shares it (D-04), the genre when every track
+    /// shares it, the source of the first track, first added (unix ms) and counted plays
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub genre: Option<String>,
+    pub source_id: i64,
+    pub added: i64,
+    pub plays: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -117,26 +127,31 @@ pub struct AlbumIndex {
     added: Vec<u64>,
     last: Vec<u64>,
     plays: Vec<u32>,
-    flac: Vec<bool>,
+    lossless: Vec<bool>,
     hires: Vec<bool>,
     lossy: Vec<bool>,
     source: Vec<i64>,
     sorts: Mutex<HashMap<(AlbumSort, i8), Arc<Vec<u32>>>>,
 }
 
-const LOSSY: &str = "('MP3','AAC','Vorbis','Opus')";
-
 impl AlbumIndex {
     pub fn build(c: &Connection) -> rusqlite::Result<AlbumIndex> {
+        let q = crate::classify::QUALITY_SQL;
         let sql = format!(
             "SELECT al.id, al.title, ar.id, ar.name, al.year, al.compilation, al.folder,
                     COUNT(t.id), SUM(COALESCE(t.duration_ms, 0)), MIN(t.added_at),
-                    MAX(t.codec = 'FLAC'), MAX(COALESCE(t.sample_rate, 0) > 48000 OR COALESCE(t.bit_depth, 0) > 16),
-                    MAX(t.codec IN {LOSSY}), MIN(t.source_id), MIN(s.status IN ('offline', 'not_found')),
-                    pe.n, pe.last, al.gkey
+                    MAX(({q}) = 'lossless'), MAX(({q}) = 'hires'),
+                    MAX(({q}) = 'lossy'), MIN(t.source_id), MIN(s.status IN ('offline', 'not_found')),
+                    pe.n, pe.last, al.gkey,
+                    COUNT(t.codec) = COUNT(t.id) AND COUNT(DISTINCT t.codec) = 1, MIN(t.codec),
+                    MIN(t.sample_rate) IS MAX(t.sample_rate) AND COUNT(t.sample_rate) IN (0, COUNT(t.id)), MIN(t.sample_rate),
+                    MIN(t.bit_depth) IS MAX(t.bit_depth) AND COUNT(t.bit_depth) IN (0, COUNT(t.id)), MIN(t.bit_depth),
+                    MIN(t.bitrate) IS MAX(t.bitrate) AND COUNT(t.bitrate) IN (0, COUNT(t.id)), MIN(t.bitrate),
+                    CASE WHEN COUNT(t.genre_id) = COUNT(t.id) AND COUNT(DISTINCT t.genre_id) = 1 THEN MIN(g.name) END
              FROM albums al
              JOIN tracks t ON t.album_id = al.id
              JOIN sources s ON s.id = t.source_id
+             LEFT JOIN genres g ON g.id = t.genre_id
              LEFT JOIN artists ar ON ar.id = al.artist_id
              LEFT JOIN (SELECT t2.album_id AS aid, COUNT(*) AS n, MAX(p.played_at) AS last
                         FROM play_events p JOIN tracks t2 ON t2.id = p.track_id GROUP BY t2.album_id) pe ON pe.aid = al.id
@@ -148,7 +163,7 @@ impl AlbumIndex {
         let (mut ids, mut rows, mut gkey) = (Vec::new(), Vec::new(), Vec::new());
         let (mut titles, mut artists) = (Vec::new(), Vec::new());
         let (mut year, mut added, mut last, mut plays) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        let (mut flac, mut hires, mut lossy, mut source) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut lossless, mut hires, mut lossy, mut source) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         while let Some(r) = r.next()? {
             let id: i64 = r.get(0)?;
             let folder: String = r.get(6)?;
@@ -159,12 +174,26 @@ impl AlbumIndex {
             artists.push(artist.as_deref().map(Rc::<str>::from));
             year.push(y.map_or(MISSING, |v| v as u32));
             added.push(r.get::<_, Option<i64>>(9)?.unwrap_or(0) as u64);
-            flac.push(r.get::<_, Option<bool>>(10)?.unwrap_or(false));
+            lossless.push(r.get::<_, Option<bool>>(10)?.unwrap_or(false));
             hires.push(r.get::<_, Option<bool>>(11)?.unwrap_or(false));
             lossy.push(r.get::<_, Option<bool>>(12)?.unwrap_or(false));
             source.push(r.get::<_, i64>(13)?);
             plays.push(r.get::<_, Option<i64>>(15)?.unwrap_or(0) as u32);
             last.push(r.get::<_, Option<i64>>(16)?.unwrap_or(0) as u64);
+            // album format: the shared codec, with rate / depth / bitrate only when every track shares them
+            let format = if r.get::<_, Option<bool>>(18)?.unwrap_or(false) {
+                let same = |i: usize| -> rusqlite::Result<Option<i64>> { Ok(if r.get::<_, Option<bool>>(i)?.unwrap_or(false) { r.get(i + 1)? } else { None }) };
+                let codec: Option<String> = r.get(19)?;
+                let (sr, bd, br) = (same(20)?, same(22)?, same(24)?);
+                let lossless_codec = matches!(codec.as_deref(), Some("FLAC" | "ALAC" | "WAV" | "AIFF" | "WavPack" | "APE"));
+                match (lossless_codec, sr, bd) {
+                    // lossless without one shared rate and depth: no label rather than a misleading one
+                    (true, None, _) | (true, _, None) => codec.clone(),
+                    _ => crate::library::format_label(codec.as_deref(), sr, bd, br),
+                }
+            } else {
+                None
+            };
             rows.push(AlbumRow {
                 id,
                 title,
@@ -176,6 +205,11 @@ impl AlbumIndex {
                 compilation: r.get(5)?,
                 offline: r.get::<_, Option<bool>>(14)?.unwrap_or(false),
                 favorite: false,
+                format,
+                genre: r.get(26)?,
+                source_id: r.get(13)?,
+                added: r.get::<_, Option<i64>>(9)?.unwrap_or(0),
+                plays: r.get::<_, Option<i64>>(15)?.unwrap_or(0) as u32,
             });
             gkey.push(r.get::<_, String>(17)?);
             ids.push(id);
@@ -193,7 +227,7 @@ impl AlbumIndex {
             added,
             last,
             plays,
-            flac,
+            lossless,
             hires,
             lossy,
             source,
@@ -332,7 +366,7 @@ impl Library {
             (!favorites || favs.albums.contains(&idx.gkey[p])) &&
             (match format {
                 FormatFilter::All => true,
-                FormatFilter::Flac => idx.flac[p],
+                FormatFilter::Lossless => idx.lossless[p],
                 FormatFilter::HiRes => idx.hires[p],
                 FormatFilter::Lossy => idx.lossy[p],
             }) && source.is_none_or(|s| idx.source[p] == s)
@@ -413,7 +447,56 @@ fn rows_at(idx: &AlbumIndex, view: &[u32], start: usize, n: usize, favs: &crate:
 
 #[cfg(test)]
 mod tests {
-    use super::letter;
+    use super::*;
+
+    /// CR-05: Quality uses the CR-03 classes (an album is in a class when any track is); List columns.
+    #[test]
+    fn quality_classes_and_list_fields() {
+        let dir = std::env::temp_dir().join(format!("xcmp-albums-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let c = crate::db::open(&dir.join("library.db")).unwrap();
+        c.execute_batch(
+            "INSERT INTO sources(id, path, status) VALUES (1, 'M:/', 'ok');
+             INSERT INTO genres(id, name, fold) VALUES (1, 'Rock', 'rock'), (2, 'Jazz', 'jazz');
+             INSERT INTO albums(id, gkey, folder, title, year) VALUES (1, 'a', 'f', 'ALAC CD', 2000), (2, 'b', 'f', 'Mixed', 2001), (3, 'c', 'f', 'MP3s', 2002), (4, 'd', 'f', 'Odd', 2003);",
+        )
+        .unwrap();
+        // (id, album, codec, bits, rate, bitrate, genre)
+        for (id, album, codec, bits, rate, br, genre) in [
+            (1, 1, Some("ALAC"), 16, 44100, 0, 1),
+            (2, 1, Some("ALAC"), 16, 44100, 0, 1),
+            (3, 2, Some("FLAC"), 24, 96000, 0, 1),
+            (4, 2, Some("MP3"), 0, 44100, 320, 2),
+            (5, 3, Some("MP3"), 0, 44100, 320, 0),
+            (6, 3, Some("MP3"), 0, 44100, 256, 0),
+            (7, 4, Some("WavPack"), 16, 44100, 0, 0),
+            (8, 4, None, 0, 0, 0, 0),
+        ] {
+            c.execute(
+                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, codec, bit_depth, sample_rate, bitrate, genre_id)
+                 VALUES (?1, 1, ?2, 0, 1, 't', 1000, 5, ?3, ?4, NULLIF(?5, 0), NULLIF(?6, 0), NULLIF(?7, 0), NULLIF(?8, 0))",
+                params![id, format!("M:/{id}"), album, codec, bits, rate, br, genre],
+            )
+            .unwrap();
+        }
+        let idx = AlbumIndex::build(&c).unwrap();
+        let at = |id: i64| idx.pos_of[&id] as usize;
+        // ALAC counts as Lossless (1.0 matched FLAC only); WavPack / unknown get no class
+        assert!(idx.lossless[at(1)] && !idx.hires[at(1)]);
+        assert!(idx.hires[at(2)] && idx.lossy[at(2)] && !idx.lossless[at(2)]);
+        assert!(idx.lossy[at(3)]);
+        assert!(!idx.lossless[at(4)] && !idx.hires[at(4)] && !idx.lossy[at(4)]);
+        // format as plain text only when shared; genre only when every track has the same one
+        let row = |id: i64| idx.row(id).unwrap();
+        assert_eq!(row(1).format.as_deref(), Some("ALAC 16/44.1"));
+        assert_eq!(row(1).genre.as_deref(), Some("Rock"));
+        assert_eq!(row(2).format, None);
+        assert_eq!(row(2).genre, None);
+        assert_eq!(row(3).format.as_deref(), Some("MP3"));
+        assert_eq!(row(4).format, None);
+        assert_eq!((row(1).source_id, row(1).added, row(1).plays), (1, 5, 0));
+        // the 1.0 prefs value still parses
+        assert_eq!(serde_json::from_str::<FormatFilter>("\"flac\"").unwrap(), FormatFilter::Lossless);
+    }
 
     #[test]
     fn rail_letters() {

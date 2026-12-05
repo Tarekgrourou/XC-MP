@@ -299,7 +299,7 @@ fn search(dbp: &Path) -> Value {
         }
     }
     let mut album_filter = Vec::new();
-    for f in [FormatFilter::Flac, FormatFilter::HiRes, FormatFilter::Lossy] {
+    for f in [FormatFilter::Lossless, FormatFilter::HiRes, FormatFilter::Lossy] {
         let v = lib.albums_query(AlbumSort::Artist, 1, f, None, 0, 120);
         album_filter.push(json!({ "filter": format!("{f:?}"), "ms": (v.ms * 100.0).round() / 100.0, "count": v.count }));
     }
