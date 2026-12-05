@@ -1,12 +1,13 @@
 # XC-MP · build status
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-04: Stage A (Foundation) in progress. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-05: Stage B (Sidebar + Browse) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
 | A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | Built, gate in `docs/verification/1.1-a/numbers.md` |
-| B–H | Browse, Albums + Playlists, detail pages, Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
+| B | Sidebar + Browse hub (Songs · Artists · Genres · Decades), quality chips, Go to genre, three states | Built, gate in `docs/verification/1.1-b/numbers.md` |
+| C–H | Albums + Playlists, detail pages, Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
@@ -16,6 +17,14 @@ Stage A build notes (for B onwards):
 - **Rules in Rust** (`classify.rs`): `rail_label` / `rail_cmp` (A–Z folded, `#` after Z in Unicode order, `?` last), `quality` + `QUALITY_SQL` (Lossless / Hi-Res / Lossy / none). WavPack and APE get no class (CR-03 names only FLAC, ALAC, WAV, AIFF). Albums and Artists name sorts use `rail_ranks`; All Music sorts are unchanged (Browse › Songs decides in B).
 - **Icons:** 1.1 sprite exported as drawn (stroke 1.5); `refresh` → `rescan`. **Missing cover B** in `AlbumArt.tsx` (container query: letter ≥ 96 px, note glyph below); `DiscPlaceholder` is now `CoverPlaceholder`.
 - **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). `Square*Logo.png` and `icon.icns` are still the old placeholder (Store / macOS, unused).
+
+Stage B build notes (for C onwards):
+- **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`). `AllMusic.tsx` and `ArtistsPage.tsx` stay only for the 1.0 Favorites page until Stage F.
+- **Backend** (`browse.rs`, `library.rs`): per-track album, album artist (CR-04 key), quality class and genre list (CSR) in the index; grouped sorts (Album artist / Album / Year → album → disc → track) cached like other sorts; `Narrow { quality, genre, decade }` applied before the text filter; group starts returned with the view. Groups (artists, genres, decades) are aggregated in memory per (kind, quality) and cached until the next rebuild. Commands: `browse_query`, `browse_summary`, `browse_groups`, `album_heads`, `track_genres`; `player_play_group` / `group_track_ids` take `albumArtist` · `genre` · `decade` plus the chip.
+- **Songs** reuses the 1.0 table (`AllMusic.tsx`, `songs` prop): album headers are extra height on the first track of each album in the same virtual list (track indices unchanged, so selection, keys, queue and row fetch are the 1.0 code).
+- **Until Stage E:** genre and decade names, "+N more" and Go to genre open Browse › Songs narrowed to that genre / decade, with a removable pill in the toolbar.
+- **Build values (no 1.1 tokens):** album header cover `art.sm` (52, G3 draws 48) with `space.150` above and below; strip covers `art.md` (112, G3 104); artist / genre / decade marks `control.lg`; table rows `row.directory`.
+- **Mock backend** (browser preview) has no Browse data: groups are empty and Songs is flat.
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.

@@ -84,7 +84,8 @@ function setFilter(value: string) {
 }
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
-export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums" | "artists" | "playlist"; playlistId?: number } = {}) {
+/** 1.1: "all-music" is Browse › Songs in its remembered view; songs-flat / songs-grouped pick the view. */
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist"; playlistId?: number } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -107,7 +108,11 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums"
   };
 
   const ready = await client.ready;
-  navigate(opts.page ?? "all-music", opts.playlistId ? { playlistId: opts.playlistId } : undefined);
+  if (opts.page === "songs-flat" || opts.page === "songs-grouped") {
+    const { updateBrowse } = await import("../pages/browse/browse-state");
+    updateBrowse({ tab: "songs", songsGrouped: opts.page === "songs-grouped" });
+    navigate("browse", { tab: "songs" });
+  } else navigate(opts.page ?? "all-music", opts.playlistId ? { playlistId: opts.playlistId } : undefined);
   if (opts.page === "albums") {
     await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
     await frame();

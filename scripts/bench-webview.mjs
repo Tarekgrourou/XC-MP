@@ -26,7 +26,12 @@ const outDir = resolve(root, arg("out", "docs/verification/stage-2"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const app = spawn(exe, [], {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
+  // its own WebView2 profile: with the installed XC-MP open, a shared profile ignores the debug port
+  env: {
+    ...process.env,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+    WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? resolve(process.env.XCMP_DB ? dirname(process.env.XCMP_DB) : outDir, "wv2-bench"),
+  },
   stdio: "ignore",
 });
 
