@@ -55,7 +55,7 @@ export function AlbumList(p: ViewProps) {
       { key: "year", label: "albums.col.year", width: "var(--col-year-w)", sort: "year", align: "end", cell: (a) => (a.year ? <span className="tm-sub">{a.year}</span> : null) },
       { key: "format", label: "albums.col.format", width: "var(--col-format-w)", cell: (a) => <span className="tm-text tm-sub" dir="ltr">{a.format ?? ""}</span> },
       { key: "tracks", label: "albums.col.tracks", width: "var(--col-plays-w)", align: "end", cell: (a) => <span className="tm-sub">{num(a.tracks)}</span> },
-      { key: "time", label: "albums.col.time", width: "var(--col-time-w)", align: "end", cell: (a) => <span className="tm-sub" dir="ltr">{formatLength(a.durationSec)}</span> },
+      { key: "time", label: "albums.col.time", width: "var(--col-format-min)", align: "end", cell: (a) => <span className="tm-sub" dir="ltr">{formatLength(a.durationSec)}</span> },
     ];
     const extra: Record<Extra, Col> = {
       plays: { key: "plays", label: "albums.col.plays", width: "var(--col-plays-w)", sort: "plays", align: "end", cell: (a) => <span className="tm-sub">{num(a.plays)}</span> },
