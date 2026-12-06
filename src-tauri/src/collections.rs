@@ -581,6 +581,10 @@ impl Library {
             "album" => self.album_index().and_then(|a| a.gkey_of(id).map(str::to_string)),
             "artist" => self.reader().query_row("SELECT fold FROM artists WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
             "playlist" => Some(id.to_string()),
+            // CR-10: a genre by its folded name (0 = No genre tag), a decade by its first year (-1 = Unknown year)
+            "genre" if id == 0 => Some("0".into()),
+            "genre" => self.reader().query_row("SELECT fold FROM genres WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
+            "decade" => Some(id.to_string()),
             _ => None,
         })
     }
@@ -603,6 +607,10 @@ impl Library {
                 "playlist" => c
                     .query_row("SELECT id, name FROM playlists WHERE id = CAST(?1 AS INTEGER) AND deleted_at IS NULL", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None)))
                     .optional()?,
+                // names of No genre tag / decades are the UI's (translated): sent empty
+                "genre" if rf == "0" => Some((0, String::new(), None)),
+                "genre" => c.query_row("SELECT id, name FROM genres WHERE fold = ?1", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None))).optional()?,
+                "decade" => rf.parse::<i64>().ok().map(|d| (d, String::new(), None)),
                 _ => None,
             };
             if let Some((id, mut name, sub)) = hit {

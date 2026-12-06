@@ -190,6 +190,11 @@ fn browse_groups(st: State<AppState>, kind: browse::GroupKind, quality: u8, sort
 }
 
 #[tauri::command]
+fn browse_group(st: State<AppState>, kind: browse::GroupKind, key: i64) -> Res<Option<browse::GroupPage>> {
+    st.lib.browse_group(kind, key).map_err(err)
+}
+
+#[tauri::command]
 fn album_heads(st: State<AppState>, ids: Vec<i64>) -> Res<Vec<browse::AlbumHead>> {
     st.lib.album_heads(&ids).map_err(err)
 }
@@ -286,8 +291,8 @@ fn rescan(st: State<AppState>) -> Res<()> {
 
 #[tauri::command(rename_all = "camelCase")]
 #[allow(clippy::too_many_arguments)]
-fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>) -> albums::AlbumViewInfo {
-    st.lib.albums_query_locating(sort, dir, format, source, false, block_start, n, locate.unwrap_or_default())
+fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>, scope: Option<albums::AlbumScope>) -> albums::AlbumViewInfo {
+    st.lib.albums_query_locating(sort, dir, format, source, scope.unwrap_or_default(), block_start, n, locate.unwrap_or_default())
 }
 
 /// Selected albums in an album view (Select all, Ctrl / Shift clicks): their ids and track ids.
@@ -520,7 +525,7 @@ fn favorites_query(st: State<AppState>, sort: SortSpec, filter: String, block_st
 
 #[tauri::command(rename_all = "camelCase")]
 fn favorite_albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>) -> albums::AlbumViewInfo {
-    st.lib.albums_query_locating(sort, dir, albums::FormatFilter::All, None, true, block_start, n, locate.unwrap_or_default())
+    st.lib.albums_query_locating(sort, dir, albums::FormatFilter::All, None, albums::AlbumScope::Favorites, block_start, n, locate.unwrap_or_default())
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -952,7 +957,7 @@ pub fn run() {
             fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
+            library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

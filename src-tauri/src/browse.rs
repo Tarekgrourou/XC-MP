@@ -209,6 +209,20 @@ pub struct AlbumHead {
     pub format: Option<String>,
 }
 
+/// Genre or decade page header (CR-10): the group's Browse row (all qualities), the library's track count for
+/// the share, and the year span of its albums.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupPage {
+    #[serde(flatten)]
+    pub row: GroupRow,
+    pub library_tracks: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_from: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_to: Option<i32>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct GenreRef {
     pub id: i64,
@@ -324,6 +338,60 @@ impl Library {
         });
         let tracks = if quality == 0 { idx.ids.len() as u32 } else { idx.quality.iter().filter(|q| **q == quality).count() as u32 };
         Ok(GroupsView { rows, tracks, ms: t0.elapsed().as_secs_f64() * 1000.0 })
+    }
+
+    /// Album ids of a genre or decade (any quality), most played first; empty for other scopes.
+    pub fn group_albums(&self, scope: crate::albums::AlbumScope) -> Vec<i64> {
+        use crate::albums::AlbumScope;
+        let (kind, key) = match scope {
+            AlbumScope::Genre(g) => (GroupKind::Genres, g),
+            AlbumScope::Decade(d) => (GroupKind::Decades, d as i64),
+            _ => return vec![],
+        };
+        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
+        groups_of(&idx, kind, 0).iter().find(|g| g.key == key).map(|g| g.albums.clone()).unwrap_or_default()
+    }
+
+    /// Header of a genre (0 = No genre tag) or decade (-1 = Unknown year) page; None when the group is gone.
+    pub fn browse_group(&self, kind: GroupKind, key: i64) -> rusqlite::Result<Option<GroupPage>> {
+        let Some(idx) = self.index.read().unwrap().clone() else { return Ok(None) };
+        let groups = groups_of(&idx, kind, 0);
+        let Some(g) = groups.iter().find(|g| g.key == key) else { return Ok(None) };
+        let name = match kind {
+            GroupKind::Decades => (key >= 0).then(|| format!("{key}s")),
+            GroupKind::Genres if key > 0 => {
+                let c = self.reader.lock().unwrap();
+                c.query_row("SELECT name FROM genres WHERE id = ?1", params![key], |r| r.get(0)).ok()
+            }
+            GroupKind::Artists if key > 0 => {
+                let c = self.reader.lock().unwrap();
+                c.query_row("SELECT name FROM artists WHERE id = ?1", params![key], |r| r.get(0)).ok()
+            }
+            _ => None,
+        };
+        let (mut from, mut to) = (None::<i32>, None::<i32>);
+        if let Some(aidx) = self.album_index() {
+            for y in g.albums.iter().filter_map(|a| aidx.row(*a)).filter_map(|r| r.year) {
+                from = Some(from.map_or(y, |f| f.min(y)));
+                to = Some(to.map_or(y, |t| t.max(y)));
+            }
+        }
+        Ok(Some(GroupPage {
+            row: GroupRow {
+                key,
+                name,
+                tracks: g.tracks,
+                duration_ms: g.duration_ms,
+                albums: g.albums.len() as u32,
+                artists: g.artists,
+                plays: g.plays,
+                last_played: (g.last_played != MISSING).then(|| (g.last_played as i64 + EPOCH_2000) * 1000),
+                strip: vec![],
+            },
+            library_tracks: idx.ids.len() as u32,
+            year_from: from,
+            year_to: to,
+        }))
     }
 
     /// Album header data (Songs › Grouped headers and group strips), in the order asked.
@@ -525,6 +593,23 @@ mod tests {
         assert_eq!(q(SortKey::AlbumArtist, 1, crate::library::Narrow { genre: Some(0), ..all }).count, 3);
         // Group track ids for Shuffle: genre Jazz under the Lossy chip → track 3
         assert_eq!(lib.browse_track_ids(GroupKind::Genres, 2, 3), vec![3]);
+        // Genre page (CR-10): Jazz holds albums 11 and 10, by artist (Alpha's Moon, then Beta's Zed)
+        use crate::albums::{AlbumScope, AlbumSort, FormatFilter};
+        let v = lib.albums_query_scoped(AlbumSort::Artist, 1, FormatFilter::All, None, AlbumScope::Genre(2), 0, 10);
+        assert_eq!(v.rows.iter().map(|r| r.id).collect::<Vec<_>>(), vec![11, 10]);
+        let p = lib.browse_group(GroupKind::Genres, 2).unwrap().unwrap();
+        assert_eq!((p.row.name.as_deref(), p.row.tracks, p.row.albums, p.library_tracks, p.year_from, p.year_to), (Some("Jazz"), 2, 2, 5, Some(1999), Some(2001)));
+        // Decade page: no track has a year, so Unknown year holds every album; Year sort gives the years rail
+        let v = lib.albums_query_scoped(AlbumSort::Year, 1, FormatFilter::All, None, AlbumScope::Decade(-1), 0, 10);
+        assert_eq!(v.rail_kind, "years");
+        assert_eq!(v.rail.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(), vec!["1999", "2001", "2010"]);
+        assert!(lib.browse_group(GroupKind::Decades, 1990).unwrap().is_none());
+        // genre and decade pins (names of No genre tag and decades are the UI's)
+        lib.pin_set("genre", 2, true).unwrap();
+        lib.pin_set("decade", 1990, true).unwrap();
+        lib.pin_set("genre", 0, true).unwrap();
+        let pins: Vec<(String, i64, String)> = lib.pins().unwrap().into_iter().map(|p| (p.kind, p.id, p.name)).collect();
+        assert_eq!(pins, vec![("genre".into(), 2, "Jazz".into()), ("decade".into(), 1990, String::new()), ("genre".into(), 0, String::new())]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

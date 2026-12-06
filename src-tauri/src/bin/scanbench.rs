@@ -639,7 +639,7 @@ fn collections_bench(dbp: &Path) -> Value {
     checks.push(("Favorites → Tracks view has 5000 rows".into(), fq == 5000));
     let mut fa = 0;
     let fav_albums_ms = time(20, &mut || {
-        let v = lib.albums_query_scoped(AlbumSort::Artist, 1, xcmp_lib::albums::FormatFilter::All, None, true, 0, 60);
+        let v = lib.albums_query_scoped(AlbumSort::Artist, 1, xcmp_lib::albums::FormatFilter::All, None, xcmp_lib::albums::AlbumScope::Favorites, 0, 60);
         fa = v.count;
         assert!(v.rows.iter().all(|r| r.favorite));
     });

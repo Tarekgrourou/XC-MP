@@ -33,6 +33,19 @@ pub enum FormatFilter {
     Lossy,
 }
 
+/// Which albums a view holds: every album, Favorites → Albums, or a genre / decade page (CR-10). Genre and
+/// decade membership is the Browse groups' (an album is under every genre or decade any of its tracks carries);
+/// 0 = No genre tag, -1 = Unknown year.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind", content = "key")]
+pub enum AlbumScope {
+    #[default]
+    All,
+    Favorites,
+    Genre(i64),
+    Decade(i32),
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlbumRow {
@@ -77,7 +90,7 @@ pub struct AlbumViewInfo {
     pub count: usize,
     pub total: usize,
     pub ms: f64,
-    /// "letters" | "decades" | "none"
+    /// "letters" | "decades" | "years" (Year sort on a decade page) | "none"
     pub rail_kind: &'static str,
     pub rail: Vec<RailEntry>,
     pub rows_start: usize,
@@ -299,9 +312,10 @@ impl AlbumIndex {
     }
 
     /// The rail follows the sort: letters for name sorts, decades for Year, none for counts and dates.
-    fn rail(&self, key: AlbumSort, view: &[u32]) -> (&'static str, Vec<RailEntry>) {
+    fn rail(&self, key: AlbumSort, view: &[u32], years: bool) -> (&'static str, Vec<RailEntry>) {
         let kind = match key {
             AlbumSort::Artist | AlbumSort::Title => "letters",
+            AlbumSort::Year if years => "years",
             AlbumSort::Year => "decades",
             _ => return ("none", vec![]),
         };
@@ -313,6 +327,8 @@ impl AlbumIndex {
                     Some(y) => format!("{}s", y / 10 * 10),
                     None => "…".into(),
                 }
+            } else if kind == "years" {
+                row.year.map_or_else(|| "…".into(), |y| y.to_string())
             } else {
                 let name = if key == AlbumSort::Title { Some(row.title.as_str()) } else { row.artist.as_deref() };
                 letter(name)
@@ -344,26 +360,41 @@ impl Default for AlbumViews {
 
 impl Library {
     pub fn albums_query(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, block_start: usize, n: usize) -> AlbumViewInfo {
-        self.albums_query_scoped(key, dir, format, source, false, block_start, n)
+        self.albums_query_scoped(key, dir, format, source, AlbumScope::All, block_start, n)
     }
 
-    /// `favorites`: only albums in Favorites (Favorites → Albums).
+    /// `scope`: every album, Favorites → Albums, or a genre / decade page.
     #[allow(clippy::too_many_arguments)]
-    pub fn albums_query_scoped(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, favorites: bool, block_start: usize, n: usize) -> AlbumViewInfo {
-        self.albums_query_locating(key, dir, format, source, favorites, block_start, n, [None; 2])
+    pub fn albums_query_scoped(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, scope: AlbumScope, block_start: usize, n: usize) -> AlbumViewInfo {
+        self.albums_query_locating(key, dir, format, source, scope, block_start, n, [None; 2])
     }
 
     /// Locate saved album IDs in the same filtered and ordered snapshot as this page.
     #[allow(clippy::too_many_arguments)]
-    pub fn albums_query_locating(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, favorites: bool, block_start: usize, n: usize, locate: [Option<i64>; 2]) -> AlbumViewInfo {
+    pub fn albums_query_locating(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, scope: AlbumScope, block_start: usize, n: usize, locate: [Option<i64>; 2]) -> AlbumViewInfo {
         let t0 = Instant::now();
         let Some(idx) = self.album_index() else {
             return AlbumViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail_kind: "none", rail: vec![], rows_start: 0, rows: vec![], positions: [None; 2] };
         };
         let perm = idx.sorted(key, dir);
         let favs = self.favs.read().unwrap();
+        let favorites = scope == AlbumScope::Favorites;
+        // genre / decade page: the group's albums (positions in the album index)
+        let member: Option<Vec<bool>> = match scope {
+            AlbumScope::Genre(_) | AlbumScope::Decade(_) => {
+                let mut m = vec![false; idx.len()];
+                for a in self.group_albums(scope) {
+                    if let Some(p) = idx.pos_of.get(&a) {
+                        m[*p as usize] = true;
+                    }
+                }
+                Some(m)
+            }
+            _ => None,
+        };
         let keep = |p: usize| {
             (!favorites || favs.albums.contains(&idx.gkey[p])) &&
+            member.as_ref().is_none_or(|m| m[p]) &&
             (match format {
                 FormatFilter::All => true,
                 FormatFilter::Lossless => idx.lossless[p],
@@ -371,8 +402,8 @@ impl Library {
                 FormatFilter::Lossy => idx.lossy[p],
             }) && source.is_none_or(|s| idx.source[p] == s)
         };
-        let view: Arc<Vec<u32>> = if format == FormatFilter::All && source.is_none() && !favorites { perm } else { Arc::new(perm.iter().copied().filter(|p| keep(*p as usize)).collect()) };
-        let (rail_kind, rail) = idx.rail(key, &view);
+        let view: Arc<Vec<u32>> = if format == FormatFilter::All && source.is_none() && scope == AlbumScope::All { perm } else { Arc::new(perm.iter().copied().filter(|p| keep(*p as usize)).collect()) };
+        let (rail_kind, rail) = idx.rail(key, &view, matches!(scope, AlbumScope::Decade(_)));
         let view_id = {
             let mut v = self.album_views.lock().unwrap();
             let id = v.next;
