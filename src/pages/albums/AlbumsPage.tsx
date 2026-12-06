@@ -111,6 +111,11 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const mode: AlbumsView = scope ? "grid" : prefs.albumsView;
   const restore = useRef<{ top: number; anchor: AlbumGridPosition["anchor"] } | null>(null);
 
+  // a source removed in Settings no longer filters (the menu would show All while nothing matched)
+  useEffect(() => {
+    if (prefs.albumsSource !== null && status.sources.length && !status.sources.some((s) => s.id === prefs.albumsSource)) setPrefs({ albumsSource: null });
+  }, [prefs.albumsSource, status.sources]);
+
   // ---------- data ----------
   useEffect(() => {
     let live = true;
