@@ -8,8 +8,8 @@ import { actions } from "../../library/actions";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { useFavVersion } from "../../library/collections";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
-import { albums, useArtVersion, type AlbumRow, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { albums, useArtVersion, type AlbumRow, type AlbumScope, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
 import { library } from "../../library/client";
 import { player, usePlayer, useQueue } from "../../library/player";
 import { useLibraryStatus } from "../../library/status";
@@ -79,13 +79,28 @@ export interface AlbumData {
   version: number;
 }
 
-export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; scope?: "favorites" }) {
+/** A genre or decade page (CR-10) hosting the grid: its sort, its header above the grid, and the year jump row's hooks. */
+export interface GroupGridHooks {
+  sort: AlbumSortKey;
+  dir: 1 | -1;
+  sortEntries: () => MenuEntry[];
+  /** header and toolbar, inside the page above the grid */
+  top: ReactNode;
+  onView?: (v: AlbumView) => void;
+  /** set by the grid: scroll an album index to the top */
+  jumpRef?: { current: ((index: number) => void) | null };
+  /** the last album index of the top row of the view, as the user scrolls */
+  onTop?: (index: number) => void;
+}
+
+export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; scope?: "favorites" | AlbumScope; group?: GroupGridHooks }) {
   const client = library();
   const prefs = usePrefs();
   const status = useLibraryStatus();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const favVersion = useFavVersion();
-  const favKey = scope ? favVersion : 0;
+  const favKey = scope === "favorites" ? favVersion : 0;
+  const scopeKey = typeof scope === "object" ? `${scope.kind}${scope.key}` : (scope ?? "");
   const [artBump, setArtBump] = useState(0);
   const artVersion = useArtVersion() + artBump;
   const [view, setView] = useState<AlbumView | null>(null);
@@ -103,7 +118,9 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
       while (live) {
         const saved = entry.albumGrid;
         const locate: [number | null, number | null] = [saved?.anchor?.id ?? null, entry.splitId ?? null];
-        const v = scope
+        const v = group && typeof scope === "object"
+          ? await albums.query(group.sort, group.dir, "all", null, 0, BLOCK, locate, scope)
+          : scope
           ? await albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK, locate)
           : await albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK, locate);
         if (!live) return;
@@ -123,7 +140,11 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
     return () => {
       live = false;
     };
-  }, [client, entry, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scope, favKey]);
+  }, [client, entry, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scopeKey, favKey, group?.sort, group?.dir]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onView = group?.onView;
+  useEffect(() => {
+    if (view) onView?.(view);
+  }, [view, onView]);
   const getAlbum = useCallback((i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK], []);
   const ensure = useCallback(
     (from: number, to: number) => {
@@ -204,7 +225,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
   };
   const across = useRef(0); // the Grid's current column count, for the Cover size menu
   const setAcross = (n: number) => setPrefs({ albumsAcross: Math.max(ACROSS_MIN, Math.min(ACROSS_MAX, n)), albumsTipSeen: true });
-  const sortEntries = (): MenuEntry[] => [
+  const sortEntries = (): MenuEntry[] => group ? group.sortEntries() : [
     { kind: "heading", id: "h", label: t("albums.sort.heading") },
     ...SORTS.map((s): MenuEntry => ({ id: s.key, label: t(s.label), checked: prefs.albumsSort === s.key, onSelect: () => setPrefs({ albumsSort: s.key }) })),
     { kind: "separator", id: "s" },
@@ -281,6 +302,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
 
   return (
     <div className="page al-page-grid" data-view={mode}>
+      {group?.top}
       {scope ? null : (
         <header className="page-header">
           <h1 className="t-title-1">{t("albums.title")}</h1>
@@ -349,7 +371,7 @@ export function AlbumsPage({ entry, scrollRef, scope }: { entry: NavEntry; scrol
       ) : mode === "split" ? (
         <AlbumSplit {...shared} />
       ) : (
-        <AlbumGridView {...shared} restore={restore} across={across} setAcross={setAcross} tipSeen={prefs.albumsTipSeen || !!scope} preferred={prefs.albumsAcross} />
+        <AlbumGridView {...shared} group={group} restore={restore} across={across} setAcross={setAcross} tipSeen={prefs.albumsTipSeen || !!scope} preferred={prefs.albumsAcross} />
       )}
       {ctx ? (
         <Menu
@@ -409,6 +431,7 @@ interface GridProps extends ViewProps {
   setAcross: (n: number) => void;
   tipSeen: boolean;
   preferred: number | null;
+  group?: GroupGridHooks;
 }
 
 function AlbumGridView(p: GridProps) {
@@ -487,9 +510,12 @@ function AlbumGridView(p: GridProps) {
       const last = vi[vi.length - 1]?.index ?? -1;
       ranges.set(first, last, v.options.count);
       if (vi.length) ensureRef.current?.(first * cols - cols, (last + 1) * cols - 1 + cols * 2);
-      if (!view || restore.current || settling() || !scrollRef.current) return;
+      if (!view || !scrollRef.current) return;
       const scrollTop = scrollRef.current.scrollTop;
       const item = scrollTop >= scrollMargin ? v.getVirtualItemForOffset(scrollTop) : undefined;
+      // the last album of the top row: a jump to a year that starts mid-row marks that year
+      p.group?.onTop?.(item ? Math.min(view.count - 1, item.index * cols + cols - 1) : 0);
+      if (restore.current || settling()) return;
       const index = item ? item.index * cols : 0;
       const id = getAlbum(index)?.id;
       const anchor = item && id !== undefined ? { id, index, offset: scrollTop - item.start, preview: false } : undefined;
@@ -574,6 +600,7 @@ function AlbumGridView(p: GridProps) {
     setFocus(index);
   };
   const jump = useCallback((index: number) => jumpRef.current(index), []);
+  if (p.group?.jumpRef) p.group.jumpRef.current = jump;
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (selectionKeys(e, p)) return e.preventDefault();
     const fwd = isRtl() ? "ArrowLeft" : "ArrowRight";
@@ -612,7 +639,8 @@ function AlbumGridView(p: GridProps) {
     play: (a) => playAlbum(a, "play"),
   };
 
-  const showRail = mode !== "rail" && view !== null && view.railKind !== "none" && view.count > 0;
+  // the decade page's years are a row above the grid (CR-10), not a rail
+  const showRail = mode !== "rail" && view !== null && view.railKind !== "none" && view.railKind !== "years" && view.count > 0;
   const [tipOpen, setTipOpen] = useState(!p.tipSeen);
   return (
     <div

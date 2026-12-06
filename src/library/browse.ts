@@ -34,6 +34,13 @@ export interface GroupRow {
   strip: number[];
 }
 
+/** Genre or decade page header (CR-10): the group's row over all qualities, the library's track count, album years. */
+export interface GroupPage extends GroupRow {
+  libraryTracks: number;
+  yearFrom?: number;
+  yearTo?: number;
+}
+
 export interface GroupsView {
   rows: GroupRow[];
   tracks: number;
@@ -62,6 +69,7 @@ export const browse = {
   summary: (quality: Quality) => (usingRealLibrary ? invoke<BrowseSummary>("browse_summary", { quality }) : Promise.resolve(EMPTY_SUMMARY)),
   groups: (kind: GroupKind, quality: Quality, sort: GroupSort, dir: 1 | -1, filter: string) =>
     usingRealLibrary ? invoke<GroupsView>("browse_groups", { kind, quality, sort, dir, filter }) : Promise.resolve<GroupsView>({ rows: [], tracks: 0, ms: 0 }),
+  group: (kind: GroupKind, key: number) => (usingRealLibrary ? invoke<GroupPage | null>("browse_group", { kind, key }) : Promise.resolve(null)),
   trackGenres: (trackId: number) => (usingRealLibrary ? invoke<GenreRef[]>("track_genres", { trackId }) : Promise.resolve<GenreRef[]>([])),
 };
 

@@ -8,6 +8,8 @@ const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
 
 export type AlbumSortKey = "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
 export type FormatFilter = "all" | "lossless" | "hiRes" | "lossy";
+/** Genre (0 = No genre tag) or decade (-1 = Unknown year) page (CR-10). */
+export type AlbumScope = { kind: "genre"; key: number } | { kind: "decade"; key: number };
 
 export interface AlbumRow {
   id: number;
@@ -39,7 +41,7 @@ export interface AlbumView {
   count: number;
   total: number;
   ms: number;
-  railKind: "letters" | "decades" | "none";
+  railKind: "letters" | "decades" | "years" | "none";
   rail: RailEntry[];
   rowsStart: number;
   rows: AlbumRow[];
@@ -53,6 +55,8 @@ export interface AlbumTrack extends TrackRow {
 
 export interface AlbumDetail extends AlbumRow {
   genre?: string;
+  /** that genre's id: links to its page (CR-10) */
+  genreId?: number;
   format?: string;
   mixedFormats: boolean;
   discs: number;
@@ -66,8 +70,8 @@ export const albums = {
   /** `favorites`: Favorites → Albums (no format / source filter). */
   favoritesQuery: (sort: AlbumSortKey, dir: 1 | -1, blockStart: number, n: number, locate?: [number | null, number | null]) =>
     invoke<AlbumView>("favorite_albums_query", { sort, dir, blockStart, n, locate }),
-  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null]) =>
-    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate }),
+  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null], scope?: AlbumScope) =>
+    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate, scope }),
   rows: (viewId: number, start: number, n: number) => invoke<AlbumRow[]>("albums_rows", { viewId, start, n }),
   /** a selection in a view (positions), or every album when positions is null: album ids and their tracks */
   selection: (viewId: number, positions: number[] | null) => invoke<{ albums: number[]; tracks: number[] }>("albums_selection", { viewId, positions }),

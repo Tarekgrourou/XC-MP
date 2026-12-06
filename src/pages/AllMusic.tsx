@@ -26,7 +26,7 @@ import { openSearch } from "../shell/SearchPalette";
 import type { Narrow, SortDir, SortKey, SortSpec, TrackRow } from "../library/types";
 import { albumHeads, type GenreRef } from "../library/browse";
 import { genreEntries, trackGenres } from "./browse/genre-menu";
-import { GroupHead, GroupedSortButton, NarrowPill, ViewSegment } from "./browse/SongsParts";
+import { GroupHead, GroupedSortButton, ViewSegment } from "./browse/SongsParts";
 import type { GroupedSortKey } from "./browse/browse-state";
 import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
@@ -127,9 +127,8 @@ export interface SongsMode {
   onGrouped: (on: boolean) => void;
   onGroupSort: (s: { key: GroupedSortKey; dir: SortDir }) => void;
   onFilter: (filter: string) => void;
-  /** genre / decade narrowing (until the Stage E pages) */
-  narrowLabel?: string;
-  onClearNarrow?: () => void;
+  /** genre / decade page (CR-10): the narrowing is the page, not a filter; counts are of its tracks */
+  scopeTotal?: number;
   /** a quality chip with no tracks (CR-13): replaces the list */
   chipEmpty?: ReactNode;
   /** queue name */
@@ -516,7 +515,8 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
     e.preventDefault();
   };
 
-  const filtered = view !== null && (filter.trim() !== "" || (songs ? songs.narrow.quality !== 0 || songs.narrow.genre !== undefined || songs.narrow.decade !== undefined : false));
+  const scoped = songs?.scopeTotal !== undefined;
+  const filtered = view !== null && (filter.trim() !== "" || (songs && !scoped ? songs.narrow.quality !== 0 || songs.narrow.genre !== undefined || songs.narrow.decade !== undefined : false));
   const template = ["var(--control-sm)", "minmax(var(--col-title-min), 2fr)", ...cols.map((c) => track(c, widths[c.id])), "var(--control-xs)", "var(--col-time-w)", "var(--control-md)"].join(" ");
   const tableStyle = { "--tm-cols": template } as CSSProperties;
   const colKey = cols.map((c) => c.id).join(",");
@@ -611,11 +611,10 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
             }}
           />
         </label>
-        {songs?.narrowLabel && songs.onClearNarrow ? <NarrowPill label={songs.narrowLabel} onClear={songs.onClearNarrow} /> : null}
         <span className="t-meta tm-count" data-filtered={filtered || undefined} aria-live="polite">
           {view
             ? filtered
-              ? t("allMusic.count.filtered", { shown: view.count, total: view.total })
+              ? t("allMusic.count.filtered", { shown: view.count, total: songs?.scopeTotal ?? view.total })
               : t("allMusic.count.all", { n: view.count })
             : ""}
         </span>

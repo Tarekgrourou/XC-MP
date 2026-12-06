@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs } from "../../prefs/prefs";
 import type { GroupSort, Quality } from "../../library/browse";
 import type { SortDir } from "../../library/types";
+import type { AlbumSortKey } from "../../library/albums";
 
 export type BrowseTab = "songs" | "artists" | "genres" | "decades";
 export const TABS: readonly BrowseTab[] = ["songs", "artists", "genres", "decades"];
@@ -24,7 +25,14 @@ export interface BrowseMemory {
   genresView: "grouped" | "table";
   genresSort: { grouped: GroupSortSpec; table: GroupSortSpec };
   decadesSort: GroupSortSpec;
+  /** Genre and Decade pages (CR-10): Albums or Songs, and each page kind's album sort */
+  groupView: "albums" | "songs";
+  genreAlbumsSort: { key: GroupAlbumSort; dir: SortDir };
+  decadeAlbumsSort: { key: GroupAlbumSort; dir: SortDir };
 }
+
+export type GroupAlbumSort = Extract<AlbumSortKey, "artist" | "title" | "year" | "added">;
+const GROUP_ALBUM_SORTS: readonly GroupAlbumSort[] = ["artist", "title", "year", "added"];
 
 export const DEFAULTS: BrowseMemory = {
   tab: "songs",
@@ -35,6 +43,9 @@ export const DEFAULTS: BrowseMemory = {
   genresView: "grouped",
   genresSort: { grouped: { key: "tracks", dir: -1 }, table: { key: "tracks", dir: -1 } },
   decadesSort: { key: "name", dir: -1 },
+  groupView: "albums",
+  genreAlbumsSort: { key: "artist", dir: 1 },
+  decadeAlbumsSort: { key: "year", dir: 1 },
 };
 
 const GROUP_SORTS: readonly GroupSort[] = ["name", "tracks", "albums", "artists", "length", "plays", "lastPlayed"];
@@ -43,6 +54,11 @@ const sortOf = (v: unknown, d: GroupSortSpec): GroupSortSpec => {
   const o = v as Partial<GroupSortSpec> | undefined;
   return o && GROUP_SORTS.includes(o.key as GroupSort) ? { key: o.key as GroupSort, dir: dirOf(o.dir) } : d;
 };
+
+function albumSortOf(v: unknown, d: BrowseMemory["genreAlbumsSort"]): BrowseMemory["genreAlbumsSort"] {
+  const o = v as Partial<BrowseMemory["genreAlbumsSort"]> | undefined;
+  return o && GROUP_ALBUM_SORTS.includes(o.key as GroupAlbumSort) ? { key: o.key as GroupAlbumSort, dir: dirOf(o.dir) } : d;
+}
 
 function sanitize(raw: unknown): BrowseMemory {
   const p = (raw && typeof raw === "object" ? raw : {}) as Partial<BrowseMemory>;
@@ -56,6 +72,9 @@ function sanitize(raw: unknown): BrowseMemory {
     genresView: p.genresView === "table" ? "table" : "grouped",
     genresSort: { grouped: sortOf(p.genresSort?.grouped, DEFAULTS.genresSort.grouped), table: sortOf(p.genresSort?.table, DEFAULTS.genresSort.table) },
     decadesSort: sortOf(p.decadesSort, DEFAULTS.decadesSort),
+    groupView: p.groupView === "songs" ? "songs" : "albums",
+    genreAlbumsSort: albumSortOf(p.genreAlbumsSort, DEFAULTS.genreAlbumsSort),
+    decadeAlbumsSort: albumSortOf(p.decadeAlbumsSort, DEFAULTS.decadeAlbumsSort),
   };
 }
 

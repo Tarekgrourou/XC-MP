@@ -10,6 +10,7 @@ import { ArtistPage } from "../pages/artists/ArtistPage";
 import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { PlaylistPage } from "../pages/playlists/PlaylistPage";
 import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
+import { GroupPage } from "../pages/group/GroupPage";
 import { useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -78,6 +79,13 @@ export function Workspace() {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <ArtistPage key={`artist-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "genre" || current.page === "decade") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
+        <GroupPage key={`${current.page}-${index}`} kind={current.page} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

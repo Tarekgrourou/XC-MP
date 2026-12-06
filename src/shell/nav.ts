@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
 /** "all-music" and "artists" are 1.0 routes: navigate() sends them to Browse › Songs / Artists (CR-02). */
-export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "playlists" | "genres" | "history";
+export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "playlists" | "genre" | "decade" | "genres" | "history";
 
 export interface AlbumGridPosition {
   anchor?: { id: number; index: number; offset: number; preview: boolean };
@@ -30,10 +30,10 @@ export interface NavEntry {
   rename?: boolean;
   /** Favorites: overview | tracks | albums | artists · Browse: songs | artists | genres | decades */
   tab?: string;
-  /** Browse › Songs narrowed to a genre (0 = no genre tag) or decade (-1 = unknown year) until Stage E's pages */
+  /** genre page (0 = No genre tag) / decade page (-1 = Unknown year), CR-10 */
   genre?: number;
   decade?: number;
-  /** label of that narrowing (genre name as tagged) */
+  /** genre name as tagged, shown until the page has loaded */
   narrowName?: string;
 }
 
@@ -128,6 +128,8 @@ const TITLE_KEYS: Record<PageId, MessageKey> = {
   album: "nav.album",
   artists: "nav.artists",
   artist: "nav.artist",
+  genre: "group.genre",
+  decade: "group.decade",
   playlist: "nav.playlist",
   playlists: "playlists.title",
   genres: "nav.genres",
