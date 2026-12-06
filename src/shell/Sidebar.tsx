@@ -1,4 +1,5 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
+import { decadeMark, groupName } from "../pages/group/group-name";
 import { openSettings } from "../settings/SettingsDialog";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
@@ -79,11 +80,22 @@ function Pinned() {
   );
   if (!list.length) return null;
   const openPin = (p: PinInfo) =>
-    p.kind === "album" ? navigate("album", { albumId: p.id }) : p.kind === "artist" ? navigate("artist", { artistId: p.id }) : navigate("playlist", { playlistId: p.id });
+    p.kind === "album"
+      ? navigate("album", { albumId: p.id })
+      : p.kind === "artist"
+        ? navigate("artist", { artistId: p.id })
+        : p.kind === "genre"
+          ? navigate("genre", { genre: p.id, narrowName: p.name || undefined })
+          : p.kind === "decade"
+            ? navigate("decade", { decade: p.id })
+            : navigate("playlist", { playlistId: p.id });
+  const label = (p: PinInfo) => (p.kind === "genre" || p.kind === "decade" ? groupName(p.kind, p.id, p.name) : p.name);
   const here = (p: PinInfo) =>
     (p.kind === "album" && current.page === "album" && current.albumId === p.id) ||
     (p.kind === "artist" && current.page === "artist" && current.artistId === p.id) ||
-    (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id);
+    (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id) ||
+    (p.kind === "genre" && current.page === "genre" && (current.genre ?? 0) === p.id) ||
+    (p.kind === "decade" && current.page === "decade" && (current.decade ?? -1) === p.id);
   const move = (i: number, dir: -1 | 1) => {
     want.current = i + dir;
     void movePin(list, i, dir);
@@ -129,10 +141,10 @@ function Pinned() {
               className="nav-item"
               data-pin={i}
               data-drop-index={i}
-              onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: p.name }))}
+              onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: label(p) }))}
               data-drop={p.kind === "playlist" ? `playlist:${p.id}` : undefined}
               aria-current={here(p) ? "page" : undefined}
-              aria-label={`${p.name} · ${t(`pin.kind.${p.kind}` as MessageKey)}`}
+              aria-label={`${label(p)} · ${t(`pin.kind.${p.kind}` as MessageKey)}`}
               onClick={() => openPin(p)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -145,14 +157,18 @@ function Pinned() {
                 <span className="pin-art" aria-hidden>
                   <AlbumArtLive id={p.id} px={256} />
                 </span>
+              ) : p.kind === "genre" ? (
+                <Icon name="tag" size="md" />
+              ) : p.kind === "decade" ? (
+                <span className="pin-monogram t-badge" aria-hidden>{decadeMark(p.id)}</span>
               ) : (
                 <Icon name="playlists" size="md" />
               )}
-              <span className="nav-label t-body meta" dir="auto">{p.name}</span>
+              <span className="nav-label t-body meta" dir="auto">{label(p)}</span>
             </button>
           ))
         : null}
-      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={list[ctx.i].name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={label(list[ctx.i])} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
     </div>
   );
 }

@@ -176,7 +176,8 @@ export const usePlaylistItemsChanged = () => useSyncExternalStore(subscribe, () 
 // ---------- pins ----------
 
 export interface PinInfo {
-  kind: "album" | "artist" | "playlist";
+  /** genre: 0 = No genre tag · decade: first year, -1 = Unknown year (their names are the UI's: `name` is empty) */
+  kind: "album" | "artist" | "playlist" | "genre" | "decade";
   id: number;
   name: string;
   sub?: string;
