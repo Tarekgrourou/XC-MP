@@ -117,6 +117,9 @@ pub struct AlbumDetail {
     /// only when every track shares it
     #[serde(skip_serializing_if = "Option::is_none")]
     pub genre: Option<String>,
+    /// that genre's id (link to its page, CR-10)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub genre_id: Option<i64>,
     /// quality badge: only when every playable track has the same known format (D-04)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
@@ -460,11 +463,11 @@ impl Library {
     pub fn album_detail(&self, id: i64) -> rusqlite::Result<Option<AlbumDetail>> {
         let Some(idx) = self.album_index() else { return Ok(None) };
         let Some(album) = idx.get(id, &self.favs.read().unwrap()) else { return Ok(None) };
-        let (order, folder, genres, missing): (Vec<(i64, Option<i64>, Option<i64>)>, String, Vec<Option<String>>, u32) = {
+        let (order, folder, genres, missing): (Vec<(i64, Option<i64>, Option<i64>)>, String, Vec<(Option<i64>, Option<String>)>, u32) = {
             let c = self.reader();
             let folder: String = c.query_row("SELECT folder FROM albums WHERE id = ?1", params![id], |r| r.get(0))?;
             let mut st = c.prepare_cached(
-                "SELECT t.id, t.disc, t.track_no, g.name, t.missing FROM tracks t LEFT JOIN genres g ON g.id = t.genre_id
+                "SELECT t.id, t.disc, t.track_no, g.name, t.missing, g.id FROM tracks t LEFT JOIN genres g ON g.id = t.genre_id
                  WHERE t.album_id = ?1 ORDER BY COALESCE(t.disc, 1), t.track_no, t.path, t.id",
             )?;
             let mut order = Vec::new();
@@ -473,7 +476,7 @@ impl Library {
             let mut q = st.query(params![id])?;
             while let Some(r) = q.next()? {
                 order.push((r.get(0)?, r.get(1)?, r.get(2)?));
-                genres.push(r.get(3)?);
+                genres.push((r.get(5)?, r.get(3)?));
                 if r.get::<_, bool>(4)? {
                     missing += 1;
                 }
@@ -482,14 +485,15 @@ impl Library {
         };
         let ids: Vec<i64> = order.iter().map(|o| o.0).collect();
         let rows = self.rows_by_ids(&ids)?;
-        let genre = genres.first().cloned().flatten().filter(|g| genres.iter().all(|x| x.as_deref() == Some(g.as_str())));
+        let shared = genres.first().cloned().filter(|g| g.0.is_some() && genres.iter().all(|x| x.0 == g.0));
+        let (genre_id, genre) = shared.map_or((None, None), |g| (g.0, g.1));
         let formats: std::collections::BTreeSet<String> = rows.iter().filter(|r| !r.unsupported).filter_map(|r| r.format.clone()).collect();
         let unknown = rows.iter().any(|r| !r.unsupported && r.format.is_none());
         let mixed_formats = formats.len() > 1;
         let format = if formats.len() == 1 && !unknown { formats.into_iter().next() } else { None };
         let discs = order.iter().filter_map(|o| o.1).max().unwrap_or(1).max(1) as u32;
         let tracks_list = rows.into_iter().zip(order).map(|(row, (_, disc, track_no))| AlbumTrack { row, disc, track_no }).collect();
-        Ok(Some(AlbumDetail { album, genre, format, mixed_formats, discs, missing, folder, tracks_list }))
+        Ok(Some(AlbumDetail { album, genre, genre_id, format, mixed_formats, discs, missing, folder, tracks_list }))
     }
 }
 

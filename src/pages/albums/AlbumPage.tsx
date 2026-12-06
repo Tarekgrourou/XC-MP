@@ -156,7 +156,11 @@ function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | n
         ) : null}
         <p className="t-meta dt-meta">
           {yearLabel ? <span dir="auto">{yearLabel}</span> : null}
-          {album.genre ? <span dir="auto">{album.genre}</span> : null}
+          {album.genre && album.genreId ? (
+            <button type="button" className="dt-meta-link" dir="auto" onClick={() => navigate("genre", { genre: album.genreId, narrowName: album.genre })}>
+              {album.genre}
+            </button>
+          ) : null}
           <span>{[t("album.tracks", { n: album.tracks }), formatLength(album.durationSec)].join(" · ")}</span>
         </p>
         {album.format ? (

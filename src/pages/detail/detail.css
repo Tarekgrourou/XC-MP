@@ -263,6 +263,20 @@
 .dt-link:hover {
   text-decoration: underline;
 }
+/* a link inside a meta line (genre → genre page): the line's colour, underlined on hover */
+.dt-meta-link {
+  color: inherit;
+  border-radius: var(--radius-sm);
+  text-align: start;
+}
+.dt-meta-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+.dt-meta-link:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-1);
+}
 .dt-link:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
 }

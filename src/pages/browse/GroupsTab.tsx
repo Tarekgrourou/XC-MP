@@ -32,16 +32,16 @@ export function groupName(kind: GroupKind, g: GroupRow): string {
   if (!isUnknown(kind, g)) return g.name ?? "";
   return t(kind === "artists" ? "albums.rail.unknown" : kind === "genres" ? "browse.noGenre" : "browse.unknownYear");
 }
-const share = (n: number, of: number) => t("browse.share", { n: of ? (Math.round((n / of) * 1000) / 10).toLocaleString() : "0" });
+export const share = (n: number, of: number) => t("browse.share", { n: of ? (Math.round((n / of) * 1000) / 10).toLocaleString() : "0" });
 
-/** Open a group: artist page, or (until the Stage E pages) Browse › Songs narrowed to the genre or decade. */
+/** Open a group: its artist, genre or decade page (CR-10). */
 function openGroup(kind: GroupKind, g: GroupRow) {
   if (kind === "artists") {
     if (g.key > 0) navigate("artist", { artistId: g.key });
     return;
   }
   const name = groupName(kind, g);
-  navigate("browse", kind === "genres" ? { tab: "songs", genre: g.key, narrowName: name } : { tab: "songs", decade: g.key, narrowName: name });
+  navigate(kind === "genres" ? "genre" : "decade", kind === "genres" ? { genre: g.key, narrowName: name } : { decade: g.key });
 }
 
 const playKind = (kind: GroupKind): "albumArtist" | "genre" | "decade" => (kind === "artists" ? "albumArtist" : kind === "genres" ? "genre" : "decade");

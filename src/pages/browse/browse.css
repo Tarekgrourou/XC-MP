@@ -98,18 +98,6 @@
   box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
 }
 
-/* genre / decade narrowing pill (until the Stage E pages) */
-.bz-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-100);
-  block-size: var(--control-sm);
-  padding-inline: var(--space-200) var(--space-050);
-  border-radius: var(--radius-full);
-  background: var(--surface-selected);
-  color: var(--text-primary);
-}
-
 .bz-note {
   margin: 0 0 var(--space-300);
   color: var(--text-muted);

@@ -6,7 +6,7 @@ import { library } from "../../library/client";
 import { useLibraryStatus } from "../../library/status";
 import { num, t, type MessageKey } from "../../i18n";
 import { OfflineBanner } from "../../shell/LibraryStates";
-import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
+import { saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, Tabs } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { AllMusic } from "../AllMusic";
@@ -56,7 +56,7 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     const s = tabSession(next);
     // leaving a genre / decade narrowing behind: it belongs to the Songs visit that asked for it
-    saveEntry(entry, { tab: next, filter: s.filter, scrollTop: s.scrollTop, genre: undefined, decade: undefined, narrowName: undefined });
+    saveEntry(entry, { tab: next, filter: s.filter, scrollTop: s.scrollTop, });
     updateBrowse({ tab: next });
   };
   // a new visit with an explicit tab (Go to genre, "+N more", old routes) becomes the remembered tab
@@ -111,22 +111,19 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
     <div className="bz-panel" role="tabpanel" id="bz-panel" aria-labelledby={`bz-tab-${tab}`}>
       {tab === "songs" ? (
         <AllMusic
-          key={`songs-${entry.genre ?? ""}-${entry.decade ?? ""}`}
           entry={entry}
           scrollRef={scrollRef}
           songs={{
             top,
             chips,
-            narrow: { quality, genre: entry.genre, decade: entry.decade },
+            narrow: { quality },
             grouped: memory.songsGrouped,
             groupSort: memory.songsSort,
             onGrouped: (on) => updateBrowse({ songsGrouped: on }),
             onGroupSort: (s) => updateBrowse({ songsSort: s }),
             onFilter: (f) => (tabSession("songs").filter = f),
-            narrowLabel: entry.narrowName,
-            onClearNarrow: entry.narrowName ? () => navigate("browse", { tab: "songs" }) : undefined,
             chipEmpty,
-            label: entry.narrowName ?? t("browse.tab.songs"),
+            label: t("browse.tab.songs"),
           }}
         />
       ) : (

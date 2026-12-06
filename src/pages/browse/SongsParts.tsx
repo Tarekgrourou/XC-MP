@@ -6,7 +6,6 @@ import { actions } from "../../library/actions";
 import { t, type MessageKey } from "../../i18n";
 import { navigate } from "../../shell/nav";
 import { IconButton } from "../../ui/controls";
-import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { AlbumArtLive, CoverPlaceholder } from "../albums/AlbumArt";
 import { formatLength } from "../albums/AlbumTracklist";
@@ -105,13 +104,3 @@ export function GroupedSortButton({ sort, onChange }: { sort: { key: GroupedSort
   );
 }
 
-/** Genre or decade narrowing from a Browse group (until the Stage E pages): a removable pill in the toolbar. */
-export function NarrowPill({ label, onClear }: { label: string; onClear: () => void }) {
-  return (
-    <span className="bz-pill t-meta">
-      <Icon name="tag" size="xs" />
-      <span dir="auto">{label}</span>
-      <IconButton icon="close" size="xs" label={t("browse.narrow.clear", { name: label })} onClick={onClear} />
-    </span>
-  );
-}
