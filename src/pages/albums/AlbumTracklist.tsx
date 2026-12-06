@@ -1,11 +1,13 @@
 // XC-AlbumTracklist: album order (not sortable), track number first, disc headings when > 1 disc, footer.
 // Artist only on compilations when it differs; format per row only when the album mixes formats.
 // Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
+// Album page (CR-09, G4 01–03): sticky header row, # · Title · Plays · Time, 1 px dividers, More on hover, and a
+// footer with the release facts at the start and tracks · length at the end.
 import { beginDrag } from "../../ui/drag";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { isFav, setFavorites } from "../../library/collections";
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { AlbumDetail, AlbumTrack } from "../../library/albums";
 import { actions } from "../../library/actions";
 import { player, usePlaying } from "../../library/player";
@@ -27,7 +29,7 @@ export const formatLength = (sec: number) => {
 
 type Block = { kind: "disc"; disc: number; count: number; sec: number } | { kind: "track"; i: number; tr: AlbumTrack };
 
-export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDetail; twoColumns?: boolean }) {
+export function AlbumTracklist({ album, twoColumns = false, page = false, footStart }: { album: AlbumDetail; twoColumns?: boolean; page?: boolean; footStart?: ReactNode }) {
   const playing = usePlaying();
   const [sel, setSel] = useState(-1);
   const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: AlbumTrack; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
@@ -169,7 +171,25 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
         <div role="gridcell" className="tl-fav">
           <FavoriteButton kind="track" id={tr.id} on={tr.favorite} name={tr.title} size="xs" tabIndex={-1} disabled={!actions.available || tr.offline} />
         </div>
+        {page ? <div role="gridcell" className="t-tech tl-plays">{tr.plays ? tr.plays : ""}</div> : null}
         <div role="gridcell" className="t-tech tl-time" dir="ltr">{tr.durationSec > 0 ? formatTime(tr.durationSec) : ""}</div>
+        {page ? (
+          <div role="gridcell" className="tl-more">
+            <IconButton
+              icon="more"
+              size="xs"
+              label={t("album.more")}
+              aria-haspopup="menu"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                setSel(i);
+                const opener = e.currentTarget;
+                void trackGenres(tr.id).then((genres) => setCtx({ at: { rect: opener.getBoundingClientRect(), align: "end" }, tr, opener, genres }));
+              }}
+            />
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -177,16 +197,36 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
   const total = list.reduce((s, x) => s + x.durationSec, 0);
   return (
     <>
-      <div className="tl" role="grid" aria-label={t("album.tracklist.label")} aria-rowcount={blocks.length} data-two={columns.length > 1 || undefined} data-mixed={album.mixedFormats || undefined} onKeyDown={onKey}>
+      <div className="tl" role="grid" aria-label={t("album.tracklist.label")} aria-rowcount={blocks.length + (page ? 1 : 0)} data-two={columns.length > 1 || undefined} data-mixed={album.mixedFormats || undefined} data-page={page || undefined} onKeyDown={onKey}>
+        {page ? (
+          <div role="row" className="tl-row tl-head t-caption">
+            <span role="columnheader">{t("col.index")}</span>
+            <span role="columnheader">{t("col.title")}</span>
+            {album.mixedFormats ? <span role="columnheader">{t("col.format")}</span> : null}
+            <span role="columnheader" aria-label={t("col.favorite")} />
+            <span role="columnheader" className="tl-plays">{t("detail.col.plays")}</span>
+            <span role="columnheader" className="tl-time">{t("col.duration")}</span>
+            <span role="columnheader" aria-label={t("col.more")} />
+          </div>
+        ) : null}
         {columns.map((c, k) => (
           <div key={k} className="tl-col" role="rowgroup">
             {c.map(row)}
           </div>
         ))}
       </div>
-      <p className="t-meta tl-foot">
-        {t("album.tracks", { n: list.length })} · {formatLength(total)}
-      </p>
+      {page ? (
+        <div className="t-meta tl-foot" data-page>
+          <span dir="auto">{footStart}</span>
+          <span>
+            {t("album.tracks", { n: list.length })} · <span dir="ltr">{formatTime(total)}</span>
+          </span>
+        </div>
+      ) : (
+        <p className="t-meta tl-foot">
+          {t("album.tracks", { n: list.length })} · {formatLength(total)}
+        </p>
+      )}
       {ctx ? <Menu entries={entries(ctx.tr, ctx.genres)} anchor={ctx.at} label={t("ctx.label", { name: ctx.tr.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
     </>

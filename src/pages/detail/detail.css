@@ -1,0 +1,268 @@
+/* ---------- CR-09 detail pages: info column + main (G4 01–03, 06–07) ---------- */
+/* Info column: 300 in the design → --panel-w-min; 232 narrow → --art-xl (nearest tokens, see STATUS). */
+.dt {
+  display: grid;
+  grid-template-columns: var(--panel-w-min) minmax(0, 1fr);
+  gap: var(--space-800);
+  align-items: start;
+}
+.dt[data-narrow] {
+  grid-template-columns: var(--art-xl) minmax(0, 1fr);
+  gap: var(--space-600);
+}
+.dt-info {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-250);
+}
+.dt-main {
+  min-inline-size: 0;
+}
+.dt-art {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--art-radius);
+}
+.dt-art::after {
+  box-shadow: var(--elev-art-lg);
+}
+.dt-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-050);
+  margin-block-start: var(--space-200);
+}
+.dt-eyebrow {
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.dt-title {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dt-meta {
+  margin: var(--space-100) 0 0;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 100%;
+  color: var(--text-secondary);
+}
+.dt-meta > span {
+  overflow-wrap: anywhere;
+}
+.dt-badge {
+  margin-block-start: var(--space-150);
+}
+.dt-desc {
+  margin: var(--space-150) 0 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* actions: two equal rows (Play · Shuffle, Play next · Add to queue), then icons */
+.dt-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-150);
+  margin-block-start: var(--space-200);
+}
+.dt-actions > .xc-btn {
+  justify-content: center;
+  min-inline-size: 0;
+}
+.dt-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+}
+
+/* cards */
+.dt-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-250);
+  padding: var(--space-300);
+  border: var(--border-1) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+.dt-card-title {
+  margin: 0;
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.dt-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-150);
+}
+.dt-fact {
+  display: grid;
+  grid-template-columns: var(--col-genre-w) minmax(0, 1fr);
+  gap: var(--space-250);
+}
+.dt-fact dt {
+  color: var(--text-muted);
+}
+.dt-fact dd {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.dt[data-narrow] .dt-fact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.dt-card > .xc-btn {
+  align-self: flex-start;
+}
+.dt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-150);
+}
+.dt-chip {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  min-block-size: var(--control-xs);
+  padding-inline: var(--space-200);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-full);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-chip:hover {
+  background: var(--surface-hover);
+}
+.dt-chip:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+.dt-rating {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-150);
+}
+.dt-stars {
+  display: inline-flex;
+  color: var(--text-primary);
+}
+
+/* main column sections */
+.dt-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-250);
+  padding-block: var(--space-500) var(--space-250);
+}
+.dt-section-head h2 {
+  margin: 0;
+}
+.dt-section-link {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-050);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+.dt-section-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+.dt-section-link:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+.dt-comment {
+  margin: var(--space-200) 0 0;
+  padding-inline: var(--space-200);
+  color: var(--text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* album page tracklist: sticky header, 1 px dividers, Plays and More columns */
+.tl[data-page] {
+  border-block-start: 0;
+}
+.tl[data-page] .tl-row {
+  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--control-xs) var(--col-plays-w) var(--col-time-w) var(--control-xs);
+  border-radius: 0;
+  border-block-end: var(--border-1) solid var(--border-subtle);
+  padding-inline: var(--space-200);
+}
+.tl[data-page][data-mixed] .tl-row {
+  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--col-format-w) var(--control-xs) var(--col-plays-w) var(--col-time-w) var(--control-xs);
+}
+.tl[data-page] .tl-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  min-block-size: var(--control-md);
+  background: var(--surface-workspace);
+  border-block-end-color: var(--border-strong);
+  color: var(--text-muted);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.tl[data-page] .tl-head:hover {
+  background: var(--surface-workspace);
+}
+.tl[data-page] .tl-head > :first-child {
+  text-align: center;
+}
+.tl-plays {
+  color: var(--text-secondary);
+  text-align: end;
+}
+.tl-more {
+  display: grid;
+  place-items: center;
+}
+.tl-row:not(:hover):not(:focus):not(:focus-within) .tl-more > * {
+  visibility: hidden;
+}
+.tl-foot[data-page] {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-300);
+  padding-inline: var(--space-200);
+  margin-block-start: var(--space-250);
+}
+.dt-section-note {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+}
+.dt-section-head .dt-section-note + .dt-section-link {
+  margin-inline-start: 0;
+}
+.dt-link {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  text-align: start;
+}
+.dt-link:hover {
+  text-decoration: underline;
+}
+.dt-link:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
