@@ -1,5 +1,7 @@
 // Compact track list (INTERACTION-PATTERNS: preview, artist top tracks): lead (# / play) · title · album · time.
 // Plays the list in its order; context menu as everywhere (README order).
+import { rateFromKey } from "../library/rating";
+import { rateMenuEntries } from "../library/rate-menu";
 import { beginDrag } from "../ui/drag";
 import { playlistMenuEntry } from "../library/playlist-menu";
 import { FavoriteButton } from "../ui/Favorite";
@@ -26,6 +28,7 @@ export function trackMenu(tr: TrackRow, onProps: (id: number) => void, genres: G
     { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add([tr.id], true) },
     { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add([tr.id], false) },
     playlistMenuEntry(1, [tr.id], tr.offline),
+    ...rateMenuEntries([tr], { disabled: tr.missing || tr.offline }),
     { kind: "separator", id: "s1" },
     { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !tr.albumId, onSelect: () => tr.albumId && navigate("album", { albumId: tr.albumId }) },
     { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
@@ -60,7 +63,9 @@ export function CompactTracks({ tracks, context, label, covers = false }: { trac
     if (e.key === "ArrowDown") go(at + 1);
     else if (e.key === "ArrowUp") go(at - 1);
     else if (e.key === "Enter" && at >= 0) playAt(Number(rows[at].dataset.tlRow));
-    else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
+    else if (at >= 0 && actions.available && rateFromKey(e, [tracks[Number(rows[at].dataset.tlRow)]].filter((x) => !x.missing && !x.offline))) {
+      /* 1–5 / 0 */
+    } else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
       const tr = tracks[Number(rows[at].dataset.tlRow)];
       void setFavorites("track", [tr.id], !isFav("track", tr.id, tr.favorite));
     }

@@ -4,6 +4,8 @@
 // drag the handle. Other sorts come from Rust as a position order; drag and move are off there. Delete removes with
 // Undo. Columns: handle + # · cover + Title (artist below) · Album · Added · ♥ · Plays · Time · ⋯; with a narrow info
 // column the rows go two-line (artist · album below the title) and Album and Added drop.
+import { rateFromKey } from "../../library/rating";
+import { rateMenuEntries } from "../../library/rate-menu";
 import type { GenreRef } from "../../library/browse";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
 import { beginDrag, onDrop, type DragPayload, type DropHit } from "../../ui/drag";
@@ -285,7 +287,9 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     else if (k === "Escape" && sel.size) setSel(new Set());
     else if (k === "Enter" && focus >= 0) playAt(focus);
     else if ((k === "Delete" || k === "Backspace") && focus >= 0 && actions.available) void remove(targetPositions(focus));
-    else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && focus >= 0) {
+    else if (focus >= 0 && actions.available && rateFromKey(e, rated(targets(focus)).filter((x) => { const r = getRow(focus); return !(r && x.id === r.id && (r.missing || r.offline)); }))) {
+      /* 1–5 / 0: the selection when the focused row is part of it */
+    } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && focus >= 0) {
       const r = getRow(focus);
       if (r && actions.available) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
     } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && focus >= 0) {
@@ -295,6 +299,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     e.preventDefault();
   };
 
+  const rated = (pos: number[]) => pos.map((p) => getRow(p)).filter((r): r is PlaylistRow => !!r).map((r) => ({ id: r.id, rating: r.rating }));
   const ctxEntries = (c: { i: number; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
     const pos = targets(c.i);
     const single = pos.length === 1;
@@ -307,6 +312,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void ids().then((x) => player.add(x, true)) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void ids().then((x) => player.add(x, false)) },
       playlistMenuEntry(pos.length, ids),
+      ...rateMenuEntries(rated(pos), { disabled: single && (c.row.missing || c.row.offline) }),
       { kind: "separator", id: "s1" },
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !c.row.albumId, onSelect: () => c.row.albumId && navigate("album", { albumId: c.row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !c.row.artistId, onSelect: () => c.row.artistId && navigate("artist", { artistId: c.row.artistId }) },

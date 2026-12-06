@@ -29,6 +29,9 @@ export interface AlbumRow {
   sourceId: number;
   added: number;
   plays: number;
+  /** 1.1 (CR-08): average of rated tracks, one decimal (display only); absent when none is rated */
+  ratingAvg?: number;
+  rated: number;
 }
 
 export interface RailEntry {
@@ -90,28 +93,38 @@ export function useArtVersion() {
 
 export const artUrl = (id: number, px: 256 | 512 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
 
-// ---------- Home (Stage 5C) ----------
+// ---------- Home (1.1 CR-07) ----------
 export interface Unfinished extends AlbumRow {
   /** 1-based position of the next track */
   at: number;
   nextTitle: string;
   lastPlayed: number;
+  /** distinct tracks played in the last 30 days (approx.) */
+  heard: number;
+  /** length of the tracks not played in the last 30 days */
+  leftSec: number;
 }
+export type HomeRotation = TrackRow & { plays30: number };
 export interface HomeData {
   ms: number;
   now: number;
   tracks: number;
   albums: number;
   artists: number;
+  playsTotal: number;
   plays30: number;
-  cont?: Unfinished;
+  resume?: Unfinished;
   unfinished: Unfinished[];
-  rotation: (AlbumRow & { plays: number })[];
-  favorites: TrackRow[];
-  favoritesTotal: number;
-  artistsBack: { id: number; name: string; plays: number; albums: number }[];
-  added: (AlbumRow & { when: number })[];
+  added: (AlbumRow & { when?: number })[];
   addedTotal: number;
-  rediscover: (AlbumRow & { when: number })[];
+  addedNewest: boolean;
+  addedFileDate: boolean;
+  scannedAt?: number;
+  rediscover: (AlbumRow & { when?: number })[];
+  rediscoverNever: boolean;
+  rotation: HomeRotation[];
+  newestAlbum?: number;
 }
-export const homeData = () => invoke<HomeData>("home_data");
+/** `tzMin`: Date.getTimezoneOffset(), for the local day of Rediscover's daily order. */
+export const homeData = (tzMin: number) => invoke<HomeData>("home_data", { tzMin });
+export const homeRediscoverRefresh = (tzMin: number) => invoke<void>("home_rediscover_refresh", { tzMin });

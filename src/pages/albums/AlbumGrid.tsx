@@ -34,7 +34,7 @@ export function albumMenu(a: AlbumRow): MenuEntry[] {
 
 /** `minVar`: the card minimum width token (152 by default; Home's New in your library uses 140). */
 /** `oneRow`: only the albums that fit one row (More by on the album page). */
-export function AlbumGrid({ albums: all, label, minVar = "--album-card-min", oneRow = false }: { albums: AlbumRow[]; label: string; minVar?: string; oneRow?: boolean }) {
+export function AlbumGrid({ albums: all, label, minVar = "--album-card-min", oneRow = false, subOf }: { albums: AlbumRow[]; label: string; minVar?: string; oneRow?: boolean; subOf?: (a: AlbumRow) => string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [expanded, setExpanded] = useState<{ id: number; index: number } | null>(null);
@@ -93,7 +93,7 @@ export function AlbumGrid({ albums: all, label, minVar = "--album-card-min", one
           <div role="row" className="al-srow" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {row.map((a, c) => {
               const i = r * cols + c;
-              return <Card key={a.id} index={i} a={a} focused={i === focus} expanded={expanded?.id === a.id} handlers={handlers} artVersion={version} />;
+              return <Card key={a.id} index={i} a={a} focused={i === focus} expanded={expanded?.id === a.id} handlers={handlers} artVersion={version} sub={subOf?.(a)} />;
             })}
           </div>
           {r === previewRow && expanded ? (

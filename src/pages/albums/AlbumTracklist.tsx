@@ -3,6 +3,8 @@
 // Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
 // Album page (CR-09, G4 01–03): sticky header row, # · Title · Plays · Time, 1 px dividers, More on hover, and a
 // footer with the release facts at the start and tracks · length at the end.
+import { rateFromKey } from "../../library/rating";
+import { rateMenuEntries } from "../../library/rate-menu";
 import { beginDrag } from "../../ui/drag";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { FavoriteButton } from "../../ui/Favorite";
@@ -67,7 +69,9 @@ export function AlbumTracklist({ album, twoColumns = false, page = false, footSt
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(rows.length - 1);
     else if (e.key === "Enter" && at >= 0) playAt(Number(rows[at].dataset.tlRow));
-    else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
+    else if (at >= 0 && actions.available && rateFromKey(e, [list[Number(rows[at].dataset.tlRow)]].filter((x) => !x.missing && !x.offline))) {
+      /* 1–5 / 0 */
+    } else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
       const tr = list[Number(rows[at].dataset.tlRow)];
       void setFavorites("track", [tr.id], !isFav("track", tr.id, tr.favorite));
     }
@@ -85,6 +89,7 @@ export function AlbumTracklist({ album, twoColumns = false, page = false, footSt
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add([tr.id], true) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add([tr.id], false) },
       playlistMenuEntry(1, [tr.id], tr.offline),
+      ...rateMenuEntries([tr], { disabled: tr.missing || tr.offline }),
       { kind: "separator", id: "s1" },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
       ...genreEntries(genres),

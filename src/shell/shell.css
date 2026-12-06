@@ -865,6 +865,22 @@
 .info-path {
   align-items: flex-start;
 }
+/* Your library › Rating (G2 02): stars, then Clear only when rated */
+.info-rating-val {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+}
+.info-rating-clear {
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+.info-rating-clear:hover {
+  color: var(--text-primary);
+}
+.info-rating-clear:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
 .info-path-val {
   overflow-wrap: anywhere;
   user-select: text;

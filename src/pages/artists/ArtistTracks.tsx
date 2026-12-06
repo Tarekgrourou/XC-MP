@@ -1,6 +1,8 @@
 // Artist page "All tracks" (CR-09, G4 04): every credited track, virtualized in place in the page scroll, with Sort.
 // Rust gives the whole id order (keyed by the sort); rows load in blocks of 200 ids as they come into view.
 // Columns: # · Title · Album · Plays · Time, heart when favorite or on hover, More on hover.
+import { rateFromKey } from "../../library/rating";
+import { rateMenuEntries } from "../../library/rate-menu";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import type { GenreRef } from "../../library/browse";
 import { actions } from "../../library/actions";
@@ -141,7 +143,9 @@ export function ArtistTracks({ artistId, name, total, scrollRef, changed }: { ar
     else if (k === "Home") moveFocus(0);
     else if (k === "End") moveFocus(count - 1);
     else if (k === "Enter" && focus >= 0) playAt(focus);
-    else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && focus >= 0) {
+    else if (focus >= 0 && actions.available && rateFromKey(e, [getRow(focus)].filter((x): x is TrackRow => !!x && !x.missing && !x.offline))) {
+      /* 1–5 / 0 */
+    } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && focus >= 0) {
       const r = getRow(focus);
       if (r && actions.available) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
     } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && focus >= 0) {
@@ -156,6 +160,7 @@ export function ArtistTracks({ artistId, name, total, scrollRef, changed }: { ar
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !ok, onSelect: () => void player.add([row.id], true) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !ok, onSelect: () => void player.add([row.id], false) },
       playlistMenuEntry(1, [row.id], row.offline),
+      ...rateMenuEntries([row], { disabled: row.missing || row.offline }),
       { kind: "separator", id: "s1" },
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
       ...genreEntries(genres),

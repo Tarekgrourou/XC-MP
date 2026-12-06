@@ -1,10 +1,13 @@
 // XC-RightPanel: Queue · Info · Lyrics. Docked at ≥ 1440, overlay drawer below.
+import { rateFromKey, setRating, useRating } from "../library/rating";
+import { useFav } from "../library/collections";
+import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr, num } from "../i18n";
-import { formatBits, formatKbps, formatKhz } from "../i18n/format";
+import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
@@ -229,7 +232,9 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
       want.current = j;
       setFocus(j);
     } else if (e.key === "Delete" || e.key === "Backspace") remove(i);
-    else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+    else if (actions.available && rateFromKey(e, [tracks[i]].filter((x) => x && !x.missing && !x.offline))) {
+      /* 1–5 / 0 (G2 06: queue rows) */
+    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       const el = document.activeElement as HTMLElement;
       setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, i, opener: el });
     } else return;
@@ -333,10 +338,10 @@ function LiveQueueTab() {
 type Fact = [string, string | null | undefined, ("ltr" | "auto")?];
 
 /** XC-MetaFacts · collapsible group (Info panel, B8): label 104 · value, only fields the library has. */
-function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?: React.ReactNode }) {
+function FactGroup({ title, rows, extra, lead }: { title: string; rows: Fact[]; extra?: React.ReactNode; lead?: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   const shown = rows.filter(([, v]) => v);
-  if (!shown.length && !extra) return null;
+  if (!shown.length && !extra && !lead) return null;
   return (
     <section className="q-section info-group">
       <button type="button" className="q-head q-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -345,6 +350,7 @@ function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?
       </button>
       {open ? (
         <dl className="kv">
+          {lead}
           {shown.map(([k, v, dir]) => (
             <div key={k} className="kv-row">
               <dt className="t-meta kv-key">{k}</dt>
@@ -355,6 +361,37 @@ function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?
         </dl>
       ) : null}
     </section>
+  );
+}
+
+/** 1.1 (G2 02, 06): "Your library" first: Rating (Clear only when rated), Favorite, Plays, Added. App data only. */
+function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | null }) {
+  const rating = useRating(track.id, track.rating);
+  const fav = useFav("track", track.id, track.favorite);
+  const off = !actions.available || track.missing || !!track.offline;
+  const plays = props ? (props.lastPlayed ? tr("info.playsLast", { n: num(props.plays), when: formatDateTime(props.lastPlayed) }) : num(props.plays)) : null;
+  return (
+    <FactGroup
+      title={tr("info.grp.library")}
+      lead={
+        <div className="kv-row info-rating">
+          <dt className="t-meta kv-key">{tr("rating.label")}</dt>
+          <dd className="kv-val info-rating-val">
+            <RatingStars value={rating} disabled={off} reason={tr("rating.unavailable")} onSet={(v) => void setRating([track.id], v)} />
+            {rating && !off ? (
+              <button type="button" className="t-meta info-rating-clear" onClick={() => void setRating([track.id], 0)}>
+                {tr("rating.clear")}
+              </button>
+            ) : null}
+          </dd>
+        </div>
+      }
+      rows={[
+        [tr("info.favorite"), tr(fav ? "info.yes" : "info.no")],
+        [tr("info.plays"), plays],
+        [tr("info.added"), props ? formatDate(props.addedAt) : null],
+      ]}
+    />
   );
 }
 
@@ -400,6 +437,7 @@ function LiveInfoTab() {
   return (
     <div className="rp-scroll">
       <LiveNowPlaying />
+      <LibraryGroup track={t} props={f} />
       <FactGroup
         title={tr("info.grp.track")}
         rows={[

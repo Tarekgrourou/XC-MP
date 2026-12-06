@@ -48,6 +48,10 @@ export interface Prefs {
   albumsView: "grid" | "list" | "split";
   albumsAcross: number | null;
   albumsTipSeen: boolean;
+  /** 1.1 (CR-08): the first rating ever showed the "Show Rating column" toast */
+  ratingTipSeen: boolean;
+  /** Favorites › Play favorites › From (CR-17): remembered */
+  favFrom: "loved" | "lovedFourUp" | "five";
   albumsListCols: ("plays" | "added" | "genre" | "source")[];
   /** Playlists page (CR-06) */
   playlistsSort: "lastPlayed" | "name" | "created";
@@ -92,6 +96,8 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   albumsView: "grid",
   albumsAcross: null,
   albumsTipSeen: false,
+  ratingTipSeen: false,
+  favFrom: "loved",
   albumsListCols: [],
   playlistsSort: "lastPlayed",
   artistsSort: "name",
@@ -151,6 +157,8 @@ function sanitize(p: Partial<Prefs>): Prefs {
     albumsView: pick(p.albumsView, ["grid", "list", "split"] as const, DEFAULTS.albumsView),
     albumsAcross: typeof p.albumsAcross === "number" && p.albumsAcross >= 3 && p.albumsAcross <= 7 ? Math.round(p.albumsAcross) : null,
     albumsTipSeen: p.albumsTipSeen === true,
+    ratingTipSeen: p.ratingTipSeen === true,
+    favFrom: p.favFrom === "lovedFourUp" || p.favFrom === "five" ? p.favFrom : "loved",
     albumsListCols: Array.isArray(p.albumsListCols) ? (["plays", "added", "genre", "source"] as const).filter((c) => (p.albumsListCols as unknown[]).includes(c)) : [],
     playlistsSort: pick(p.playlistsSort, ["lastPlayed", "name", "created"] as const, DEFAULTS.playlistsSort),
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),

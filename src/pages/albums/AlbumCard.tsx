@@ -1,6 +1,7 @@
 // XC-AlbumCard (grid): artwork (contain) · title · artist · year. Small grids: single click previews (after the
 // double-click window), double-click opens. Albums page (CR-05): click opens at once, Ctrl / Shift click select;
 // Playing and In queue marks; Play and More are mounted only on the hovered or focused card.
+import { RatingAverage } from "../../ui/Rating";
 import { actions } from "../../library/actions";
 import { beginDrag } from "../../ui/drag";
 import { memo, useRef, useState, type RefObject } from "react";
@@ -84,6 +85,7 @@ export const Card = memo(function Card({
   selected = false,
   mark,
   px = 256,
+  sub: subText,
 }: {
   index: number;
   a: AlbumRow;
@@ -94,13 +96,15 @@ export const Card = memo(function Card({
   selected?: boolean;
   mark?: CardMark;
   px?: 256 | 512;
+  /** replaces "artist · year" (Home › New in library: "artist · 2 days ago") */
+  sub?: string;
 }) {
   const now = !!handlers.current.click;
   const clickTimer = useRef(0);
   // The play overlay is only mounted on the hovered or focused card (cheaper rows while scrolling, as All Music).
   const [hot, setHot] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
-  const sub = [a.artist, a.year].filter(Boolean).join(" · ");
+  const sub = subText ?? [a.artist, a.year].filter(Boolean).join(" · ");
   return (
     <div
       role="gridcell"
@@ -185,9 +189,19 @@ export const Card = memo(function Card({
       <span className="t-label al-card-title" dir="auto" title={a.title}>
         {a.title}
       </span>
-      {sub ? (
-        <span className="t-meta al-card-sub" dir="auto" title={sub}>
-          {sub}
+      {sub || a.ratingAvg ? (
+        <span className="t-meta al-card-subrow">
+          {sub ? (
+            <span className="al-card-sub" dir="auto" title={sub}>
+              {sub}
+            </span>
+          ) : null}
+          {a.ratingAvg ? (
+            <>
+              {sub ? <span aria-hidden> · </span> : null}
+              <RatingAverage avg={a.ratingAvg} />
+            </>
+          ) : null}
         </span>
       ) : null}
     </div>

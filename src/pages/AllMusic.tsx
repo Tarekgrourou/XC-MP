@@ -1,5 +1,9 @@
 // All Music: XC-TableToolbar (filter · count · density · View · Sort · Columns) · sticky header with sort,
 // resize (drag edge, double-click fit, Shift ← →) and move (drag, Ctrl Shift ← →) · virtualized XC-TrackRow list.
+import { setRating, useRating } from "../library/rating";
+import { RatingStars } from "../ui/Rating";
+import { ratingKey, rateTargets } from "../library/rating";
+import { rateMenuEntries } from "../library/rate-menu";
 import { beginDrag } from "../ui/drag";
 import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../ui/quiet-virtual";
 import {
@@ -49,7 +53,7 @@ import "./all-music.css";
 const FIXED_VARS = ["--control-sm", "--col-title-min", "--control-xs", "--col-time-w", "--control-md"];
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-const colMin = (c: ColDef) => cssPx(c.min);
+const colMin = (c: ColDef) => cssPx(c.min) * (c.span ?? 1);
 const colMax = (c: ColDef) => colMin(c) * 4;
 const isRtl = () => document.documentElement.dir === "rtl";
 
@@ -81,7 +85,7 @@ function useColumns(ref: RefObject<HTMLElement | null>, ids: ColId[], widths: Vi
 }
 
 const track = (c: ColDef, w: number | undefined) =>
-  w ? `${w}px` : c.flex ? `minmax(var(${c.min}), ${c.flex}fr)` : `var(${c.w})`;
+  w ? `${w}px` : c.flex ? `minmax(var(${c.min}), ${c.flex}fr)` : c.span ? `calc(var(${c.w}) * ${c.span})` : `var(${c.w})`;
 
 function useRowHeight() {
   const { density } = usePrefs();
@@ -460,6 +464,10 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, true)) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, false)) },
       playlistMenuEntry(n, () => targetIds(row)),
+      ...rateMenuEntries(async () => (await targetIds(row)).map((id) => ({ id, rating: id === row.id ? row.rating : client.peek(id)?.rating })), {
+        known: single ? [row] : sel.all ? [] : [...sel.ids].map((id) => ({ id, rating: client.peek(id)?.rating })),
+        disabled: single && (row.missing || row.offline),
+      }),
       sep("s1"),
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !row.artistId, onSelect: () => row.artistId && navigate("artist", { artistId: row.artistId }) },
@@ -502,6 +510,13 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
       });
     } else if (k === "Enter") {
       playAt(focusIndex);
+    } else if (ratingKey(e) !== null) {
+      // 1–5 / 0 (G2 06): the selection when the focused row is part of it, else the focused row
+      const row = client.getRow(focusIndex);
+      const n = ratingKey(e)!;
+      if (!row || !actions.available) return;
+      if (selectedCount > 1 && isSelected(sel, row.id)) void selectionIds().then((ids) => rateTargets(n, ids.map((id) => ({ id, rating: id === row.id ? row.rating : client.peek(id)?.rating }))));
+      else if (!row.missing && !row.offline) rateTargets(n, [row]);
     } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const row = client.getRow(focusIndex);
       if (!row || !actions.available) return;
@@ -978,7 +993,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
         ) : null}
       </div>
       {show.map((id) => (
-        <Cell key={id} id={id as ColId} row={row} />
+        <Cell key={id} id={id as ColId} row={row} active={active} />
       ))}
       <RowFavorite row={row} active={active} />
       <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>
@@ -1002,7 +1017,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
 const basename = (p: string) => p.slice(Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/")) + 1);
 
 /** One optional cell. Only metadata the library has is shown; empty cells stay blank. */
-function Cell({ id, row }: { id: ColId; row: TrackRow }) {
+function Cell({ id, row, active }: { id: ColId; row: TrackRow; active: boolean }) {
   const text = (v: string | undefined, cls = "t-body meta tm-text tm-sub") => (
     <div role="gridcell" data-col={id} className={cls} dir="auto">
       {v ?? ""}
@@ -1048,7 +1063,20 @@ function Cell({ id, row }: { id: ColId; row: TrackRow }) {
       return tech(row.path);
     case "size":
       return tech(row.size ? formatSize(row.size) : undefined);
+    case "rating":
+      return <RowRating row={row} active={active} />;
   }
+}
+
+/** Rating cell (G2 06): stars when rated; an unrated cell stays empty until the row is hovered or focused. */
+function RowRating({ row, active }: { row: TrackRow; active: boolean }) {
+  const value = useRating(row.id, row.rating);
+  const off = !actions.available || row.missing || !!row.offline;
+  return (
+    <div role="gridcell" data-col="rating" className="tm-rating">
+      {value || active ? <RatingStars value={value} tabIndex={-1} disabled={off} reason={t("rating.unavailable")} onSet={(v) => void setRating([row.id], v)} /> : null}
+    </div>
+  );
 }
 
 function SkeletonRow({ top }: { top: number }) {

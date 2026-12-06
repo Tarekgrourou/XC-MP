@@ -154,6 +154,20 @@
 .al-card-sub {
   color: var(--text-secondary);
 }
+/* artist · year, then the display-only album average (CR-08) that never truncates */
+.al-card-subrow {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  white-space: pre;
+}
+.al-card-subrow .al-card-sub {
+  min-inline-size: 0;
+}
+.al-card-subrow .rt-avg {
+  flex: none;
+}
 .al-card-skel .xc-art {
   background: var(--surface-skeleton);
 }

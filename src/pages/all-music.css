@@ -340,6 +340,12 @@
   display: grid;
   place-items: center;
 }
+/* Rating cell (G2 06): empty when unrated until the row is hovered or focused */
+.tm-rating {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
 
 /* S-04 skeleton (only after 300 ms) */
 .tm-skeleton:hover {
