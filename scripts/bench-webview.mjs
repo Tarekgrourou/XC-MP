@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 
 const PORT = 9333;
-// Options: --rates 1,4 (default) · --only scroll · --across 3..7 (Albums grid) · --tag name (output bench-<rate>x[-tag].json)
+// Options: --rates 1,4 (default) · --only scroll · --across 3..7 (Albums grid) · --page playlist --playlist id · --page artist --artist id · --tag name (output bench-<rate>x[-tag].json)
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;
@@ -96,7 +96,7 @@ try {
     }
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
-    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}), ...(arg("playlist", "") ? { playlistId: Number(arg("playlist", "")) } : {}), ...(arg("across", "") ? { across: Number(arg("across", "")) } : {}) };
+    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}), ...(arg("playlist", "") ? { playlistId: Number(arg("playlist", "")) } : {}), ...(arg("artist", "") ? { artistId: Number(arg("artist", "")) } : {}), ...(arg("across", "") ? { across: Number(arg("across", "")) } : {}) };
     const result = await evaluate(`window.__xcmpRunBench(${JSON.stringify(opts)})`);
     result.cpuThrottle = `${rate}×`;
     const name = `bench-${rate}x${TAG ? `-${TAG}` : ""}.json`;

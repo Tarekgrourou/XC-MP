@@ -86,7 +86,7 @@ function setFilter(value: string) {
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
 /** 1.1: "all-music" is Browse › Songs in its remembered view; songs-flat / songs-grouped pick the view. */
-export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist"; playlistId?: number; across?: number } = {}) {
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist" | "artist"; playlistId?: number; artistId?: number; across?: number } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -115,17 +115,26 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-f
     const { updateBrowse } = await import("../pages/browse/browse-state");
     updateBrowse({ tab: "songs", songsGrouped: opts.page === "songs-grouped" });
     navigate("browse", { tab: "songs" });
-  } else navigate(opts.page ?? "all-music", opts.playlistId ? { playlistId: opts.playlistId } : undefined);
+  }
+  // Stage D: time from navigation to the page's first painted rows (album extras, discography, all-tracks order)
+  const openT0 = performance.now();
+  if (opts.page === "artist") navigate("artist", { artistId: opts.artistId });
+  else if (!(opts.page === "songs-flat" || opts.page === "songs-grouped")) navigate(opts.page ?? "all-music", opts.playlistId ? { playlistId: opts.playlistId } : undefined);
   if (opts.page === "albums") {
     await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
     await frame();
   } else if (opts.page === "playlist") {
     await until(() => document.querySelectorAll(".pl-page .tm-row[id^=pl-row-]").length > 8, 20_000);
     await frame();
+  } else if (opts.page === "artist") {
+    // header, discography covers and the all-tracks table mounted (its rows render once scrolled into view)
+    await until(() => !!document.querySelector(".ar-table") && document.querySelectorAll(".ar-disc .al-card").length > 0, 20_000);
+    await frame();
   } else if (opts.page === "artists") {
     await until(() => document.querySelectorAll(".ar-row:not(.ar-row-skel)").length > 8, 20_000);
     await frame();
   } else await painted();
+  const openMs = +(performance.now() - openT0).toFixed(1);
   await sleep(500);
 
   // ---- scroll ----
@@ -136,9 +145,34 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-f
     await scrollPhase("steady 8,000 px/s", steady(8000, 4, -1)),
     await scrollPhase("5 flings (15,000 px/s, decaying)", flings(5)),
   ];
+  // Stage D: Sort on the detail pages (playlist / artist): each key, menu click → first rows painted in the new order
+  const sorts: { key: string; clickToPaintMs: number }[] = [];
+  if (opts.page === "playlist" || opts.page === "artist") {
+    const ws = $<HTMLElement>(".workspace")!;
+    ws.scrollTop = 0;
+    if (opts.page === "artist") $<HTMLElement>(".ar-table")!.scrollIntoView({ block: "start" });
+    await sleep(300);
+    const rowSel = opts.page === "playlist" ? ".pl-table .tm-row[id]" : ".ar-table .tm-row[id]";
+    const firstTitle = () => [...document.querySelectorAll<HTMLElement>(rowSel)].find((r) => r.id.endsWith("-row-0"))?.innerText ?? "";
+    const n = opts.page === "playlist" ? 7 : 5;
+    for (let k = 1; k <= n; k++) {
+      const key = k % n; // ends back on the first key (Custom order / Album)
+      $<HTMLElement>(opts.page === "playlist" ? ".pl-sort" : ".ar-sort")!.click();
+      await until(() => document.querySelectorAll(".xc-menu [role^=menuitem]").length >= n);
+      const item = document.querySelectorAll<HTMLElement>(".xc-menu [role^=menuitem]")[key];
+      const label = item.innerText.trim();
+      const before = firstTitle();
+      const t0 = performance.now();
+      item.click();
+      await until(() => firstTitle() !== before && !document.querySelector(`${rowSel.split(" ")[0]} .tm-skeleton`), 10_000).catch(() => {});
+      const t1 = await painted();
+      sorts.push({ key: label, clickToPaintMs: +(t1 - t0).toFixed(1) });
+      await sleep(200);
+    }
+  }
   if (opts.only === "scroll") {
     po.disconnect();
-    const result = { env, scroll, only: "scroll", page: opts.page ?? "all-music" };
+    const result = { env, scroll, only: "scroll", page: opts.page ?? "all-music", openMs, sorts };
     (window as unknown as { __xcmpBenchResult: unknown }).__xcmpBenchResult = result;
     return result;
   }
