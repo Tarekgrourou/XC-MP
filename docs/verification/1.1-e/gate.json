@@ -1,0 +1,83 @@
+{
+  "ids": {
+    "genre": 37,
+    "genreName": "Rock",
+    "decade": 2010
+  },
+  "genre": {
+    "eyebrow": "GENRE",
+    "title": "Rock",
+    "meta": "694 tracks · 12.8 % · 55 albums · 36 artists · 1964–2024",
+    "cards": 36,
+    "rail": true,
+    "years": "",
+    "rows": 0
+  },
+  "genreSongs": {
+    "eyebrow": "GENRE",
+    "title": "Rock",
+    "meta": "694 tracks · 12.8 % · 55 albums · 36 artists · 1964–2024",
+    "cards": 0,
+    "rail": false,
+    "years": "",
+    "rows": 24
+  },
+  "decade": {
+    "eyebrow": "DECADE",
+    "title": "2010s",
+    "meta": "1,861 tracks · 34.3 % · 169 albums · 88 artists",
+    "cards": 36,
+    "rail": false,
+    "years": "[’10] ’11 ’12 ’13 ’14 ’15 ’16 ’17 ’18 ’19",
+    "rows": 0
+  },
+  "decadeJump": {
+    "clicked": "’19",
+    "current": "’19",
+    "firstCard": "First World Decay Systems (Deleted Schemes Vol. 10)\nJames Ferraro · 2018"
+  },
+  "decadeByTitle": {
+    "eyebrow": "DECADE",
+    "title": "2010s",
+    "meta": "1,861 tracks · 34.3 % · 169 albums · 88 artists",
+    "cards": 36,
+    "rail": true,
+    "years": "",
+    "rows": 0
+  },
+  "pins": [
+    "Screen Memories · Album",
+    "Live at Carnegie Hall · Album",
+    "We Must Become the Pitiless Censors of Ourselves · Album",
+    "Late night · Playlist",
+    "Rock · Genre",
+    "2010s · Decade"
+  ],
+  "noGenre": {
+    "eyebrow": "GENRE",
+    "title": "No genre tag",
+    "meta": "1,416 tracks · 26.1 % · 144 albums · 75 artists · 1963–2026",
+    "cards": 36,
+    "rail": true,
+    "years": "",
+    "rows": 0
+  },
+  "unknownYear": {
+    "eyebrow": "DECADE",
+    "title": "Unknown year",
+    "meta": "180 tracks · 3.3 % · 22 albums · 17 artists",
+    "cards": 22,
+    "rail": false,
+    "years": "",
+    "rows": 0
+  },
+  "decadeQueue": {
+    "eyebrow": "DECADE",
+    "title": "2010s",
+    "meta": "1,861 tracks · 34.3 % · 169 albums · 88 artists",
+    "cards": 24,
+    "rail": false,
+    "years": "[’10] ’11 ’12 ’13 ’14 ’15 ’16 ’17 ’18 ’19",
+    "rows": 0
+  }
+}

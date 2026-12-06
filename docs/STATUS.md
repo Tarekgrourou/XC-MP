@@ -1,7 +1,7 @@
 # XC-MP · build status
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-06: Stage D (Album, Artist, Playlist pages) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-06: Stage E (Genre and Decade pages) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
@@ -9,7 +9,8 @@ Updated 2026-12-06: Stage D (Album, Artist, Playlist pages) built, gate waiting 
 | B | Sidebar + Browse hub (Songs · Artists · Genres · Decades), quality chips, Go to genre, three states | Built, gate in `docs/verification/1.1-b/numbers.md` |
 | C | Albums Grid / List / Split (CR-05), Ctrl + scroll 7→3, 512 px thumbnails, CR-12 grid menu, CR-13 empty state, Playlists page (CR-06) | Built, gate in `docs/verification/1.1-c/numbers.md` |
 | D | Album, Artist and Playlist pages (CR-09): info column, cards, Plays, sorts, narrow layout | Built, gate in `docs/verification/1.1-d/numbers.md` |
-| E–H | Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
+| E | Genre and Decade pages (CR-10): header, Albums / Songs, letter rail, year jump row, genre and decade pins | Built, gate in `docs/verification/1.1-e/numbers.md` |
+| F–H | Home + Rating, Windows integration, strings + release | Not started |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
@@ -43,6 +44,13 @@ Stage D build notes (for E onwards):
 - **Playlist:** Sort defaults to Custom order; drag, drop and Alt-move only in Custom order. Remove works on positions, so it is right under any sort.
 - **Build values (no 1.1 tokens):** info column `panel-w-min` (G4 300), narrow `art-xl` (232), artist monogram `art-md` (96), song-card cover `art-sm` (48), rows `row-track`. ReplayGain left out.
 - **Known:** 4× CPU scroll on the Artist page is paint-bound (tall page with covers); 1× is smooth (see numbers). The 1.0 Favorites page is untouched; Album and Playlist pages opened from it use the new layout.
+
+Stage E build notes (for F onwards):
+- **Routes:** `genre` (`entry.genre`, 0 = No genre tag; `narrowName` = name as tagged until loaded) and `decade` (`entry.decade`, first year, -1 = Unknown year). Browse groups, "+N more", Go to genre and the Album page genre (new `genreId` on album detail) open them. The Stage B narrowed-Songs pill is gone.
+- **Backend:** `AlbumScope` (all · favorites · genre · decade) on `albums_query` (`scope`); membership = the Browse groups' album lists. Year sort on a decade page returns rail kind `years` (drawn as the year row, not a rail). `browse_group(kind, key)` for the header (tracks, share, albums, artists, year span).
+- **Pages** (`src/pages/group/`): Albums is `AlbumsPage` with `GroupGridHooks` (sort, top, view, jump, top-row index); Songs is the Browse › Songs table with `scopeTotal` (counts of the page, no "Filtered"). Memory in Browse prefs: `groupView`, `genreAlbumsSort`, `decadeAlbumsSort`.
+- **Pins:** kinds `genre` (ref = folded name, "0" = No genre tag) and `decade` (ref = first year); names come from the UI (`group-name.ts`).
+- **Build values (no 1.1 tokens):** header tile `art-md` (G4 96). No heart (approved). Year row stays LTR in RTL.
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
