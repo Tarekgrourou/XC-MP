@@ -1,0 +1,369 @@
+//! Favorites page 1.1 (CR-17, G6 01–04): Overview and Loved & rated. Loved = the heart (`favorites`), rated =
+//! `tracks.rating > 0`; both live in the app database only. Habits (G6 05–07) comes later.
+
+use crate::albums::AlbumRow;
+use crate::artists::ArtistRow;
+use crate::library::{Library, Row, SortSpec, ViewInfo};
+use rusqlite::params;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+type R<T> = rusqlite::Result<T>;
+
+/// Loved & rated filter chips (G6 03).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum Chip {
+    #[default]
+    All,
+    Loved,
+    Five,
+    FourUp,
+    Rated,
+    NotRated,
+}
+
+/// Play favorites › From (G6 01).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PlayFrom {
+    Loved,
+    LovedFourUp,
+    Five,
+}
+
+/// One loved or rated track: when it was loved, when it was rated (none before v8), its stars.
+#[derive(Debug, Clone, Copy)]
+pub struct Entry {
+    pub id: i64,
+    pub loved_at: Option<i64>,
+    pub rated_at: Option<i64>,
+    pub rating: u8,
+}
+
+impl Entry {
+    pub fn passes(&self, chip: Chip) -> bool {
+        match chip {
+            Chip::All => true,
+            Chip::Loved => self.loved_at.is_some(),
+            Chip::Five => self.rating == 5,
+            Chip::FourUp => self.rating >= 4,
+            Chip::Rated => self.rating > 0,
+            Chip::NotRated => self.rating == 0,
+        }
+    }
+    /// "Loved or rated" date: the later of the two; none for a track rated before v8 and not loved.
+    pub fn date(&self) -> Option<i64> {
+        self.loved_at.max(self.rated_at)
+    }
+}
+
+/// Default order: loved or rated, newest first; undated last (by id, newest first).
+pub fn newest_first(entries: &mut [Entry]) {
+    entries.sort_unstable_by(|a, b| match (a.date(), b.date()) {
+        (Some(x), Some(y)) => y.cmp(&x).then(b.id.cmp(&a.id)),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => b.id.cmp(&a.id),
+    });
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ChipCounts {
+    pub all: u32,
+    pub loved: u32,
+    pub five: u32,
+    pub four_up: u32,
+    pub rated: u32,
+    pub not_rated: u32,
+}
+
+pub fn counts(entries: &[Entry]) -> ChipCounts {
+    let n = |c: Chip| entries.iter().filter(|e| e.passes(c)).count() as u32;
+    ChipCounts { all: entries.len() as u32, loved: n(Chip::Loved), five: n(Chip::Five), four_up: n(Chip::FourUp), rated: n(Chip::Rated), not_rated: n(Chip::NotRated) }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LovedView {
+    #[serde(flatten)]
+    pub view: ViewInfo,
+    pub counts: ChipCounts,
+    /// (track id, loved-or-rated date) for the "Loved/rated" column; undated tracks are left out
+    pub dates: Vec<(i64, i64)>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct FromTotals {
+    pub tracks: u32,
+    pub duration_sec: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LovedItem {
+    Track {
+        #[serde(flatten)]
+        row: Row,
+        at: i64,
+    },
+    Album {
+        #[serde(flatten)]
+        album: AlbumRow,
+        at: i64,
+    },
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LovedArtist {
+    #[serde(flatten)]
+    pub artist: ArtistRow,
+    /// loved tracks by this artist
+    pub loved: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FavSummary {
+    pub loved: u32,
+    pub rated: u32,
+    /// Play favorites totals for each From choice: loved · loved + 4★ and up · 5★ only
+    pub from: [FromTotals; 3],
+    /// header mosaic: up to 4 album ids (albums of the newest loved tracks)
+    pub mosaic: Vec<i64>,
+    pub top_rated: Vec<Row>,
+    /// loved tracks and hearted albums, newest first
+    pub recently_loved: Vec<LovedItem>,
+    /// hearted artists and artists of loved tracks, by loved tracks
+    pub loved_artists: Vec<LovedArtist>,
+}
+
+const FROM_SQL: [&str; 3] = [
+    "t.id IN (SELECT track_id FROM favorites)",
+    "(t.id IN (SELECT track_id FROM favorites) OR t.rating >= 4)",
+    "t.rating = 5",
+];
+
+impl Library {
+    /// Every loved or rated track.
+    pub fn loved_entries(&self) -> R<Vec<Entry>> {
+        let c = self.reader();
+        let v = c
+            .prepare_cached(
+                "SELECT t.id, f.added_at, t.rated_at, t.rating FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id
+                 WHERE f.track_id IS NOT NULL OR t.rating > 0",
+            )?
+            .query_map([], |r| Ok(Entry { id: r.get(0)?, loved_at: r.get(1)?, rated_at: r.get(2)?, rating: r.get::<_, i64>(3)? as u8 }))?
+            .collect::<R<_>>()?;
+        Ok(v)
+    }
+
+    /// Favorites › Loved & rated: the chip, then the sort (`None` = loved or rated, newest first), then the text
+    /// filter. Same rows / ids API as All Music.
+    pub fn loved_query(&self, chip: Chip, sort: Option<SortSpec>, filter: &str, block_start: usize, n: usize) -> R<LovedView> {
+        let all = self.loved_entries()?;
+        let counts = counts(&all);
+        let mut scoped: Vec<Entry> = all.into_iter().filter(|e| e.passes(chip)).collect();
+        let dates = scoped.iter().filter_map(|e| e.date().map(|d| (e.id, d))).collect();
+        let view = match sort {
+            None => {
+                newest_first(&mut scoped);
+                let order: Vec<i64> = scoped.iter().map(|e| e.id).collect();
+                self.query_ordered(&order, filter, block_start, n)?
+            }
+            Some(spec) => {
+                let scope: HashSet<i64> = scoped.iter().map(|e| e.id).collect();
+                let mut v = self.query_scoped(spec, filter, false, Some(&scope), block_start, n)?;
+                v.total = scope.len();
+                v
+            }
+        };
+        Ok(LovedView { view, counts, dates })
+    }
+
+    /// Play favorites › From: track ids, loved or rated newest first.
+    pub fn favorites_play_ids(&self, from: PlayFrom) -> R<Vec<i64>> {
+        let c = self.reader();
+        let sql = format!(
+            "SELECT t.id FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id WHERE t.missing = 0 AND {}
+             ORDER BY MAX(COALESCE(f.added_at, 0), COALESCE(t.rated_at, 0)) DESC, t.id DESC",
+            FROM_SQL[from as usize]
+        );
+        let v = c.prepare_cached(&sql)?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
+        Ok(v)
+    }
+
+    /// Favorites › Overview (G6 01–02).
+    pub fn favorites_summary(&self, top_n: usize, recent_n: usize, artists_n: usize) -> R<FavSummary> {
+        let (loved, rated, from, mosaic_src, top_ids, recent_keys, artist_counts) = {
+            let c = self.reader();
+            let loved: u32 = c.query_row("SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id", [], |r| r.get(0))?;
+            let rated: u32 = c.query_row("SELECT COUNT(*) FROM tracks WHERE rating > 0", [], |r| r.get(0))?;
+            let mut from: [FromTotals; 3] = Default::default();
+            for (i, w) in FROM_SQL.iter().enumerate() {
+                from[i] = c.query_row(&format!("SELECT COUNT(*), COALESCE(SUM(t.duration_ms), 0) FROM tracks t WHERE t.missing = 0 AND {w}"), [], |r| {
+                    Ok(FromTotals { tracks: r.get::<_, i64>(0)? as u32, duration_sec: r.get::<_, i64>(1)? as f64 / 1000.0 })
+                })?;
+            }
+            let mosaic_src: Vec<i64> = c
+                .prepare_cached("SELECT t.album_id FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.album_id IS NOT NULL ORDER BY f.added_at DESC LIMIT 200")?
+                .query_map([], |r| r.get(0))?
+                .collect::<R<_>>()?;
+            // Top rated: stars, then your plays, then the newest rating
+            let top_ids: Vec<i64> = c
+                .prepare_cached(
+                    "SELECT t.id FROM tracks t WHERE t.rating > 0 AND t.missing = 0
+                     ORDER BY t.rating DESC, (SELECT COUNT(*) FROM play_events p WHERE p.track_id = t.id) DESC, COALESCE(t.rated_at, 0) DESC, t.id DESC LIMIT ?1",
+                )?
+                .query_map(params![top_n as i64], |r| r.get(0))?
+                .collect::<R<_>>()?;
+            // Recently loved: 0 track · 1 album
+            let recent_keys: Vec<(u8, i64, i64)> = c
+                .prepare_cached(
+                    "SELECT k, id, at FROM (
+                       SELECT 0 AS k, f.track_id AS id, f.added_at AS at FROM favorites f JOIN tracks t ON t.id = f.track_id
+                       UNION ALL SELECT 1, al.id, f.added_at FROM fav_albums f JOIN albums al ON al.gkey = f.gkey)
+                     ORDER BY at DESC LIMIT ?1",
+                )?
+                .query_map(params![recent_n as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                .collect::<R<_>>()?;
+            // Loved artists: loved tracks per artist, plus hearted artists (0 loved tracks allowed)
+            let mut artist_counts: HashMap<i64, (u32, i64)> = HashMap::new();
+            for (id, n, last) in c
+                .prepare_cached("SELECT ta.artist_id, COUNT(*), MAX(f.added_at) FROM favorites f JOIN track_artists ta ON ta.track_id = f.track_id GROUP BY ta.artist_id")?
+                .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)? as u32, r.get::<_, i64>(2)?)))?
+                .collect::<R<Vec<_>>>()?
+            {
+                artist_counts.insert(id, (n, last));
+            }
+            for (id, at) in c
+                .prepare_cached("SELECT ar.id, f.added_at FROM fav_artists f JOIN artists ar ON ar.fold = f.fold")?
+                .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?
+                .collect::<R<Vec<_>>>()?
+            {
+                let e = artist_counts.entry(id).or_insert((0, at));
+                e.1 = e.1.max(at);
+            }
+            (loved, rated, from, mosaic_src, top_ids, recent_keys, artist_counts)
+        };
+        let ai = self.album_index();
+        let favs = self.favs.read().unwrap().clone();
+        let album_row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs));
+        let mut mosaic: Vec<i64> = Vec::new();
+        for a in mosaic_src {
+            if !mosaic.contains(&a) {
+                mosaic.push(a);
+                if mosaic.len() == 4 {
+                    break;
+                }
+            }
+        }
+        let rt: Vec<i64> = recent_keys.iter().filter(|k| k.0 == 0).map(|k| k.1).collect();
+        let track_rows = self.rows_by_ids(&rt)?;
+        let recently_loved = recent_keys
+            .iter()
+            .filter_map(|(k, id, at)| match k {
+                0 => track_rows.iter().find(|r| r.id == *id).cloned().map(|row| LovedItem::Track { row, at: *at }),
+                _ => album_row(*id).map(|album| LovedItem::Album { album, at: *at }),
+            })
+            .collect();
+        let mut ranked: Vec<(i64, u32, i64)> = artist_counts.into_iter().map(|(id, (n, at))| (id, n, at)).collect();
+        ranked.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
+        ranked.truncate(artists_n);
+        let ids: Vec<i64> = ranked.iter().map(|r| r.0).collect();
+        let loved_artists = self
+            .artist_rows(&ids)?
+            .into_iter()
+            .filter_map(|artist| ranked.iter().find(|r| r.0 == artist.id).map(|r| LovedArtist { loved: r.1, artist }))
+            .collect();
+        Ok(FavSummary { loved, rated, from, mosaic, top_rated: self.rows_by_ids(&top_ids)?, recently_loved, loved_artists })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::library::{SortKey, SortSpec};
+
+    fn e(id: i64, loved_at: Option<i64>, rated_at: Option<i64>, rating: u8) -> Entry {
+        Entry { id, loved_at, rated_at, rating }
+    }
+
+    #[test]
+    fn chips_and_newest_first() {
+        let mut v = vec![e(1, Some(10), None, 0), e(2, None, None, 5), e(3, Some(5), Some(30), 4), e(4, None, Some(20), 3), e(5, None, None, 2)];
+        let c = counts(&v);
+        assert_eq!((c.all, c.loved, c.five, c.four_up, c.rated, c.not_rated), (5, 2, 1, 2, 4, 1));
+        newest_first(&mut v);
+        // dated by the later of loved / rated; undated (rated before v8) last, newest id first
+        assert_eq!(v.iter().map(|e| e.id).collect::<Vec<_>>(), vec![3, 4, 1, 5, 2]);
+    }
+
+    /// Rating set / undo / album average and Loved & rated through the real database and index.
+    #[test]
+    fn rating_and_loved_query() {
+        use crate::collections::FavKind;
+        let dir = std::env::temp_dir().join(format!("xcmp-fav-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("library.db");
+        let c = crate::db::open(&db).unwrap();
+        c.execute("INSERT INTO sources(path, status) VALUES ('M:/', 'ok')", []).unwrap();
+        c.execute_batch("INSERT INTO artists(id, name, fold) VALUES (1, 'A', 'a'); INSERT INTO albums(id, gkey, folder, title, artist_id) VALUES (10, 'g', 'f', 'Al', 1);").unwrap();
+        for id in 1..=4 {
+            c.execute(
+                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, track_no) VALUES (?1, 1, ?2, 0, 1, 't', 1000, 0, 10, ?1)",
+                params![id, format!("M:/{id}.flac")],
+            )
+            .unwrap();
+            c.execute("INSERT INTO track_artists(track_id, artist_id, pos) VALUES (?1, 1, 0)", params![id]).unwrap();
+        }
+        // a rating from before v8: no date
+        c.execute("UPDATE tracks SET rating = 2 WHERE id = 4", []).unwrap();
+        drop(c);
+        let lib = Library::open(&db).unwrap();
+        lib.rebuild().unwrap();
+
+        let prev = lib.rating_set(&[1, 2], 5).unwrap();
+        assert_eq!(prev.iter().map(|p| p.rating).collect::<Vec<_>>(), vec![0, 0]);
+        lib.fav_set(FavKind::Track, &[3], true).unwrap();
+        let avg = |lib: &Library| lib.album_index().unwrap().get(10, &lib.favs.read().unwrap()).unwrap();
+        assert_eq!((avg(&lib).rating_avg, avg(&lib).rated), (Some(4.0), 3)); // (5 + 5 + 2) / 3
+        // the same rating again changes nothing; Undo restores the old values
+        assert!(lib.rating_set(&[1], 5).unwrap()[0].rating == 5);
+        let undo = lib.rating_set(&[2], 3).unwrap();
+        lib.rating_restore(&undo).unwrap();
+        assert_eq!(avg(&lib).rating_avg, Some(4.0));
+
+        // default order: track 2 rated last (newest), then 1, then loved 3 (after both? loved later) — use dates
+        let v = lib.loved_query(Chip::All, None, "", 0, 50).unwrap();
+        assert_eq!((v.counts.all, v.counts.loved, v.counts.five, v.counts.not_rated), (4, 1, 2, 1));
+        let ids: Vec<i64> = v.view.rows.iter().map(|r| r.id).collect();
+        assert_eq!(ids.len(), 4);
+        assert_eq!(*ids.last().unwrap(), 4, "the undated pre-v8 rating sorts last");
+        assert_eq!(v.view.rows.iter().find(|r| r.id == 1).unwrap().rating, 5);
+        // chips and a column sort
+        assert_eq!(lib.loved_query(Chip::Five, None, "", 0, 50).unwrap().view.count, 2);
+        let v = lib.loved_query(Chip::Rated, Some(SortSpec { key: SortKey::Rating, dir: 1 }), "", 0, 50).unwrap();
+        assert_eq!((v.view.rows.iter().map(|r| r.id).collect::<Vec<_>>(), v.view.total), (vec![4, 1, 2], 3));
+        // From sets
+        assert_eq!(lib.favorites_play_ids(PlayFrom::Five).unwrap().len(), 2);
+        assert_eq!(lib.favorites_play_ids(PlayFrom::LovedFourUp).unwrap().len(), 3);
+        let s = lib.favorites_summary(5, 8, 8).unwrap();
+        assert_eq!((s.loved, s.rated, s.from[0].tracks, s.top_rated.len()), (1, 3, 1, 3));
+        assert_eq!(s.loved_artists.first().map(|a| (a.artist.id, a.loved)), Some((1, 1)));
+        // clearing a rating
+        lib.rating_set(&[1, 2, 4], 0).unwrap();
+        assert_eq!(lib.loved_query(Chip::All, None, "", 0, 50).unwrap().counts.all, 1);
+        assert_eq!(avg(&lib).rating_avg, None);
+
+        // Home: no plays → first run, newest album known, Rediscover from never-played albums
+        let h = lib.home(0).unwrap();
+        assert_eq!((h.plays_total, h.newest_album, h.rediscover_never), (0, Some(10), true));
+        assert!(h.rotation.is_empty() && h.resume.is_none());
+        lib.home_rediscover_refresh(0).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

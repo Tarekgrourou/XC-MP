@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 7;
+const SCHEMA_VERSION: i32 = 8;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -114,6 +114,9 @@ CREATE TABLE IF NOT EXISTS pins(
 /// re-read (`retag::run`, flag `session.retag_v6`) fills in the rest in the background.
 /// 1.1 Stage C (CR-06): when playback last started from a playlist (unix ms; NULL = never).
 const SCHEMA_V7: &str = "ALTER TABLE playlists ADD COLUMN played_at INTEGER;";
+/// v8 (1.1 Stage F): when a track was rated (CR-17 "Loved/rated" date and sort). Ratings from before v8 have no
+/// date (NULL): they sort last and show no date, rather than a file date that says nothing about the rating.
+const SCHEMA_V8: &str = "ALTER TABLE tracks ADD COLUMN rated_at INTEGER;";
 
 const SCHEMA_V6: &str = r#"
 CREATE TABLE genres_v6(
@@ -231,6 +234,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 7 {
         c.execute_batch(SCHEMA_V7)?;
+    }
+    if v < 8 {
+        c.execute_batch(SCHEMA_V8)?;
     }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;

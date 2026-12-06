@@ -74,6 +74,10 @@ pub struct AlbumRow {
     pub source_id: i64,
     pub added: i64,
     pub plays: u32,
+    /// 1.1 (CR-08) display-only average of rated tracks, one decimal; absent when none is rated
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rating_avg: Option<f32>,
+    pub rated: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -226,6 +230,8 @@ impl AlbumIndex {
                 source_id: r.get(13)?,
                 added: r.get::<_, Option<i64>>(9)?.unwrap_or(0),
                 plays: r.get::<_, Option<i64>>(15)?.unwrap_or(0) as u32,
+                rating_avg: None,
+                rated: 0,
             });
             gkey.push(r.get::<_, String>(17)?);
             ids.push(id);
@@ -255,6 +261,10 @@ impl AlbumIndex {
         self.ids.len()
     }
 
+    pub fn ids(&self) -> &[i64] {
+        &self.ids
+    }
+
     pub fn is_empty(&self) -> bool {
         self.ids.is_empty()
     }
@@ -271,6 +281,10 @@ impl AlbumIndex {
     pub(crate) fn at(&self, p: usize, favs: &crate::collections::FavSets) -> AlbumRow {
         let mut r = self.rows[p].clone();
         r.favorite = favs.albums.contains(&self.gkey[p]);
+        if let Some((sum, n)) = favs.album_ratings.get(&r.id).filter(|x| x.1 > 0) {
+            r.rating_avg = Some((*sum as f32 / *n as f32 * 10.0).round() / 10.0);
+            r.rated = *n;
+        }
         r
     }
 

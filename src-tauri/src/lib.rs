@@ -2,6 +2,7 @@ pub mod albums;
 pub mod art;
 pub mod artists;
 pub mod collections;
+pub mod favorites;
 pub mod home;
 pub mod lyrics;
 pub mod audio;
@@ -13,6 +14,7 @@ pub mod identity;
 pub mod library;
 pub mod player;
 pub mod queue;
+pub mod rating;
 pub mod repair;
 pub mod retag;
 pub mod scan;
@@ -390,8 +392,14 @@ fn library_ready(st: State<AppState>) -> Option<usize> {
 }
 
 #[tauri::command]
-fn home_data(st: State<AppState>) -> Res<home::HomeData> {
-    st.lib.home().map_err(err)
+fn home_data(st: State<AppState>, tz_min: i32) -> Res<home::HomeData> {
+    st.lib.home(tz_min).map_err(err)
+}
+
+/// Home › Rediscover › Refresh: a new shuffle for the rest of the day.
+#[tauri::command]
+fn home_rediscover_refresh(st: State<AppState>, tz_min: i32) -> Res<()> {
+    st.lib.home_rediscover_refresh(tz_min).map_err(err)
 }
 
 // ---------- library actions (Stage 5A) ----------
@@ -503,6 +511,21 @@ fn fav_set(app: tauri::AppHandle, st: State<AppState>, kind: collections::FavKin
     Ok(prev)
 }
 
+/// Rating (CR-08): 0 clears. Returns the previous values for Undo.
+#[tauri::command(rename_all = "camelCase")]
+fn rating_set(app: tauri::AppHandle, st: State<AppState>, ids: Vec<i64>, rating: u8) -> Res<Vec<rating::RatingPrev>> {
+    let prev = st.lib.rating_set(&ids, rating).map_err(err)?;
+    collections_changed(&app, "ratings", serde_json::json!({ "ids": ids, "ratings": ids.iter().map(|_| rating.min(5)).collect::<Vec<_>>() }));
+    Ok(prev)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn rating_restore(app: tauri::AppHandle, st: State<AppState>, prev: Vec<rating::RatingPrev>) -> Res<()> {
+    st.lib.rating_restore(&prev).map_err(err)?;
+    collections_changed(&app, "ratings", serde_json::json!({ "ids": prev.iter().map(|p| p.id).collect::<Vec<_>>(), "ratings": prev.iter().map(|p| p.rating.min(5)).collect::<Vec<_>>() }));
+    Ok(())
+}
+
 #[tauri::command(rename_all = "camelCase")]
 fn fav_restore(app: tauri::AppHandle, st: State<AppState>, kind: collections::FavKind, ids: Vec<i64>, prev: Vec<Option<i64>>) -> Res<()> {
     st.lib.fav_restore(kind, &ids, &prev).map_err(err)?;
@@ -514,6 +537,24 @@ fn fav_restore(app: tauri::AppHandle, st: State<AppState>, kind: collections::Fa
 fn favorites_overview(st: State<AppState>) -> Res<collections::FavOverview> {
     // prototype shelves: 6 recently favorited · 5 most played · 8 albums · 6 artists
     st.lib.favorites_overview(6, 5, 8, 6).map_err(err)
+}
+
+/// Favorites › Overview (CR-17, G6 01–02): 8 top rated · 8 recently loved · 8 loved artists.
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_summary(st: State<AppState>) -> Res<favorites::FavSummary> {
+    st.lib.favorites_summary(8, 8, 8).map_err(err)
+}
+
+/// Favorites › Loved & rated (G6 03–04): `sort` none = loved or rated, newest first.
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_loved(st: State<AppState>, chip: favorites::Chip, sort: Option<SortSpec>, filter: String, block_start: usize, n: usize) -> Res<favorites::LovedView> {
+    st.lib.loved_query(chip, sort, &filter, block_start, n).map_err(err)
+}
+
+/// Play favorites › From: the track ids to play.
+#[tauri::command(rename_all = "camelCase")]
+fn favorites_play_ids(st: State<AppState>, from: favorites::PlayFrom) -> Res<Vec<i64>> {
+    st.lib.favorites_play_ids(from).map_err(err)
 }
 
 /// Favorites → Tracks: a track view scoped to favorites (same sort / filter / rows API as All Music).
@@ -952,9 +993,9 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, track_lyrics, library_ready,
+            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
-            fav_set, fav_restore, favorites_overview, favorites_query, favorite_albums_query, favorite_artists,
+            fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])

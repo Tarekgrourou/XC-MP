@@ -22,13 +22,15 @@ type R<T> = rusqlite::Result<T>;
 pub struct FavSets {
     pub albums: HashSet<String>,
     pub artists: HashSet<String>,
+    /// 1.1 (CR-08) per album id: (sum of ratings, rated tracks), for the card average
+    pub album_ratings: std::collections::HashMap<i64, (u32, u32)>,
 }
 
 impl FavSets {
     pub fn load(c: &Connection) -> R<FavSets> {
         let albums = c.prepare("SELECT gkey FROM fav_albums")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
         let artists = c.prepare("SELECT fold FROM fav_artists")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
-        Ok(FavSets { albums, artists })
+        Ok(FavSets { albums, artists, album_ratings: crate::rating::album_ratings(c)? })
     }
 }
 
@@ -154,7 +156,7 @@ pub struct PinInfo {
 
 impl Library {
     /// Runs `f` on the writer connection (opened on first use) inside a transaction.
-    fn write<T>(&self, f: impl FnOnce(&rusqlite::Transaction) -> R<T>) -> R<T> {
+    pub(crate) fn write<T>(&self, f: impl FnOnce(&rusqlite::Transaction) -> R<T>) -> R<T> {
         let mut g = self.writer.lock().unwrap();
         if g.is_none() {
             *g = Some(db::open(self.db_path())?);
@@ -276,7 +278,7 @@ impl Library {
     }
 
     /// Artist rows for any artist ids (featured-only included), in the given order.
-    fn artist_rows(&self, ids: &[i64]) -> R<Vec<ArtistRow>> {
+    pub(crate) fn artist_rows(&self, ids: &[i64]) -> R<Vec<ArtistRow>> {
         let favs = self.favs.read().unwrap().clone();
         let c = self.reader();
         let mut st = c.prepare_cached(

@@ -4,6 +4,8 @@
 export type SortKey =
   | "title" | "artist" | "album" | "year" | "duration" | "format"
   | "genre" | "bitrate" | "sampleRate" | "plays" | "added" | "lastPlayed" | "filename" | "path" | "size"
+  /** 1.1 (CR-08): stars; unrated last in both directions */
+  | "rating"
   /** artist → album → disc → track; no column shows a sort arrow */
   | "library"
   /** Browse › Songs grouped (CR-03): album artist → album → disc → track */
@@ -67,6 +69,8 @@ export interface TrackRow {
   unsupported?: boolean;
   /** The track's source is offline (S-09). */
   offline?: boolean;
+  /** 1.1 (CR-08): 1–5 stars, absent when unrated */
+  rating?: number;
 }
 
 export type WorkerRequest =

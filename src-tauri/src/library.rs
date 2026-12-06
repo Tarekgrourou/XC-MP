@@ -34,6 +34,8 @@ pub enum SortKey {
     Filename,
     Path,
     Size,
+    /// 1.1 (CR-08): stars, high to low first when descending; unrated last in both directions
+    Rating,
     /// "Library order": artist → album → disc → track (no sort column highlighted)
     Library,
     /// Browse › Songs grouped (CR-03): album artist → album → disc → track
@@ -83,6 +85,8 @@ pub struct Row {
     /// first credited artist (Go to artist)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub artist_id: Option<i64>,
+    /// 1.1 (CR-08): 0 = unrated
+    pub rating: u8,
 }
 
 /// A result group entry in the search palette.
@@ -193,6 +197,8 @@ pub(crate) struct Index {
     /// genres per track as tagged (CSR): ids in genre_list[genre_off[i]..genre_off[i + 1]]
     pub(crate) genre_off: Vec<u32>,
     pub(crate) genre_list: Vec<u32>,
+    /// 1.1 rating (CR-08), 0 = unrated; changed in place by `rating_set`
+    pub(crate) rating: Vec<std::sync::atomic::AtomicU8>,
     /// aggregated Browse groups per (kind, quality)
     pub(crate) browse: Mutex<HashMap<(crate::browse::GroupKind, u8), Arc<Vec<crate::browse::GroupAgg>>>>,
 }
@@ -267,7 +273,7 @@ impl Index {
             "SELECT t.id, COALESCE(t.title, t.path), t.title IS NULL, t.artist_text, al.title, t.year, t.duration_ms,
                     t.codec, t.sample_rate, t.bit_depth, t.bitrate, t.disc, t.track_no, s.status IN ('offline', 'not_found'),
                     g.name, t.added_at, pe.n, pe.last, t.path, t.size,
-                    COALESCE(t.album_id, 0), COALESCE(al.artist_id, 0), aa.name, al.year
+                    COALESCE(t.album_id, 0), COALESCE(al.artist_id, 0), aa.name, al.year, t.rating
              FROM tracks t LEFT JOIN albums al ON al.id = t.album_id JOIN sources s ON s.id = t.source_id
              LEFT JOIN artists aa ON aa.id = al.artist_id
              LEFT JOIN genres g ON g.id = t.genre_id
@@ -281,6 +287,7 @@ impl Index {
         let (mut genres, mut bitrate, mut sample_rate, mut plays, mut added, mut last_played) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut filenames, mut paths, mut size) = (Vec::new(), Vec::new(), Vec::new());
         let (mut album_of, mut artist_of, mut aa_names, mut alb_titles, mut alb_year, mut quality) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut rating = Vec::new();
         // seconds since 2000-01-01 fit in u32 for 136 years: enough to order dates
         let secs = |ms: Option<i64>| ms.map_or(MISSING, |v| ((v / 1000) - 946_684_800).clamp(0, u32::MAX as i64 - 1) as u32);
         let mut rows = q.query([])?;
@@ -326,6 +333,7 @@ impl Index {
             aa_names.push(r.get::<_, Option<String>>(22)?.map(Rc::<str>::from));
             alb_titles.push(albums.last().cloned().flatten());
             alb_year.push(r.get::<_, Option<i64>>(23)?.map_or(MISSING, |v| v as u32));
+            rating.push(std::sync::atomic::AtomicU8::new(r.get::<_, i64>(24)?.clamp(0, 5) as u8));
         }
         // palette indexes (a few thousand albums and artists)
         let mut albums_ix = Vec::new();
@@ -409,6 +417,7 @@ impl Index {
             quality,
             genre_off,
             genre_list,
+            rating,
             browse: Mutex::new(HashMap::new()),
         })
     }
@@ -463,6 +472,11 @@ impl Index {
             && n.decade.is_none_or(|d| crate::browse::decade_of(self.year[p]) == d)
     }
 
+    /// Forget the cached orders of a key whose values changed in place (Rating).
+    pub(crate) fn drop_sorts(&self, key: SortKey) {
+        self.sorts.lock().unwrap().retain(|k, _| k.0 != key);
+    }
+
     fn sorted(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
         if spec.key == SortKey::AlbumArtist {
             return self.sorted_grouped(spec);
@@ -471,7 +485,15 @@ impl Index {
         if let Some(hit) = self.sorts.lock().unwrap().get(&(spec.key, dir, false)) {
             return (hit.clone(), true);
         }
+        let rating_key: Vec<u32>;
         let p: &Vec<u32> = match spec.key {
+            SortKey::Rating => {
+                rating_key = self.rating.iter().map(|r| match r.load(std::sync::atomic::Ordering::Relaxed) {
+                    0 => MISSING,
+                    v => v as u32,
+                }).collect();
+                &rating_key
+            }
             SortKey::Title => &self.title_rank,
             SortKey::Artist | SortKey::Library | SortKey::AlbumArtist => &self.artist_rank,
             SortKey::Genre => &self.genre_rank,
@@ -689,6 +711,7 @@ pub fn encode_rows(rows: &[Row]) -> Vec<u8> {
             put(&mut b, &r.path);
             b.extend_from_slice(&(r.album_id.unwrap_or(0).max(0) as u32).to_le_bytes());
             b.extend_from_slice(&(r.artist_id.unwrap_or(0).max(0) as u32).to_le_bytes());
+            b.push(r.rating);
         }
         b
     }
@@ -726,18 +749,7 @@ impl Library {
         let t1 = Instant::now();
         let (view, path) = self.filter(&idx, &perm, filter)?;
         let t2 = Instant::now();
-        let view_id = {
-            let mut v = self.views.lock().unwrap();
-            let id = v.next;
-            v.next += 1;
-            v.map.insert(id, view.clone());
-            v.order.push_back(id);
-            while v.order.len() > 4 {
-                let old = v.order.pop_front().unwrap();
-                v.map.remove(&old);
-            }
-            id
-        };
+        let view_id = self.keep_view(view.clone());
         let rows_start = if block_start < view.len() { block_start } else if view.is_empty() { 0 } else { (view.len() - 1) / n * n };
         let rows = self.rows_for(&idx, &view, rows_start, n)?;
         let (mut groups, mut group_albums) = (Vec::new(), Vec::new());
@@ -762,6 +774,50 @@ impl Library {
             sort_ms: t1.duration_since(t0).as_secs_f64() * 1000.0,
             filter_ms: t2.duration_since(t1).as_secs_f64() * 1000.0,
             sort_cached: cached,
+            filter_path: path,
+            rows_start,
+            rows,
+        })
+    }
+
+    /// Keeps a view for `rows` / `ids` (the last four).
+    fn keep_view(&self, view: Arc<Vec<u32>>) -> u64 {
+        let mut v = self.views.lock().unwrap();
+        let id = v.next;
+        v.next += 1;
+        v.map.insert(id, view);
+        v.order.push_back(id);
+        while v.order.len() > 4 {
+            let old = v.order.pop_front().unwrap();
+            v.map.remove(&old);
+        }
+        id
+    }
+
+    /// A view over these track ids in this order, then the text filter (Favorites › Loved & rated, whose
+    /// default sort uses dates the index does not hold).
+    pub fn query_ordered(&self, order: &[i64], filter: &str, block_start: usize, n: usize) -> rusqlite::Result<ViewInfo> {
+        let t0 = Instant::now();
+        let Some(idx) = self.index.read().unwrap().clone() else {
+            return Ok(ViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, sort_ms: 0.0, filter_ms: 0.0, sort_cached: false, filter_path: "none", rows_start: 0, rows: vec![], groups: vec![], group_albums: vec![] });
+        };
+        let perm: Arc<Vec<u32>> = Arc::new(order.iter().filter_map(|id| idx.pos_of.get(id).copied()).collect());
+        let t1 = Instant::now();
+        let (view, path) = self.filter(&idx, &perm, filter)?;
+        let t2 = Instant::now();
+        let view_id = self.keep_view(view.clone());
+        let rows_start = if block_start < view.len() { block_start } else if view.is_empty() { 0 } else { (view.len() - 1) / n * n };
+        let rows = self.rows_for(&idx, &view, rows_start, n)?;
+        Ok(ViewInfo {
+            groups: vec![],
+            group_albums: vec![],
+            view_id,
+            count: view.len(),
+            total: perm.len(),
+            ms: t2.duration_since(t0).as_secs_f64() * 1000.0,
+            sort_ms: t1.duration_since(t0).as_secs_f64() * 1000.0,
+            filter_ms: t2.duration_since(t1).as_secs_f64() * 1000.0,
+            sort_cached: false,
             filter_path: path,
             rows_start,
             rows,
@@ -888,7 +944,7 @@ impl Library {
                     g.name, t.added_at, t.size,
                     (SELECT COUNT(*) FROM play_events pe WHERE pe.track_id = t.id),
                     (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id,
-                    (SELECT ta.artist_id FROM track_artists ta WHERE ta.track_id = t.id ORDER BY ta.pos LIMIT 1)
+                    (SELECT ta.artist_id FROM track_artists ta WHERE ta.track_id = t.id ORDER BY ta.pos LIMIT 1), t.rating
              FROM tracks t
              LEFT JOIN albums al ON al.id = t.album_id
              LEFT JOIN favorites f ON f.track_id = t.id
@@ -927,6 +983,7 @@ impl Library {
                 path: r.get(2)?,
                 album_id: r.get(20)?,
                 artist_id: r.get(21)?,
+                rating: r.get::<_, i64>(22)?.clamp(0, 5) as u8,
             };
             by_id.insert(row.id, row);
         }

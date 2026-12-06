@@ -1,16 +1,29 @@
-//! Home (Stage 5C): every section from play history and dates the library already has; nothing invented.
-//! A section with nothing to show comes back empty and the UI skips it. An album appears in one section only
-//! (first one wins, in Home order).
+//! Home (1.1 CR-07, G2 01–05, G3 01–02): four sections, each answering one question, from play history and
+//! dates the library already has; nothing invented. A section with nothing to show comes back empty and the UI
+//! skips it. An album appears in one section only (first one wins, in Home order).
+//! - Resume + Also unfinished: albums with a counted play in the last 30 days where not every track was played
+//!   within those same 30 days (max 1 + 3; the UI labels them "approx.").
+//! - New in library: albums added in the last 30 days; under 5 → the newest 20. When every track was added in
+//!   one scan (first scan), the file date stands in and the UI says so.
+//! - Rediscover: under 6 months of history → never played; after → last played 6+ months ago. Shuffled daily
+//!   (seed = local date + a random library id); Refresh re-seeds for the day.
+//! - Heavy rotation: tracks by plays in the last 30 days, shown from 20 plays.
+//! - First run (no plays): the UI shows the library card; `newest_album` feeds "Play newest album".
 
 use crate::albums::AlbumRow;
 use crate::db::now_ms;
 use crate::library::{Library, Row};
-use rusqlite::params;
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::time::Instant;
 
 const DAY: i64 = 86_400_000;
+const WINDOW: i64 = 30 * DAY;
+const HALF_YEAR: i64 = 182 * DAY;
+const ROTATION_MIN: u32 = 20;
+const LIBRARY_ID: &str = "library_id";
+const REDISCOVER_SEED: &str = "home_rediscover_seed";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,14 +34,8 @@ pub struct Unfinished {
     pub at: u32,
     pub next_title: String,
     pub last_played: i64,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Counted {
-    #[serde(flatten)]
-    pub album: AlbumRow,
-    pub plays: u32,
+    /// distinct tracks played in the last 30 days
+    pub heard: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -36,16 +43,17 @@ pub struct Counted {
 pub struct Dated {
     #[serde(flatten)]
     pub album: AlbumRow,
-    pub when: i64,
+    /// added (or file date, see `added_file_date`), or last played for Rediscover (absent: never played)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub when: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ArtistPlays {
-    pub id: i64,
-    pub name: String,
-    pub plays: u32,
-    pub albums: u32,
+pub struct Rotation {
+    #[serde(flatten)]
+    pub row: Row,
+    pub plays30: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -56,170 +64,271 @@ pub struct HomeData {
     pub tracks: usize,
     pub albums: usize,
     pub artists: usize,
+    /// counted plays ever (0 → first run) and in the last 30 days
+    pub plays_total: u32,
     pub plays30: u32,
-    /// most recent unfinished album (played in the last 6 days)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cont: Option<Unfinished>,
-    /// up to 3 more unfinished albums this week
+    pub resume: Option<Unfinished>,
     pub unfinished: Vec<Unfinished>,
-    /// most-played albums in the last 30 days (up to 8)
-    pub rotation: Vec<Counted>,
-    /// favorite tracks, newest first (up to 5); the section is skipped while there are none
-    pub favorites: Vec<Row>,
-    pub favorites_total: u32,
-    /// most-played album artists in the last 30 days (up to 5)
-    pub artists_back: Vec<ArtistPlays>,
-    /// albums added in the last 30 days, newest first (up to 8), and how many there are
     pub added: Vec<Dated>,
+    /// albums added in the last 30 days (0 with `added_newest`)
     pub added_total: u32,
-    /// albums last played 180 days ago or more, longest ago first (up to 5)
+    /// fewer than 5 albums in 30 days: `added` is the newest 20 instead
+    pub added_newest: bool,
+    /// one scan date for the whole library: dates are file dates
+    pub added_file_date: bool,
     pub rediscover: Vec<Dated>,
+    /// less than 6 months of history: Rediscover shows never-played albums
+    pub rediscover_never: bool,
+    /// tracks by plays in the last 30 days; empty under 20 plays
+    pub rotation: Vec<Rotation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub newest_album: Option<i64>,
+}
+
+/// splitmix64: a small deterministic shuffle source (the daily Rediscover order).
+struct Mix(u64);
+impl Mix {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+}
+
+fn session_get(c: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
+    c.query_row("SELECT value FROM session WHERE key = ?1", [key], |r| r.get(0)).optional()
+}
+
+/// Local day number from the frontend's time-zone offset (`Date.getTimezoneOffset()`, minutes west of UTC).
+pub fn local_day(now: i64, tz_min: i32) -> i64 {
+    (now - tz_min as i64 * 60_000).div_euclid(DAY)
 }
 
 impl Library {
-    pub fn home(&self) -> rusqlite::Result<HomeData> {
+    /// The library's random id (session table), created on first use.
+    fn library_id(&self) -> rusqlite::Result<u64> {
+        if let Some(v) = session_get(&self.reader(), LIBRARY_ID)?.and_then(|v| v.parse().ok()) {
+            return Ok(v);
+        }
+        let id = {
+            use std::hash::{BuildHasher, Hasher};
+            let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+            h.write_i64(now_ms());
+            h.finish() >> 1 // fits i64 text round trips
+        };
+        self.write(|tx| {
+            tx.execute("INSERT OR IGNORE INTO session(key, value) VALUES (?1, ?2)", params![LIBRARY_ID, id.to_string()])?;
+            tx.query_row("SELECT value FROM session WHERE key = ?1", [LIBRARY_ID], |r| r.get::<_, String>(0))
+        })
+        .map(|v| v.parse().unwrap_or(id))
+    }
+
+    /// Today's Rediscover round: 0 until Refresh is pressed today.
+    fn rediscover_round(c: &Connection, day: i64) -> rusqlite::Result<u64> {
+        Ok(session_get(c, REDISCOVER_SEED)?
+            .and_then(|v| v.split_once(':').and_then(|(d, n)| (d.parse::<i64>().ok() == Some(day)).then(|| n.parse().ok()).flatten()))
+            .unwrap_or(0))
+    }
+
+    /// Home › Rediscover › Refresh: a new order for the rest of the day.
+    pub fn home_rediscover_refresh(&self, tz_min: i32) -> rusqlite::Result<()> {
+        let day = local_day(now_ms(), tz_min);
+        let round = Self::rediscover_round(&self.reader(), day)? + 1;
+        self.write(|tx| {
+            tx.execute("INSERT OR REPLACE INTO session(key, value) VALUES (?1, ?2)", params![REDISCOVER_SEED, format!("{day}:{round}")])?;
+            Ok(())
+        })
+    }
+
+    pub fn home(&self, tz_min: i32) -> rusqlite::Result<HomeData> {
         let t0 = Instant::now();
         let now = now_ms();
+        let library_id = self.library_id()?;
         let ai = self.album_index();
         let favs = self.favs.read().unwrap().clone();
-        let row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs));
+        let row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs)).filter(|a| !a.offline);
         let mut used: HashSet<i64> = HashSet::new();
         // the reader lock is held only for the queries; rows_by_ids below takes it again
-        let (cont, unfinished, plays30, rotation, fav_ids, favorites_total, artists_back, added, added_total, rediscover) = {
-        let c = self.reader();
+        let (plays_total, plays30, resume, unfinished, added, added_total, added_newest, added_file_date, newest_album, rediscover, rediscover_never, rotation_ids) = {
+            let c = self.reader();
+            let plays_total: u32 = c.query_row("SELECT COUNT(*) FROM play_events", [], |r| r.get(0))?;
+            let plays30: u32 = c.query_row("SELECT COUNT(*) FROM play_events WHERE played_at >= ?1", params![now - WINDOW], |r| r.get(0))?;
 
-        // ---- unfinished this week: albums with plays in the last 6 days whose furthest track is not the last ----
-        let mut q = c.prepare_cached(
-            "SELECT t.album_id, MAX(p.played_at) FROM play_events p JOIN tracks t ON t.id = p.track_id
-             WHERE p.played_at >= ?1 AND t.album_id IS NOT NULL GROUP BY t.album_id ORDER BY MAX(p.played_at) DESC LIMIT 40",
-        )?;
-        let recent: Vec<(i64, i64)> = q.query_map(params![now - 6 * DAY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        let mut unfinished_all = Vec::new();
-        for (album, last) in recent {
-            // album order, and the last track played in this album during the window
-            let order: Vec<(i64, Option<String>, String)> = c
-                .prepare_cached("SELECT id, title, path FROM tracks WHERE album_id = ?1 ORDER BY COALESCE(disc, 1), track_no, path, id")?
-                .query_map(params![album], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            // ---- Resume + Also unfinished: not every track played within the same 30 days ----
+            let recent: Vec<(i64, i64)> = c
+                .prepare_cached(
+                    "SELECT t.album_id, MAX(p.played_at) FROM play_events p JOIN tracks t ON t.id = p.track_id
+                     WHERE p.played_at >= ?1 AND t.album_id IS NOT NULL GROUP BY t.album_id ORDER BY MAX(p.played_at) DESC LIMIT 40",
+                )?
+                .query_map(params![now - WINDOW], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<_>>()?;
-            let last_track: Option<i64> = c
-                .prepare_cached("SELECT p.track_id FROM play_events p JOIN tracks t ON t.id = p.track_id WHERE t.album_id = ?1 ORDER BY p.played_at DESC LIMIT 1")?
-                .query_row(params![album], |r| r.get(0))
-                .ok();
-            let Some(pos) = last_track.and_then(|id| order.iter().position(|o| o.0 == id)) else { continue };
-            if pos + 1 >= order.len() || order.len() < 2 {
-                continue; // finished, or a single
-            }
-            let Some(a) = row(album) else { continue };
-            if a.offline {
-                continue;
-            }
-            let (_, title, path) = &order[pos + 1];
-            let next_title = title.clone().unwrap_or_else(|| std::path::Path::new(path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
-            unfinished_all.push(Unfinished { album: a, at: (pos + 2) as u32, next_title, last_played: last });
-        }
-        let mut it = unfinished_all.into_iter();
-        let cont = it.next();
-        if let Some(u) = &cont {
-            used.insert(u.album.id);
-        }
-        let unfinished: Vec<Unfinished> = it.take(3).collect();
-        used.extend(unfinished.iter().map(|u| u.album.id));
-
-        // ---- plays in the last 30 days ----
-        let plays30: u32 = c.query_row("SELECT COUNT(*) FROM play_events WHERE played_at >= ?1", params![now - 30 * DAY], |r| r.get(0))?;
-        let mut q = c.prepare_cached(
-            "SELECT t.album_id, COUNT(*) FROM play_events p JOIN tracks t ON t.id = p.track_id
-             WHERE p.played_at >= ?1 AND t.album_id IS NOT NULL GROUP BY t.album_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 40",
-        )?;
-        let by_album: Vec<(i64, u32)> = q.query_map(params![now - 30 * DAY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        let mut rotation = Vec::new();
-        for (album, plays) in by_album {
-            if rotation.len() >= 8 || used.contains(&album) {
-                continue;
-            }
-            if let Some(a) = row(album).filter(|a| !a.offline) {
+            let mut found = Vec::new();
+            for (album, last) in recent {
+                if found.len() >= 4 {
+                    break;
+                }
+                let order: Vec<(i64, Option<String>, String)> = c
+                    .prepare_cached("SELECT id, title, path FROM tracks WHERE album_id = ?1 AND missing = 0 ORDER BY COALESCE(disc, 1), track_no, path, id")?
+                    .query_map(params![album], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                    .collect::<rusqlite::Result<_>>()?;
+                if order.len() < 2 {
+                    continue; // a single
+                }
+                // tracks played in the window, newest first
+                let played: Vec<i64> = c
+                    .prepare_cached(
+                        "SELECT p.track_id FROM play_events p JOIN tracks t ON t.id = p.track_id
+                         WHERE t.album_id = ?1 AND p.played_at >= ?2 GROUP BY p.track_id ORDER BY MAX(p.played_at) DESC",
+                    )?
+                    .query_map(params![album, now - WINDOW], |r| r.get(0))?
+                    .collect::<rusqlite::Result<_>>()?;
+                let heard: HashSet<i64> = played.iter().copied().collect();
+                if order.iter().all(|o| heard.contains(&o.0)) {
+                    continue; // finished within the window
+                }
+                let Some(a) = row(album) else { continue };
+                // next: the first unheard track after the last one played, else the first unheard one
+                let pos = played.first().and_then(|id| order.iter().position(|o| o.0 == *id)).unwrap_or(0);
+                let next = order.iter().enumerate().skip(pos + 1).find(|(_, o)| !heard.contains(&o.0)).or_else(|| order.iter().enumerate().find(|(_, o)| !heard.contains(&o.0)));
+                let Some((i, (_, title, path))) = next else { continue };
+                let next_title = title.clone().unwrap_or_else(|| std::path::Path::new(path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
                 used.insert(album);
-                rotation.push(Counted { album: a, plays });
+                found.push(Unfinished { album: a, at: i as u32 + 1, next_title, last_played: last, heard: heard.len() as u32 });
             }
-        }
+            let mut it = found.into_iter();
+            let resume = it.next();
+            let unfinished: Vec<Unfinished> = it.collect();
 
-        // ---- favorites (tracks), newest first ----
-        let fav_ids: Vec<i64> = c
-            .prepare_cached("SELECT track_id FROM favorites ORDER BY added_at DESC LIMIT 5")?
-            .query_map([], |r| r.get(0))?
-            .collect::<rusqlite::Result<_>>()?;
-        let favorites_total: u32 = c.query_row("SELECT COUNT(*) FROM favorites", [], |r| r.get(0))?;
+            // ---- New in library ----
+            let (first, latest, n): (Option<i64>, Option<i64>, i64) = c.query_row("SELECT MIN(added_at), MAX(added_at), COUNT(*) FROM tracks WHERE missing = 0", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            let file_date = n > 0 && matches!((first, latest), (Some(a), Some(b)) if b - a < DAY);
+            let date = if file_date { "MAX(mtime)" } else { "MIN(added_at)" };
+            let in_window: Vec<(i64, i64)> = c
+                .prepare_cached(&format!("SELECT album_id, {date} AS a FROM tracks WHERE album_id IS NOT NULL AND missing = 0 GROUP BY album_id HAVING a >= ?1 ORDER BY a DESC, album_id DESC"))?
+                .query_map(params![now - WINDOW], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            let newest_only = in_window.len() < 5;
+            let added_total = if newest_only { 0 } else { in_window.len() as u32 };
+            let pool: Vec<(i64, i64)> = if newest_only {
+                c.prepare_cached(&format!("SELECT album_id, {date} AS a FROM tracks WHERE album_id IS NOT NULL AND missing = 0 GROUP BY album_id ORDER BY a DESC, album_id DESC LIMIT 60"))?
+                    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .collect::<rusqlite::Result<_>>()?
+            } else {
+                in_window
+            };
+            let newest_album = pool.iter().map(|p| p.0).find(|id| row(*id).is_some());
+            let mut added = Vec::new();
+            for (album, when) in pool {
+                if added.len() >= 20 {
+                    break;
+                }
+                if used.contains(&album) {
+                    continue;
+                }
+                if let Some(a) = row(album) {
+                    used.insert(album);
+                    added.push(Dated { album: a, when: Some(when) });
+                }
+            }
 
-        // ---- album artists you came back to (last 30 days) ----
-        let mut q = c.prepare_cached(
-            "SELECT al.artist_id, ar.name, COUNT(*) FROM play_events p JOIN tracks t ON t.id = p.track_id
-             JOIN albums al ON al.id = t.album_id JOIN artists ar ON ar.id = al.artist_id
-             WHERE p.played_at >= ?1 GROUP BY al.artist_id ORDER BY COUNT(*) DESC LIMIT 5",
-        )?;
-        let artists_raw: Vec<(i64, String, u32)> = q.query_map(params![now - 30 * DAY], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
-        let mut album_counts: HashMap<i64, u32> = HashMap::new();
-        for (id, _, _) in &artists_raw {
-            let n: u32 = c.query_row("SELECT COUNT(*) FROM albums WHERE artist_id = ?1", params![id], |r| r.get(0))?;
-            album_counts.insert(*id, n);
-        }
-        let artists_back = artists_raw.into_iter().map(|(id, name, plays)| ArtistPlays { id, name, plays, albums: album_counts[&id] }).collect();
+            // ---- Rediscover ----
+            let history_from: Option<i64> = c.query_row("SELECT MIN(played_at) FROM play_events", [], |r| r.get(0))?;
+            let never = history_from.is_none_or(|f| now - f < HALF_YEAR);
+            let mut candidates: Vec<(i64, Option<i64>)> = if never {
+                let played: HashSet<i64> = c
+                    .prepare_cached("SELECT DISTINCT t.album_id FROM play_events p JOIN tracks t ON t.id = p.track_id WHERE t.album_id IS NOT NULL")?
+                    .query_map([], |r| r.get(0))?
+                    .collect::<rusqlite::Result<_>>()?;
+                ai.as_ref().map(|a| a.ids().iter().copied().filter(|id| !played.contains(id)).map(|id| (id, None)).collect()).unwrap_or_default()
+            } else {
+                c.prepare_cached(
+                    "SELECT t.album_id, MAX(p.played_at) AS l FROM play_events p JOIN tracks t ON t.id = p.track_id
+                     WHERE t.album_id IS NOT NULL GROUP BY t.album_id HAVING l < ?1",
+                )?
+                .query_map(params![now - HALF_YEAR], |r| Ok((r.get(0)?, Some(r.get(1)?))))?
+                .collect::<rusqlite::Result<_>>()?
+            };
+            candidates.sort_unstable_by_key(|c| c.0);
+            let day = local_day(now, tz_min);
+            let round = Self::rediscover_round(&c, day)?;
+            let mut mix = Mix(library_id ^ (day as u64).wrapping_mul(0x2545_F491_4F6C_DD1D) ^ round.wrapping_mul(0x9E37_79B9));
+            let mut rediscover = Vec::new();
+            // partial Fisher–Yates: draw until 8 albums are taken
+            let mut k = 0;
+            while k < candidates.len() && rediscover.len() < 8 {
+                let j = k + (mix.next() % (candidates.len() - k) as u64) as usize;
+                candidates.swap(k, j);
+                let (album, when) = candidates[k];
+                k += 1;
+                if used.contains(&album) {
+                    continue;
+                }
+                if let Some(a) = row(album) {
+                    used.insert(album);
+                    rediscover.push(Dated { album: a, when });
+                }
+            }
 
-        // ---- added in the last 30 days (album added = its first track's added date) ----
-        let mut q = c.prepare_cached(
-            "SELECT album_id, MIN(added_at) AS a FROM tracks WHERE album_id IS NOT NULL GROUP BY album_id HAVING a >= ?1 ORDER BY a DESC, album_id DESC",
-        )?;
-        let added_all: Vec<(i64, i64)> = q.query_map(params![now - 30 * DAY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        let added_total = added_all.len() as u32;
-        let mut added = Vec::new();
-        for (album, when) in added_all {
-            if added.len() >= 8 {
-                break;
-            }
-            if used.contains(&album) {
-                continue;
-            }
-            if let Some(a) = row(album).filter(|a| !a.offline) {
-                used.insert(album);
-                added.push(Dated { album: a, when });
-            }
-        }
-
-        // ---- rediscover: last played 180+ days ago ----
-        let mut q = c.prepare_cached(
-            "SELECT t.album_id, MAX(p.played_at) AS l FROM play_events p JOIN tracks t ON t.id = p.track_id
-             WHERE t.album_id IS NOT NULL GROUP BY t.album_id HAVING l < ?1 ORDER BY l ASC LIMIT 40",
-        )?;
-        let old: Vec<(i64, i64)> = q.query_map(params![now - 180 * DAY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        let mut rediscover = Vec::new();
-        for (album, when) in old {
-            if rediscover.len() >= 5 || used.contains(&album) {
-                continue;
-            }
-            if let Some(a) = row(album).filter(|a| !a.offline) {
-                used.insert(album);
-                rediscover.push(Dated { album: a, when });
-            }
-        }
-        (cont, unfinished, plays30, rotation, fav_ids, favorites_total, artists_back, added, added_total, rediscover)
+            // ---- Heavy rotation: tracks, from 20 plays in 30 days ----
+            let rotation_ids: Vec<(i64, u32)> = if plays30 >= ROTATION_MIN {
+                c.prepare_cached(
+                    "SELECT p.track_id, COUNT(*) FROM play_events p JOIN tracks t ON t.id = p.track_id
+                     WHERE p.played_at >= ?1 AND t.missing = 0 GROUP BY p.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 10",
+                )?
+                .query_map(params![now - WINDOW], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?
+            } else {
+                vec![]
+            };
+            (plays_total, plays30, resume, unfinished, added, added_total, newest_only, file_date, newest_album, rediscover, never, rotation_ids)
         };
 
-        let favorites = self.rows_by_ids(&fav_ids)?;
+        let ids: Vec<i64> = rotation_ids.iter().map(|r| r.0).collect();
+        let rows = self.rows_by_ids(&ids)?;
+        let rotation = rows.into_iter().filter_map(|row| rotation_ids.iter().find(|r| r.0 == row.id).map(|r| Rotation { plays30: r.1, row })).collect();
         Ok(HomeData {
             ms: t0.elapsed().as_secs_f64() * 1000.0,
             now,
             tracks: self.total(),
             albums: ai.as_ref().map_or(0, |a| a.len()),
             artists: self.artist_index().map_or(0, |a| a.len()),
+            plays_total,
             plays30,
-            cont,
+            resume,
             unfinished,
-            rotation,
-            favorites,
-            favorites_total,
-            artists_back,
             added,
             added_total,
+            added_newest,
+            added_file_date,
             rediscover,
+            rediscover_never,
+            rotation,
+            newest_album,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_day_follows_the_offset() {
+        // 2026-12-06 23:30 UTC is already the 7th at UTC+1 (offset -60)
+        let t = 1_796_599_800_000; // 2026-12-06T23:30:00Z
+        assert_eq!(local_day(t, 0) + 1, local_day(t, -60));
+        assert_eq!(local_day(t, 0), local_day(t, 60));
+    }
+
+    #[test]
+    fn shuffle_is_deterministic_per_seed() {
+        let a: Vec<u64> = { let mut m = Mix(7); (0..5).map(|_| m.next()).collect() };
+        let b: Vec<u64> = { let mut m = Mix(7); (0..5).map(|_| m.next()).collect() };
+        let c: Vec<u64> = { let mut m = Mix(8); (0..5).map(|_| m.next()).collect() };
+        assert_eq!(a, b);
+        assert_ne!(a, c);
     }
 }
