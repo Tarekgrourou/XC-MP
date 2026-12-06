@@ -1,0 +1,516 @@
+//! CR-09 detail pages: the facts the Album, Artist and Playlist pages show beside their lists (info column and
+//! cards), the artist's split discography and all-tracks order, and playlist sorts other than Custom order.
+//! Only what the library has: a field with no value is left out (no ReplayGain: not stored).
+use crate::albums::AlbumRow;
+use crate::classify::QUALITY_SQL;
+use crate::library::Library;
+use rusqlite::{params, params_from_iter, Connection};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+type R<T> = rusqlite::Result<T>;
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaylistRef {
+    pub id: i64,
+    pub name: String,
+}
+
+/// Album page: info column meta, footer, Details / Your listening / In your playlists cards.
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AlbumExtra {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub release_type: Option<String>,
+    /// shared by every track, else absent
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bit_depth: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<i64>,
+    pub size: i64,
+    pub added: i64,
+    pub plays: i64,
+    /// 1-based place among albums by plays (only when played)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rank: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_played: Option<i64>,
+    pub played_tracks: u32,
+    pub rated: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rating_avg: Option<f64>,
+    pub playlists: Vec<PlaylistRef>,
+    /// other albums by the album artist, then albums the artist appears on (More by)
+    pub more: Vec<AlbumRow>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct FormatCount {
+    pub format: String,
+    pub albums: u32,
+}
+
+/// Artist page: split discography, header meta, In your library / Your listening cards.
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtistExtra {
+    /// newest first
+    pub albums: Vec<AlbumRow>,
+    pub eps: Vec<AlbumRow>,
+    pub appears: Vec<AlbumRow>,
+    pub tracks: u32,
+    pub duration_sec: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_from: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_to: Option<i32>,
+    pub genres: Vec<String>,
+    pub plays: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rank: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_played: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub most_played: Option<AlbumRow>,
+    pub favorites: u32,
+    pub formats: Vec<FormatCount>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_added: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// top 6 credited tracks by plays (empty with no play history)
+    pub top: Vec<crate::library::Row>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtistCount {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<i64>,
+    pub name: String,
+    pub tracks: u32,
+}
+
+/// Playlist page cards: Top artists, Quality mix.
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaylistExtra {
+    pub top_artists: Vec<ArtistCount>,
+    pub hires: u32,
+    pub lossless: u32,
+    pub lossy: u32,
+    /// no quality class (other or unknown formats)
+    pub other: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TrackSort {
+    Album,
+    Title,
+    Artist,
+    AlbumTitle,
+    Added,
+    Plays,
+    Time,
+}
+
+/// ORDER BY keys; the direction applies to the first key, ties keep a stable order.
+fn order_by(s: TrackSort, added: &str, dir: i8) -> String {
+    let keys: Vec<String> = match s {
+        TrackSort::Album => vec!["COALESCE(al.year, 9999)".into(), "al.title COLLATE NOCASE".into(), "COALESCE(t.disc, 1)".into(), "t.track_no".into(), "t.path".into()],
+        TrackSort::Title => vec!["t.title COLLATE NOCASE".into(), "t.path".into()],
+        TrackSort::Artist => vec!["t.artist_text COLLATE NOCASE".into(), "al.title COLLATE NOCASE".into(), "COALESCE(t.disc, 1)".into(), "t.track_no".into()],
+        TrackSort::AlbumTitle => vec!["al.title COLLATE NOCASE".into(), "COALESCE(t.disc, 1)".into(), "t.track_no".into(), "t.path".into()],
+        TrackSort::Added => vec![added.into(), "t.path".into()],
+        TrackSort::Plays => vec!["(SELECT COUNT(*) FROM play_events p WHERE p.track_id = t.id)".into(), "t.title COLLATE NOCASE".into()],
+        TrackSort::Time => vec!["t.duration_ms".into(), "t.title COLLATE NOCASE".into()],
+    };
+    let mut keys = keys;
+    if dir < 0 {
+        keys[0].push_str(" DESC");
+    }
+    keys.join(", ")
+}
+
+/// Release-type tag → section. EP and single go together; no tag (or anything else) → Albums. Compilations
+/// and live albums are albums too (CR-09 names only three sections).
+pub fn release_section(tag: Option<&str>) -> u8 {
+    let Some(t) = tag else { return 0 };
+    let t = t.to_ascii_lowercase();
+    if t.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "ep" || w == "single") {
+        1
+    } else {
+        0
+    }
+}
+
+/// The most common release type among an album's tracks (ties → the first seen).
+fn album_release_types(c: &Connection, ids: &[i64]) -> R<HashMap<i64, String>> {
+    let mut out = HashMap::new();
+    if ids.is_empty() {
+        return Ok(out);
+    }
+    let marks = vec!["?"; ids.len()].join(",");
+    let mut st = c.prepare(&format!(
+        "SELECT album_id, release_type, COUNT(*) n FROM tracks WHERE album_id IN ({marks}) AND release_type IS NOT NULL AND release_type <> ''
+         GROUP BY album_id, release_type ORDER BY album_id, n DESC"
+    ))?;
+    let mut q = st.query(params_from_iter(ids.iter()))?;
+    while let Some(r) = q.next()? {
+        out.entry(r.get(0)?).or_insert(r.get(1)?);
+    }
+    Ok(out)
+}
+
+/// Longest common folder of a list of paths ("D:\Music\Artist" for its album folders).
+fn common_folder(paths: &[String]) -> Option<String> {
+    let first = paths.first()?;
+    let sep = |c: char| c == '\\' || c == '/';
+    let mut parts: Vec<&str> = first.split(sep).collect();
+    for p in &paths[1..] {
+        let other: Vec<&str> = p.split(sep).collect();
+        let same = parts.iter().zip(&other).take_while(|(a, b)| a.eq_ignore_ascii_case(b)).count();
+        parts.truncate(same);
+    }
+    let s = parts.join(if first.contains('\\') { "\\" } else { "/" });
+    (!s.is_empty() && parts.len() > 1).then_some(s)
+}
+
+impl Library {
+    pub fn album_extra(&self, id: i64) -> R<Option<AlbumExtra>> {
+        let Some(idx) = self.album_index() else { return Ok(None) };
+        let favs = self.favs.read().unwrap();
+        let Some(album) = idx.get(id, &favs) else { return Ok(None) };
+        let c = self.reader();
+        let mut e = AlbumExtra::default();
+        // shared tag values: the first non-empty one when all tracks that have one agree
+        let shared = |col: &str| -> R<Option<String>> {
+            let v: Vec<String> = c
+                .prepare(&format!("SELECT DISTINCT {col} FROM tracks WHERE album_id = ?1 AND {col} IS NOT NULL AND {col} <> ''"))?
+                .query_map(params![id], |r| r.get(0))?
+                .collect::<R<_>>()?;
+            Ok(if v.len() == 1 { v.into_iter().next() } else { None })
+        };
+        e.label = shared("label")?;
+        e.comment = shared("comment")?;
+        e.release_type = shared("release_type")?;
+        let nums = |col: &str| -> R<Option<i64>> {
+            let v: Vec<Option<i64>> = c.prepare(&format!("SELECT DISTINCT {col} FROM tracks WHERE album_id = ?1"))?.query_map(params![id], |r| r.get(0))?.collect::<R<_>>()?;
+            Ok(if v.len() == 1 { v[0] } else { None })
+        };
+        e.bit_depth = nums("bit_depth")?;
+        e.sample_rate = nums("sample_rate")?;
+        let (size, added, rated, avg): (i64, i64, u32, Option<f64>) = c.query_row(
+            "SELECT COALESCE(SUM(size), 0), COALESCE(MIN(added_at), 0), SUM(rating > 0), AVG(NULLIF(rating, 0)) FROM tracks WHERE album_id = ?1",
+            params![id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, Option<u32>>(2)?.unwrap_or(0), r.get(3)?)),
+        )?;
+        (e.size, e.added, e.rated, e.rating_avg) = (size, added, rated, avg);
+        let (plays, last, played): (i64, Option<i64>, u32) = c.query_row(
+            "SELECT COUNT(*), MAX(p.played_at), COUNT(DISTINCT p.track_id) FROM play_events p JOIN tracks t ON t.id = p.track_id WHERE t.album_id = ?1",
+            params![id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )?;
+        (e.plays, e.last_played, e.played_tracks) = (plays, last, played);
+        if album.plays > 0 {
+            e.rank = Some(1 + idx.rows.iter().filter(|a| a.plays > album.plays).count() as u32);
+        }
+        e.playlists = c
+            .prepare_cached(
+                "SELECT DISTINCT p.id, p.name FROM playlist_items i JOIN playlists p ON p.id = i.playlist_id JOIN tracks t ON t.id = i.track_id
+                 WHERE t.album_id = ?1 AND p.deleted_at IS NULL ORDER BY p.name COLLATE NOCASE",
+            )?
+            .query_map(params![id], |r| Ok(PlaylistRef { id: r.get(0)?, name: r.get(1)? }))?
+            .collect::<R<_>>()?;
+        // More by: the album artist's other albums (newest first), then albums they appear on
+        if let Some(artist) = album.artist_id {
+            let own: Vec<i64> = c.prepare_cached("SELECT id FROM albums WHERE artist_id = ?1 AND id <> ?2")?.query_map(params![artist, id], |r| r.get(0))?.collect::<R<_>>()?;
+            let appears: Vec<i64> = c
+                .prepare_cached(
+                    "SELECT DISTINCT t.album_id FROM track_artists ta JOIN tracks t ON t.id = ta.track_id JOIN albums al ON al.id = t.album_id
+                     WHERE ta.artist_id = ?1 AND (al.artist_id IS NULL OR al.artist_id <> ?1) AND al.id <> ?2",
+                )?
+                .query_map(params![artist, id], |r| r.get(0))?
+                .collect::<R<_>>()?;
+            let mut own: Vec<AlbumRow> = own.iter().filter_map(|a| idx.get(*a, &favs)).collect();
+            own.sort_by(|a, b| b.year.unwrap_or(0).cmp(&a.year.unwrap_or(0)).then(a.title.cmp(&b.title)));
+            let mut more = own;
+            more.extend(appears.iter().filter_map(|a| idx.get(*a, &favs)));
+            more.truncate(12);
+            e.more = more;
+        }
+        Ok(Some(e))
+    }
+
+    pub fn artist_extra(&self, id: i64) -> R<Option<ArtistExtra>> {
+        let Some(idx) = self.album_index() else { return Ok(None) };
+        let favs = self.favs.read().unwrap();
+        let c = self.reader();
+        if c.query_row("SELECT 1 FROM artists WHERE id = ?1", params![id], |_| Ok(())).is_err() {
+            return Ok(None);
+        }
+        let mut e = ArtistExtra::default();
+        let own: Vec<(i64, String)> = c.prepare_cached("SELECT id, folder FROM albums WHERE artist_id = ?1")?.query_map(params![id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<R<_>>()?;
+        let appears: Vec<i64> = c
+            .prepare_cached(
+                "SELECT DISTINCT t.album_id FROM track_artists ta JOIN tracks t ON t.id = ta.track_id JOIN albums al ON al.id = t.album_id
+                 WHERE ta.artist_id = ?1 AND (al.artist_id IS NULL OR al.artist_id <> ?1)",
+            )?
+            .query_map(params![id], |r| r.get(0))?
+            .collect::<R<_>>()?;
+        let own_ids: Vec<i64> = own.iter().map(|o| o.0).collect();
+        let types = album_release_types(&c, &own_ids)?;
+        let newest = |v: &mut Vec<AlbumRow>| v.sort_by(|a, b| b.year.unwrap_or(0).cmp(&a.year.unwrap_or(0)).then(a.title.cmp(&b.title)));
+        for a in own_ids.iter().filter_map(|a| idx.get(*a, &favs)) {
+            if release_section(types.get(&a.id).map(String::as_str)) == 1 {
+                e.eps.push(a);
+            } else {
+                e.albums.push(a);
+            }
+        }
+        e.appears = appears.iter().filter_map(|a| idx.get(*a, &favs)).collect();
+        newest(&mut e.albums);
+        newest(&mut e.eps);
+        newest(&mut e.appears);
+        // credited tracks
+        let (tracks, dur, yfrom, yto, first): (u32, i64, Option<i32>, Option<i32>, Option<i64>) = c.query_row(
+            "SELECT COUNT(*), COALESCE(SUM(t.duration_ms), 0), MIN(t.year), MAX(t.year), MIN(t.added_at)
+             FROM tracks t WHERE t.id IN (SELECT track_id FROM track_artists WHERE artist_id = ?1)",
+            params![id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )?;
+        (e.tracks, e.duration_sec, e.year_from, e.year_to, e.first_added) = (tracks, dur as f64 / 1000.0, yfrom, yto, first);
+        e.genres = c
+            .prepare_cached(
+                "SELECT g.name FROM track_genres tg JOIN genres g ON g.id = tg.genre_id
+                 WHERE tg.track_id IN (SELECT track_id FROM track_artists WHERE artist_id = ?1)
+                 GROUP BY g.id ORDER BY COUNT(*) DESC, g.name LIMIT 3",
+            )?
+            .query_map(params![id], |r| r.get(0))?
+            .collect::<R<_>>()?;
+        let (plays, last): (i64, Option<i64>) = c.query_row(
+            "SELECT COUNT(*), MAX(played_at) FROM play_events WHERE track_id IN (SELECT track_id FROM track_artists WHERE artist_id = ?1)",
+            params![id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        (e.plays, e.last_played) = (plays, last);
+        if plays > 0 {
+            let ahead: u32 = c.query_row(
+                "SELECT COUNT(*) FROM (SELECT ta.artist_id FROM play_events p JOIN track_artists ta ON ta.track_id = p.track_id
+                 GROUP BY ta.artist_id HAVING COUNT(*) > ?1)",
+                params![plays],
+                |r| r.get(0),
+            )?;
+            e.rank = Some(ahead + 1);
+            e.most_played = e.albums.iter().chain(&e.eps).filter(|a| a.plays > 0).max_by_key(|a| a.plays).cloned();
+        }
+        e.favorites = c.query_row(
+            "SELECT COUNT(*) FROM favorites WHERE track_id IN (SELECT track_id FROM track_artists WHERE artist_id = ?1)",
+            params![id],
+            |r| r.get(0),
+        )?;
+        let mut formats: Vec<FormatCount> = Vec::new();
+        for a in e.albums.iter().chain(&e.eps) {
+            if let Some(f) = &a.format {
+                match formats.iter_mut().find(|x| &x.format == f) {
+                    Some(x) => x.albums += 1,
+                    None => formats.push(FormatCount { format: f.clone(), albums: 1 }),
+                }
+            }
+        }
+        formats.sort_by(|a, b| b.albums.cmp(&a.albums).then(a.format.cmp(&b.format)));
+        e.formats = formats;
+        let folders: Vec<String> = own.into_iter().map(|o| o.1).collect();
+        e.folder = if folders.len() == 1 { folders.into_iter().next() } else { common_folder(&folders) };
+        let top: Vec<i64> = c
+            .prepare_cached(
+                "SELECT ta.track_id FROM track_artists ta JOIN play_events p ON p.track_id = ta.track_id
+                 WHERE ta.artist_id = ?1 GROUP BY ta.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 6",
+            )?
+            .query_map(params![id], |r| r.get(0))?
+            .collect::<R<_>>()?;
+        drop(c);
+        e.top = self.rows_by_ids(&top)?;
+        Ok(Some(e))
+    }
+
+    /// All credited tracks of an artist in the chosen order (the page fetches rows by id in blocks).
+    pub fn artist_tracks_sorted(&self, id: i64, sort: TrackSort, dir: i8) -> R<Vec<i64>> {
+        let order = order_by(sort, "t.added_at", dir);
+        let c = self.reader();
+        let v = c
+            .prepare(&format!(
+                "SELECT t.id FROM tracks t LEFT JOIN albums al ON al.id = t.album_id
+                 WHERE t.id IN (SELECT track_id FROM track_artists WHERE artist_id = ?1) ORDER BY {order}"
+            ))?
+            .query_map(params![id], |r| r.get(0))?
+            .collect::<R<_>>()?;
+        Ok(v)
+    }
+
+    pub fn tracks_rows_bin(&self, ids: &[i64]) -> R<Vec<u8>> {
+        let rows = self.rows_by_ids(ids)?;
+        Ok(crate::library::encode_rows(&rows))
+    }
+
+    /// Rows at given playlist positions (a sorted view's block), in that order. `added_at` is when the track was
+    /// added to the playlist (the page's Added column).
+    pub fn playlist_rows_at(&self, id: i64, positions: &[u32]) -> R<Vec<u8>> {
+        let items: HashMap<u32, (i64, i64)> = {
+            let c = self.reader();
+            let marks = vec!["?"; positions.len()].join(",");
+            let mut st = c.prepare(&format!("SELECT pos, track_id, added_at FROM playlist_items WHERE playlist_id = {id} AND pos IN ({marks})"))?;
+            let v = st.query_map(params_from_iter(positions.iter()), |r| Ok((r.get::<_, u32>(0)?, (r.get(1)?, r.get(2)?))))?.collect::<R<_>>()?;
+            v
+        };
+        let ids: Vec<i64> = positions.iter().filter_map(|p| items.get(p).map(|i| i.0)).collect();
+        let by_id: HashMap<i64, crate::library::Row> = self.rows_by_ids(&ids)?.into_iter().map(|r| (r.id, r)).collect();
+        let rows: Vec<crate::library::Row> = positions
+            .iter()
+            .filter_map(|p| {
+                let (tid, added) = items.get(p)?;
+                let mut r = by_id.get(tid)?.clone();
+                r.added_at = *added;
+                Some(r)
+            })
+            .collect();
+        Ok(crate::library::encode_rows(&rows))
+    }
+
+    pub fn playlist_extra(&self, id: i64) -> R<PlaylistExtra> {
+        let c = self.reader();
+        let mut e = PlaylistExtra::default();
+        let mut st = c.prepare_cached(&format!(
+            "SELECT {QUALITY_SQL}, COUNT(*) FROM playlist_items i JOIN tracks t ON t.id = i.track_id WHERE i.playlist_id = ?1 GROUP BY 1"
+        ))?;
+        let mut q = st.query(params![id])?;
+        while let Some(r) = q.next()? {
+            let n: u32 = r.get(1)?;
+            match r.get::<_, Option<String>>(0)?.as_deref() {
+                Some("hires") => e.hires = n,
+                Some("lossless") => e.lossless = n,
+                Some("lossy") => e.lossy = n,
+                _ => e.other += n,
+            }
+        }
+        drop(q);
+        e.top_artists = c
+            .prepare_cached(
+                "SELECT ta.artist_id, a.name, COUNT(*) n FROM playlist_items i JOIN track_artists ta ON ta.track_id = i.track_id AND ta.pos = 0
+                 JOIN artists a ON a.id = ta.artist_id WHERE i.playlist_id = ?1 GROUP BY ta.artist_id ORDER BY n DESC, a.name COLLATE NOCASE LIMIT 5",
+            )?
+            .query_map(params![id], |r| Ok(ArtistCount { id: r.get(0)?, name: r.get(1)?, tracks: r.get(2)? }))?
+            .collect::<R<_>>()?;
+        Ok(e)
+    }
+
+    /// Playlist positions in a sort other than Custom order (`Added` = added to the playlist).
+    pub fn playlist_order(&self, id: i64, sort: TrackSort, dir: i8) -> R<Vec<u32>> {
+        let order = order_by(sort, "i.added_at", dir);
+        let c = self.reader();
+        let v = c
+            .prepare(&format!(
+                "SELECT i.pos FROM playlist_items i JOIN tracks t ON t.id = i.track_id LEFT JOIN albums al ON al.id = t.album_id
+                 WHERE i.playlist_id = ?1 ORDER BY {order}, i.pos"
+            ))?
+            .query_map(params![id], |r| r.get(0))?
+            .collect::<R<_>>()?;
+        Ok(v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn release_sections() {
+        assert_eq!(release_section(None), 0);
+        assert_eq!(release_section(Some("Album")), 0);
+        assert_eq!(release_section(Some("compilation")), 0);
+        assert_eq!(release_section(Some("EP")), 1);
+        assert_eq!(release_section(Some("single")), 1);
+        assert_eq!(release_section(Some("album; ep")), 1);
+        assert_eq!(release_section(Some("Deep")), 0, "a word containing 'ep' is not an EP");
+    }
+
+    #[test]
+    fn common_folders() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(common_folder(&v(&["D:\\Music\\Bon Iver\\i,i", "D:\\Music\\Bon Iver\\22"])).as_deref(), Some("D:\\Music\\Bon Iver"));
+        assert_eq!(common_folder(&v(&["D:\\A\\x", "E:\\B\\y"])), None);
+    }
+
+    /// CR-09 on a fixture: discography split by release type, appears-on, album rank and listening, playlist
+    /// quality mix and top artists, sorted playlist order and its Added date.
+    #[test]
+    fn detail_facts() {
+        let dir = std::env::temp_dir().join(format!("xcmp-details-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("library.db");
+        let c = crate::db::open(&db).unwrap();
+        c.execute_batch(
+            "INSERT INTO sources(id, path, status) VALUES (1, 'M:/', 'ok');
+             INSERT INTO artists(id, name, fold) VALUES (1, 'Bon', 'bon'), (2, 'Guest', 'guest');
+             INSERT INTO albums(id, gkey, folder, title, artist_id, year) VALUES
+               (10, 'a', 'M:/Bon/LP', 'LP', 1, 2007), (11, 'b', 'M:/Bon/EP', 'Blood Bank', 1, 2009), (12, 'c', 'M:/VA', 'Comp', 2, 2009);",
+        )
+        .unwrap();
+        // (id, album, release type, codec, bits, rate, label, artist)
+        for (id, album, rt, codec, bits, rate, label, artist) in [
+            (1, 10, None, "FLAC", 16, 44100, Some("Jag"), 1),
+            (2, 10, None, "FLAC", 16, 44100, Some("Jag"), 1),
+            (3, 11, Some("EP"), "FLAC", 24, 96000, None, 1),
+            (4, 12, Some("compilation"), "MP3", 0, 44100, None, 1),
+            (5, 12, Some("compilation"), "MP3", 0, 44100, None, 2),
+        ] {
+            c.execute(
+                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, track_no, codec, bit_depth, sample_rate, release_type, label)
+                 VALUES (?1, 1, ?2, 0, 100, ?3, 60000, ?1, ?4, ?1, ?5, NULLIF(?6, 0), ?7, ?8, ?9)",
+                params![id, format!("M:/{id}.x"), format!("t{id}"), album, codec, bits, rate, rt, label],
+            )
+            .unwrap();
+            c.execute("INSERT INTO track_artists(track_id, artist_id, pos) VALUES (?1, ?2, 0)", params![id, artist]).unwrap();
+        }
+        c.execute_batch(
+            "INSERT INTO play_events(track_id, played_at) VALUES (1, 10), (1, 20), (2, 30), (5, 40);
+             INSERT INTO playlists(id, name, created_at, updated_at) VALUES (7, 'Mix', 0, 0);
+             INSERT INTO playlist_items(playlist_id, pos, track_id, added_at) VALUES (7, 0, 3, 500), (7, 1, 1, 100), (7, 2, 5, 300);",
+        )
+        .unwrap();
+        drop(c);
+        let lib = Library::open(&db).unwrap();
+        lib.rebuild().unwrap();
+
+        let a = lib.artist_extra(1).unwrap().unwrap();
+        assert_eq!(a.albums.iter().map(|x| x.id).collect::<Vec<_>>(), vec![10], "no tag → Albums");
+        assert_eq!(a.eps.iter().map(|x| x.id).collect::<Vec<_>>(), vec![11]);
+        assert_eq!(a.appears.iter().map(|x| x.id).collect::<Vec<_>>(), vec![12], "credited on another artist's album");
+        assert_eq!((a.tracks, a.plays, a.rank), (4, 3, Some(1)));
+        assert_eq!(a.folder.as_deref(), Some("M:/Bon"));
+        assert_eq!(a.top.iter().map(|r| r.id).collect::<Vec<_>>(), vec![1, 2]);
+        assert_eq!(a.most_played.as_ref().map(|x| x.id), Some(10));
+
+        let e = lib.album_extra(10).unwrap().unwrap();
+        assert_eq!((e.label.as_deref(), e.bit_depth, e.sample_rate, e.size), (Some("Jag"), Some(16), Some(44100), 200));
+        assert_eq!((e.plays, e.played_tracks, e.rank, e.last_played), (3, 2, Some(1), Some(30)));
+        assert_eq!(e.playlists.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), vec!["Mix"]);
+        assert_eq!(e.more.iter().map(|x| x.id).collect::<Vec<_>>(), vec![11, 12], "own albums, then appears on");
+        assert_eq!(lib.album_extra(12).unwrap().unwrap().rank, Some(2));
+
+        let p = lib.playlist_extra(7).unwrap();
+        assert_eq!((p.hires, p.lossless, p.lossy, p.other), (1, 1, 1, 0));
+        assert_eq!(p.top_artists.first().map(|x| (x.name.as_str(), x.tracks)), Some(("Bon", 2)));
+        assert_eq!(lib.playlist_order(7, TrackSort::Added, 1).unwrap(), vec![1, 2, 0]);
+        assert_eq!(lib.playlist_order(7, TrackSort::Title, -1).unwrap(), vec![2, 0, 1]);
+        assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, 1).unwrap(), vec![1, 2, 3, 4]);
+        assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, -1).unwrap()[..2], [3, 4], "newest year first, then title");
+    }
+}

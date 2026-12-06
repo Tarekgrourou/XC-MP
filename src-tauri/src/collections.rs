@@ -445,11 +445,11 @@ impl Library {
 
     /// Rows from position `start` (keyset on the position index).
     pub fn playlist_rows(&self, id: i64, start: u32, n: u32) -> R<Vec<PlaylistRow>> {
-        let items: Vec<(u32, i64)> = {
+        let items: Vec<(u32, i64, i64)> = {
             let c = self.reader();
             let v = c
-                .prepare_cached("SELECT pos, track_id FROM playlist_items WHERE playlist_id = ?1 AND pos >= ?2 ORDER BY pos LIMIT ?3")?
-                .query_map(params![id, start, n], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .prepare_cached("SELECT pos, track_id, added_at FROM playlist_items WHERE playlist_id = ?1 AND pos >= ?2 ORDER BY pos LIMIT ?3")?
+                .query_map(params![id, start, n], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
                 .collect::<R<_>>()?;
             v
         };
@@ -458,9 +458,12 @@ impl Library {
         // rows_by_ids drops ids it cannot find; match by id in order
         let mut it = rows.into_iter().peekable();
         let mut out = Vec::with_capacity(items.len());
-        for (pos, tid) in items {
+        // CR-09: Added is when the track joined the playlist
+        for (pos, tid, added) in items {
             if it.peek().is_some_and(|r| r.id == tid) {
-                out.push(PlaylistRow { pos, row: it.next().unwrap() });
+                let mut row = it.next().unwrap();
+                row.added_at = added;
+                out.push(PlaylistRow { pos, row });
             }
         }
         Ok(out)
