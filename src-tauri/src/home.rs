@@ -36,6 +36,8 @@ pub struct Unfinished {
     pub last_played: i64,
     /// distinct tracks played in the last 30 days
     pub heard: u32,
+    /// length of the tracks not played in the last 30 days
+    pub left_sec: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -77,6 +79,9 @@ pub struct HomeData {
     pub added_newest: bool,
     /// one scan date for the whole library: dates are file dates
     pub added_file_date: bool,
+    /// when the library was scanned (the first scan, with `added_file_date`)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scanned_at: Option<i64>,
     pub rediscover: Vec<Dated>,
     /// less than 6 months of history: Rediscover shows never-played albums
     pub rediscover_never: bool,
@@ -152,7 +157,7 @@ impl Library {
         let row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs)).filter(|a| !a.offline);
         let mut used: HashSet<i64> = HashSet::new();
         // the reader lock is held only for the queries; rows_by_ids below takes it again
-        let (plays_total, plays30, resume, unfinished, added, added_total, added_newest, added_file_date, newest_album, rediscover, rediscover_never, rotation_ids) = {
+        let (plays_total, plays30, resume, unfinished, added, added_total, added_newest, added_file_date, scanned_at, newest_album, rediscover, rediscover_never, rotation_ids) = {
             let c = self.reader();
             let plays_total: u32 = c.query_row("SELECT COUNT(*) FROM play_events", [], |r| r.get(0))?;
             let plays30: u32 = c.query_row("SELECT COUNT(*) FROM play_events WHERE played_at >= ?1", params![now - WINDOW], |r| r.get(0))?;
@@ -170,9 +175,9 @@ impl Library {
                 if found.len() >= 4 {
                     break;
                 }
-                let order: Vec<(i64, Option<String>, String)> = c
-                    .prepare_cached("SELECT id, title, path FROM tracks WHERE album_id = ?1 AND missing = 0 ORDER BY COALESCE(disc, 1), track_no, path, id")?
-                    .query_map(params![album], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                let order: Vec<(i64, Option<String>, String, i64)> = c
+                    .prepare_cached("SELECT id, title, path, COALESCE(duration_ms, 0) FROM tracks WHERE album_id = ?1 AND missing = 0 ORDER BY COALESCE(disc, 1), track_no, path, id")?
+                    .query_map(params![album], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
                     .collect::<rusqlite::Result<_>>()?;
                 if order.len() < 2 {
                     continue; // a single
@@ -193,10 +198,11 @@ impl Library {
                 // next: the first unheard track after the last one played, else the first unheard one
                 let pos = played.first().and_then(|id| order.iter().position(|o| o.0 == *id)).unwrap_or(0);
                 let next = order.iter().enumerate().skip(pos + 1).find(|(_, o)| !heard.contains(&o.0)).or_else(|| order.iter().enumerate().find(|(_, o)| !heard.contains(&o.0)));
-                let Some((i, (_, title, path))) = next else { continue };
+                let Some((i, (_, title, path, _))) = next else { continue };
+                let left_sec = order.iter().filter(|o| !heard.contains(&o.0)).map(|o| o.3).sum::<i64>() as f64 / 1000.0;
                 let next_title = title.clone().unwrap_or_else(|| std::path::Path::new(path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
                 used.insert(album);
-                found.push(Unfinished { album: a, at: i as u32 + 1, next_title, last_played: last, heard: heard.len() as u32 });
+                found.push(Unfinished { album: a, at: i as u32 + 1, next_title, last_played: last, heard: heard.len() as u32, left_sec });
             }
             let mut it = found.into_iter();
             let resume = it.next();
@@ -205,6 +211,7 @@ impl Library {
             // ---- New in library ----
             let (first, latest, n): (Option<i64>, Option<i64>, i64) = c.query_row("SELECT MIN(added_at), MAX(added_at), COUNT(*) FROM tracks WHERE missing = 0", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
             let file_date = n > 0 && matches!((first, latest), (Some(a), Some(b)) if b - a < DAY);
+            let scanned_at = if file_date { latest } else { None };
             let date = if file_date { "MAX(mtime)" } else { "MIN(added_at)" };
             let in_window: Vec<(i64, i64)> = c
                 .prepare_cached(&format!("SELECT album_id, {date} AS a FROM tracks WHERE album_id IS NOT NULL AND missing = 0 GROUP BY album_id HAVING a >= ?1 ORDER BY a DESC, album_id DESC"))?
@@ -276,14 +283,14 @@ impl Library {
             let rotation_ids: Vec<(i64, u32)> = if plays30 >= ROTATION_MIN {
                 c.prepare_cached(
                     "SELECT p.track_id, COUNT(*) FROM play_events p JOIN tracks t ON t.id = p.track_id
-                     WHERE p.played_at >= ?1 AND t.missing = 0 GROUP BY p.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 10",
+                     WHERE p.played_at >= ?1 AND t.missing = 0 GROUP BY p.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 8",
                 )?
                 .query_map(params![now - WINDOW], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<_>>()?
             } else {
                 vec![]
             };
-            (plays_total, plays30, resume, unfinished, added, added_total, newest_only, file_date, newest_album, rediscover, never, rotation_ids)
+            (plays_total, plays30, resume, unfinished, added, added_total, newest_only, file_date, scanned_at, newest_album, rediscover, never, rotation_ids)
         };
 
         let ids: Vec<i64> = rotation_ids.iter().map(|r| r.0).collect();
@@ -303,6 +310,7 @@ impl Library {
             added_total,
             added_newest,
             added_file_date,
+            scanned_at,
             rediscover,
             rediscover_never,
             rotation,
