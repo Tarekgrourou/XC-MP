@@ -1,14 +1,15 @@
 # XC-MP · build status
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-05: Stage C (Albums + Playlists) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-06: Stage D (Album, Artist, Playlist pages) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
 | A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | Built, gate in `docs/verification/1.1-a/numbers.md` |
 | B | Sidebar + Browse hub (Songs · Artists · Genres · Decades), quality chips, Go to genre, three states | Built, gate in `docs/verification/1.1-b/numbers.md` |
 | C | Albums Grid / List / Split (CR-05), Ctrl + scroll 7→3, 512 px thumbnails, CR-12 grid menu, CR-13 empty state, Playlists page (CR-06) | Built, gate in `docs/verification/1.1-c/numbers.md` |
-| D–H | Detail pages, Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
+| D | Album, Artist and Playlist pages (CR-09): info column, cards, Plays, sorts, narrow layout | Built, gate in `docs/verification/1.1-d/numbers.md` |
+| E–H | Genre + Decade, Home + Rating, Windows integration, strings + release | Not started |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
@@ -35,6 +36,13 @@ Stage C build notes (for D onwards):
 - **Playlists page:** route `playlists`, "All playlists" row first in the sidebar Playlists tab, pref `playlistsSort`.
 - **Build values (no 1.1 tokens):** List / Split covers `art.xs` (32, G3 draws 40); List Time column `col.format-min` (fits "1 h 19 min"); Split list `panel-w` wide, narrow below `panel-w-min`; readout pill in ink (primary-button colours).
 - **Known:** right click while a menu is open only closes it (shared Menu behaviour, as in 1.0). 4× scroll at 7 across on a 1920 window is heavy, as it was before C (see numbers).
+
+Stage D build notes (for E onwards):
+- **Backend** (`details.rs`, `src/library/details.ts`): `album_extra`, `artist_extra` (discography split Albums / EPs & Singles / Appears on from `release_type`, no tag = Albums), `artist_tracks` (sorted ids), `playlist_extra` (top artists, quality mix), `playlist_order` (sorted positions). Plays come from `play_events`.
+- **Shared parts** (`src/pages/detail/DetailParts.tsx`, `detail.css`): `DetailLayout` (info column narrows when the main column would drop below `workspace-w-min`), `DetailCard`, `Facts` (drops empty values), `whenPlayed`, `ordinal`, `RatingValue` (shown only when a track is rated).
+- **Playlist:** Sort defaults to Custom order; drag, drop and Alt-move only in Custom order. Remove works on positions, so it is right under any sort.
+- **Build values (no 1.1 tokens):** info column `panel-w-min` (G4 300), narrow `art-xl` (232), artist monogram `art-md` (96), song-card cover `art-sm` (48), rows `row-track`. ReplayGain left out.
+- **Known:** 4× CPU scroll on the Artist page is paint-bound (tall page with covers); 1× is smooth (see numbers). The 1.0 Favorites page is untouched; Album and Playlist pages opened from it use the new layout.
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
