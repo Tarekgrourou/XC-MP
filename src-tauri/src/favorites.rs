@@ -32,6 +32,17 @@ pub enum PlayFrom {
     Five,
 }
 
+impl PlayFrom {
+    /// the play-group id the page sends: 0 loved · 1 loved + 4★ and up · 2 5★ only
+    pub fn from_index(i: i64) -> Self {
+        match i {
+            1 => Self::LovedFourUp,
+            2 => Self::Five,
+            _ => Self::Loved,
+        }
+    }
+}
+
 /// One loved or rated track: when it was loved, when it was rated (none before v8), its stars.
 #[derive(Debug, Clone, Copy)]
 pub struct Entry {
@@ -130,6 +141,8 @@ pub struct LovedArtist {
 pub struct FavSummary {
     pub loved: u32,
     pub rated: u32,
+    /// loved ∪ rated tracks (the Loved & rated tab count)
+    pub all: u32,
     /// Play favorites totals for each From choice: loved · loved + 4★ and up · 5★ only
     pub from: [FromTotals; 3],
     /// header mosaic: up to 4 album ids (albums of the newest loved tracks)
@@ -139,6 +152,10 @@ pub struct FavSummary {
     pub recently_loved: Vec<LovedItem>,
     /// hearted artists and artists of loved tracks, by loved tracks
     pub loved_artists: Vec<LovedArtist>,
+    /// all hearted artists and artists of loved tracks
+    pub loved_artists_total: u32,
+    /// the newest loved track or album
+    pub last_loved_at: Option<i64>,
 }
 
 const FROM_SQL: [&str; 3] = [
@@ -198,10 +215,11 @@ impl Library {
 
     /// Favorites › Overview (G6 01–02).
     pub fn favorites_summary(&self, top_n: usize, recent_n: usize, artists_n: usize) -> R<FavSummary> {
-        let (loved, rated, from, mosaic_src, top_ids, recent_keys, artist_counts) = {
+        let (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts) = {
             let c = self.reader();
             let loved: u32 = c.query_row("SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id", [], |r| r.get(0))?;
             let rated: u32 = c.query_row("SELECT COUNT(*) FROM tracks WHERE rating > 0", [], |r| r.get(0))?;
+            let all: u32 = c.query_row("SELECT COUNT(*) FROM tracks t WHERE t.rating > 0 OR t.id IN (SELECT track_id FROM favorites)", [], |r| r.get(0))?;
             let mut from: [FromTotals; 3] = Default::default();
             for (i, w) in FROM_SQL.iter().enumerate() {
                 from[i] = c.query_row(&format!("SELECT COUNT(*), COALESCE(SUM(t.duration_ms), 0) FROM tracks t WHERE t.missing = 0 AND {w}"), [], |r| {
@@ -247,7 +265,7 @@ impl Library {
                 let e = artist_counts.entry(id).or_insert((0, at));
                 e.1 = e.1.max(at);
             }
-            (loved, rated, from, mosaic_src, top_ids, recent_keys, artist_counts)
+            (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts)
         };
         let ai = self.album_index();
         let favs = self.favs.read().unwrap().clone();
@@ -270,6 +288,8 @@ impl Library {
                 _ => album_row(*id).map(|album| LovedItem::Album { album, at: *at }),
             })
             .collect();
+        let loved_artists_total = artist_counts.len() as u32;
+        let last_loved_at = recent_keys.first().map(|k| k.2);
         let mut ranked: Vec<(i64, u32, i64)> = artist_counts.into_iter().map(|(id, (n, at))| (id, n, at)).collect();
         ranked.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
         ranked.truncate(artists_n);
@@ -279,7 +299,7 @@ impl Library {
             .into_iter()
             .filter_map(|artist| ranked.iter().find(|r| r.0 == artist.id).map(|r| LovedArtist { loved: r.1, artist }))
             .collect();
-        Ok(FavSummary { loved, rated, from, mosaic, top_rated: self.rows_by_ids(&top_ids)?, recently_loved, loved_artists })
+        Ok(FavSummary { loved, rated, all, from, mosaic, top_rated: self.rows_by_ids(&top_ids)?, recently_loved, loved_artists, loved_artists_total, last_loved_at })
     }
 }
 

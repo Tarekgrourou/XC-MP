@@ -122,9 +122,58 @@ export interface FavOverview {
   mosaic: number[];
 }
 
+// ---------- Favorites 1.1 (CR-17, G6) ----------
+export type LovedChip = "all" | "loved" | "five" | "fourUp" | "rated" | "notRated";
+export type PlayFrom = "loved" | "lovedFourUp" | "five";
+export interface ChipCounts {
+  all: number;
+  loved: number;
+  five: number;
+  fourUp: number;
+  rated: number;
+  notRated: number;
+}
+export interface FromTotals {
+  tracks: number;
+  durationSec: number;
+}
+export type LovedItem = ({ kind: "track"; at: number } & TrackRow) | ({ kind: "album"; at: number } & AlbumRow);
+export interface FavSummary {
+  loved: number;
+  rated: number;
+  /** loved ∪ rated tracks (the Loved & rated tab count) */
+  all: number;
+  /** All loved · Loved + 4★ and up · 5★ only */
+  from: [FromTotals, FromTotals, FromTotals];
+  /** artists of the loved tracks */
+  lovedArtistsTotal: number;
+  lastLovedAt?: number;
+  mosaic: number[];
+  topRated: TrackRow[];
+  recentlyLoved: LovedItem[];
+  lovedArtists: (ArtistRow & { loved: number })[];
+}
+export interface LovedView {
+  viewId: number;
+  count: number;
+  total: number;
+  rowsStart: number;
+  rows: TrackRow[];
+  counts: ChipCounts;
+  /** [track id, loved-or-rated date]; undated tracks are absent */
+  dates: [number, number][];
+}
+
 export const favorites = {
   overview: () => invoke<FavOverview>("favorites_overview"),
   artists: () => invoke<ArtistRow[]>("favorite_artists"),
+  summary: () => invoke<FavSummary>("favorites_summary"),
+  /** `sort` null = loved or rated, newest first */
+  loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number) =>
+    invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n }),
+  rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeRows),
+  ids: (viewId: number, start: number, end: number) => invoke<number[]>("library_ids", { viewId, start, end }),
+  playIds: (from: PlayFrom) => invoke<number[]>("favorites_play_ids", { from }),
 };
 
 // ---------- playlists ----------

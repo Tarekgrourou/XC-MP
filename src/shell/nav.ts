@@ -28,8 +28,10 @@ export interface NavEntry {
   playlistId?: number;
   /** playlist page: open with the name field in edit mode (new playlist, Rename) */
   rename?: boolean;
-  /** Favorites: overview | tracks | albums | artists · Browse: songs | artists | genres | decades */
+  /** Favorites: overview | loved · Browse: songs | artists | genres | decades */
   tab?: string;
+  /** Favorites › Loved & rated: the filter chip (all | loved | five | fourUp | rated | notRated) */
+  chip?: string;
   /** genre page (0 = No genre tag) / decade page (-1 = Unknown year), CR-10 */
   genre?: number;
   decade?: number;

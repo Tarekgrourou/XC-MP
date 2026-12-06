@@ -467,7 +467,7 @@ fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, i
         None => match kind.as_str() {
             "album" => st.lib.album_track_ids(id),
             "playlist" => st.lib.playlist_track_ids(id),
-            "favorites" => st.lib.favorite_track_ids(),
+            "favorites" => st.lib.favorites_play_ids(favorites::PlayFrom::from_index(id)),
             _ => st.lib.artist_track_ids(id),
         },
     }
@@ -542,7 +542,7 @@ fn favorites_overview(st: State<AppState>) -> Res<collections::FavOverview> {
 /// Favorites › Overview (CR-17, G6 01–02): 8 top rated · 8 recently loved · 8 loved artists.
 #[tauri::command(rename_all = "camelCase")]
 fn favorites_summary(st: State<AppState>) -> Res<favorites::FavSummary> {
-    st.lib.favorites_summary(8, 8, 8).map_err(err)
+    st.lib.favorites_summary(5, 8, 8).map_err(err)
 }
 
 /// Favorites › Loved & rated (G6 03–04): `sort` none = loved or rated, newest first.
@@ -653,7 +653,7 @@ fn group_track_ids(st: State<AppState>, kind: String, id: i64, quality: Option<u
     match kind.as_str() {
         "album" => st.lib.album_track_ids(id),
         "playlist" => st.lib.playlist_track_ids(id),
-        "favorites" => st.lib.favorite_track_ids(),
+        "favorites" => st.lib.favorites_play_ids(favorites::PlayFrom::from_index(id)),
         _ => st.lib.artist_track_ids(id),
     }
     .map_err(err)

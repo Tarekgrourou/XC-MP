@@ -1,222 +1,352 @@
-// Screen 08 Favorites (INTERACTION-PATTERNS § Favorites): collection header (mosaic 160, bottom-aligned as decided
-// 2026-12-02) → underline tabs Overview · Tracks · Albums · Artists → overview shelves or the tab's list.
-// The Tracks / Albums / Artists tabs are the library pages, scoped to favorites. An empty tab shows its own state.
-import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
-import { favorites, useFavVersion, type FavOverview } from "../../library/collections";
+// Favorites (1.1 CR-17, G6 01–04): header "Favorites" + "n loved · n rated" → underline tabs Overview · Loved & rated
+// (Ctrl 1–2 while the page has focus; Habits arrives with F6). Overview: Play favorites block (mosaic, totals, Play
+// favorites · Shuffle · From menu, remembered) beside Top rated (above it at 1100), then Recently loved and Loved
+// artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved or rated: one empty state.
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
+import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
 import { player } from "../../library/player";
-import { t, type MessageKey } from "../../i18n";
+import { rateFromKey, useRatingVersion } from "../../library/rating";
+import { num, t, type MessageKey } from "../../i18n";
+import { formatDate } from "../../i18n/format";
+import { formatTime } from "../../mock/library";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
-import { Button, IconButton, Tabs } from "../../ui/controls";
-import { AllMusic } from "../AllMusic";
-import { AlbumsPage } from "../albums/AlbumsPage";
-import { ArtistsPage } from "../artists/ArtistsPage";
-import { AlbumArtLive, CoverPlaceholder } from "../albums/AlbumArt";
-import { AlbumGrid } from "../albums/AlbumGrid";
+import { setPrefs, usePrefs } from "../../prefs/prefs";
+import { Button, Tabs } from "../../ui/controls";
+import { Icon } from "../../ui/Icon";
+import { Menu, useMenu, type MenuAnchor } from "../../ui/Menu";
+import { RatingStars } from "../../ui/Rating";
+import { setRating } from "../../library/rating";
+import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
-import { CompactTracks } from "../CompactTracks";
+import { trackMenu } from "../CompactTracks";
+import { PropertiesDialog } from "../PropertiesDialog";
 import { Section } from "../home/HomePage";
+import { LovedTab } from "./LovedTab";
 import "../home/home.css";
 import "./favorites.css";
 
-type Tab = "overview" | "tracks" | "albums" | "artists";
-const TABS: Tab[] = ["overview", "tracks", "albums", "artists"];
+type Tab = "overview" | "loved";
+const TABS: Tab[] = ["overview", "loved"];
+const FROM: PlayFrom[] = ["loved", "lovedFourUp", "five"];
+
+/** "today" · "yesterday" · a date, by the local day. */
+export function dayKind(ms: number): "today" | "yesterday" | "date" {
+  const day = (x: number) => Math.floor((x - new Date(x).getTimezoneOffset() * 60_000) / 86_400_000);
+  const d = day(Date.now()) - day(ms);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : "date";
+}
+const lovedOn = (ms: number) => t(`fv.lovedOn.${dayKind(ms)}` as MessageKey, { date: formatDate(ms) });
 
 export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const favVersion = useFavVersion();
+  const ratingVersion = useRatingVersion();
   const [tab, setTab] = useState<Tab>(TABS.includes(entry.tab as Tab) ? (entry.tab as Tab) : "overview");
-  const [ov, setOv] = useState<FavOverview | null>(null);
+  const [sum, setSum] = useState<FavSummary | null>(null);
 
   useEffect(() => {
     let live = true;
-    void client.ready.then(() => favorites.overview()).then((o) => live && setOv(o));
+    // ratings change often (keys 1–5): a short delay keeps a run of key presses to one summary
+    const h = setTimeout(() => void client.ready.then(() => favorites.summary()).then((s) => live && setSum(s)), sum ? 250 : 0);
     return () => {
       live = false;
+      clearTimeout(h);
     };
-  }, [client, changed, favVersion]);
+  }, [client, changed, favVersion, ratingVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const choose = (next: Tab) => {
-    if (next === tab) return;
+  const choose = (next: Tab, chip?: LovedChip) => {
+    if (next === tab && !chip) return;
     // each tab starts at the top with its own filter and focus
-    saveEntry(entry, { tab: next, scrollTop: 0, filter: undefined, focus: undefined, albumGrid: undefined });
+    saveEntry(entry, { tab: next, scrollTop: 0, filter: undefined, focus: undefined, chip });
     scrollRef.current?.scrollTo({ top: 0 });
     setTab(next);
   };
+  const onKey = (e: KeyboardEvent) => {
+    if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+    const i = ["1", "2"].indexOf(e.key);
+    if (i < 0) return;
+    e.preventDefault();
+    choose(TABS[i]);
+    document.getElementById(`fv-tab-${TABS[i]}`)?.focus();
+  };
 
-  const counts: Record<Tab, number> = { overview: 0, tracks: ov?.tracks ?? 0, albums: ov?.albums ?? 0, artists: ov?.artists ?? 0 };
-  const nothing = ov !== null && !ov.tracks && !ov.albums && !ov.artists;
+  const nothing = sum !== null && sum.all === 0;
   return (
-    <div className="page fv-page">
-      <Header ov={ov} />
-      <div className="fv-tabs">
-        <Tabs<Tab>
-          look="underline"
-          idPrefix="fv"
-          label={t("fv.tabs")}
-          value={tab}
-          onChange={choose}
-          tabs={TABS.map((k) => ({ value: k, label: t(`fv.tab.${k}` as MessageKey), count: k === "overview" ? undefined : counts[k] }))}
-        />
-      </div>
-      <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-        {ov === null ? null : tab === "overview" ? (
-          nothing ? <Empty kind="all" /> : <Overview ov={ov} onTab={choose} />
-        ) : counts[tab] === 0 ? (
-          <Empty kind={tab} />
-        ) : tab === "tracks" ? (
-          <AllMusic key="fv-tracks" entry={entry} scrollRef={scrollRef} scope="favorites" />
-        ) : tab === "albums" ? (
-          <AlbumsPage key="fv-albums" entry={entry} scrollRef={scrollRef} scope="favorites" />
-        ) : (
-          <ArtistsPage key="fv-artists" entry={entry} scrollRef={scrollRef} scope="favorites" />
-        )}
-      </div>
+    <div className="page fv-page" onKeyDown={onKey}>
+      <header className="page-header">
+        <h1 className="t-title-1">{t("fv.title")}</h1>
+        {sum ? <span className="t-meta page-meta">{t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) })}</span> : null}
+      </header>
+      {nothing ? (
+        <Empty />
+      ) : (
+        <>
+          <div className="fv-tabs">
+            <Tabs<Tab>
+              look="underline"
+              idPrefix="fv"
+              label={t("fv.tabs")}
+              value={tab}
+              onChange={(v) => choose(v)}
+              tabs={TABS.map((k, i) => {
+                const label = t(`fv.tab.${k}` as MessageKey);
+                return { value: k, label, count: k === "loved" ? sum?.all : undefined, hint: t("fv.tab.hint", { label, n: i + 1 }), keys: `Control+${i + 1}` };
+              })}
+            />
+          </div>
+          <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
+            {sum === null ? null : tab === "overview" ? <Overview sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} /> : <LovedTab entry={entry} scrollRef={scrollRef} />}
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-/** Collection header: mosaic 160 (2 × 2) · caption eyebrow · title-1 · one meta line · actions under the meta. */
-function Header({ ov }: { ov: FavOverview | null }) {
-  const off = !ov?.tracks || !player.available;
-  const play = (mode: "play" | "shuffle" | "queue") => void actions.playGroup("favorites", 0, t("fv.title"), mode);
-  const meta = ov
-    ? [
-        t("allMusic.meta.tracks", { n: ov.tracks }),
-        t("albums.meta", { n: ov.albums }),
-        t("artists.meta", { n: ov.artists }),
-        ...(ov.tracks ? [t("fv.minutes", { n: Math.round(ov.durationSec / 60) })] : []),
-      ].join(" · ")
-    : "";
-  const cells = [0, 1, 2, 3].map((i) => ov?.mosaic[i]);
-  return (
-    <header className="fv-head">
-      <div className="fv-mosaic" aria-hidden>
-        {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
-      </div>
-      <div className="fv-head-text">
-        <span className="t-caption fv-eyebrow">{t("fv.eyebrow")}</span>
-        <h1 className="t-title-1 fv-title">{t("fv.title")}</h1>
-        <p className="t-meta fv-meta">{meta}</p>
-        <div className="al-actions" role="toolbar" aria-label={t("fv.actions")}>
-          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
-            {t("fv.playAll")}
-          </Button>
-          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
-            {t("album.shuffle")}
-          </Button>
-          <span className="al-actions-div" aria-hidden />
-          <IconButton icon="addq" size="md" label={t("album.addToQueue")} disabled={off} onClick={() => play("queue")} />
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function Overview({ ov, onTab }: { ov: FavOverview; onTab: (t: Tab) => void }) {
-  const see = (label: MessageKey, tab: Tab) => (
-    <Button variant="ghost" className="section-action" onClick={() => onTab(tab)}>
-      {t(label)}
-    </Button>
-  );
+function Overview({ sum, onAll5, onLoved }: { sum: FavSummary; onAll5: () => void; onLoved: () => void }) {
   return (
     <div className="fv-overview">
-      <div className="ho-group">
-        <Section id="fv-recent" title={t("fv.recent")} note={t("fv.recent.note")}>
-          <ul className="ho-list">
-            {ov.recent.map((r) => (
-              <li key={`${r.kind}-${r.id}`}>
-                <RecentLine r={r} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-        {ov.mostPlayed.length ? (
-          <Section id="fv-most" title={t("fv.most")} note={t("fv.most.note")} action={see("fv.allTracks", "tracks")}>
-            <CompactTracks tracks={ov.mostPlayed} context={t("fv.title")} label={t("fv.most")} />
-          </Section>
-        ) : null}
+      <div className="fv-top">
+        <Hero sum={sum} />
+        <TopRated sum={sum} onAll5={onAll5} />
       </div>
-      <Section id="fv-albums" title={t("fv.albums")} note={t("albums.meta", { n: ov.albums })} action={ov.albums ? see("fv.allAlbums", "albums") : undefined}>
-        {ov.recentAlbums.length ? <AlbumGrid albums={ov.recentAlbums} label={t("fv.albums")} /> : <p className="t-meta ho-muted">{t("fv.albums.none")}</p>}
-      </Section>
-      <Section id="fv-artists" title={t("fv.artists")} note={t("artists.meta", { n: ov.artists })} action={ov.artists ? see("fv.allArtists", "artists") : undefined}>
-        {ov.recentArtists.length ? (
+      {sum.recentlyLoved.length ? (
+        <Section
+          id="fv-recent"
+          title={t("fv.recent")}
+          action={
+            <Button variant="ghost" size="sm" className="section-action" onClick={onLoved}>
+              {t("fv.recent.all")}
+              <Icon name="chev" size="xs" className="fv-chev mirror" />
+            </Button>
+          }
+        >
+          <RecentTiles items={sum.recentlyLoved} />
+        </Section>
+      ) : null}
+      {sum.lovedArtists.length ? (
+        <Section id="fv-artists" title={t("fv.artists")} action={<span className="t-meta ho-muted">{t("fv.artists.note")}</span>}>
           <ul className="fv-artists">
-            {ov.recentArtists.map((a) => (
+            {sum.lovedArtists.map((a) => (
               <li key={a.id}>
-                <button type="button" className="ho-line" onClick={() => navigate("artist", { artistId: a.id })}>
-                  <ArtistAvatar name={a.name} size="sm" />
-                  <span className="ho-line-text">
-                    <span className="t-body-strong ho-ellipsis" dir="auto">{a.name}</span>
-                    <span className="t-meta ho-muted ho-ellipsis">
-                      {t("artist.counts", { albums: t("artists.row.albums", { n: a.albums }), tracks: t("artists.row.tracks", { n: a.tracks }) })}
-                    </span>
+                <button type="button" className="fv-artist" onClick={() => navigate("artist", { artistId: a.id })}>
+                  <ArtistAvatar name={a.name} size="md" />
+                  <span className="t-label fv-ellipsis" dir="auto">
+                    {a.name}
                   </span>
+                  <span className="t-meta ho-muted">{t("fv.artists.loved", { n: num(a.loved) })}</span>
                 </button>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="t-meta ho-muted">{t("fv.artists.none")}</p>
-        )}
-      </Section>
+        </Section>
+      ) : null}
     </div>
   );
 }
 
-/** "Recently favorited": a track plays, an album or artist opens. */
-function RecentLine({ r }: { r: FavOverview["recent"][number] }) {
-  if (r.kind === "artist") {
-    return (
-      <button type="button" className="ho-line" onClick={() => navigate("artist", { artistId: r.id })}>
-        <ArtistAvatar name={r.name} size="sm" />
-        <span className="ho-line-text">
-          <span className="t-body-strong ho-ellipsis" dir="auto">{r.name}</span>
-          <span className="t-meta ho-muted ho-ellipsis">{t("fv.recent.artist", { n: r.albums })}</span>
-        </span>
-      </button>
-    );
-  }
-  const isTrack = r.kind === "track";
-  const albumId = isTrack ? r.albumId : r.id;
-  const sub = isTrack ? (r.artist ? t("fv.recent.track", { artist: r.artist }) : t("fv.recent.trackOnly")) : r.artist ? t("fv.recent.album", { artist: r.artist }) : t("fv.recent.albumOnly");
-  const playable = !isTrack || (!r.missing && !r.unsupported && !r.offline);
+/** Play favorites block: mosaic 2 × 2 · "Your favorites" · totals · meta · Play favorites · Shuffle · From menu. */
+function Hero({ sum }: { sum: FavSummary }) {
+  const { favFrom } = usePrefs();
+  const fromMenu = useMenu();
+  const fi = FROM.indexOf(favFrom);
+  const total = sum.from[fi];
+  const off = !total.tracks || !player.available;
+  const play = (mode: "play" | "shuffle") => void actions.playGroup("favorites", fi, t("fv.title"), mode);
+  const len = lengthParts(sum.from[0].durationSec);
+  const meta = [
+    t(len.h ? "length.hmin" : "length.min", len),
+    t("artists.meta", { n: sum.lovedArtistsTotal }),
+    ...(sum.lastLovedAt ? [t(`fv.lastLoved.${dayKind(sum.lastLovedAt)}` as MessageKey, { date: formatDate(sum.lastLovedAt) })] : []),
+  ].join(" · ");
+  const cells = [0, 1, 2, 3].map((i) => sum.mosaic[i]);
   return (
-    <button
-      type="button"
-      className="ho-line"
-      disabled={isTrack && (!playable || !player.available)}
-      aria-label={isTrack ? t("row.play", { title: r.title }) : undefined}
-      onClick={() => (isTrack ? void player.playIds([r.id], 0, t("fv.title")) : navigate("album", { albumId: r.id }))}
-    >
-      <span className="ho-row-art">{albumId ? <AlbumArtLive id={albumId} px={256} /> : <CoverPlaceholder />}</span>
-      <span className="ho-line-text">
-        <span className="t-body-strong ho-ellipsis" dir="auto">{r.title}</span>
-        <span className="t-meta ho-muted ho-ellipsis" dir="auto">{sub}</span>
-      </span>
-    </button>
+    <section className="fv-hero" aria-labelledby="fv-hero-title">
+      <div className="fv-mosaic" aria-hidden>
+        {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
+      </div>
+      <div className="fv-hero-text">
+        <span className="t-caption fv-eyebrow">{t("fv.hero.eyebrow")}</span>
+        <h2 id="fv-hero-title" className="t-title-2 fv-hero-title">
+          {t("fv.hero.loved", { n: sum.loved })} · {t("fv.hero.rated", { n: num(sum.rated) })}
+        </h2>
+        <p className="t-meta fv-meta">{meta}</p>
+        <div className="fv-hero-actions" role="toolbar" aria-label={t("fv.hero")}>
+          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
+            {t("fv.play")}
+          </Button>
+          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
+            {t("album.shuffle")}
+          </Button>
+        </div>
+        <Button variant="secondary" size="sm" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: t(`fv.from.${favFrom}` as MessageKey) })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
+          <span className="fv-from-k">{t("fv.from")}</span>
+          <span className="fv-from-v">{t(`fv.from.${favFrom}` as MessageKey)}</span>
+          <Icon name="down" size="xs" />
+        </Button>
+        {fromMenu.state ? (
+          <Menu
+            entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey), onSelect: () => setPrefs({ favFrom: f }) }))}
+            anchor={fromMenu.state.anchor}
+            label={t("fv.from")}
+            onClose={fromMenu.close}
+            returnFocus={fromMenu.state.opener}
+          />
+        ) : null}
+      </div>
+    </section>
   );
 }
 
-const EMPTY: Record<"all" | "tracks" | "albums" | "artists", { title: MessageKey; body: MessageKey; action: MessageKey; go: () => void }> = {
-  all: { title: "fv.empty.title", body: "fv.empty.body", action: "fv.empty.tracks.action", go: () => navigate("all-music") },
-  tracks: { title: "fv.empty.tracks.title", body: "fv.empty.tracks.body", action: "fv.empty.tracks.action", go: () => navigate("all-music") },
-  albums: { title: "fv.empty.albums.title", body: "fv.empty.albums.body", action: "fv.empty.albums.action", go: () => navigate("albums") },
-  artists: { title: "fv.empty.artists.title", body: "fv.empty.artists.body", action: "fv.empty.artists.action", go: () => navigate("artists") },
-};
+/** Top rated: 5 rows (48 px) with cover, title / artist, stars, plays, time. Enter / double-click plays the list. */
+function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
+  const list = sum.topRated;
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement | null } | null>(null);
+  const [props, setProps] = useState<number | null>(null);
+  const ref = useRef<HTMLOListElement>(null);
+  const playAt = (i: number) => {
+    const r = list[i];
+    if (!player.available || !r || r.missing || r.unsupported || r.offline) return;
+    void player.playIds(
+      list.map((x) => x.id),
+      i,
+      t("fv.top"),
+    );
+  };
+  const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
+    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-top]")];
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    const r = list[at];
+    if (e.key === "ArrowDown") rows[Math.min(rows.length - 1, at + 1)]?.focus();
+    else if (e.key === "ArrowUp") rows[Math.max(0, at - 1)]?.focus();
+    else if (e.key === "Enter") playAt(at);
+    else if (actions.available && rateFromKey(e, [r].filter((x) => !x.missing && !x.offline))) {
+      /* 1–5 / 0 */
+    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, i: at, opener: rows[at] });
+    else return;
+    e.preventDefault();
+  };
+  const five = sum.from[2].tracks;
+  return (
+    <Section
+      id="fv-top"
+      title={t("fv.top")}
+      className="fv-toprated"
+      action={
+        five ? (
+          <Button variant="ghost" size="sm" className="section-action" onClick={onAll5}>
+            {t("fv.top.all", { n: num(five) })}
+            <Icon name="chev" size="xs" className="fv-chev mirror" />
+          </Button>
+        ) : undefined
+      }
+    >
+      {list.length ? (
+        <ol ref={ref} className="fv-top-list" onKeyDown={onKey} aria-label={t("fv.top")}>
+          {list.map((r, i) => (
+            <li
+              key={r.id}
+              data-top={i}
+              tabIndex={i === 0 ? 0 : -1}
+              className="fv-top-row"
+              onDoubleClick={() => playAt(i)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget });
+              }}
+            >
+              <span className="t-tech ho-muted fv-rank">{num(i + 1)}</span>
+              <span className="fv-top-art">{r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}</span>
+              <span className="ho-line-text">
+                <span className="t-body-strong ho-ellipsis" dir="auto">
+                  {r.title}
+                </span>
+                {r.artist ? (
+                  <span className="t-meta ho-muted ho-ellipsis" dir="auto">
+                    {r.artist}
+                  </span>
+                ) : null}
+              </span>
+              <TopStars id={r.id} base={r.rating} off={!actions.available || r.missing || !!r.offline} />
+              <span className="t-tech ho-muted fv-num">{r.plays ? num(r.plays) : ""}</span>
+              <span className="t-tech ho-muted fv-num" dir="ltr">
+                {r.durationSec > 0 ? formatTime(r.durationSec) : ""}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="t-meta ho-muted">{t("fv.top.none")}</p>
+      )}
+      {ctx ? <Menu entries={trackMenu(list[ctx.i], setProps)} anchor={ctx.at} label={t("ctx.label", { name: list[ctx.i].title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
+    </Section>
+  );
+}
 
-/** Scoped empty state: heading, one sentence, one action (README § States). */
-function Empty({ kind }: { kind: keyof typeof EMPTY }) {
-  const e = EMPTY[kind];
+function TopStars({ id, base, off }: { id: number; base?: number; off: boolean }) {
+  useRatingVersion();
+  return <RatingStars value={base ?? 0} tabIndex={-1} disabled={off} reason={t("rating.unavailable")} onSet={(v) => void setRating([id], v)} className="fv-stars" />;
+}
+
+/** Recently loved: cover tiles, newest first. A track plays from here; an album opens. Albums carry "Album". */
+function RecentTiles({ items }: { items: LovedItem[] }) {
+  const tracks = items.filter((x) => x.kind === "track");
+  const play = (id: number) => {
+    const i = tracks.findIndex((x) => x.id === id);
+    const r = tracks[i];
+    if (!player.available || !r || r.missing || r.unsupported || r.offline) return;
+    void player.playIds(
+      tracks.map((x) => x.id),
+      i,
+      t("fv.recent"),
+    );
+  };
+  return (
+    <ul className="fv-tiles">
+      {items.map((x) => {
+        const album = x.kind === "album";
+        const art = album ? x.id : x.albumId;
+        const title = album ? x.title : x.title;
+        return (
+          <li key={`${x.kind}-${x.id}`}>
+            <button
+              type="button"
+              className="fv-tile"
+              aria-label={album ? undefined : t("row.play", { title })}
+              onClick={() => (album ? navigate("album", { albumId: x.id }) : play(x.id))}
+            >
+              <span className="fv-tile-art">{art ? <AlbumArtLive id={art} px={256} /> : <CoverPlaceholder />}</span>
+              <span className="t-label fv-ellipsis" dir="auto">
+                {title}
+              </span>
+              {x.artist ? (
+                <span className="t-meta ho-muted fv-ellipsis" dir="auto">
+                  {x.artist}
+                </span>
+              ) : null}
+              <span className="t-meta ho-muted fv-ellipsis">{album ? `${t("fv.recent.album")} · ${lovedOn(x.at)}` : lovedOn(x.at)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Nothing loved or rated: heart glyph, heading, one sentence, Go to Browse. */
+function Empty() {
   return (
     <div className="fv-empty">
-      <p className="t-heading">{t(e.title)}</p>
-      <p className="t-body ho-muted">{t(e.body)}</p>
-      <Button variant="secondary" onClick={e.go}>
-        {t(e.action)}
+      <Icon name="heart" size="lg" className="fv-empty-glyph" />
+      <p className="t-heading">{t("fv.empty.title")}</p>
+      <p className="t-body ho-muted">{t("fv.empty.body")}</p>
+      <Button variant="secondary" onClick={() => navigate("browse")}>
+        {t("fv.empty.action")}
       </Button>
     </div>
   );

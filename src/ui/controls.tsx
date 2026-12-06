@@ -58,7 +58,7 @@ interface TabsProps<T extends string> {
   label: string;
   value: T;
   onChange: (v: T) => void;
-  tabs: { value: T; label: string; icon?: IconName; count?: number }[];
+  tabs: { value: T; label: string; icon?: IconName; count?: number; /** shortcut tip, e.g. "Ctrl 1" */ hint?: string; keys?: string }[];
   idPrefix: string;
   /** panel (segmented, sidebar / right panel) · underline (page level, h 36) */
   look?: "panel" | "underline";
@@ -95,6 +95,8 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix,
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             className="xc-tab t-label"
+            title={t.hint}
+            aria-keyshortcuts={t.keys}
             onClick={() => onChange(t.value)}
             onKeyDown={(e) => onKey(e, i)}
           >
