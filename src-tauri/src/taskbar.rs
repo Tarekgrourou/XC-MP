@@ -142,7 +142,7 @@ unsafe extern "system" fn subclass(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
     if Some(&msg) == CREATED_MSG.get() {
         // a new taskbar button (first show, or Explorer restarted): the buttons go on again
         BAR.with(|b| {
-            if let Some(bar) = b.borrow_mut().as_mut() {
+            if let Some(bar) = b.try_borrow_mut().ok().as_deref_mut().and_then(Option::as_mut) {
                 bar.list = List::create();
                 bar.added = false;
             }
@@ -174,7 +174,8 @@ fn tip(s: &str) -> [u16; 260] {
 /// Add or update the three buttons from the current state.
 fn sync() {
     BAR.with(|b| {
-        let mut b = b.borrow_mut();
+        // a message sent to the window while the bar is in use (re-entry): skip rather than panic in a callback
+        let Ok(mut b) = b.try_borrow_mut() else { return };
         let Some(bar) = b.as_mut() else { return };
         let Some(list) = bar.list.as_ref() else { return };
         // hidden when the setting is off; greyed while nothing is loaded
@@ -200,7 +201,7 @@ fn sync() {
 /// Settings › General › Taskbar thumbnail controls, and the tooltips in the interface language.
 pub fn configure(show: bool, previous: &str, play: &str, pause: &str, next: &str) {
     BAR.with(|b| {
-        if let Some(bar) = b.borrow_mut().as_mut() {
+        if let Some(bar) = b.try_borrow_mut().ok().as_deref_mut().and_then(Option::as_mut) {
             bar.show = show;
             bar.tips = [previous.into(), play.into(), pause.into(), next.into()];
         }
@@ -211,7 +212,7 @@ pub fn configure(show: bool, previous: &str, play: &str, pause: &str, next: &str
 /// Play/Pause swaps icon and tooltip with the play state.
 pub fn set_playing(playing: bool, loaded: bool) {
     let changed = BAR.with(|b| {
-        b.borrow_mut().as_mut().is_some_and(|bar| {
+        b.try_borrow_mut().ok().as_deref_mut().and_then(Option::as_mut).is_some_and(|bar| {
             let c = bar.playing != playing || bar.loaded != loaded;
             bar.playing = playing;
             bar.loaded = loaded;
@@ -247,7 +248,7 @@ fn icon(size: u32, rgba: &[u8]) -> HICON {
 pub fn taskbar_icons(app: AppHandle, size: u32, prev: Vec<u8>, play: Vec<u8>, pause: Vec<u8>, next: Vec<u8>) {
     let _ = app.run_on_main_thread(move || {
         BAR.with(|b| {
-            if let Some(bar) = b.borrow_mut().as_mut() {
+            if let Some(bar) = b.try_borrow_mut().ok().as_deref_mut().and_then(Option::as_mut) {
                 bar.icons = Icons { prev: icon(size, &prev), play: icon(size, &play), pause: icon(size, &pause), next: icon(size, &next) };
             }
         });

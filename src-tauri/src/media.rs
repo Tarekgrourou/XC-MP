@@ -49,7 +49,7 @@ pub fn setup(app: &AppHandle) {
 /// Track or play state changed (called on the main thread). `cover` = a JPEG on disk for the overlay, once loaded.
 pub fn update(s: &PlayerState, cover: Option<&PathBuf>, track_changed: bool) {
     CONTROLS.with(|c| {
-        let mut c = c.borrow_mut();
+        let Ok(mut c) = c.try_borrow_mut() else { return };
         let Some(controls) = c.as_mut() else { return };
         if track_changed {
             if let Some(t) = &s.track {
@@ -76,7 +76,7 @@ pub fn update(s: &PlayerState, cover: Option<&PathBuf>, track_changed: bool) {
 /// The overlay's cover: set once the artwork for the playing album has been written to disk.
 pub fn set_cover(s_title: &str, artist: Option<&str>, album: Option<&str>, duration_ms: u64, cover: &PathBuf) {
     CONTROLS.with(|c| {
-        let mut c = c.borrow_mut();
+        let Ok(mut c) = c.try_borrow_mut() else { return };
         let Some(controls) = c.as_mut() else { return };
         let url = format!("file://{}", cover.display());
         let _ = controls.set_metadata(MediaMetadata { title: Some(s_title), artist, album, cover_url: Some(&url), duration: Some(Duration::from_millis(duration_ms)) });
