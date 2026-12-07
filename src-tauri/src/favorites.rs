@@ -101,8 +101,10 @@ pub struct LovedView {
     #[serde(flatten)]
     pub view: ViewInfo,
     pub counts: ChipCounts,
-    /// (track id, loved-or-rated date) for the "Loved/rated" column; undated tracks are left out
-    pub dates: Vec<(i64, i64)>,
+    /// (track id, loved-or-rated date) for the "Loved/rated" column, every loved or rated track whatever the chip;
+    /// undated tracks are left out. Sent only when asked (`with_dates`): 28k pairs cost ~50 ms a query at 100k.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dates: Option<Vec<(i64, i64)>>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -180,11 +182,12 @@ impl Library {
 
     /// Favorites › Loved & rated: the chip, then the sort (`None` = loved or rated, newest first), then the text
     /// filter. Same rows / ids API as All Music.
-    pub fn loved_query(&self, chip: Chip, sort: Option<SortSpec>, filter: &str, block_start: usize, n: usize) -> R<LovedView> {
+    pub fn loved_query(&self, chip: Chip, sort: Option<SortSpec>, filter: &str, block_start: usize, n: usize, with_dates: bool) -> R<LovedView> {
+        let t0 = std::time::Instant::now();
         let all = self.loved_entries()?;
         let counts = counts(&all);
+        let dates = with_dates.then(|| all.iter().filter_map(|e| e.date().map(|d| (e.id, d))).collect());
         let mut scoped: Vec<Entry> = all.into_iter().filter(|e| e.passes(chip)).collect();
-        let dates = scoped.iter().filter_map(|e| e.date().map(|d| (e.id, d))).collect();
         let view = match sort {
             None => {
                 newest_first(&mut scoped);
@@ -198,6 +201,8 @@ impl Library {
                 v
             }
         };
+        let mut view = view;
+        view.ms = t0.elapsed().as_secs_f64() * 1000.0; // the whole query, membership read included
         Ok(LovedView { view, counts, dates })
     }
 
@@ -218,14 +223,29 @@ impl Library {
         let (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts) = {
             let c = self.reader();
             let loved: u32 = c.query_row("SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id", [], |r| r.get(0))?;
-            let rated: u32 = c.query_row("SELECT COUNT(*) FROM tracks WHERE rating > 0", [], |r| r.get(0))?;
-            let all: u32 = c.query_row("SELECT COUNT(*) FROM tracks t WHERE t.rating > 0 OR t.id IN (SELECT track_id FROM favorites)", [], |r| r.get(0))?;
+            // rated, loved ∪ rated and the three From sets (FROM_SQL): all of them are loved or rated tracks, so one read of
+            // those rows (not a scan of every track: five scans were ~100 ms at 100k)
+            let mut rated = 0u32;
+            let mut all = 0u32;
             let mut from: [FromTotals; 3] = Default::default();
-            for (i, w) in FROM_SQL.iter().enumerate() {
-                from[i] = c.query_row(&format!("SELECT COUNT(*), COALESCE(SUM(t.duration_ms), 0) FROM tracks t WHERE t.missing = 0 AND {w}"), [], |r| {
-                    Ok(FromTotals { tracks: r.get::<_, i64>(0)? as u32, duration_sec: r.get::<_, i64>(1)? as f64 / 1000.0 })
-                })?;
+            let mut st = c.prepare_cached(
+                "SELECT f.track_id IS NOT NULL, t.rating, t.missing = 0, COALESCE(t.duration_ms, 0) FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id
+                 WHERE f.track_id IS NOT NULL OR t.rating > 0",
+            )?;
+            let mut rows = st.query([])?;
+            while let Some(r) = rows.next()? {
+                let (fv, rating, here, ms): (bool, i64, bool, i64) = (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?);
+                all += 1;
+                rated += (rating > 0) as u32;
+                for (i, inside) in [fv, fv || rating >= 4, rating == 5].into_iter().enumerate() {
+                    if here && inside {
+                        from[i].tracks += 1;
+                        from[i].duration_sec += ms as f64 / 1000.0;
+                    }
+                }
             }
+            drop(rows);
+            drop(st);
             let mosaic_src: Vec<i64> = c
                 .prepare_cached("SELECT t.album_id FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.album_id IS NOT NULL ORDER BY f.added_at DESC LIMIT 200")?
                 .query_map([], |r| r.get(0))?
@@ -334,8 +354,9 @@ mod tests {
         c.execute_batch("INSERT INTO artists(id, name, fold) VALUES (1, 'A', 'a'); INSERT INTO albums(id, gkey, folder, title, artist_id) VALUES (10, 'g', 'f', 'Al', 1);").unwrap();
         for id in 1..=4 {
             c.execute(
-                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, track_no) VALUES (?1, 1, ?2, 0, 1, 't', 1000, 0, 10, ?1)",
-                params![id, format!("M:/{id}.flac")],
+                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, track_no) VALUES (?1, 1, ?2, 0, 1, 't', ?3, 0, 10, ?1)",
+                // track 4 has no length (unreadable header): the From totals must still add up
+                params![id, format!("M:/{id}.flac"), if id == 4 { None } else { Some(1000) }],
             )
             .unwrap();
             c.execute("INSERT INTO track_artists(track_id, artist_id, pos) VALUES (?1, 1, 0)", params![id]).unwrap();
@@ -358,15 +379,18 @@ mod tests {
         assert_eq!(avg(&lib).rating_avg, Some(4.0));
 
         // default order: track 2 rated last (newest), then 1, then loved 3 (after both? loved later) — use dates
-        let v = lib.loved_query(Chip::All, None, "", 0, 50).unwrap();
+        let v = lib.loved_query(Chip::All, None, "", 0, 50, true).unwrap();
         assert_eq!((v.counts.all, v.counts.loved, v.counts.five, v.counts.not_rated), (4, 1, 2, 1));
+        // dates only when asked, for every loved or rated track whatever the chip; the undated pre-v8 rating has none
+        assert_eq!(v.dates.as_ref().map(|d| d.len()), Some(3));
+        assert!(lib.loved_query(Chip::Five, None, "", 0, 50, false).unwrap().dates.is_none());
         let ids: Vec<i64> = v.view.rows.iter().map(|r| r.id).collect();
         assert_eq!(ids.len(), 4);
         assert_eq!(*ids.last().unwrap(), 4, "the undated pre-v8 rating sorts last");
         assert_eq!(v.view.rows.iter().find(|r| r.id == 1).unwrap().rating, 5);
         // chips and a column sort
-        assert_eq!(lib.loved_query(Chip::Five, None, "", 0, 50).unwrap().view.count, 2);
-        let v = lib.loved_query(Chip::Rated, Some(SortSpec { key: SortKey::Rating, dir: 1 }), "", 0, 50).unwrap();
+        assert_eq!(lib.loved_query(Chip::Five, None, "", 0, 50, false).unwrap().view.count, 2);
+        let v = lib.loved_query(Chip::Rated, Some(SortSpec { key: SortKey::Rating, dir: 1 }), "", 0, 50, false).unwrap();
         assert_eq!((v.view.rows.iter().map(|r| r.id).collect::<Vec<_>>(), v.view.total), (vec![4, 1, 2], 3));
         // From sets
         assert_eq!(lib.favorites_play_ids(PlayFrom::Five).unwrap().len(), 2);
@@ -376,7 +400,7 @@ mod tests {
         assert_eq!(s.loved_artists.first().map(|a| (a.artist.id, a.loved)), Some((1, 1)));
         // clearing a rating
         lib.rating_set(&[1, 2, 4], 0).unwrap();
-        assert_eq!(lib.loved_query(Chip::All, None, "", 0, 50).unwrap().counts.all, 1);
+        assert_eq!(lib.loved_query(Chip::All, None, "", 0, 50, false).unwrap().counts.all, 1);
         assert_eq!(avg(&lib).rating_avg, None);
 
         // Home: no plays → first run, newest album known, Rediscover from never-played albums

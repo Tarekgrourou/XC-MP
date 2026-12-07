@@ -12,6 +12,15 @@ use std::collections::HashMap;
 
 const DAY: i64 = 86_400_000;
 
+/// Counted plays per track in [?1, ?2), read in (track_id, played_at) index order: no sort, no temp b-tree.
+const PC: &str = "WITH pc AS MATERIALIZED (SELECT track_id, COUNT(*) AS n FROM play_events INDEXED BY play_events_track
+    WHERE played_at >= ?1 AND played_at < ?2 GROUP BY track_id)";
+
+/// Loved tracks whose last counted play is older than ?1 (or never), oldest first.
+const FORGOTTEN: &str = "SELECT f.track_id, (SELECT MAX(played_at) FROM play_events p WHERE p.track_id = f.track_id) AS last
+    FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.missing = 0 AND COALESCE(last, 0) < ?1
+    ORDER BY COALESCE(last, 0), f.track_id";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Period {
@@ -110,15 +119,17 @@ impl Library {
             None => first,
         };
         let start = from.unwrap_or(now);
+        // Plays are counted per track first (`PC`, one pass over the (track_id, played_at) index), then joined:
+        // joining every play to its track was ~0.7 s at 100k plays.
         let totals = |a: i64, b: i64| -> rusqlite::Result<Totals> {
             c.query_row(
-                "SELECT COALESCE(SUM(t.duration_ms), 0), COUNT(*), COUNT(DISTINCT p.track_id)
-                 FROM play_events p JOIN tracks t ON t.id = p.track_id WHERE p.played_at >= ?1 AND p.played_at < ?2",
+                &format!("{PC} SELECT COALESCE(SUM(t.duration_ms * pc.n), 0), COALESCE(SUM(pc.n), 0), COUNT(*) FROM pc JOIN tracks t ON t.id = pc.track_id"),
                 params![a, b],
                 |r| Ok(Totals { listen_ms: r.get(0)?, plays: r.get::<_, i64>(1)? as u32, tracks: r.get::<_, i64>(2)? as u32 }),
             )
         };
-        let cur = totals(start, now + 1)?;
+        let end = now + 1;
+        let cur = totals(start, end)?;
         let prev = match span {
             Some(s) => Some(totals(start - s, start)?),
             None => None,
@@ -129,8 +140,8 @@ impl Library {
             |r| r.get::<_, i64>(0).map(|n| n as u32),
         )?;
         let loved_plays: u32 = c.query_row(
-            "SELECT COUNT(*) FROM play_events p JOIN favorites f ON f.track_id = p.track_id WHERE p.played_at >= ?1",
-            params![start],
+            &format!("{PC} SELECT COALESCE(SUM(pc.n), 0) FROM pc JOIN favorites f ON f.track_id = pc.track_id"),
+            params![start, end],
             |r| r.get::<_, i64>(0).map(|n| n as u32),
         )?;
         let mut grid = vec![[0u32; 24]; 7];
@@ -143,33 +154,26 @@ impl Library {
             }
         }
         let top = |sql: &str| -> rusqlite::Result<Vec<(i64, u32)>> {
-            c.prepare(sql)?.query_map(params![start, top_n as i64], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as u32)))?.collect()
+            c.prepare(&format!("{PC} {sql}"))?.query_map(params![start, end, top_n as i64], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as u32)))?.collect()
         };
         let artists = top(
-            "SELECT ta.artist_id, COUNT(*) AS n FROM play_events p JOIN track_artists ta ON ta.track_id = p.track_id AND ta.pos = 0
-             WHERE p.played_at >= ?1 GROUP BY ta.artist_id ORDER BY n DESC, ta.artist_id LIMIT ?2",
+            "SELECT ta.artist_id, SUM(pc.n) AS n FROM pc JOIN track_artists ta ON ta.track_id = pc.track_id AND ta.pos = 0
+             GROUP BY ta.artist_id ORDER BY n DESC, ta.artist_id LIMIT ?3",
         )?;
         let albums = top(
-            "SELECT t.album_id, COUNT(*) AS n FROM play_events p JOIN tracks t ON t.id = p.track_id
-             WHERE p.played_at >= ?1 AND t.album_id IS NOT NULL GROUP BY t.album_id ORDER BY n DESC, t.album_id LIMIT ?2",
+            "SELECT t.album_id, SUM(pc.n) AS n FROM pc JOIN tracks t ON t.id = pc.track_id
+             WHERE t.album_id IS NOT NULL GROUP BY t.album_id ORDER BY n DESC, t.album_id LIMIT ?3",
         )?;
         let genres: Vec<(i64, String, u32)> = c
-            .prepare(
-                "SELECT g.id, g.name, COUNT(*) AS n FROM play_events p JOIN track_genres tg ON tg.track_id = p.track_id JOIN genres g ON g.id = tg.genre_id
-                 WHERE p.played_at >= ?1 GROUP BY g.id ORDER BY n DESC, g.id LIMIT ?2",
-            )?
-            .query_map(params![start, top_n as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? as u32)))?
+            .prepare(&format!(
+                "{PC} SELECT g.id, g.name, SUM(pc.n) AS n FROM pc JOIN track_genres tg ON tg.track_id = pc.track_id JOIN genres g ON g.id = tg.genre_id
+                 GROUP BY g.id ORDER BY n DESC, g.id LIMIT ?3"
+            ))?
+            .query_map(params![start, end, top_n as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? as u32)))?
             .collect::<rusqlite::Result<_>>()?;
         let cutoff = now - 90 * DAY;
-        let forgotten_ids: Vec<(i64, Option<i64>)> = c
-            .prepare_cached(
-                "SELECT f.track_id, (SELECT MAX(played_at) FROM play_events p WHERE p.track_id = f.track_id) AS last
-                 FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.missing = 0
-                 AND COALESCE((SELECT MAX(played_at) FROM play_events p WHERE p.track_id = f.track_id), 0) < ?1
-                 ORDER BY COALESCE(last, 0), f.track_id",
-            )?
-            .query_map(params![cutoff], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
+        let forgotten_ids: Vec<(i64, Option<i64>)> =
+            c.prepare_cached(FORGOTTEN)?.query_map(params![cutoff], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
         drop(c);
 
         let artist_ids: Vec<i64> = artists.iter().map(|a| a.0).collect();
@@ -212,14 +216,7 @@ impl Library {
     pub fn habits_forgotten_ids(&self) -> rusqlite::Result<Vec<i64>> {
         let c = self.reader();
         let cutoff = now_ms() - 90 * DAY;
-        let v = c
-            .prepare_cached(
-                "SELECT f.track_id FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE t.missing = 0
-                 AND COALESCE((SELECT MAX(played_at) FROM play_events p WHERE p.track_id = f.track_id), 0) < ?1
-                 ORDER BY COALESCE((SELECT MAX(played_at) FROM play_events p WHERE p.track_id = f.track_id), 0), f.track_id",
-            )?
-            .query_map(params![cutoff], |r| r.get(0))?
-            .collect::<rusqlite::Result<_>>()?;
+        let v = c.prepare_cached(FORGOTTEN)?.query_map(params![cutoff], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         Ok(v)
     }
 }

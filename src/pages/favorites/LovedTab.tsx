@@ -83,31 +83,39 @@ export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
     saveEntry(entry, { filter: filter || undefined });
     return () => clearTimeout(h);
   }, [filter, entry]);
+  // the loved / rated dates are the same for every chip, sort and filter: fetched again only when membership may change
+  const [dates, setDates] = useState<Map<number, number>>(() => new Map());
+  const membership = `${changed}·${favVersion}·${ratingVersion}`;
+  const datesFor = useRef("");
   useEffect(() => {
     let live = true;
+    const withDates = datesFor.current !== membership;
     const h = setTimeout(
       () =>
         void client.ready
-          .then(() => favorites.loved(chip, sort, q, 0, BLOCK))
+          .then(() => favorites.loved(chip, sort, q, 0, BLOCK, withDates))
           .then((v) => {
             if (!live) return;
             blocks.current = new Map([[0, v.rows]]);
             pending.current.clear();
+            if (v.dates) {
+              datesFor.current = membership;
+              setDates(new Map(v.dates));
+            }
             setView(v);
             setCounts(v.counts);
             bump((x) => x + 1);
           }),
-      view ? 200 : 0, // a run of rating keys becomes one query
+      view && withDates ? 200 : 0, // a run of rating keys becomes one query; sort, chip and filter go at once
     );
     return () => {
       live = false;
       clearTimeout(h);
     };
-  }, [client, changed, favVersion, ratingVersion, chip, sort, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [client, membership, chip, sort, q]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => saveEntry(entry, { chip, focus }), [entry, chip, focus]);
 
   const count = view?.count ?? 0;
-  const dates = useMemo(() => new Map(view?.dates ?? []), [view]);
   const getRow = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = (from: number, to: number) => {
     if (!view) return;

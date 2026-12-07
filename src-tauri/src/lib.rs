@@ -393,18 +393,19 @@ fn library_ready(st: State<AppState>) -> Option<usize> {
 }
 
 /// Favorites › Habits (CR-17): `tz_min` = Date.getTimezoneOffset() for the When you listen grid.
+/// Async (with Home and Favorites below): these read the whole play history, so they run off the UI thread.
 #[tauri::command]
-fn habits(st: State<AppState>, period: habits::Period, tz_min: i32) -> Res<habits::Habits> {
+async fn habits(st: State<'_, AppState>, period: habits::Period, tz_min: i32) -> Res<habits::Habits> {
     st.lib.habits(period, tz_min, 5, 4).map_err(err)
 }
 
 #[tauri::command]
-fn habits_forgotten_ids(st: State<AppState>) -> Res<Vec<i64>> {
+async fn habits_forgotten_ids(st: State<'_, AppState>) -> Res<Vec<i64>> {
     st.lib.habits_forgotten_ids().map_err(err)
 }
 
 #[tauri::command]
-fn home_data(st: State<AppState>, tz_min: i32) -> Res<home::HomeData> {
+async fn home_data(st: State<'_, AppState>, tz_min: i32) -> Res<home::HomeData> {
     st.lib.home(tz_min).map_err(err)
 }
 
@@ -553,14 +554,14 @@ fn favorites_overview(st: State<AppState>) -> Res<collections::FavOverview> {
 
 /// Favorites › Overview (CR-17, G6 01–02): 8 top rated · 8 recently loved · 8 loved artists.
 #[tauri::command(rename_all = "camelCase")]
-fn favorites_summary(st: State<AppState>) -> Res<favorites::FavSummary> {
+async fn favorites_summary(st: State<'_, AppState>) -> Res<favorites::FavSummary> {
     st.lib.favorites_summary(5, 8, 8).map_err(err)
 }
 
 /// Favorites › Loved & rated (G6 03–04): `sort` none = loved or rated, newest first.
 #[tauri::command(rename_all = "camelCase")]
-fn favorites_loved(st: State<AppState>, chip: favorites::Chip, sort: Option<SortSpec>, filter: String, block_start: usize, n: usize) -> Res<favorites::LovedView> {
-    st.lib.loved_query(chip, sort, &filter, block_start, n).map_err(err)
+async fn favorites_loved(st: State<'_, AppState>, chip: favorites::Chip, sort: Option<SortSpec>, filter: String, block_start: usize, n: usize, with_dates: bool) -> Res<favorites::LovedView> {
+    st.lib.loved_query(chip, sort, &filter, block_start, n, with_dates).map_err(err)
 }
 
 /// Play favorites › From: the track ids to play.

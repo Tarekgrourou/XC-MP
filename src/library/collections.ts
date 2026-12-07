@@ -160,8 +160,9 @@ export interface LovedView {
   rowsStart: number;
   rows: TrackRow[];
   counts: ChipCounts;
-  /** [track id, loved-or-rated date]; undated tracks are absent */
-  dates: [number, number][];
+  /** [track id, loved-or-rated date] for every loved or rated track (any chip); undated tracks are absent.
+   *  Only when asked for (`withDates`). */
+  dates?: [number, number][];
 }
 
 export type HabitsPeriod = "days7" | "days30" | "months12" | "all";
@@ -195,8 +196,8 @@ export const favorites = {
   artists: () => invoke<ArtistRow[]>("favorite_artists"),
   summary: () => invoke<FavSummary>("favorites_summary"),
   /** `sort` null = loved or rated, newest first */
-  loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number) =>
-    invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n }),
+  loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number, withDates: boolean) =>
+    invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n, withDates }),
   rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeRows),
   ids: (viewId: number, start: number, end: number) => invoke<number[]>("library_ids", { viewId, start, end }),
   playIds: (from: PlayFrom) => invoke<number[]>("favorites_play_ids", { from }),
