@@ -1,7 +1,7 @@
 # XC-MP · build status
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-07: Stage F (Home, Rating, Favorites) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-07: Stage G (Windows integration) built, manual gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
@@ -11,7 +11,8 @@ Updated 2026-12-07: Stage F (Home, Rating, Favorites) built, gate waiting for Ta
 | D | Album, Artist and Playlist pages (CR-09): info column, cards, Plays, sorts, narrow layout | Built, gate in `docs/verification/1.1-d/numbers.md` |
 | E | Genre and Decade pages (CR-10): header, Albums / Songs, letter rail, year jump row, genre and decade pins | Built, gate in `docs/verification/1.1-e/numbers.md` |
 | F | Home per CR-07 + first run, Rating (CR-08), Favorites Overview · Loved & rated · Habits (CR-17) | Built, gate in `docs/verification/1.1-f/numbers.md` |
-| G–H | Windows integration, strings + release | Not started |
+| G | Settings › General, tray, close-to-tray, launch at sign-in, sleep timer, media keys + SMTC, taskbar buttons, Open with (CR-14, CR-15) | Built, manual checklist in `docs/verification/1.1-g/checklist.md` |
+| H | Strings + release | Not started |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
@@ -59,6 +60,13 @@ Stage F build notes (for G onwards):
 - **Pages:** `src/pages/favorites/` (`FavoritesPage` Overview, `LovedTab`, `HabitsTab`; Ctrl 1–3). The 1.0 Favorites page is gone; `AllMusic.tsx` / `ArtistsPage.tsx` stay for Browse. Prefs: `favFrom`.
 - **Crash fix:** Browse genre / rail sorts were not total orders; a panic in a sync command aborts the app through WebView2. Every comparator must be a total order (`browse.rs` test `real_db` runs all sorts on a real-library copy when `XCMP_TEST_DB` is set).
 - **Numbers in strings:** digits in Arabic strings are `{n}` placeholders so they follow the Digits setting.
+
+Stage G build notes (for H):
+- **Rust:** `desktop.rs` (prefs read at start, tray + menu, Close behaviour, sign-in via autostart, sleep timer), `media.rs` (souvlaki SMTC), `taskbar.rs` (ITaskbarList3 thumb bar, raw vtable), `open.rs` (Open with, M3U). The UI sends prefs and labels with `desktop_config` and the button icons with `taskbar_icons`.
+- **Window** starts hidden (`visible: false`). Setup shows it unless Start minimized applies. Window-state does not save visibility.
+- **Single instance** is off when `XCMP_DB` is set, so bench and gate apps can run beside the installed app. Those apps also never touch the Run key.
+- **Temporary entries:** negative track ids live in the player's memory. They count no plays and take no rating or heart, and the UI hides those controls for `id < 0`.
+- **Installer:** `nsis/hooks.nsh` writes only OpenWithProgids and `Applications\xcmp.exe` (HKCU), and uninstall removes them. Its "Audio file" / "Playlist" names are English (H).
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
