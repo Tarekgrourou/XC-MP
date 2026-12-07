@@ -332,7 +332,7 @@ export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
                 }}
               >
                 {on ? <Icon name="check" size="xs" /> : null}
-                <span>{t(`fv.chip.${c}` as MessageKey)}</span>
+                <span>{t(`fv.chip.${c}` as MessageKey, { n: c === "fourUp" ? 4 : 5 })}</span>
                 <span className="t-tech bz-chip-count">{counts ? num(counts[c]) : ""}</span>
               </button>
             );
@@ -357,7 +357,7 @@ export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
       </div>
       {filtered && view ? (
         <p className="t-meta fv-filtered" aria-live="polite">
-          {t("fv.filtered", { n: num(count), total: num(total), chip: t(`fv.chip.${chip}` as MessageKey) })}
+          {t("fv.filtered", { n: num(count), total: num(total), chip: t(`fv.chip.${chip}` as MessageKey, { n: chip === "fourUp" ? 4 : 5 }) })}
         </p>
       ) : null}
       <div ref={tableRef} className="tm-table fv-table" data-narrow={narrow || undefined} style={{ "--tm-cols": columns } as CSSProperties}>

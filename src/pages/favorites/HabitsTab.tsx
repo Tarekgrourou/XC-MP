@@ -16,6 +16,7 @@ import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt"
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 
 const PERIODS: HabitsPeriod[] = ["days7", "days30", "months12", "all"];
+const PERIOD_N: Record<HabitsPeriod, number> = { days7: 7, days30: 30, months12: 12, all: 0 };
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 /** whole numbers from 10 a day, one decimal below (0.4 a day reads better than 0) */
@@ -93,7 +94,7 @@ export function HabitsTab() {
   }, []);
 
   const days = useMemo(weekdays, []);
-  const periodLabel = t(`hb.p.${period}` as MessageKey);
+  const periodLabel = t(`hb.p.${period}` as MessageKey, { n: PERIOD_N[period] });
   const delta = () => {
     if (!h || !h.prev) return h?.from ? t("hb.since", { date: formatDate(h.from) }) : "";
     if (!h.prev.listenMs) return t("hb.noPrev", { period: periodLabel });
@@ -108,7 +109,7 @@ export function HabitsTab() {
     void favorites.forgottenIds().then((ids) => {
       if (!ids.length) return;
       if (queue) void player.add(ids, false);
-      else void player.playIds(ids, 0, t("hb.forgotten"));
+      else void player.playIds(ids, 0, t("hb.forgotten", { d: 90 }));
     });
 
   return (
@@ -117,7 +118,7 @@ export function HabitsTab() {
         <span id="hb-period" className="tm-sr-only">
           {t("hb.period")}
         </span>
-        <Segmented<HabitsPeriod> labelledBy="hb-period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p, label: t(`hb.p.${p}` as MessageKey) }))} />
+        <Segmented<HabitsPeriod> labelledBy="hb-period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p, label: t(`hb.p.${p}` as MessageKey, { n: PERIOD_N[p] }) }))} />
         {h?.from ? (
           <span className="t-meta ho-muted hb-range" dir="auto">
             {t("hb.range", { from: formatDate(h.from), to: formatDate(h.to) })}
@@ -222,7 +223,7 @@ export function HabitsTab() {
         </div>
         {h?.forgottenTotal ? (
           <Card
-            title={`${t("hb.forgotten")} · ${num(h.forgottenTotal)}`}
+            title={`${t("hb.forgotten", { d: 90 })} · ${num(h.forgottenTotal)}`}
             action={
               <span className="hb-actions">
                 <Button variant="secondary" size="sm" icon="play" disabled={!player.available} onClick={() => playForgotten(false)}>
@@ -252,7 +253,7 @@ export function HabitsTab() {
             </ul>
           </Card>
         ) : null}
-        <p className="t-meta ho-muted hb-foot">{t("hb.foot")}</p>
+        <p className="t-meta ho-muted hb-foot">{t("hb.foot", { p: 50, m: 4 })}</p>
       </div>
     </div>
   );

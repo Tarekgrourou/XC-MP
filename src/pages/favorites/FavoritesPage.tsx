@@ -177,14 +177,14 @@ function Hero({ sum }: { sum: FavSummary }) {
             {t("album.shuffle")}
           </Button>
         </div>
-        <Button variant="secondary" size="sm" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: t(`fv.from.${favFrom}` as MessageKey) })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
+        <Button variant="secondary" size="sm" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: t(`fv.from.${favFrom}` as MessageKey, { n: favFrom === "five" ? 5 : 4 }) })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
           <span className="fv-from-k">{t("fv.from")}</span>
-          <span className="fv-from-v">{t(`fv.from.${favFrom}` as MessageKey)}</span>
+          <span className="fv-from-v">{t(`fv.from.${favFrom}` as MessageKey, { n: favFrom === "five" ? 5 : 4 })}</span>
           <Icon name="down" size="xs" />
         </Button>
         {fromMenu.state ? (
           <Menu
-            entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey), onSelect: () => setPrefs({ favFrom: f }) }))}
+            entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey, { n: f === "five" ? 5 : 4 }), onSelect: () => setPrefs({ favFrom: f }) }))}
             anchor={fromMenu.state.anchor}
             label={t("fv.from")}
             onClose={fromMenu.close}
@@ -234,7 +234,7 @@ function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
       action={
         five ? (
           <Button variant="ghost" size="sm" className="section-action" onClick={onAll5}>
-            {t("fv.top.all", { n: num(five) })}
+            {t("fv.top.all", { s: 5, n: num(five) })}
             <Icon name="chev" size="xs" className="fv-chev mirror" />
           </Button>
         ) : undefined
