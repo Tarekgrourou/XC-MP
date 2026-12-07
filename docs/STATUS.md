@@ -1,7 +1,7 @@
 # XC-MP · build status
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-06: Stage E (Genre and Decade pages) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-07: Stage F (Home, Rating, Favorites) built, gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
@@ -10,7 +10,8 @@ Updated 2026-12-06: Stage E (Genre and Decade pages) built, gate waiting for Tar
 | C | Albums Grid / List / Split (CR-05), Ctrl + scroll 7→3, 512 px thumbnails, CR-12 grid menu, CR-13 empty state, Playlists page (CR-06) | Built, gate in `docs/verification/1.1-c/numbers.md` |
 | D | Album, Artist and Playlist pages (CR-09): info column, cards, Plays, sorts, narrow layout | Built, gate in `docs/verification/1.1-d/numbers.md` |
 | E | Genre and Decade pages (CR-10): header, Albums / Songs, letter rail, year jump row, genre and decade pins | Built, gate in `docs/verification/1.1-e/numbers.md` |
-| F–H | Home + Rating, Windows integration, strings + release | Not started |
+| F | Home per CR-07 + first run, Rating (CR-08), Favorites Overview · Loved & rated · Habits (CR-17) | Built, gate in `docs/verification/1.1-f/numbers.md` |
+| G–H | Windows integration, strings + release | Not started |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
@@ -51,6 +52,13 @@ Stage E build notes (for F onwards):
 - **Pages** (`src/pages/group/`): Albums is `AlbumsPage` with `GroupGridHooks` (sort, top, view, jump, top-row index); Songs is the Browse › Songs table with `scopeTotal` (counts of the page, no "Filtered"). Memory in Browse prefs: `groupView`, `genreAlbumsSort`, `decadeAlbumsSort`.
 - **Pins:** kinds `genre` (ref = folded name, "0" = No genre tag) and `decade` (ref = first year); names come from the UI (`group-name.ts`).
 - **Build values (no 1.1 tokens):** header tile `art-md` (G4 96). No heart (approved). Year row stays LTR in RTL.
+
+Stage F build notes (for G onwards):
+- **DB v8:** `tracks.rated_at` (ratings from before v8 have none and sort last). Rating stays in the app DB only.
+- **Backend:** `home.rs` (`home_data`, Rediscover shuffle per day), `favorites.rs` (`favorites_summary`, `favorites_loved` with chips and `withDates`, `favorites_play_ids`), `habits.rs` (`habits(period, tzMin)`, `habits_forgotten_ids`). Habits counts plays per track first (`PC`), then joins. `home_data`, `habits*`, `favorites_summary` and `favorites_loved` are async commands (off the UI thread).
+- **Pages:** `src/pages/favorites/` (`FavoritesPage` Overview, `LovedTab`, `HabitsTab`; Ctrl 1–3). The 1.0 Favorites page is gone; `AllMusic.tsx` / `ArtistsPage.tsx` stay for Browse. Prefs: `favFrom`.
+- **Crash fix:** Browse genre / rail sorts were not total orders; a panic in a sync command aborts the app through WebView2. Every comparator must be a total order (`browse.rs` test `real_db` runs all sorts on a real-library copy when `XCMP_TEST_DB` is set).
+- **Numbers in strings:** digits in Arabic strings are `{n}` placeholders so they follow the Digits setting.
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
