@@ -12,6 +12,7 @@ pub mod classify;
 pub mod db;
 pub mod desktop;
 pub mod media;
+pub mod taskbar;
 pub mod details;
 pub mod identity;
 pub mod library;
@@ -1004,6 +1005,7 @@ pub fn run() {
             };
             let cfg = desktop::read_prefs(&prefs_path);
             let hidden = desktop::start_hidden(&cfg);
+            taskbar::setup(app.handle(), cfg.thumb_buttons);
             if let Err(e) = desktop::setup(app.handle(), cfg) {
                 log::error!("tray: {e}");
             }
@@ -1027,7 +1029,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            prefs_file, desktop::desktop_config,
+            prefs_file, desktop::desktop_config, taskbar::taskbar_icons,
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,

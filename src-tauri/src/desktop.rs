@@ -402,6 +402,7 @@ pub fn on_player(app: &AppHandle, s: &PlayerState) {
     let s2 = s.clone();
     let _ = app.run_on_main_thread(move || {
         refresh(&app2);
+        crate::taskbar::set_playing(s2.state == Play::Playing, s2.track.is_some());
         crate::media::update(&s2, cover.as_ref(), track_changed);
     });
 }
@@ -471,6 +472,8 @@ pub fn desktop_config(app: AppHandle, cfg: Config, labels: Labels) {
     if let Some(t) = tray(&app) {
         let _ = t.set_visible(cfg.tray_icon);
     }
+    let l = with(|d| d.labels.clone()).unwrap_or_default();
+    crate::taskbar::configure(cfg.thumb_buttons, &l.previous, &l.play, &l.pause, &l.next);
     if old.as_ref().map(|o| o.sign_in) != Some(cfg.sign_in) || old.is_none() {
         set_sign_in(&app, cfg.sign_in);
     }
