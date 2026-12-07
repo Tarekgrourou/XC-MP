@@ -2,6 +2,7 @@
 // was checked against its D1–D8 and plural table on 2026-12-03. Every key of en.ts, every plural in all six categories
 // (zero, one, two, few 3–10, many 11–99, other 100+). Titles and names from the library are never translated.
 // Technical values (kbps, kHz, bit, sizes, times, shortcuts) stay Western; {n} follows the Digits setting.
+// 1.1 keys (new or changed) are drafts pending native review (CR-16): listed in docs/i18n/ar-1.1-review.md.
 import type { Catalogue } from "./en";
 
 // counted nouns (glossary § Plural forms); one / two carry the number in the word
@@ -275,7 +276,7 @@ export const ar: Catalogue = {
   "detail.progress.all": "شُغّلت كلها ({total})",
   "detail.rating": "تقييمك",
   "detail.rating.avg": "متوسط {n} مقيّمة",
-  "detail.rating.label": "المتوسط {avg} من 5، {n} مقيّمة",
+  "detail.rating.label": "المتوسط {avg} من {max}، {n} مقيّمة",
   "detail.inPlaylists": "في قوائم التشغيل",
   "detail.todayAt": "اليوم، {time}",
   "detail.yesterdayAt": "أمس، {time}",
@@ -359,13 +360,13 @@ export const ar: Catalogue = {
   "home.resume.next": "التالية: المقطوعة {n} · {title}",
   "home.resume.progress": "شُغّلت {heard} من {n} · بقي {left}",
   "home.unfinished.title": "لم تكتمل أيضًا · تقريبي",
-  "home.unfinished.approxTip": "محسوبة من مرات التشغيل في آخر 30 يومًا، لذا هي تقديرية.",
+  "home.unfinished.approxTip": "محسوبة من مرات التشغيل في آخر {days} يومًا، لذا هي تقديرية.",
   "home.unfinished.approx": "~{heard} من {n}",
-  "home.added.recent": "ألبومات أُضيفت في آخر 30 يومًا · {n}",
+  "home.added.recent": "ألبومات أُضيفت في آخر {days} يومًا · {n}",
   "home.added.newest": "أحدث الألبومات في مكتبتك",
   "home.added.fileDate": "حسب تاريخ الملف · وصل كل شيء في الفحص الأول، لذا تأتي أحدث الملفات أولًا",
   "home.rediscover.never": "ألبومات لم تشغّلها قط · ترتيب جديد كل يوم",
-  "home.rediscover.stale": "ألبومات لم تشغّلها منذ 6 أشهر · ترتيب جديد كل يوم",
+  "home.rediscover.stale": "ألبومات لم تشغّلها منذ {months} أشهر · ترتيب جديد كل يوم",
   "home.rediscover.refresh": "ترتيب جديد لليوم",
   "home.rotation.plays": { zero: "بلا تشغيل", one: "تشغيل واحد", two: "تشغيلان", few: "{n} تشغيلات", many: "{n} تشغيلًا", other: "{n} تشغيل" },
   "home.first.eyebrow": "مكتبتك",
@@ -377,7 +378,7 @@ export const ar: Catalogue = {
   "home.cont.progress": "التقدم في الألبوم",
   "home.unfinished.resume": "متابعة {title}",
   "home.rotation": "الأكثر تكرارًا",
-  "home.rotation.note": "الأكثر تشغيلًا في آخر 30 يومًا · من {n} تشغيل",
+  "home.rotation.note": "الأكثر تشغيلًا في آخر {days} يومًا · من {n} تشغيل",
   "home.rotation.rank": "رقم {rank}: {title}",
   "home.added": "جديد في مكتبتك",
   "home.added.seeAll": "عرض الكل",

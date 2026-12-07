@@ -108,7 +108,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
   if (!h) return <div className="page ho-page" />;
   const first = h.playsTotal === 0;
   const tracks = t("allMusic.meta.tracks", { n: h.tracks });
-  const addedNote = h.addedFileDate ? t("home.added.fileDate") : h.addedNewest ? t("home.added.newest") : t("home.added.recent", { n: num(h.addedTotal) });
+  const addedNote = h.addedFileDate ? t("home.added.fileDate") : h.addedNewest ? t("home.added.newest") : t("home.added.recent", { n: num(h.addedTotal), days: 30 });
   const addedSub = (a: AlbumRow) => {
     const when = (a as AlbumRow & { when?: number }).when;
     return [a.artist, !h.addedFileDate && when ? relative(when, h.now) : null].filter(Boolean).join(" · ");
@@ -147,7 +147,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
         <Section
           id="red"
           title={t("home.rediscover")}
-          note={t(h.rediscoverNever ? "home.rediscover.never" : "home.rediscover.stale")}
+          note={h.rediscoverNever ? t("home.rediscover.never") : t("home.rediscover.stale", { months: 6 })}
           action={
             <>
               <IconButton icon="rescan" size="sm" label={t("home.rediscover.refresh")} onClick={refresh} />
@@ -253,7 +253,7 @@ function Resume({ u, others, tracks }: { u: Unfinished; others: Unfinished[]; tr
         <div className="ho-hero-side">
           <span className="t-caption ho-eyebrow ho-approx">
             {t("home.unfinished.title")}
-            <span title={t("home.unfinished.approxTip")} aria-label={t("home.unfinished.approxTip")} role="img">
+            <span title={t("home.unfinished.approxTip", { days: 30 })} aria-label={t("home.unfinished.approxTip", { days: 30 })} role="img">
               <Icon name="info" size="xs" />
             </span>
           </span>
@@ -308,7 +308,7 @@ function Rotation({ list, plays30 }: { list: HomeRotation[]; plays30: number }) 
     e.preventDefault();
   };
   return (
-    <Section id="rot" title={t("home.rotation")} note={t("home.rotation.note", { n: num(plays30) })} action={<PlayButton onClick={() => playAt(0)} />}>
+    <Section id="rot" title={t("home.rotation")} note={t("home.rotation.note", { n: num(plays30), days: 30 })} action={<PlayButton onClick={() => playAt(0)} />}>
       <ol className="ho-rot" onKeyDown={onKey} aria-label={t("home.rotation")}>
         {list.map((r, i) => (
           <li

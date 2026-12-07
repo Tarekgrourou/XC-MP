@@ -75,7 +75,7 @@ export function ordinal(n: number): string {
 export function RatingValue({ avg, n }: { avg: number; n: number }) {
   const full = Math.round(avg);
   return (
-    <span className="dt-rating" aria-label={t("detail.rating.label", { avg: avg.toFixed(1), n })}>
+    <span className="dt-rating" aria-label={t("detail.rating.label", { avg: Math.round(avg * 10) / 10, max: 5, n })}>
       <span className="dt-stars" aria-hidden>
         {[1, 2, 3, 4, 5].map((i) => (
           <Icon key={i} name={i <= full ? "star-f" : "star"} size="xs" />
