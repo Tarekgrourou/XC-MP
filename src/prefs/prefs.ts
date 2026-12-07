@@ -77,7 +77,19 @@ export interface Prefs {
   lmArtLast: boolean;
   /** Mini player window: always on top. */
   miniTop: boolean;
+  /** Settings › General (CR-14): Close button, tray icon, taskbar thumbnail buttons, launch at sign-in (Start
+   *  minimized = that launch opens to the tray), sleep timer default length (min) and fade at the end. */
+  closeButton: "tray" | "quit";
+  trayIcon: boolean;
+  thumbButtons: boolean;
+  signIn: boolean;
+  startMinimized: boolean;
+  sleepMin: number;
+  sleepFade: boolean;
 }
+
+/** Sleep timer lengths, minutes (tray menu and Settings › General › Default length). */
+export const SLEEP_LENGTHS = [15, 30, 45, 60, 90, 120];
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
   sidebarW: PANEL_LIMITS.sidebar.def,
@@ -114,6 +126,13 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   lmLast: "fs",
   lmArtLast: true,
   miniTop: true,
+  closeButton: "tray",
+  trayIcon: true,
+  thumbButtons: true,
+  signIn: false,
+  startMinimized: false,
+  sleepMin: 30,
+  sleepFade: true,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -176,6 +195,13 @@ function sanitize(p: Partial<Prefs>): Prefs {
     lmLast: pick(p.lmLast, ["fs", "mini"] as const, DEFAULTS.lmLast),
     lmArtLast: typeof p.lmArtLast === "boolean" ? p.lmArtLast : DEFAULTS.lmArtLast,
     miniTop: typeof p.miniTop === "boolean" ? p.miniTop : DEFAULTS.miniTop,
+    closeButton: pick(p.closeButton, ["tray", "quit"] as const, DEFAULTS.closeButton),
+    trayIcon: typeof p.trayIcon === "boolean" ? p.trayIcon : DEFAULTS.trayIcon,
+    thumbButtons: typeof p.thumbButtons === "boolean" ? p.thumbButtons : DEFAULTS.thumbButtons,
+    signIn: typeof p.signIn === "boolean" ? p.signIn : DEFAULTS.signIn,
+    startMinimized: typeof p.startMinimized === "boolean" ? p.startMinimized : DEFAULTS.startMinimized,
+    sleepMin: SLEEP_LENGTHS.includes(p.sleepMin as number) ? (p.sleepMin as number) : DEFAULTS.sleepMin,
+    sleepFade: typeof p.sleepFade === "boolean" ? p.sleepFade : DEFAULTS.sleepFade,
   };
 }
 

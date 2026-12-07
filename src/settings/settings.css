@@ -75,6 +75,10 @@
   min-block-size: var(--row-settings-min);
   padding: var(--space-200) var(--space-300) var(--space-200) var(--space-500);
 }
+/* a row that depends on the one above (Start minimized under Launch at sign-in, G5 07) */
+.set-row[data-sub] {
+  padding-inline-start: calc(var(--space-500) * 2);
+}
 .set-row + .set-row {
   border-block-start: var(--border-1) solid var(--border-subtle);
 }

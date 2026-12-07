@@ -5,10 +5,10 @@ import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
-import { Segmented } from "../ui/controls";
+import { Segmented, Toggle } from "../ui/controls";
 import { ToolButton } from "../pages/TableControls";
 import { t, type MessageKey } from "../i18n";
-import { PREF_DEFAULTS, setPrefs, usePrefs, type Prefs } from "../prefs/prefs";
+import { PREF_DEFAULTS, SLEEP_LENGTHS, setPrefs, usePrefs, type Prefs } from "../prefs/prefs";
 import { TOKENS } from "../styles/token-names";
 import { player, type OutputDevice } from "../library/player";
 import { setHideUnavailable } from "../library/status";
@@ -52,12 +52,12 @@ export function SettingsHost() {
 // ---------- rows ----------
 /** XC-SettingsGroup row: label + help on the start side, control on the end side, accent dot when changed. */
 /** `status`: the help line announces changes (an action's result shown in place). */
-export function Row({ label, help, modified, status, children }: { label: string; help?: string; modified?: boolean; status?: boolean; children: (ids: { labelId: string; helpId?: string }) => ReactNode }) {
+export function Row({ label, help, modified, status, sub, children }: { label: string; help?: string; modified?: boolean; status?: boolean; sub?: boolean; children: (ids: { labelId: string; helpId?: string }) => ReactNode }) {
   const id = useId();
   const labelId = `${id}-l`;
   const helpId = help ? `${id}-h` : undefined;
   return (
-    <div className="set-row">
+    <div className="set-row" data-sub={sub || undefined}>
       <div className="set-row-text">
         <span id={labelId} className="t-body set-row-label">
           {label}
@@ -95,15 +95,58 @@ export function SegRow<K extends keyof Prefs>({ k, label, help, options }: { k: 
 const opts = <T extends string>(values: readonly T[], key: (v: T) => MessageKey) => values.map((value) => ({ value, label: t(key(value)) }));
 
 // ---------- groups ----------
-function General() {
+/** A switch row bound to one boolean pref. */
+function ToggleRow({ k, label, help, helpN, disabled, sub }: { k: "trayIcon" | "thumbButtons" | "signIn" | "startMinimized" | "sleepFade"; label: MessageKey; help?: MessageKey; helpN?: number; disabled?: boolean; sub?: boolean }) {
+  const prefs = usePrefs();
   return (
-    <Group title={t("set.grp.startup")}>
-      <SegRow k="openOn" label="set.openOn" help="set.openOn.help" options={[
-        { value: "home", label: t("set.openOn.home") },
-        { value: "last", label: t("set.openOn.last") },
-        { value: "browse", label: t("nav.browse") },
-      ]} />
-    </Group>
+    <Row label={t(label)} help={help ? t(help, { n: helpN ?? 0 }) : undefined} modified={prefs[k] !== PREF_DEFAULTS[k]} sub={sub}>
+      {({ labelId, helpId }) => <Toggle checked={prefs[k]} onChange={(v) => setPrefs({ [k]: v })} labelledBy={labelId} describedBy={helpId} disabled={disabled} />}
+    </Row>
+  );
+}
+
+function SleepLengthRow() {
+  const prefs = usePrefs();
+  const menu = useMenu();
+  const entries: MenuEntry[] = SLEEP_LENGTHS.map((m) => ({ id: String(m), label: t("set.sleep.min", { n: m }), checked: prefs.sleepMin === m, onSelect: () => setPrefs({ sleepMin: m }) }));
+  return (
+    <Row label={t("set.sleepLen")} help={t("set.sleepLen.help")} modified={prefs.sleepMin !== PREF_DEFAULTS.sleepMin}>
+      {({ labelId }) => (
+        <>
+          <ToolButton onOpen={(el) => menu.openFromButton(el, "end")} expanded={!!menu.state} labelledBy={labelId}>
+            <span className="tm-tbtn-val">{t("set.sleep.min", { n: prefs.sleepMin })}</span>
+          </ToolButton>
+          {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("set.sleepLen")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+        </>
+      )}
+    </Row>
+  );
+}
+
+// 1.1 (CR-14, G5 07): Window, Start-up and Sleep timer. "Open on start" (1.0) stays first in Start-up.
+function General() {
+  const prefs = usePrefs();
+  return (
+    <>
+      <Group title={t("set.grp.window")}>
+        <SegRow k="closeButton" label="set.closeBtn" help="set.closeBtn.help" options={opts(["tray", "quit"] as const, (v) => `set.closeBtn.${v}`)} />
+        <ToggleRow k="trayIcon" label="set.tray" help="set.tray.help" />
+        <ToggleRow k="thumbButtons" label="set.thumb" help="set.thumb.help" />
+      </Group>
+      <Group title={t("set.grp.startup")}>
+        <SegRow k="openOn" label="set.openOn" help="set.openOn.help" options={[
+          { value: "home", label: t("set.openOn.home") },
+          { value: "last", label: t("set.openOn.last") },
+          { value: "browse", label: t("nav.browse") },
+        ]} />
+        <ToggleRow k="signIn" label="set.signIn" help="set.signIn.help" />
+        <ToggleRow k="startMinimized" label="set.startMin" help="set.startMin.help" disabled={!prefs.signIn || !prefs.trayIcon} sub />
+      </Group>
+      <Group title={t("set.grp.sleep")}>
+        <SleepLengthRow />
+        <ToggleRow k="sleepFade" label="set.sleepEnd" help="set.sleepEnd.help" helpN={10} />
+      </Group>
+    </>
   );
 }
 
