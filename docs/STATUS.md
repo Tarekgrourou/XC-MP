@@ -1,7 +1,7 @@
 # XC-MP · build status
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-07: Stage G (Windows integration) built, manual gate waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-07: all stages A–H built; **1.1.0-rc.1** installer ready, install and manual checks waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
@@ -12,7 +12,7 @@ Updated 2026-12-07: Stage G (Windows integration) built, manual gate waiting for
 | E | Genre and Decade pages (CR-10): header, Albums / Songs, letter rail, year jump row, genre and decade pins | Built, gate in `docs/verification/1.1-e/numbers.md` |
 | F | Home per CR-07 + first run, Rating (CR-08), Favorites Overview · Loved & rated · Habits (CR-17) | Built, gate in `docs/verification/1.1-f/numbers.md` |
 | G | Settings › General, tray, close-to-tray, launch at sign-in, sleep timer, media keys + SMTC, taskbar buttons, Open with (CR-14, CR-15) | Built, manual checklist in `docs/verification/1.1-g/checklist.md` |
-| H | Strings + release | Not started |
+| H | Strings (CR-16 drafts listed for review), RTL pass on every new screen, CHANGELOG, version 1.1.0-rc.1, installer | Built, gate in `docs/verification/1.1-h/numbers.md` |
 
 Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
 
