@@ -1022,7 +1022,10 @@ pub fn run() {
             if !hidden {
                 desktop::show_window(app.handle());
             }
-            media::setup(app.handle());
+            // media keys + overlay: not for throwaway libraries (XCMP_DB), so a bench or gate app never takes the user's keys
+            if std::env::var_os("XCMP_DB").is_none() {
+                media::setup(app.handle());
+            }
             // started by Open with: play the file (after the restored session, which it replaces)
             open::open(app.handle(), std::env::args().collect());
             Ok(())
