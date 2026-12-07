@@ -8,11 +8,15 @@ use serde::Deserialize;
 use std::path::Path;
 use std::sync::Mutex;
 use tauri::image::Image;
-use tauri::menu::{IconMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use std::time::{Duration, Instant};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
 const TRAY: &str = "main";
+/// Sleep timer lengths in minutes (the UI's SLEEP_LENGTHS; labels come in the same order).
+const SLEEP_LENGTHS: [u32; 6] = [15, 30, 45, 60, 90, 120];
+const FADE: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -51,12 +55,36 @@ pub struct Labels {
     pub quit: String,
     pub playing: String,
     pub paused: String,
+    pub sleep: String,
+    pub sleep_off: String,
+    pub sleep_default: String,
+    /// "{n} min left"
+    pub sleep_left: String,
+    /// one per SLEEP_LENGTHS, "15 min" …
+    pub sleep_lens: Vec<String>,
+    /// Arabic interface with Arabic-Indic digits (Settings › Language & region)
+    pub arabic_digits: bool,
 }
 
 impl Default for Labels {
     fn default() -> Self {
         let s = |x: &str| x.to_string();
-        Labels { play: s("Play"), pause: s("Pause"), next: s("Next"), previous: s("Previous"), show: s("Show XC-MP"), quit: s("Quit XC-MP"), playing: s("Playing"), paused: s("Paused") }
+        Labels {
+            play: s("Play"),
+            pause: s("Pause"),
+            next: s("Next"),
+            previous: s("Previous"),
+            show: s("Show XC-MP"),
+            quit: s("Quit XC-MP"),
+            playing: s("Playing"),
+            paused: s("Paused"),
+            sleep: s("Sleep timer"),
+            sleep_off: s("Off"),
+            sleep_default: s("Default"),
+            sleep_left: s("{n} min left"),
+            sleep_lens: SLEEP_LENGTHS.iter().map(|m| format!("{m} min")).collect(),
+            arabic_digits: false,
+        }
     }
 }
 
@@ -68,11 +96,19 @@ struct Now {
     art: Option<(i64, Image<'static>)>,
 }
 
+struct Sleep {
+    end: Instant,
+    len: u32,
+}
+
 struct Desktop {
     cfg: Config,
     labels: Labels,
     now: Now,
     light_taskbar: bool,
+    sleep: Option<Sleep>,
+    /// bumped on every start / stop: a timer thread ends when its generation is gone
+    sleep_gen: u64,
 }
 
 static DESKTOP: Mutex<Option<Desktop>> = Mutex::new(None);
@@ -102,7 +138,7 @@ pub fn start_hidden(cfg: &Config) -> bool {
 
 pub fn setup(app: &AppHandle, cfg: Config) -> tauri::Result<()> {
     let light = taskbar_light();
-    *DESKTOP.lock().unwrap_or_else(|e| e.into_inner()) = Some(Desktop { cfg: cfg.clone(), labels: Labels::default(), now: Now::default(), light_taskbar: light });
+    *DESKTOP.lock().unwrap_or_else(|e| e.into_inner()) = Some(Desktop { cfg: cfg.clone(), labels: Labels::default(), now: Now::default(), light_taskbar: light, sleep: None, sleep_gen: 0 });
     let menu = build_menu(app)?;
     let tray = TrayIconBuilder::with_id(TRAY)
         .icon(tray_image(light))
@@ -164,11 +200,17 @@ fn on_menu(app: &AppHandle, id: &str) {
         "prev" => st.player.previous(),
         "show" => show_window(app),
         "quit" => quit(app),
-        _ => {}
+        "sleep:off" => stop_sleep(app),
+        id => {
+            if let Some(m) = id.strip_prefix("sleep:").and_then(|m| m.parse::<u32>().ok()) {
+                start_sleep(app, m);
+            }
+        }
     }
 }
 
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let (sleep_len, sleep_left, default_len) = with(|d| (d.sleep.as_ref().map(|s| s.len), d.sleep.as_ref().map(|s| minutes_left(s.end)), d.cfg.sleep_min)).unwrap_or((None, None, 30));
     let (labels, now_line, art, playing, loaded) = with(|d| {
         let line = d.now.track.as_ref().map(|(_, title, artist, album, _)| {
             let sub: Vec<&str> = [artist.as_deref(), album.as_deref()].into_iter().flatten().collect();
@@ -191,10 +233,100 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     menu.append(&MenuItem::with_id(app, "next", &labels.next, loaded, None::<&str>)?)?;
     menu.append(&MenuItem::with_id(app, "prev", &labels.previous, loaded, None::<&str>)?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
+    // Sleep timer › (CR-15): the time left while it runs, Off, then the lengths; the Settings default is marked
+    let sleep = Submenu::with_id(app, "sleep", &labels.sleep, true)?;
+    if let Some(left) = sleep_left {
+        let text = digits(&labels.sleep_left.replace("{n}", &left.to_string()), labels.arabic_digits);
+        sleep.append(&MenuItem::with_id(app, "sleep:left", text, false, None::<&str>)?)?;
+        sleep.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    sleep.append(&CheckMenuItem::with_id(app, "sleep:off", &labels.sleep_off, true, sleep_len.is_none(), None::<&str>)?)?;
+    for (i, m) in SLEEP_LENGTHS.iter().enumerate() {
+        let base = labels.sleep_lens.get(i).cloned().unwrap_or_else(|| format!("{m} min"));
+        let text = if *m == default_len { format!("{base} · {}", labels.sleep_default) } else { base };
+        sleep.append(&CheckMenuItem::with_id(app, format!("sleep:{m}"), text, true, sleep_len == Some(*m), None::<&str>)?)?;
+    }
+    menu.append(&sleep)?;
     menu.append(&MenuItem::with_id(app, "show", &labels.show, true, None::<&str>)?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&MenuItem::with_id(app, "quit", &labels.quit, true, None::<&str>)?)?;
     Ok(menu)
+}
+
+fn minutes_left(end: Instant) -> u64 {
+    end.saturating_duration_since(Instant::now()).as_secs().div_ceil(60)
+}
+
+fn digits(s: &str, arabic: bool) -> String {
+    if !arabic {
+        return s.into();
+    }
+    s.chars().map(|c| c.to_digit(10).and_then(|d| char::from_u32(0x0660 + d)).unwrap_or(c)).collect()
+}
+
+/// Sleep timer (CR-14): after `min` minutes pause; with "At the end" on, fade out over the last 10 seconds. The
+/// volume the UI set is put back after the pause, so the next play starts at it.
+fn start_sleep(app: &AppHandle, min: u32) {
+    let Some(my_gen) = with(|d| {
+        d.sleep_gen += 1;
+        d.sleep = Some(Sleep { end: Instant::now() + Duration::from_secs(min as u64 * 60), len: min });
+        d.sleep_gen
+    }) else {
+        return;
+    };
+    refresh(app);
+    let app = app.clone();
+    let _ = std::thread::Builder::new().name("sleep-timer".into()).spawn(move || {
+        let mut faded = false;
+        let mut shown = u64::MAX;
+        loop {
+            std::thread::sleep(Duration::from_millis(100));
+            let Some(Some((end, fade))) = with(|d| (d.sleep_gen == my_gen).then(|| d.sleep.as_ref().map(|s| (s.end, d.cfg.sleep_fade))).flatten()) else {
+                break;
+            };
+            let Some(st) = app.try_state::<crate::AppState>() else { break };
+            let left = end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                st.player.set_paused(true);
+                std::thread::sleep(Duration::from_millis(400)); // let the output drain before the volume comes back
+                st.player.fade(1.0);
+                faded = false;
+                with(|d| {
+                    if d.sleep_gen == my_gen {
+                        d.sleep = None;
+                    }
+                });
+                let app2 = app.clone();
+                let _ = app.run_on_main_thread(move || refresh(&app2));
+                break;
+            }
+            if fade && left <= FADE {
+                st.player.fade(left.as_secs_f32() / FADE.as_secs_f32());
+                faded = true;
+            }
+            // the time left in the menu, once a minute
+            let m = minutes_left(end);
+            if m != shown {
+                shown = m;
+                let app2 = app.clone();
+                let _ = app.run_on_main_thread(move || refresh(&app2));
+            }
+        }
+        // stopped or replaced during the fade: full volume again
+        if faded {
+            if let Some(st) = app.try_state::<crate::AppState>() {
+                st.player.fade(1.0);
+            }
+        }
+    });
+}
+
+fn stop_sleep(app: &AppHandle) {
+    with(|d| {
+        d.sleep_gen += 1;
+        d.sleep = None;
+    });
+    refresh(app);
 }
 
 /// Menu text: `&` is the Win32 mnemonic marker, doubled to show as itself.
@@ -394,5 +526,13 @@ mod tests {
         assert_eq!((c.close_button.as_str(), c.tray_icon, c.sign_in, c.sleep_min, c.thumb_buttons), ("quit", false, true, 45, true));
         assert!(!c.close_to_tray());
         assert!(read_prefs(&dir.join("none.json")).close_to_tray(), "no prefs yet = defaults");
+    }
+
+    #[test]
+    fn sleep_minutes_and_digits() {
+        assert_eq!(minutes_left(Instant::now() + Duration::from_secs(61)), 2);
+        assert_eq!(minutes_left(Instant::now()), 0);
+        assert_eq!(digits("12 min", true), "١٢ min");
+        assert_eq!(digits("12 min", false), "12 min");
     }
 }

@@ -200,6 +200,8 @@ impl Feed for QueueFeed {
 pub struct Player {
     engine: Engine,
     s: Arc<Shared>,
+    /// the volume the UI last set (the sleep timer fades from it and puts it back)
+    volume: Mutex<(f32, bool)>,
 }
 
 impl Player {
@@ -219,7 +221,7 @@ impl Player {
         });
         let ev_shared = s.clone();
         let engine = Engine::start(Sink::Device(output_device), Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
-        let p = Player { engine, s };
+        let p = Player { engine, s, volume: Mutex::new((1.0, false)) };
         p.restore_session();
         // persist the session every few seconds when it changed (and on exit, via `save_session`)
         let saver = p.s.clone();
@@ -322,7 +324,16 @@ impl Player {
         self.changed(false);
     }
     pub fn set_volume(&self, volume: f32, muted: bool) {
+        *self.volume.lock().unwrap() = (volume, muted);
         self.engine.set_volume(volume, muted);
+    }
+    /// Sleep timer fade: scales the output without changing the volume the UI set.
+    pub fn fade(&self, factor: f32) {
+        let (v, m) = *self.volume.lock().unwrap();
+        self.engine.set_volume(v * factor.clamp(0.0, 1.0), m);
+    }
+    pub fn is_playing(&self) -> bool {
+        self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing)
     }
     pub fn set_shuffle(&self, on: bool) {
         let r = self.s.queue.lock().unwrap().set_shuffle(on);
