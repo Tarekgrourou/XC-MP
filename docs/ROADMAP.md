@@ -73,6 +73,12 @@ The app version is the only version.
 
 ## 2 · Version 1.1 · Polish round + design debt (design first)
 
+> **Status 2026-12-07:** built as **1.1.0-rc.1** on branch `1.1`, Stages A–H, from Design freeze 1.1 (2026-12-04). The rest of this section is the plan as written before the freeze.
+>
+> **Not in 1.1:**
+> - Taskbar progress bar and the selection-footer totals: CR-15 and the 1.1 screens do not include them.
+> - Everything in `docs/design/v1.1/PARKED-1.2.md`.
+
 **Order of work. Nothing is built before step 3:**
 1. **Claude Design exploration:** Home, Browse hub, Favorites as taste, the Rating component, and the Settings rows for tray, launch at sign-in and sleep timer. Use the library facts below.
 2. Review together and settle the open questions (Browse hub replacing the four sidebar entries; Moods).

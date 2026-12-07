@@ -18,6 +18,45 @@
 ### Change requests (open)
 - **CR-01 App icon (logged 2026-12-03).** The frozen v1.0 package has no app icon, so the Windows installer, taskbar and Start menu use a plain placeholder: `src-tauri/icons/placeholder.svg`, the disc from the sprite on a flat square, ink on the light surface. Tarek is making the real icon. To swap it in, save a 1024 × 1024 PNG as `src-tauri/icons/source.png` and run `npm run icons`, which regenerates every size. The design package should add the icon in v1.1.
 
+## 1.1.0-rc.1 · 2026-12-07
+
+Built from Design freeze 1.1 (2026-12-04; CR-02 to CR-17) on branch `1.1`. Gates are in `docs/verification/1.1-a` to `1.1-h`.
+
+**Library and data**
+- The database moves to v8 on first start (a one-time tag re-read runs in the background). It adds:
+  - ratings (app database only);
+  - multiple genres per track;
+  - release type, label and comment;
+  - the album artist fallback;
+  - when a playlist was last played;
+  - when a track was rated.
+- The migration first saves a backup of the old database file.
+- Going back to 1.0 on a v8 library is not supported: 1.0 does not check the version and would write to it as if it were v5.
+
+**Browsing**
+- New sidebar: Home · Browse · Albums · Favorites.
+- Browse hub: Songs, Artists, Genres and Decades, grouped or flat, with quality chips (Lossless · Hi-Res · Lossy) and an A–Z rail.
+- Albums: Grid, List and Split. Ctrl + scroll sets 7 to 3 covers across. In the grid, a click opens the inline preview and a double click opens the album page.
+- New Playlists page.
+- Album, Artist and Playlist pages have an info column and cards. Genre and Decade pages have Albums and Songs views and a year jump row.
+- Missing covers show the album's first letter.
+
+**Home, rating and Favorites**
+- Home has four sections: Resume, New in library, Rediscover and Heavy rotation. It also has a first-run state.
+- Tracks can be rated with 1 to 5 stars: from the Rating column, the context menu, keys 1–5 (0 clears) and the info panel.
+- The Favorites page has three tabs: Overview, Loved & rated, and Habits (your listening).
+
+**Windows**
+- Settings › General has Close button, tray icon, taskbar thumbnail controls, launch at sign-in, start minimized and sleep timer settings.
+- Tray icon with a menu: now playing, Pause, Next, Previous, Sleep timer, Show and Quit.
+- Close can minimize to the tray.
+- Sleep timer that fades out the last 10 s.
+- Media keys and the Windows media overlay.
+- Taskbar thumbnail buttons: Previous, Play/Pause, Next.
+- Open with: XC-MP is offered for audio files and M3U playlists, but never made the default. An opened file plays and the rest of its folder is queued. Files outside the library play without being added to it.
+
+**Strings:** the new Arabic strings are drafts pending native review (`docs/i18n/ar-1.1-review.md`).
+
 ## 1.0.0-rc.2 · 2026-12-04
 
 Fixes from rc.1 real-library testing (`docs/ISSUES.md`): A bugs, B design mismatches, C1 approved for v1. No new features, no design changes.
