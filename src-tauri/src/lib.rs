@@ -3,6 +3,7 @@ pub mod art;
 pub mod artists;
 pub mod collections;
 pub mod favorites;
+pub mod habits;
 pub mod home;
 pub mod lyrics;
 pub mod audio;
@@ -389,6 +390,17 @@ async fn track_lyrics(st: State<'_, AppState>, id: i64) -> Res<Option<lyrics::Ly
 #[tauri::command]
 fn library_ready(st: State<AppState>) -> Option<usize> {
     st.lib.ready()
+}
+
+/// Favorites › Habits (CR-17): `tz_min` = Date.getTimezoneOffset() for the When you listen grid.
+#[tauri::command]
+fn habits(st: State<AppState>, period: habits::Period, tz_min: i32) -> Res<habits::Habits> {
+    st.lib.habits(period, tz_min, 5, 4).map_err(err)
+}
+
+#[tauri::command]
+fn habits_forgotten_ids(st: State<AppState>) -> Res<Vec<i64>> {
+    st.lib.habits_forgotten_ids().map_err(err)
 }
 
 #[tauri::command]
@@ -995,7 +1007,7 @@ pub fn run() {
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
-            fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, favorite_albums_query, favorite_artists,
+            fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])

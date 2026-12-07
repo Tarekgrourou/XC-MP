@@ -164,7 +164,33 @@ export interface LovedView {
   dates: [number, number][];
 }
 
+export type HabitsPeriod = "days7" | "days30" | "months12" | "all";
+export interface HabitsTotals {
+  listenMs: number;
+  plays: number;
+  tracks: number;
+}
+export interface Habits {
+  ms: number;
+  from?: number;
+  to: number;
+  days: number;
+  now: HabitsTotals;
+  prev?: HabitsTotals;
+  newTracks: number;
+  lovedPlays: number;
+  /** [Mon = 0 … Sun][hour] */
+  grid: number[][];
+  topArtists: (ArtistRow & { playsIn: number })[];
+  topAlbums: (AlbumRow & { playsIn: number })[];
+  topGenres: { id: number; name: string; playsIn: number }[];
+  forgotten: (TrackRow & { last?: number })[];
+  forgottenTotal: number;
+}
+
 export const favorites = {
+  habits: (period: HabitsPeriod) => invoke<Habits>("habits", { period, tzMin: new Date().getTimezoneOffset() }),
+  forgottenIds: () => invoke<number[]>("habits_forgotten_ids"),
   overview: () => invoke<FavOverview>("favorites_overview"),
   artists: () => invoke<ArtistRow[]>("favorite_artists"),
   summary: () => invoke<FavSummary>("favorites_summary"),

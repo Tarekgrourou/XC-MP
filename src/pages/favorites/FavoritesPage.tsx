@@ -24,11 +24,12 @@ import { trackMenu } from "../CompactTracks";
 import { PropertiesDialog } from "../PropertiesDialog";
 import { Section } from "../home/HomePage";
 import { LovedTab } from "./LovedTab";
+import { HabitsTab } from "./HabitsTab";
 import "../home/home.css";
 import "./favorites.css";
 
-type Tab = "overview" | "loved";
-const TABS: Tab[] = ["overview", "loved"];
+type Tab = "overview" | "loved" | "habits";
+const TABS: Tab[] = ["overview", "loved", "habits"];
 const FROM: PlayFrom[] = ["loved", "lovedFourUp", "five"];
 
 /** "today" · "yesterday" · a date, by the local day. */
@@ -66,7 +67,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   };
   const onKey = (e: KeyboardEvent) => {
     if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
-    const i = ["1", "2"].indexOf(e.key);
+    const i = ["1", "2", "3"].indexOf(e.key);
     if (i < 0) return;
     e.preventDefault();
     choose(TABS[i]);
@@ -80,28 +81,22 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
         <h1 className="t-title-1">{t("fv.title")}</h1>
         {sum ? <span className="t-meta page-meta">{t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) })}</span> : null}
       </header>
-      {nothing ? (
-        <Empty />
-      ) : (
-        <>
-          <div className="fv-tabs">
-            <Tabs<Tab>
-              look="underline"
-              idPrefix="fv"
-              label={t("fv.tabs")}
-              value={tab}
-              onChange={(v) => choose(v)}
-              tabs={TABS.map((k, i) => {
-                const label = t(`fv.tab.${k}` as MessageKey);
-                return { value: k, label, count: k === "loved" ? sum?.all : undefined, hint: t("fv.tab.hint", { label, n: i + 1 }), keys: `Control+${i + 1}` };
-              })}
-            />
-          </div>
-          <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-            {sum === null ? null : tab === "overview" ? <Overview sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} /> : <LovedTab entry={entry} scrollRef={scrollRef} />}
-          </div>
-        </>
-      )}
+      <div className="fv-tabs">
+        <Tabs<Tab>
+          look="underline"
+          idPrefix="fv"
+          label={t("fv.tabs")}
+          value={tab}
+          onChange={(v) => choose(v)}
+          tabs={TABS.map((k, i) => {
+            const label = t(`fv.tab.${k}` as MessageKey);
+            return { value: k, label, count: k === "loved" ? sum?.all : undefined, hint: t("fv.tab.hint", { label, n: i + 1 }), keys: `Control+${i + 1}` };
+          })}
+        />
+      </div>
+      <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
+        {sum === null ? null : tab === "habits" ? <HabitsTab /> : nothing ? <Empty /> : tab === "overview" ? <Overview sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} /> : <LovedTab entry={entry} scrollRef={scrollRef} />}
+      </div>
     </div>
   );
 }
