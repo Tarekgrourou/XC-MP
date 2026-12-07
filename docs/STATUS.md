@@ -34,7 +34,7 @@ Stage B build notes (for C onwards):
 Stage C build notes (for D onwards):
 - **DB v7:** `playlists.played_at`, set when playback starts from a playlist (Play, Shuffle, a row on its page). `playlists_list` returns `mosaic` (first 4 different albums) for every playlist.
 - **Albums** (`AlbumsPage.tsx` holds the data, selection and menus; `AlbumList.tsx`, `AlbumSplit.tsx`): one Rust album view feeds all three views. `albums_selection(view_id, positions | null)` returns album and track ids in view order. Prefs: `albumsView`, `albumsAcross` (null = fitted to the width as in 1.0), `albumsTipSeen`, `albumsListCols`; `albumsFormat` is now `all · lossless · hiRes · lossy` (1.0 `"flac"` maps to Lossless). Nav entry `splitId` keeps the Split's current album.
-- **Inline preview is gone** from the Albums page and from the 1.0 Favorites › Albums grid, which shares `AlbumsPage`. Small grids (Home, Artist) still use `AlbumGrid` + `AlbumPreview`.
+- **Inline preview:** back on the Albums grid since 2026-12-07 (Tarek): a click opens it under the card's row, a double click or Enter opens the album page, and Ctrl / Shift + click selects. Genre and Decade album grids share this. Small grids (Home, Artist) use `AlbumGrid` + `AlbumPreview`.
 - **Thumbnails:** 256 · 512 · 600. 512 is made only when a tile is wider than 256 device px.
 - **Playlists page:** route `playlists`, "All playlists" row first in the sidebar Playlists tab, pref `playlistsSort`.
 - **Build values (no 1.1 tokens):** List / Split covers `art.xs` (32, G3 draws 40); List Time column `col.format-min` (fits "1 h 19 min"); Split list `panel-w` wide, narrow below `panel-w-min`; readout pill in ink (primary-button colours).

@@ -14,7 +14,7 @@ import { Icon } from "../../ui/Icon";
 
 export interface CardHandlers {
   toggle: (i: number, a: AlbumRow) => void;
-  /** Albums page: a click acts at once (no preview), with its modifiers */
+  /** Albums page: Ctrl / Shift + click select, with these modifiers (a plain click previews, as everywhere) */
   click?: (i: number, a: AlbumRow, mods: { ctrl: boolean; shift: boolean }) => void;
   open: (a: AlbumRow) => void;
   setCtx: (c: { x: number; y: number; a: AlbumRow; opener: HTMLElement }) => void;
@@ -111,7 +111,7 @@ export const Card = memo(function Card({
       tabIndex={focused ? 0 : -1}
       data-album-index={index}
       className="al-card"
-      aria-expanded={now ? undefined : expanded}
+      aria-expanded={expanded}
       aria-selected={now ? selected : undefined}
       aria-label={sub ? t("albums.card.label", { title: a.title, sub }) : a.title}
       aria-description={t("albums.card.hint")}
@@ -126,13 +126,13 @@ export const Card = memo(function Card({
       onPointerLeave={() => setHot(false)}
       onClick={(e) => {
         const click = handlers.current.click;
-        if (click) return click(index, a, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+        const mods = { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey };
+        if (click && (mods.ctrl || mods.shift)) return click(index, a, mods);
         if (e.detail > 1) return;
         window.clearTimeout(clickTimer.current);
         clickTimer.current = window.setTimeout(() => handlers.current.toggle(index, a), 280);
       }}
       onDoubleClick={() => {
-        if (now) return;
         window.clearTimeout(clickTimer.current);
         handlers.current.open(a);
       }}

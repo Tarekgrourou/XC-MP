@@ -24,6 +24,7 @@ import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui
 import { CardRow, type CardHandlers } from "./AlbumCard";
 import { playAlbum } from "./AlbumActions";
 import { AlbumList } from "./AlbumList";
+import { AlbumPreview } from "./AlbumPreview";
 import { AlbumSplit } from "./AlbumSplit";
 import "./albums.css";
 
@@ -489,6 +490,14 @@ function AlbumGridView(p: GridProps) {
   p.across.current = cols;
   const count = view?.count ?? 0;
   const rows = Math.ceil(count / cols);
+  // Tarek, 2026-12-07: a click opens the inline preview under the card's row (as on Home), a double click the album page.
+  // The preview is one more virtual item after that row.
+  const [expanded, setExpanded] = useState<{ id: number; index: number } | null>(null);
+  useEffect(() => setExpanded(null), [view?.viewId]);
+  const previewRow = expanded ? Math.floor(expanded.index / cols) : -1;
+  const isPreview = (i: number) => expanded !== null && i === previewRow + 1;
+  const cardRowOf = (i: number) => (expanded !== null && i > previewRow + 1 ? i - 1 : i);
+  const itemOfRow = (r: number) => (expanded !== null && r > previewRow ? r + 1 : r);
 
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
@@ -501,40 +510,41 @@ function AlbumGridView(p: GridProps) {
   ensureRef.current = data?.ensure;
   const virtualizer = useQuietVirtualizer(
     {
-      count: rows,
+      count: rows + (expanded ? 1 : 0),
       getScrollElement: () => scrollRef.current,
-      estimateSize: () => rowH,
+      estimateSize: (i) => (isPreview(i) ? rowH * 2.2 : rowH),
       overscan: 2,
       scrollMargin,
       useAnimationFrameWithResizeObserver: true,
-      getItemKey: (i) => `r${i}`,
+      getItemKey: (i) => (isPreview(i) ? `p${expanded?.id}` : `r${cardRowOf(i)}`),
     },
     (v) => {
       const vi = v.getVirtualItems();
       const first = vi[0]?.index ?? 0;
       const last = vi[vi.length - 1]?.index ?? -1;
       ranges.set(first, last, v.options.count);
-      if (vi.length) ensureRef.current?.(first * cols - cols, (last + 1) * cols - 1 + cols * 2);
+      if (vi.length) ensureRef.current?.(cardRowOf(first) * cols - cols, (cardRowOf(last) + 1) * cols - 1 + cols * 2);
       if (!view || !scrollRef.current) return;
       const scrollTop = scrollRef.current.scrollTop;
       const item = scrollTop >= scrollMargin ? v.getVirtualItemForOffset(scrollTop) : undefined;
       // the last album of the top row: a jump to a year that starts mid-row marks that year
-      p.group?.onTop?.(item ? Math.min(view.count - 1, item.index * cols + cols - 1) : 0);
+      const topIndex = item ? (isPreview(item.index) && expanded ? Math.floor(expanded.index / cols) : cardRowOf(item.index)) * cols : 0;
+      p.group?.onTop?.(item ? Math.min(view.count - 1, topIndex + cols - 1) : 0);
       if (restore.current || settling()) return;
-      const index = item ? item.index * cols : 0;
+      const index = topIndex;
       const id = getAlbum(index)?.id;
       const anchor = item && id !== undefined ? { id, index, offset: scrollTop - item.start, preview: false } : undefined;
       saveEntry(entry, { scrollTop, albumGrid: { anchor } });
     },
   );
-  useEffect(() => virtualizer.measure(), [rowH, cols, virtualizer]);
+  useEffect(() => virtualizer.measure(), [rowH, cols, virtualizer, expanded]);
   // ---------- history: scroll and focus; a new size keeps the album at the top in place ----------
   useLayoutEffect(() => {
     const saved = restore.current;
     const el = scrollRef.current;
     if (!saved || !view || !width || !el || scrollMargin !== gridRef.current?.offsetTop) return;
     const anchor = saved.anchor;
-    const start = anchor ? virtualizer.getOffsetForIndex(Math.floor(anchor.index / cols), "start")?.[0] : undefined;
+    const start = anchor ? virtualizer.getOffsetForIndex(itemOfRow(Math.floor(anchor.index / cols)), "start")?.[0] : undefined;
     el.scrollTop = start === undefined ? saved.top : start + Math.min(anchor?.offset ?? 0, rowH - 1);
     restore.current = null;
     settle.current = { top: saved.top, anchor, until: performance.now() + SETTLE_MS };
@@ -595,18 +605,23 @@ function AlbumGridView(p: GridProps) {
   const focusCard = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
-    virtualizer.scrollToIndex(Math.floor(j / cols), { align: "auto" });
+    virtualizer.scrollToIndex(itemOfRow(Math.floor(j / cols)), { align: "auto" });
     pendingFocus.current = j; // focused once its card is rendered (after the scroll)
     rerender((x) => x + 1);
   };
   const jumpRef = useRef((_: number) => {});
   jumpRef.current = (index: number) => {
-    virtualizer.scrollToIndex(Math.floor(index / cols), { align: "start" });
+    virtualizer.scrollToIndex(itemOfRow(Math.floor(index / cols)), { align: "start" });
     setFocus(index);
   };
   const jump = useCallback((index: number) => jumpRef.current(index), []);
   if (p.group?.jumpRef) p.group.jumpRef.current = jump;
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest(".al-preview")) return; // the preview handles its own keys
+    if (e.key === "Escape" && expanded) {
+      setExpanded(null);
+      return e.preventDefault();
+    }
     if (selectionKeys(e, p)) return e.preventDefault();
     const fwd = isRtl() ? "ArrowLeft" : "ArrowRight";
     const back = isRtl() ? "ArrowRight" : "ArrowLeft";
@@ -624,7 +639,7 @@ function AlbumGridView(p: GridProps) {
       const k = e.key.toUpperCase();
       const hit = view.rail.find((r) => r.label === (/[A-Z]/.test(k) ? k : /[0-9]/.test(k) ? "#" : ""));
       if (!hit) return;
-      virtualizer.scrollToIndex(Math.floor(hit.index / cols), { align: "start" });
+      virtualizer.scrollToIndex(itemOfRow(Math.floor(hit.index / cols)), { align: "start" });
       setFocus(hit.index);
       pendingFocus.current = hit.index;
     } else return;
@@ -632,12 +647,11 @@ function AlbumGridView(p: GridProps) {
   };
   const handlers = useRef<CardHandlers>(null!);
   handlers.current = {
-    toggle: () => {},
-    click: (i, a, mods) => {
-      if (mods.ctrl || mods.shift) return p.select(i, mods);
+    toggle: (i, a) => {
       if (p.sel.all || p.sel.set.size > 0) p.clearSel();
-      p.open(a);
+      setExpanded((cur) => (cur?.id === a.id ? null : { id: a.id, index: i }));
     },
+    click: (i, _a, mods) => p.select(i, mods),
     open: p.open,
     setCtx: (c) => p.openCtx({ ...c, index: Number(c.opener.closest<HTMLElement>("[data-album-index]")?.dataset.albumIndex ?? -1) }),
     setFocus,
@@ -687,6 +701,14 @@ function AlbumGridView(p: GridProps) {
           px={px}
           marks={(row, first) => rowMarks(row, first, p)}
           version={data?.version ?? 0}
+          expanded={expanded}
+          previewRow={previewRow}
+          onClosePreview={() => {
+            if (!expanded) return;
+            const i = expanded.index;
+            setExpanded(null);
+            focusCard(i);
+          }}
         />
       </div>
       {showRail && view ? <Rail view={view} onJump={jump} /> : null}
@@ -726,10 +748,13 @@ interface GridLayerProps {
   px: 256 | 512;
   marks: (row: (AlbumRow | undefined)[], first: number) => string;
   version: number;
+  expanded: { id: number; index: number } | null;
+  previewRow: number;
+  onClosePreview: () => void;
 }
 
 /** The only part that re-renders while scrolling (when a row enters or leaves) or when albums arrive. */
-function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getAlbum, handlers, pendingFocus, gridRef, artVersion, px, marks }: GridLayerProps) {
+function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getAlbum, handlers, pendingFocus, gridRef, artVersion, px, marks, expanded, previewRow, onClosePreview }: GridLayerProps) {
   useSyncExternalStore(ranges.subscribe, ranges.get);
   // keyboard focus waits until its card is rendered (after a scroll)
   useEffect(() => {
@@ -745,20 +770,30 @@ function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getA
       <div className="al-sizer" style={{ blockSize: virtualizer.getTotalSize() }} />
       {virtualizer.getVirtualItems().map((v) => {
         const top = v.start - scrollMargin;
-        const first = v.index * cols;
+        if (expanded && v.index === previewRow + 1) {
+          return (
+            <div key={v.key} ref={virtualizer.measureElement} data-index={v.index} role="row" className="al-vrow al-vrow-preview" style={{ translate: `0 ${top}px` }}>
+              <div role="gridcell" aria-colspan={cols}>
+                <AlbumPreview id={expanded.id} onClose={onClosePreview} />
+              </div>
+            </div>
+          );
+        }
+        const r = expanded && v.index > previewRow + 1 ? v.index - 1 : v.index;
+        const first = r * cols;
         const row: (AlbumRow | undefined)[] = [];
         for (let c = 0; c < cols && first + c < count; c++) row.push(getAlbum(first + c));
         return (
           <CardRow
             key={v.key}
-            r={v.index}
+            r={r}
             first={first}
             cols={cols}
             top={top}
             row={row}
             idsKey={row.map((a) => a?.id ?? 0).join()}
             focus={focus >= first && focus < first + cols ? focus : -1}
-            expandedId={-1}
+            expandedId={expanded?.id ?? -1}
             handlers={handlers}
             artVersion={artVersion}
             marks={marks(row, first)}
