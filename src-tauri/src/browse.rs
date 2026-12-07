@@ -317,11 +317,15 @@ impl Library {
             match kind {
                 GroupKind::Decades => a.key.cmp(&b.key),
                 GroupKind::Artists => crate::classify::rail_cmp(a.name.as_deref(), b.name.as_deref(), |x, y| coll.compare(x, y)),
+                // a nameless row sorts after the named ones (never "equal" to all: that is no total order)
                 GroupKind::Genres => match (&a.name, &b.name) {
                     (Some(x), Some(y)) => coll.compare(x, y),
-                    _ => Ordering::Equal,
+                    (Some(_), None) => Ordering::Less,
+                    (None, Some(_)) => Ordering::Greater,
+                    (None, None) => Ordering::Equal,
                 },
             }
+            .then(a.key.cmp(&b.key))
         };
         rows.sort_by(|a, b| {
             let unknown = |r: &GroupRow| if kind == GroupKind::Decades { r.key < 0 } else { r.key == 0 };
@@ -611,5 +615,27 @@ mod tests {
         let pins: Vec<(String, i64, String)> = lib.pins().unwrap().into_iter().map(|p| (p.kind, p.id, p.name)).collect();
         assert_eq!(pins, vec![("genre".into(), 2, "Jazz".into()), ("decade".into(), 1990, String::new()), ("genre".into(), 0, String::new())]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod real_db {
+    use super::*;
+    /// XCMP_TEST_DB=<copy of a library.db>: every grouping and sort must sort without a panic.
+    #[test]
+    fn every_group_sort_on_a_real_library() {
+        let Ok(p) = std::env::var("XCMP_TEST_DB") else { return };
+        let lib = crate::library::Library::open(std::path::Path::new(&p)).unwrap();
+        lib.rebuild().unwrap();
+        for kind in [GroupKind::Artists, GroupKind::Genres, GroupKind::Decades] {
+            for sort in [GroupSort::Name, GroupSort::Tracks, GroupSort::Albums, GroupSort::Artists, GroupSort::Length, GroupSort::Plays, GroupSort::LastPlayed] {
+                for dir in [1, -1] {
+                    for q in 0..4u8 {
+                        eprintln!("{kind:?} {sort:?} {dir} q{q}");
+                        lib.browse_groups(kind, q, sort, dir, "").unwrap();
+                    }
+                }
+            }
+        }
     }
 }

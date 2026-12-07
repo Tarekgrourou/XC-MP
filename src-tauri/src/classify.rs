@@ -35,7 +35,10 @@ pub fn rail_cmp(a: Option<&str>, b: Option<&str>, within: impl Fn(&str, &str) ->
     ga.cmp(&gb).then_with(|| match (a, b) {
         (Some(a), Some(b)) if ga == 26 => fold(a).cmp(&fold(b)).then_with(|| a.cmp(b)),
         (Some(a), Some(b)) => within(a, b),
-        _ => Ordering::Equal,
+        // group 27 holds both None and blank names: a blank name first, so the order stays total
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
     })
 }
 
