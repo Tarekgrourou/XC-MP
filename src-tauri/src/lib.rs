@@ -10,6 +10,7 @@ pub mod audio;
 pub mod browse;
 pub mod classify;
 pub mod db;
+pub mod desktop;
 pub mod details;
 pub mod identity;
 pub mod library;
@@ -696,6 +697,7 @@ fn pins_reorder(app: tauri::AppHandle, st: State<AppState>, order: Vec<(String, 
 fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
     match e {
         player::UiEvent::State(s) => {
+            desktop::on_player(app, &s);
             let _ = app.emit("player-state", s);
         }
         player::UiEvent::QueueChanged => {
@@ -953,7 +955,10 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         // window size, position and maximized state (approved 2026-12-03)
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // not its visibility: a window closed to the tray must open shown next time (Start minimized decides that)
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(tauri_plugin_window_state::StateFlags::all() & !tauri_plugin_window_state::StateFlags::VISIBLE).build())
+        // Launch at sign-in (CR-14): the Run key, launched with --minimized
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
         .setup(|app| {
             log::info!("XC-MP {} starting", app.package_info().version);
@@ -991,18 +996,36 @@ pub fn run() {
             let handle = app.handle().clone();
             let player = player::Player::start(lib.clone(), None, Box::new(move |e| emit_player(&handle, e)))?;
             app.manage(AppState { lib, player, jobs, paused, progress });
+            // Stage G: tray and Close behaviour from the prefs file, before the window shows (it starts hidden)
+            let prefs_path = match std::env::var("XCMP_DB") {
+                Ok(_) => PathBuf::from(prefs_file()),
+                Err(_) => app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from(".")).join("prefs.json"),
+            };
+            let cfg = desktop::read_prefs(&prefs_path);
+            let hidden = desktop::start_hidden(&cfg);
+            if let Err(e) = desktop::setup(app.handle(), cfg) {
+                log::error!("tray: {e}");
+            }
+            if !hidden {
+                desktop::show_window(app.handle());
+            }
             Ok(())
         })
         .on_window_event(|w, e| {
             // keep the queue and position on exit (restored paused)
-            if let tauri::WindowEvent::CloseRequested { .. } = e {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = e {
                 if let Some(st) = w.try_state::<AppState>() {
                     st.player.save_session();
+                }
+                // Close button = Minimize to tray (CR-14): the main window hides; Quit in the tray menu exits
+                if w.label() == "main" && desktop::config().close_to_tray() {
+                    api.prevent_close();
+                    let _ = w.hide();
                 }
             }
         })
         .invoke_handler(tauri::generate_handler![
-            prefs_file,
+            prefs_file, desktop::desktop_config,
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,

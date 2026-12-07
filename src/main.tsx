@@ -12,7 +12,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 installErrorLogging();
 applyPrefs();
 document.body.insertAdjacentHTML("afterbegin", sprite);
-void hydratePrefs();
+void hydratePrefs().then(() => import("./shell/desktop").then((m) => m.startDesktopSync()));
 
 // Bench builds only (vite --mode bench); tree-shaken from normal builds.
 if (import.meta.env.VITE_BENCH) {
