@@ -1,0 +1,146 @@
+{
+  "screens": {
+    "01-home-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "02-browse-songs-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "03-browse-artists-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "04-browse-genres-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "05-browse-decades-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "06-albums-grid-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "06b-albums-grid-preview-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "07-albums-list-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "08-albums-split-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "09-playlists-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "10-album-page-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "11-artist-page-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "12-playlist-page-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "13-genre-page-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "14-decade-page-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "15-favorites-overview-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "16-favorites-loved-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "17-favorites-habits-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    },
+    "18-settings-general-rtl": {
+      "dir": "rtl",
+      "lang": "ar",
+      "transport": "ltr",
+      "seek": "ltr",
+      "escaped": 0
+    }
+  },
+  "ids": {
+    "album": 1,
+    "artist": 1,
+    "playlist": 2,
+    "genre": 37,
+    "genreName": "Rock",
+    "decade": 2010
+  },
+  "errors": 0
+}
