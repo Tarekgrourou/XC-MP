@@ -107,6 +107,8 @@ struct Desktop {
     now: Now,
     light_taskbar: bool,
     sleep: Option<Sleep>,
+    /// the Windows media overlay's cover on disk (album id, file)
+    cover: Option<(i64, std::path::PathBuf)>,
     /// bumped on every start / stop: a timer thread ends when its generation is gone
     sleep_gen: u64,
 }
@@ -138,7 +140,7 @@ pub fn start_hidden(cfg: &Config) -> bool {
 
 pub fn setup(app: &AppHandle, cfg: Config) -> tauri::Result<()> {
     let light = taskbar_light();
-    *DESKTOP.lock().unwrap_or_else(|e| e.into_inner()) = Some(Desktop { cfg: cfg.clone(), labels: Labels::default(), now: Now::default(), light_taskbar: light, sleep: None, sleep_gen: 0 });
+    *DESKTOP.lock().unwrap_or_else(|e| e.into_inner()) = Some(Desktop { cfg: cfg.clone(), labels: Labels::default(), now: Now::default(), light_taskbar: light, sleep: None, cover: None, sleep_gen: 0 });
     let menu = build_menu(app)?;
     let tray = TrayIconBuilder::with_id(TRAY)
         .icon(tray_image(light))
@@ -374,13 +376,14 @@ fn refresh(app: &AppHandle) {
 /// Player state → tray menu and tooltip, only when the track or play state changed (position ticks are ignored).
 pub fn on_player(app: &AppHandle, s: &PlayerState) {
     let key = s.track.as_ref().map(|r| r.id);
-    let changed = with(|d| {
+    let Some((changed, track_changed)) = with(|d| {
         let old = (d.now.track.as_ref().map(|t| t.0), d.now.state);
         d.now.track = s.track.as_ref().map(|r| (r.id, r.title.clone(), r.artist.clone(), r.album.clone(), r.album_id));
         d.now.state = Some(s.state);
-        old != (key, Some(s.state))
-    })
-    .unwrap_or(false);
+        (old != (key, Some(s.state)), old.0 != key)
+    }) else {
+        return;
+    };
     if !changed {
         return;
     }
@@ -389,8 +392,48 @@ pub fn on_player(app: &AppHandle, s: &PlayerState) {
     if album.is_some() && album != have {
         request_art(app, album.unwrap_or_default());
     }
+    let cover = with(|d| d.cover.as_ref().filter(|c| Some(c.0) == album).map(|c| c.1.clone())).flatten();
+    if track_changed && cover.is_none() {
+        if let Some(a) = album {
+            request_cover(app, a, s.clone());
+        }
+    }
     let app2 = app.clone();
-    let _ = app.run_on_main_thread(move || refresh(&app2));
+    let s2 = s.clone();
+    let _ = app.run_on_main_thread(move || {
+        refresh(&app2);
+        crate::media::update(&s2, cover.as_ref(), track_changed);
+    });
+}
+
+/// The overlay's cover: the album's 300 px JPEG written to the temp folder (Windows reads it from a file).
+fn request_cover(app: &AppHandle, album: i64, s: PlayerState) {
+    let Some(svc) = crate::ART.get() else { return };
+    let app = app.clone();
+    svc.request(
+        album,
+        300,
+        Box::new(move |reply| {
+            let crate::art::Reply::Image(bytes) = reply else { return };
+            let path = std::env::temp_dir().join(format!("xcmp-cover-{album}.jpg"));
+            if std::fs::write(&path, &bytes).is_err() {
+                return;
+            }
+            let old = with(|d| d.cover.replace((album, path.clone()))).flatten();
+            if let Some((_, p)) = old.filter(|o| o.1 != path) {
+                let _ = std::fs::remove_file(p);
+            }
+            // still the same track: give the overlay its cover
+            if with(|d| d.now.track.as_ref().map(|t| t.0)).flatten() != s.track.as_ref().map(|t| t.id) {
+                return;
+            }
+            let _ = app.run_on_main_thread(move || {
+                if let Some(t) = &s.track {
+                    crate::media::set_cover(&t.title, t.artist.as_deref(), t.album.as_deref(), s.duration_ms, &path);
+                }
+            });
+        }),
+    );
 }
 
 fn request_art(app: &AppHandle, album: i64) {
@@ -530,7 +573,7 @@ mod tests {
 
     #[test]
     fn sleep_minutes_and_digits() {
-        assert_eq!(minutes_left(Instant::now() + Duration::from_secs(61)), 2);
+        assert_eq!(minutes_left(Instant::now() + Duration::from_secs(90)), 2);
         assert_eq!(minutes_left(Instant::now()), 0);
         assert_eq!(digits("12 min", true), "١٢ min");
         assert_eq!(digits("12 min", false), "12 min");

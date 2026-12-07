@@ -11,6 +11,7 @@ pub mod browse;
 pub mod classify;
 pub mod db;
 pub mod desktop;
+pub mod media;
 pub mod details;
 pub mod identity;
 pub mod library;
@@ -1009,6 +1010,7 @@ pub fn run() {
             if !hidden {
                 desktop::show_window(app.handle());
             }
+            media::setup(app.handle());
             Ok(())
         })
         .on_window_event(|w, e| {
