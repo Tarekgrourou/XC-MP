@@ -183,7 +183,7 @@ function FullScreen() {
                 onClick={() => real && void player.setRepeat(NEXT_REPEAT[repeat])}
               />
               <span className="fs-spacer" />
-              <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="md" disabled={!real} />
+              {track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="md" disabled={!real} /> : null}
             </div>
           </div>
         </div>

@@ -141,7 +141,8 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             <span className="t-meta pb-artist">{t("pb.nothing")}</span>
           )}
         </div>
-        {track ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
+        {/* a file opened from Windows that is not in the library (negative id) takes no heart */}
+        {track && track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
       </div>
 
       {/* Transport, seek and times never mirror (README § RTL). */}

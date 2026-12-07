@@ -19,6 +19,7 @@ pub mod library;
 pub mod player;
 pub mod queue;
 pub mod rating;
+pub mod open;
 pub mod repair;
 pub mod retag;
 pub mod scan;
@@ -943,7 +944,16 @@ fn prefs_file() -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     install_panic_hook();
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // Open with (CR-15): one running app. A second launch hands it its files and brings it forward. Not for
+    // throwaway libraries (XCMP_DB): bench and gate apps run beside the installed app.
+    if std::env::var_os("XCMP_DB").is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            desktop::show_window(app);
+            open::open(app, argv);
+        }));
+    }
+    builder
         // Logs stay on this machine: one rotating file in the app's log folder, nothing is sent anywhere.
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -1013,6 +1023,8 @@ pub fn run() {
                 desktop::show_window(app.handle());
             }
             media::setup(app.handle());
+            // started by Open with: play the file (after the restored session, which it replaces)
+            open::open(app.handle(), std::env::args().collect());
             Ok(())
         })
         .on_window_event(|w, e| {

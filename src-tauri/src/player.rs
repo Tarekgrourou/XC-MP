@@ -8,7 +8,8 @@ use crate::library::{Library, Row};
 use crate::queue::{Now, Queue, Repeat};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -66,7 +67,12 @@ pub enum UiEvent {
 struct Resolver {
     conn: Mutex<Connection>,
     rg: Mutex<ReplayGainMode>,
+    /// Files opened from Windows (Open with) that are not in the library: temporary queue entries with negative
+    /// ids, tags read once. They count no plays and take no rating or heart; they are gone after a restart.
+    temp: Mutex<HashMap<i64, Row>>,
 }
+
+static TEMP_ID: AtomicI64 = AtomicI64::new(-1);
 
 struct TrackFile {
     path: PathBuf,
@@ -76,6 +82,11 @@ struct TrackFile {
 
 impl Resolver {
     fn file(&self, id: i64) -> Option<TrackFile> {
+        if id < 0 {
+            let t = self.temp.lock().unwrap();
+            let r = t.get(&id)?;
+            return Some(TrackFile { path: PathBuf::from(&r.path), duration_ms: (r.duration_sec * 1000.0) as u64, playable: !r.unsupported });
+        }
         let c = self.conn.lock().unwrap();
         c.query_row(
             "SELECT t.path, COALESCE(t.duration_ms, 0), t.missing = 0 AND t.unsupported = 0 AND s.status NOT IN ('offline', 'not_found')
@@ -86,6 +97,11 @@ impl Resolver {
         .optional()
         .ok()
         .flatten()
+    }
+
+    fn id_by_path(&self, path: &Path) -> Option<i64> {
+        let c = self.conn.lock().unwrap();
+        c.query_row("SELECT id FROM tracks WHERE path = ?1", params![path.to_string_lossy()], |r| r.get(0)).optional().ok().flatten()
     }
 
     fn playable(&self, id: i64) -> bool {
@@ -173,6 +189,19 @@ struct Shared {
     ui: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
+impl Shared {
+    /// Library rows plus temporary entries, in the order asked (unknown ids dropped).
+    fn rows(&self, ids: &[i64]) -> Vec<Row> {
+        if !ids.iter().any(|i| *i < 0) {
+            return self.lib.rows_by_ids(ids).unwrap_or_default();
+        }
+        let lib: Vec<i64> = ids.iter().copied().filter(|i| *i >= 0).collect();
+        let by_id: HashMap<i64, Row> = self.lib.rows_by_ids(&lib).unwrap_or_default().into_iter().map(|r| (r.id, r)).collect();
+        let temp = self.resolver.temp.lock().unwrap();
+        ids.iter().filter_map(|i| if *i < 0 { temp.get(i).cloned() } else { by_id.get(i).cloned() }).collect()
+    }
+}
+
 struct QueueFeed(Arc<Shared>);
 
 impl Feed for QueueFeed {
@@ -188,7 +217,7 @@ impl Feed for QueueFeed {
 
     fn unplayable(&self, item: &PlayItem, _reason: &str) {
         let s = &self.0;
-        let row = s.lib.rows_by_ids(&[item.track_id]).ok().and_then(|r| r.into_iter().next());
+        let row = s.rows(&[item.track_id]).into_iter().next();
         let format = row.as_ref().and_then(|r| r.format.clone()).or_else(|| item.path.extension().map(|e| e.to_string_lossy().to_uppercase())).unwrap_or_default();
         let codec = format.split(' ').next().unwrap_or("").to_string();
         if s.shown_formats.lock().unwrap().insert(codec.clone()) {
@@ -210,7 +239,7 @@ impl Player {
         let conn = db::open_reader(&db_path)?;
         let s = Arc::new(Shared {
             queue: Mutex::new(Queue::new()),
-            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track) },
+            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()) },
             lib,
             db_path,
             last_status: Mutex::new(None),
@@ -273,6 +302,54 @@ impl Player {
             self.start_now(now, 0, false);
         }
         self.changed(false);
+    }
+
+    /// Open with (CR-15): play `paths` in order from `start`, named `name`. Library files play as themselves; any
+    /// other file becomes a temporary entry (tags read here, so call this off the main thread).
+    pub fn play_paths(&self, paths: &[PathBuf], start: usize, name: String) {
+        let ids: Vec<i64> = paths.iter().map(|p| self.s.resolver.id_by_path(p).unwrap_or_else(|| self.temp_entry(p))).collect();
+        self.play_ids(ids, start, name);
+    }
+
+    fn temp_entry(&self, path: &Path) -> i64 {
+        let id = TEMP_ID.fetch_sub(1, Ordering::Relaxed);
+        let (parsed, unsupported, codec) = match crate::tags::read(path) {
+            crate::tags::ReadResult::Ok(p) => (p, false, None),
+            crate::tags::ReadResult::Unsupported { codec, .. } => (Default::default(), true, codec),
+        };
+        let p: crate::tags::Parsed = parsed;
+        let size = std::fs::metadata(path).map_or(0, |m| m.len() as i64);
+        let title = p.title.clone().unwrap_or_else(|| path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
+        let row = Row {
+            id,
+            title,
+            artist: (!p.artists.is_empty()).then(|| p.artists.join(" / ")),
+            album: p.album.clone(),
+            year: p.year,
+            duration_sec: p.duration_ms.unwrap_or(0) as f64 / 1000.0,
+            format: if unsupported {
+                codec
+            } else {
+                crate::library::format_label(p.codec.as_deref(), p.sample_rate.map(i64::from), p.bit_depth.map(i64::from), p.bitrate.map(i64::from))
+            },
+            favorite: false,
+            missing: false,
+            unsupported,
+            offline: false,
+            genre: p.genre.clone(),
+            bitrate: p.bitrate.map(i64::from).filter(|b| *b > 0),
+            sample_rate: p.sample_rate.map(i64::from),
+            plays: 0,
+            added_at: 0,
+            last_played: None,
+            path: path.to_string_lossy().to_string(),
+            size,
+            album_id: None,
+            artist_id: None,
+            rating: 0,
+        };
+        self.s.resolver.temp.lock().unwrap().insert(id, row);
+        id
     }
 
     /// "Shuffle" / "Shuffle library": shuffle on, start at a random playable track of the view.
@@ -382,7 +459,7 @@ impl Player {
 
     pub fn queue_view(&self) -> QueueView {
         let q = self.s.queue.lock().unwrap();
-        let rows = |ids: &[i64]| self.s.lib.rows_by_ids(ids).unwrap_or_default();
+        let rows = |ids: &[i64]| self.s.rows(ids);
         let (upcoming, remaining) = q.upcoming_context(100);
         let history: Vec<i64> = q.history.iter().rev().take(50).copied().collect();
         QueueView {
@@ -425,7 +502,7 @@ impl Drop for Player {
 }
 
 fn set_now_row(s: &Shared, track_id: i64) {
-    *s.now_row.lock().unwrap() = s.lib.rows_by_ids(&[track_id]).ok().and_then(|r| r.into_iter().next());
+    *s.now_row.lock().unwrap() = s.rows(&[track_id]).into_iter().next();
 }
 
 fn state_of(s: &Shared) -> PlayerState {
@@ -481,11 +558,12 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
             (s.ui)(UiEvent::QueueChanged);
             (s.ui)(UiEvent::State(state_of(s)));
         }
-        Event::PlayCounted { track_id } => {
+        Event::PlayCounted { track_id } if track_id >= 0 => {
             if let Ok(c) = db::open(&s.db_path) {
                 let _ = c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track_id, db::now_ms()]);
             }
         }
+        Event::PlayCounted { .. } => {}
         Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
         Event::OutputRestored { device } => (s.ui)(UiEvent::OutputRestored(device)),
     }

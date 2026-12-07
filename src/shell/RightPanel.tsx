@@ -437,7 +437,8 @@ function LiveInfoTab() {
   return (
     <div className="rp-scroll">
       <LiveNowPlaying />
-      <LibraryGroup track={t} props={f} />
+      {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
+      {t.id >= 0 ? <LibraryGroup track={t} props={f} /> : null}
       <FactGroup
         title={tr("info.grp.track")}
         rows={[
