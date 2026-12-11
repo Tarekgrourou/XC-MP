@@ -4,11 +4,10 @@ Source: layout board https://claude.ai/artifact/UwvPEFxZhxbYZfCSvX2rd9 (Audit + 
 
 Same routine as 1.1: one stage per session, plan first, "go", gate, "gate accepted, commit", new session.
 
-## Before you start (once)
-1. Copy this file to `docs/LAYOUT-RULES.md` in the repo (the spec part below is what Claude Code reads).
-2. Branch `layout` from the current 1.1 branch. Commit after each accepted gate.
-3. Target screens are drawn on the board's **Target screens** page (S1–S8, workspace at 1920 with queue open = 1380 px): S1 Browse Genres, S2 Browse Decades, S3 Album, S4 Artist, S5 Playlist, S6 Genre (the Decade page uses the same layout), S7 Favorites Overview, S8 Track list sheet. Export them as PNG into `docs/layout-target/` (Share › Export on the board). Every gate compares the app against these. Covers and play counts are sample data; layout, sizes and spacing are the spec.
-4. Optional: screenshot the app as it is now into `docs/layout-before/` so the L5 sweep can show before and after.
+## Before you start (once) — done by Claude on 10 Dec 2026, except the branch
+1. This file is in the repo as `docs/LAYOUT-RULES.md` (the spec part below is what Claude Code reads).
+2. Target screens are in `docs/layout-target/` (PNG, 1380 px workspace = 1920 window with sidebar and queue open): S1 Browse Genres, S2 Browse Decades, S3 Album, S4 Artist, S5 Playlist, S6 Genre (the Decade page uses the same layout), S7 Favorites Overview, S8 Track list sheet, T4 Command bar, F filter bar states. Every gate compares the app against these. Covers and play counts are sample data; layout, sizes and spacing are the spec. Source board: Target screens + Tab directions pages.
+3. Branch `layout` from the current 1.1 branch; commit `docs/LAYOUT-RULES.md` and `docs/layout-target/` as the first commit. Commit after each accepted gate.
 
 ---
 
@@ -26,8 +25,10 @@ Two rows on every list or tabbed page (Browse ×4, Albums, Artists, Playlists, F
    - **Quality** is a dropdown (All, Lossless, Hi-Res, Lossy, each with its count). The coverage note ("73.9 % of tracks have a genre tag") lives at the bottom of this dropdown. Active non-All quality shows its name in the button and a clear ×.
    - **Page extras** sit after Quality (e.g. year jumps on Genre and Decade pages).
    - **View** switch and **Sort** always pinned right.
-   - A slot a page or tab doesn't need collapses; the others keep their order. Nothing wraps to a second line. Under 1100 px workspace, tab labels hide (icons + counts stay, label in tooltip) before anything else shrinks.
-   - Favorites: Overview and Habits show tabs only; Loved & rated adds filter, Quality and sort.
+   - A slot a page or tab doesn't need collapses; the others keep their order. Nothing wraps to a second line. When the bar itself is too narrow for the labels (about 1100 px of bar width; with the queue open that is a 1440 window), tab labels hide (icons + counts stay, label in tooltip). If it still doesn't fit: filter shrinks, then the count hides, then the words "Quality" and "Sort".
+   - Favorites: Overview and Habits show tabs only; Loved & rated adds filter, a "Show" dropdown (All, Loved, Rated, 4+, 5) in the extras slot, Quality and sort.
+- Genre page: tabs are Albums / Songs; year jumps only on Decade pages.
+- Quality counts come from the backend where it already has them (Browse). Where a page has no per-quality counts yet, the dropdown lists names without counts; don't add Rust queries in L1.
 - Retire the separate tab row, `.tm-toolbar`, `.bz-chips` and `.bz-note` rows.
 - Decades gets the Grouped / Table switch with the same table columns as Genres.
 
