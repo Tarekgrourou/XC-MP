@@ -546,10 +546,6 @@
 }
 
 /* ---------- Workspace ---------- */
-/* top offset for sticky table heads and rails; a page with a command bar raises it (command-bar.css) */
-:root {
-  --sticky-top: 0px;
-}
 .page {
   padding: var(--gap-page);
   animation: page-in var(--duration-std) var(--ease-std);

@@ -5,7 +5,7 @@ import { RatingStars } from "../ui/Rating";
 import { ratingKey, rateTargets } from "../library/rating";
 import { rateMenuEntries } from "../library/rate-menu";
 import { beginDrag } from "../ui/drag";
-import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer, type RangeStore } from "../ui/quiet-virtual";
+import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../ui/quiet-virtual";
 import {
   memo,
   useCallback,
@@ -232,10 +232,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     };
     return { headH, top: (i) => i * rowH + before(i) * headH, albumAt: (i) => (starts[i] ? groupAlbums[before(i) - 1] : -1) };
   }, [groups, groupAlbums, starts, rowH, headH]);
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    if (listRef.current) setScrollMargin(listRef.current.offsetTop);
-  }, [view !== null, cols.length]);
+  const scrollMargin = useScrollMargin(listRef, scrollRef, [view !== null, cols.length]);
   // History restore: once the list has its height, scroll back to where this entry was.
   useLayoutEffect(() => {
     if (restored.current || !view || !scrollRef.current) return;
@@ -381,7 +378,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     if (!count) return;
     const i = Math.max(0, Math.min(count - 1, to));
     setFocusIndex(i);
-    scrollToIndexUnder(virtualizer, i, "auto", stickyPad(listRef.current, gridRef.current?.querySelector<HTMLElement>(".tm-head")));
+    scrollToIndexUnder(virtualizer, i, "auto", gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0);
     if (extend && anchor.current >= 0) return void selectRange(anchor.current, i, false);
     anchor.current = i;
     const row = client.getRow(i);

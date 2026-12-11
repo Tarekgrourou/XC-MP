@@ -14,7 +14,7 @@ import { useBreakpoint } from "../../shell/breakpoints";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
 import { Rail } from "../albums/AlbumsPage";
 import { ArtistAvatar } from "./ArtistAvatar";
@@ -95,10 +95,7 @@ export function ArtistsPage({ entry, scrollRef, scope }: { entry: NavEntry; scro
 
   const count = view?.count ?? 0;
   const rowH = useMemo(() => cssPx("--row-directory"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    if (listRef.current) setScrollMargin(listRef.current.offsetTop);
-  }, [view !== null]);
+  const scrollMargin = useScrollMargin(listRef, scrollRef, [view !== null]);
   const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const virtualizer = useQuietVirtualizer({ count, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin }, (v) => {
     const vi = v.getVirtualItems();

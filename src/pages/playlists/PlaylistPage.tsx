@@ -28,7 +28,7 @@ import { Button, IconButton } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { FavoriteButton } from "../../ui/Favorite";
-import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../../ui/quiet-virtual";
 import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { PropertiesDialog } from "../PropertiesDialog";
 import "../all-music.css";
@@ -130,10 +130,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   ensureRef.current = ensure;
 
   const rowH = useMemo(() => cssPx("--row-track"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    if (listRef.current) setScrollMargin(listRef.current.offsetTop);
-  }, [info !== undefined, count > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scrollMargin = useScrollMargin(listRef, scrollRef, [info !== undefined, count > 0]);
   const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const virtualizer = useQuietVirtualizer({ count, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin }, (v) => {
     const vi = v.getVirtualItems();

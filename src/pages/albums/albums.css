@@ -175,7 +175,7 @@
 /* ---------- XC-AZRail ---------- */
 .al-rail {
   position: sticky;
-  inset-block-start: calc(var(--sticky-top) + var(--space-200));
+  inset-block-start: var(--space-200);
   flex: none;
   inline-size: var(--rail-w);
   display: flex;

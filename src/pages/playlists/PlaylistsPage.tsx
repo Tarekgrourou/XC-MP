@@ -14,7 +14,7 @@ import { playlistMenu } from "../../shell/PlaylistsList";
 import { Icon } from "../../ui/Icon";
 import { Button, IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
 import { BarFilter, CommandBar, PageHeader } from "../../ui/CommandBar";
 import { AlbumArt, lengthParts } from "../albums/AlbumArt";
@@ -86,10 +86,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
     return { cols: c, rowH: w + text + cssPx("--space-400") };
   }, [width]);
   const rows = Math.ceil(list.length / cols);
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    if (gridRef.current) setScrollMargin(gridRef.current.offsetTop);
-  });
+  const scrollMargin = useScrollMargin(gridRef, scrollRef, [list.length > 0, cols]);
   const ranges = useMemo(() => createRangeStore(1), []);
   const restored = useRef(false);
   const virtualizer = useQuietVirtualizer(
@@ -122,7 +119,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   const move = (i: number) => {
     const j = Math.max(0, Math.min(list.length - 1, i));
     setFocus(j);
-    scrollToIndexUnder(virtualizer, Math.floor(j / cols), "auto", stickyPad(gridRef.current));
+    virtualizer.scrollToIndex(Math.floor(j / cols), { align: "auto" });
     pendingFocus.current = j;
   };
   const [ctx, setCtx] = useState<{ at: MenuAnchor; p: PlaylistInfo; opener: HTMLElement } | null>(null);

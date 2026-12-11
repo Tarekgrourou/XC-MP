@@ -12,7 +12,7 @@ import { saveEntry } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
 import { IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn } from "../../ui/quiet-virtual";
 import { AlbumArt } from "./AlbumArt";
 import { formatLength } from "./AlbumTracklist";
 import { Rail, isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
@@ -70,10 +70,7 @@ export function AlbumList(p: ViewProps) {
   // ---------- virtual rows on the workspace scroller ----------
   const bodyRef = useRef<HTMLDivElement>(null);
   const rowH = useMemo(() => cssPx("--row-directory"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    if (bodyRef.current) setScrollMargin(bodyRef.current.offsetTop);
-  }, [view !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scrollMargin = useScrollMargin(bodyRef, scrollRef, [view !== null]);
   const ranges = useMemo(() => createRangeStore(1), []);
   const ensureRef = useRef(data?.ensure);
   ensureRef.current = data?.ensure;
@@ -99,7 +96,7 @@ export function AlbumList(p: ViewProps) {
   useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
   // history: back to the same place
   useLayoutEffect(() => {
-    if (restored.current || !view || !scrollRef.current || scrollMargin !== bodyRef.current?.offsetTop) return;
+    if (restored.current || !view || !scrollRef.current || scrollMargin !== (bodyRef.current ? offsetIn(bodyRef.current, scrollRef.current) : -1)) return;
     scrollRef.current.scrollTop = entry.scrollTop ?? 0;
     restored.current = true;
   });
@@ -108,10 +105,10 @@ export function AlbumList(p: ViewProps) {
   const focusRow = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
-    scrollToIndexUnder(virtualizer, j, "auto", stickyPad(bodyRef.current));
+    virtualizer.scrollToIndex(j, { align: "auto" });
   };
   const jump = useCallback((i: number) => {
-    scrollToIndexUnder(virtualizer, i, "start", stickyPad(bodyRef.current));
+    virtualizer.scrollToIndex(i, { align: "start" });
     setFocus(i);
   }, [virtualizer]);
   const page = Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? rowH * 10) / rowH) - 1);

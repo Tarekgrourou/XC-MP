@@ -20,7 +20,7 @@ import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { RatingStars } from "../../ui/Rating";
-import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
+import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
 import { AlbumArtLive, CoverPlaceholder } from "../albums/AlbumArt";
 import { trackMenu } from "../CompactTracks";
 import { PropertiesDialog } from "../PropertiesDialog";
@@ -254,7 +254,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     setFocus(n);
     setSel(new Set([n]));
     anchor.current = n;
-    scrollToIndexUnder(virtualizer, n, "auto", stickyPad(listRef.current, gridRef.current?.querySelector<HTMLElement>(".tm-head")));
+    scrollToIndexUnder(virtualizer, n, "auto", gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0);
   };
   const onKey = (e: KeyboardEvent) => {
     const page = Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? rowH) / rowH) - 1);

@@ -20,6 +20,7 @@ import { AlbumsPage, type GroupGridHooks } from "../albums/AlbumsPage";
 import { setQuality, updateBrowse, useBrowse, type GroupAlbumSort } from "../browse/browse-state";
 import { share } from "../browse/GroupsTab";
 import { decadeMark, groupName, type GroupPageKind } from "./group-name";
+import { yearAt } from "./years";
 import "../artists/artists.css";
 import "./group.css";
 
@@ -56,11 +57,31 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
   const jumpRef = useRef<((index: number) => void) | null>(null);
   const railRef = useRef<AlbumView["rail"]>([]);
   railRef.current = albumView?.railKind === "years" ? albumView.rail : [];
+  // a pressed year stays marked until the user scrolls by hand (the jump's own scroll and the measuring that
+  // follows it never move the mark back); then the mark follows the row at the top of the view
+  const held = useRef<string | null>(null);
   const onTop = useCallback((index: number) => {
-    let label: string | null = null;
-    for (const r of railRef.current) if (r.index <= index) label = r.label;
+    if (held.current !== null) return;
+    const label = yearAt(railRef.current, index);
     setTopYear((y) => (y === label ? y : label));
   }, []);
+  const jumpToYear = useCallback((label: string, index: number) => {
+    held.current = label;
+    setTopYear(label);
+    jumpRef.current?.(index);
+  }, []);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const release = () => {
+      held.current = null;
+    };
+    const opts = { passive: true, capture: true };
+    for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"] as const) el.addEventListener(ev, release, opts);
+    return () => {
+      for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"] as const) el.removeEventListener(ev, release, opts);
+    };
+  }, [scrollRef]);
   const showYears = kind === "decade" && key >= 0 && view === "albums" && albumView?.railKind === "years";
 
   const sortEntries = (): MenuEntry[] => [
@@ -131,7 +152,7 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
     header,
     tabs,
     quality: qualityMenu,
-    extras: showYears ? <YearJump decade={key} rail={albumView.rail} current={topYear} onJump={(i) => jumpRef.current?.(i)} /> : null,
+    extras: showYears ? <YearJump decade={key} rail={albumView.rail} current={topYear} onJump={jumpToYear} /> : null,
     fitKey,
     onView: setAlbumView,
     jumpRef,
@@ -192,7 +213,7 @@ function GroupHeader({ kind, groupKey, name, info }: { kind: GroupPageKind; grou
 }
 
 /** '10 … '19: jumps to a year's first album; years with no album are disabled; the year at the top is marked. */
-function YearJump({ decade, rail, current, onJump }: { decade: number; rail: AlbumView["rail"]; current: string | null; onJump: (index: number) => void }) {
+function YearJump({ decade, rail, current, onJump }: { decade: number; rail: AlbumView["rail"]; current: string | null; onJump: (label: string, index: number) => void }) {
   const at = new Map(rail.map((r) => [r.label, r.index]));
   return (
     <nav className="gp-years" aria-label={t("group.years")} dir="ltr">
@@ -207,7 +228,7 @@ function YearJump({ decade, rail, current, onJump }: { decade: number; rail: Alb
             disabled={index === undefined}
             aria-current={here || undefined}
             aria-label={t("group.year", { year: String(y) })}
-            onClick={() => index !== undefined && onJump(index)}
+            onClick={() => index !== undefined && onJump(String(y), index)}
           >
             {`’${String(y).slice(2)}`}
           </button>

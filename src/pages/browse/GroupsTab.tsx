@@ -11,7 +11,7 @@ import { railLetter } from "../../library/rail";
 import { Button } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer } from "../../ui/quiet-virtual";
 import { AlbumArtLive } from "../albums/AlbumArt";
 import { formatLength } from "../albums/AlbumTracklist";
 import { monogram } from "../artists/ArtistAvatar";
@@ -361,7 +361,7 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
       <div ref={listRef} className="bz-list" role="list" style={{ blockSize: virtualizer.getTotalSize() }}>
         {out}
       </div>
-      {showRail ? <LetterRail items={items} onJump={(i) => scrollToIndexUnder(virtualizer, i, "start", stickyPad(listRef.current))} /> : null}
+      {showRail ? <LetterRail items={items} onJump={(i) => virtualizer.scrollToIndex(i, { align: "start" })} /> : null}
     </div>
   );
 }
@@ -561,7 +561,7 @@ function GroupTable({ kind, rows, sort, onSort, tracks, hidePlays, scrollRef, en
           onJump={(i) => {
             // the letter's first row in the table: count the groups before it
             const row = items.slice(0, i).filter((x) => x.kind === "group").length;
-            scrollToIndexUnder(virtualizer, row, "start", stickyPad(listRef.current, listRef.current?.parentElement?.querySelector<HTMLElement>(".bz-thead")));
+            scrollToIndexUnder(virtualizer, row, "start", listRef.current?.parentElement?.querySelector<HTMLElement>(".bz-thead")?.offsetHeight ?? 0);
           }}
         />
       ) : null}
