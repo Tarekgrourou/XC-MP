@@ -68,6 +68,17 @@ Stage G build notes (for H):
 - **Temporary entries:** negative track ids live in the player's memory. They count no plays and take no rating or heart, and the UI hides those controls for `id < 0`.
 - **Installer:** `nsis/hooks.nsh` writes only OpenWithProgids and `Applications\xcmp.exe` (HKCU), and uninstall removes them. Its "Audio file" / "Playlist" names are English (H).
 
+## Layout 1.1.1 (branch `layout`)
+Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layout-target/`.
+
+| Stage | What | State |
+|---|---|---|
+| L1 | R5 rhythm tokens, PageHeader + CommandBar (R1) on Browse, Albums, Playlists, Favorites, Genre, Decade | Building |
+
+L1 notes:
+- **New layout tokens (Tarek, 2026-12-11):** `cmdbar-h` 48 and `cmdbar-filter-w` 200 (R1 sizes with no token). R5 gaps `gap-page`, `gap-header-bar`, `gap-bar-content`, `gap-section`, `gap-section-title` point at space tokens; page CSS uses only these for vertical rhythm.
+- **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated, Playlists and the Genre / Decade pages. L1 lists the names without counts there; Browse keeps its counts.
+
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
 

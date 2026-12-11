@@ -547,7 +547,7 @@
 
 /* ---------- Workspace ---------- */
 .page {
-  padding: var(--space-400);
+  padding: var(--gap-page);
   animation: page-in var(--duration-std) var(--ease-std);
 }
 @keyframes page-in {
