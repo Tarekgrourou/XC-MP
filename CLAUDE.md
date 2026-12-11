@@ -83,6 +83,18 @@ If a feature is unclear, ask before building it.
 - Targets at 100k tracks: cold scan < 45 s, incremental boot scan < 3 s (compare mtime + size), search < 15 ms, virtualized scroll fetch < 5 ms.
 - The library stays usable while a scan runs (state S-02).
 
+**Testing policy (permanent, decided by Tarek 2026-12-11)**
+The 100k benchmark is a scalability validation tool, not a routine development gate. Choose tests by the risk and scope of the change; never lower test quality just to save credits.
+- Routine development: run only the targeted tests for the functionality you changed.
+- UI, styling, layout, animation and minor interaction changes: lightweight functional verification (dev server preview, the affected screens and states, console clean). No 100k run.
+- Primary performance baseline: a realistic library of about 500 albums.
+- Run the 100k benchmark only when a change materially affects database operations, indexing, search, library scanning, virtualization, caching, memory management or overall scalability.
+- Full regression suite: at major milestones (stage gates) and before releases.
+- Don't rebuild the whole app when the existing dev tooling (Vite dev server, `cargo check`/`cargo test` on the touched crate, unit tests) can verify the change.
+- Don't re-run unchanged tests that already passed unless the new change could invalidate their result.
+- Keep every existing benchmark script and performance threshold; the targets above still apply when the 100k benchmark runs.
+- Every report lists the tests run, the tests skipped, and why.
+
 **Playback**
 - Gapless FLAC. Test with a sine wave split into two files.
 - If the output device is lost: pause, show S-10, never switch devices automatically.
