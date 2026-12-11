@@ -1,0 +1,106 @@
+/* R7 · Box interaction (decision C4 · Two zones). See box.tsx.
+   ▶ sizes map R7's 36 / 30 to the control scale: card control-md, tile and circle control-sm, row control-xs. */
+.box-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.box-art[data-playable] {
+  cursor: pointer;
+}
+.box-art:not([data-shape="row"]) {
+  border-radius: var(--art-radius);
+}
+.box-art[data-shape="circle"] {
+  border-radius: var(--radius-full);
+}
+/* hover dims the art (cards, tiles, circles); rows have no art to dim, the ▶ replaces the number */
+.box-art:not([data-shape="row"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--art-hover-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-std);
+}
+.box-art[data-playable]:hover::after {
+  opacity: 1;
+}
+.box-play {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--surface-panel);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-std);
+}
+:root:dir(rtl) .box-play {
+  translate: 50% -50%;
+}
+.box-art[data-shape="card"] .box-play {
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
+}
+.box-art[data-shape="row"] .box-play,
+.box-art[data-shape="cover"] .box-play {
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+}
+/* the ▶ shows on hover of the art zone, and on keyboard focus of the box */
+.box-art:hover .box-play,
+[data-box]:focus-visible .box-play,
+:focus-visible [data-box][data-focused] .box-play {
+  opacity: 1;
+}
+.box-art[data-shape="row"]:hover > :not(.box-play),
+[data-box]:focus-visible .box-art[data-shape="row"] > :not(.box-play),
+:focus-visible [data-box][data-focused] .box-art[data-shape="row"] > :not(.box-play) {
+  visibility: hidden;
+}
+
+/* text zone: whole block is the hit area, at least 32 tall; title underlines on hover */
+.box-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-block-size: var(--control-md);
+  min-inline-size: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.box-text:hover .box-title,
+[data-box="track"]:hover .box-title {
+  text-decoration: underline;
+  text-underline-offset: var(--space-050);
+}
+/* over the art / number zone the title stays plain (sibling selectors: no :has on scrolled rows) */
+[data-box="track"] .box-art:hover ~ .box-title,
+[data-box="track"] .box-art:hover ~ * .box-title,
+[data-box="track"] :is(.tm-lead, .tl-lead):hover ~ * .box-title {
+  text-decoration: none;
+}
+[data-box][data-selected] .box-text {
+  background: var(--surface-selected);
+}
+/* playing: accent title + eq bars next to it */
+[data-box][data-playing] .box-title {
+  color: var(--state-playing);
+  font-weight: var(--weight-semibold);
+}
+.box-eq {
+  flex: none;
+}
+.box-eq[data-paused] span {
+  animation-play-state: paused;
+}

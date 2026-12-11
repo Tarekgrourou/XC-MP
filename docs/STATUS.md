@@ -75,8 +75,10 @@ Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layou
 |---|---|---|
 | L1 | R5 rhythm tokens, PageHeader + CommandBar (R1) on Browse, Albums, Playlists, Favorites, Genre, Decade | Building |
 | L1.2 | PanelTabs (R6, P2) in the sidebar and right panel | Done (gate accepted 2026-12-11) |
+| L1.3 | Box interaction (R7, C4 · Two zones): BoxArt / BoxText + useBox on every clickable box | Done (gate accepted 2026-12-12) |
 
 L1 notes:
+- **L1.3 ▶ sizes:** R7's 36 / 30 px play circles map to `control-md` 32 (cards), `control-sm` 28 (tiles, avatars) and `control-xs` 24 (rows, 32 px covers). New token `art-hover-dim` (R7). Album grid inline preview removed (`AlbumPreview.tsx` deleted); Split view keeps "text click shows the album in the pane". Playlist tiles have no playing mark (no signal for it yet).
 - **New layout tokens (Tarek, 2026-12-11):** `cmdbar-h` 48 and `cmdbar-filter-w` 200 (R1 sizes with no token). R5 gaps `gap-page`, `gap-header-bar`, `gap-bar-content`, `gap-section`, `gap-section-title` point at space tokens; page CSS uses only these for vertical rhythm.
 - **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated and the Genre / Decade pages (and a quality filter for Loved & rated, see below). L1 lists the names without counts there; Browse keeps its counts. Playlists has no Quality slot (nothing to filter by yet).
 - Loved & rated has no Quality slot in L1: `favorites_loved` takes no quality argument, so a dropdown there would do nothing. Its Show dropdown + filter + sort are in the bar.

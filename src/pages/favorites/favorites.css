@@ -151,13 +151,10 @@
   background: none;
   color: var(--text-primary);
   text-align: start;
-  cursor: pointer;
+  cursor: default;
 }
 .fv-tile-art {
   margin-block-end: var(--space-150);
-}
-.fv-tile:hover .fv-tile-art {
-  opacity: 0.9;
 }
 .fv-tile:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
@@ -194,19 +191,17 @@
   border-radius: var(--radius-md);
   background: none;
   color: var(--text-primary);
-  cursor: pointer;
+  cursor: default;
 }
-.fv-artist > .t-label {
+.fv-artist-text {
   max-inline-size: 100%;
+  align-items: center;
 }
 .fv-artist .ar-avatar {
   inline-size: var(--art-sm);
   block-size: var(--art-sm);
   margin-block-end: var(--space-100);
   font-size: var(--type-heading-size);
-}
-.fv-artist:hover {
-  background: var(--surface-hover);
 }
 .fv-artist:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
@@ -435,4 +430,12 @@
 }
 .hb-foot {
   margin: 0;
+}
+
+/* R7 title lines with eq bars */
+.fv-line {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
 }

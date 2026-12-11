@@ -1,0 +1,725 @@
+{
+  "table": [
+    {
+      "box": "Album card (Albums grid)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album card (Albums grid)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album card (Albums grid)",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album card (Albums grid)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album card (Albums grid)",
+      "zone": "box",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album card (Home shelf)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album card (Home shelf)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album card (Home shelf)",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album card (Home shelf)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album card (Home shelf)",
+      "zone": "box",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album row (List)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album row (List)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album row (List)",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Album row (List)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album row (List)",
+      "zone": "text",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": "the click already opened (Enter not reachable)"
+    },
+    {
+      "box": "Album row (Split)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album row (Split)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album row (Split)",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album row (Split)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Album row (Split)",
+      "zone": "box",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Track row (Songs)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Songs)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Songs)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Songs)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Songs)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Album page)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Album page)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Album page)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Album page)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Album page)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Artist page)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Artist page)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Artist page)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Artist page)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Artist page)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Playlist)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Playlist)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Playlist)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Playlist)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Playlist)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Loved & rated)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Loved & rated)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Loved & rated)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Loved & rated)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Track row (Loved & rated)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Top rated row",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Top rated row",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Top rated row",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Top rated row",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Top rated row",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Recently loved tile",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Recently loved tile",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Recently loved tile",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Recently loved tile",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Recently loved tile",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Loved artist",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Loved artist",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Loved artist",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Loved artist",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Loved artist",
+      "zone": "box",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "In rotation row (Home)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "In rotation row (Home)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "In rotation row (Home)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "In rotation row (Home)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "In rotation row (Home)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Strip tile (Browse)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Strip tile (Browse)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Strip tile (Browse)",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Strip tile (Browse)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Strip tile (Browse)",
+      "zone": "box",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Playlist tile",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Playlist tile",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Playlist tile",
+      "zone": "text",
+      "action": "double-click",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Playlist tile",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Playlist tile",
+      "zone": "box",
+      "action": "Enter",
+      "played": false,
+      "selected": false,
+      "opened": true,
+      "note": ""
+    },
+    {
+      "box": "Queue row (Up next)",
+      "zone": "art",
+      "action": "click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Queue row (Up next)",
+      "zone": "text",
+      "action": "click",
+      "played": false,
+      "selected": true,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Queue row (Up next)",
+      "zone": "text",
+      "action": "double-click",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Queue row (Up next)",
+      "zone": "text",
+      "action": "Ctrl-click",
+      "played": false,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    },
+    {
+      "box": "Queue row (Up next)",
+      "zone": "box",
+      "action": "Enter",
+      "played": true,
+      "selected": false,
+      "opened": false,
+      "note": ""
+    }
+  ],
+  "problems": []
+}

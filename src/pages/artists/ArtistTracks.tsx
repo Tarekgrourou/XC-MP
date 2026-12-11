@@ -18,6 +18,7 @@ import { navigate } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { FavoriteButton } from "../../ui/Favorite";
 import { Icon } from "../../ui/Icon";
+import { BoxArt, EqBars } from "../../ui/box";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
@@ -259,9 +260,11 @@ const TrackLine = memo(function TrackLine({ i, row, top, now, focused, onClick, 
       aria-rowindex={i + 2}
       className="tm-row ar-trow"
       data-focused={focused || undefined}
+      aria-selected={focused}
       data-missing={row.missing || undefined}
       data-unavailable={row.unsupported || row.offline || undefined}
       data-playing={now}
+      data-box="track"
       style={{ translate: `0 ${top}px` }}
       onClick={(e) => onClick(e, i)}
       onDoubleClick={() => playable && onPlay(i)}
@@ -273,19 +276,14 @@ const TrackLine = memo(function TrackLine({ i, row, top, now, focused, onClick, 
       }}
     >
       <div role="gridcell" className="tm-lead">
-        {now === "playing" ? (
-          <span className="eq-bars" role="img" aria-label={t("row.playing")}>
-            <span />
-            <span />
-            <span />
-          </span>
-        ) : (
+        <BoxArt shape="row" active={active} playable={playable} play={() => onPlay(i)} label={active ? t("row.play", { title: row.title }) : ""}>
           <span className="t-tech tm-index">{num(i + 1)}</span>
-        )}
+        </BoxArt>
       </div>
       <div role="gridcell" className="tm-title">
         {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
-        <span className="t-body meta tm-text" dir="auto">{row.title}</span>
+        <span className="t-body meta tm-text box-title" dir="auto">{row.title}</span>
+        {now ? <EqBars paused={now === "paused"} /> : null}
       </div>
       <div role="gridcell" className="t-body meta tm-sub tm-text" dir="auto">{row.album ?? ""}</div>
       <div role="gridcell" className="tm-fav">

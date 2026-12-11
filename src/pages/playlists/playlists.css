@@ -82,7 +82,7 @@
   outline: none;
   cursor: default;
 }
-.pls-tile:focus-visible .pls-cover {
+.pls-tile:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
   outline-offset: var(--border-2);
 }
@@ -94,27 +94,25 @@
   overflow: hidden;
   background: var(--surface-raised);
   box-shadow: var(--elev-art);
-  display: grid;
-  place-items: center;
   color: var(--text-muted);
 }
-.pls-cover[data-kind="mosaic"] {
+.pls-mosaic {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+}
+.pls-mosaic[data-kind="mosaic"] {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   place-items: stretch;
 }
-.pls-cover[data-kind="single"] {
+.pls-mosaic[data-kind="single"] {
   place-items: stretch;
 }
 .pls-cover .xc-art {
   border-radius: 0;
   box-shadow: none;
-}
-.pls-play {
-  position: absolute;
-  inset-block-end: var(--space-200);
-  inset-inline-start: var(--space-200);
-  opacity: var(--opacity-overlay);
 }
 .pls-name {
   display: flex;

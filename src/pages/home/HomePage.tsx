@@ -6,7 +6,8 @@ import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type Rea
 import { albums, homeData, homeRediscoverRefresh, type AlbumRow, type HomeData, type HomeRotation, type Unfinished } from "../../library/albums";
 import { actions } from "../../library/actions";
 import { library } from "../../library/client";
-import { player, usePlayer } from "../../library/player";
+import { player, usePlayer, usePlaying } from "../../library/player";
+import { BoxArt, EqBars } from "../../ui/box";
 import { rateFromKey } from "../../library/rating";
 import { t, num } from "../../i18n";
 import { formatTime } from "../../mock/library";
@@ -285,6 +286,9 @@ function Resume({ u, others, tracks }: { u: Unfinished; others: Unfinished[]; tr
 
 /** Heavy rotation (G3 01): tracks by plays in the last 30 days, two columns, rank · cover · title / artist · plays. */
 function Rotation({ list, plays30 }: { list: HomeRotation[]; plays30: number }) {
+  const [sel, setSel] = useState(-1);
+  const [hot, setHot] = useState(-1);
+  const playing = usePlaying();
   const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement | null } | null>(null);
   const [props, setProps] = useState<number | null>(null);
   const ids = list.map((r) => r.id);
@@ -317,6 +321,12 @@ function Rotation({ list, plays30 }: { list: HomeRotation[]; plays30: number }) 
             tabIndex={i === 0 ? 0 : -1}
             className="ho-rot-row"
             aria-label={t("home.rotation.rank", { rank: i + 1, title: r.title })}
+            data-box="track"
+            data-selected={sel === i || undefined}
+            data-playing={playing.id === r.id && playing.state !== "stopped" ? playing.state : undefined}
+            onPointerEnter={() => setHot(i)}
+            onPointerLeave={() => setHot(-1)}
+            onClick={() => setSel(i)}
             onDoubleClick={() => playAt(i)}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -324,10 +334,15 @@ function Rotation({ list, plays30 }: { list: HomeRotation[]; plays30: number }) 
             }}
           >
             <span className="t-tech ho-rank">{num(i + 1)}</span>
-            <span className="ho-row-art">{r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : null}</span>
-            <span className="ho-line-text">
-              <span className="t-body-strong ho-ellipsis" dir="auto">
-                {r.title}
+            <BoxArt shape="cover" className="ho-row-art" active={hot === i} playable={!r.missing && !r.offline && !r.unsupported} play={() => playAt(i)} label={t("row.play", { title: r.title })}>
+              {r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : null}
+            </BoxArt>
+            <span className="ho-line-text box-text">
+              <span className="ho-title-line">
+                <span className="t-body-strong ho-ellipsis box-title" dir="auto">
+                  {r.title}
+                </span>
+                {playing.id === r.id && playing.state !== "stopped" ? <EqBars paused={playing.state === "paused"} /> : null}
               </span>
               {r.artist ? (
                 <span className="t-meta ho-muted ho-ellipsis" dir="auto">

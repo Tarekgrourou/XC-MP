@@ -10,6 +10,8 @@ import { setPrefs, usePrefs, type Prefs } from "../../prefs/prefs";
 import { useBreakpoint } from "../../shell/breakpoints";
 import { saveEntry } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
+import { BoxArt, EqBars } from "../../ui/box";
+import { playAlbum } from "./AlbumActions";
 import { IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn } from "../../ui/quiet-virtual";
@@ -136,11 +138,11 @@ export function AlbumList(p: ViewProps) {
     } else return;
     e.preventDefault();
   };
-  const onRowClick = (i: number, e: React.MouseEvent) => {
+  // R7: the row (outside the cover) is the text zone: click opens, Ctrl / Shift click select
+  const onRowClick = (i: number, a: AlbumRow, e: React.MouseEvent) => {
     setFocus(i);
     if (e.ctrlKey || e.metaKey || e.shiftKey) return p.select(i, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
-    p.clearSel();
-    p.select(i, { ctrl: true, shift: false });
+    p.open(a);
   };
   const sortBy = (key: AlbumSortKey) =>
     prefs.albumsSort === key ? setPrefs({ albumsDir: prefs.albumsDir === 1 ? -1 : 1 }) : setPrefs({ albumsSort: key, albumsDir: key === "plays" || key === "added" ? -1 : 1 });
@@ -214,10 +216,10 @@ export function AlbumList(p: ViewProps) {
                 data-album-index={v.index}
                 data-focused={focus === v.index || undefined}
                 data-playing={a.id === p.playingAlbum || undefined}
+                data-box="album"
                 data-unavailable={a.offline || undefined}
                 style={{ transform: `translateY(${top}px)` }}
-                onClick={(e) => onRowClick(v.index, e)}
-                onDoubleClick={() => p.open(a)}
+                onClick={(e) => onRowClick(v.index, a, e)}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   setFocus(v.index);
@@ -259,11 +261,13 @@ export function AlbumList(p: ViewProps) {
 function AlbumCell({ a, version, mark = "" }: { a: AlbumRow; version: number; mark?: string }) {
   return (
     <span className="tm-title al-list-album">
-      <AlbumArt id={a.id} px={256} version={version} className="al-list-art" />
-      <span className="tm-text t-body-strong" dir="auto" title={a.title}>
+      <BoxArt shape="cover" className="al-list-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
+        <AlbumArt id={a.id} px={256} version={version} />
+      </BoxArt>
+      <span className="tm-text t-body-strong box-title" dir="auto" title={a.title}>
         {a.title}
       </span>
-      {mark === "p" ? <Icon name="levels" size="sm" className="al-list-mark" label={t("albums.mark.playing")} /> : null}
+      {mark === "p" ? <EqBars /> : null}
       {mark === "q" ? <span className="t-caption al-list-q">{t("albums.mark.inQueue")}</span> : null}
     </span>
   );

@@ -186,5 +186,11 @@ export function usePlaying() {
   });
 }
 
+/** The playing album, for box marks (R7): its id, or -1 while
+    stopped. Re-renders only when that changes. */
+export function usePlayingAlbum(): number {
+  return useSyncExternalStore(subscribe, () => (state.state !== "stopped" ? (state.track?.albumId ?? -1) : -1));
+}
+
 /** Current player state outside React (keyboard shortcuts). */
 export const getPlayerState = (): PlayerState => state;

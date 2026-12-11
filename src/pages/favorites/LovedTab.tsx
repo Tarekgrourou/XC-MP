@@ -17,6 +17,7 @@ import { formatTime } from "../../mock/library";
 import { saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
+import { BoxArt, EqBars } from "../../ui/box";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { RatingStars } from "../../ui/Rating";
@@ -470,6 +471,8 @@ const LovedRow = memo(function LovedRow({ i, row, top, date, now, focused, selec
       className="tm-row"
       data-focused={focused || undefined}
       data-now={now}
+      data-playing={now}
+      data-box="track"
       data-missing={row.missing || undefined}
       style={{ translate: `0 ${top}px` }}
       onPointerEnter={() => setHot(true)}
@@ -482,22 +485,19 @@ const LovedRow = memo(function LovedRow({ i, row, top, date, now, focused, selec
       }}
     >
       <div role="gridcell" className="tm-lead">
-        {now === "playing" ? (
-          <span className="eq-bars" role="img" aria-label={t("row.playing")}>
-            <span />
-            <span />
-            <span />
-          </span>
-        ) : (
-          <span className="t-tech tm-index">{num(i + 1)}</span>
-        )}
+        <span className="t-tech tm-index">{num(i + 1)}</span>
       </div>
       <div role="gridcell" className="tm-title pl-title">
-        <span className="fv-row-art">{row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}</span>
+        <BoxArt shape="cover" className="fv-row-art" active={active} playable={!off} play={() => cb.onPlay(i)} label={active ? t("row.play", { title: row.title }) : ""}>
+          {row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}
+        </BoxArt>
         {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
         <span className="pl-two">
-          <span className="t-body meta tm-text" dir="auto">
-            {row.title}
+          <span className="pl-line">
+            <span className="t-body meta tm-text box-title" dir="auto">
+              {row.title}
+            </span>
+            {now ? <EqBars paused={now === "paused"} /> : null}
           </span>
           <span className="t-meta tm-sub tm-text" dir="auto">
             {row.missing ? t("missing.fileNotFound") : narrow ? [row.artist, row.album].filter(Boolean).join(" · ") : (row.artist ?? "")}

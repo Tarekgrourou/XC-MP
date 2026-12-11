@@ -26,6 +26,7 @@ import { formatTime } from "../../mock/library";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
+import { BoxArt, EqBars } from "../../ui/box";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { createRangeStore, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../../ui/quiet-virtual";
@@ -454,6 +455,7 @@ const PlRow = memo(function PlRow({ i, row, top, now, focused, selected, custom,
       data-missing={row.missing || undefined}
       data-unavailable={row.unsupported || row.offline || undefined}
       data-playing={now}
+      data-box="track"
       data-drop-index={custom ? i : undefined}
       style={{ translate: `0 ${top}px` }}
       onPointerDown={(e) => onDrag(e, i)}
@@ -468,21 +470,18 @@ const PlRow = memo(function PlRow({ i, row, top, now, focused, selected, custom,
     >
       <div role="gridcell" className="tm-lead pl-lead">
         {custom ? <Icon name="grip" size="xs" className="pl-grip" label={t("pl.handle")} /> : null}
-        {now === "playing" ? (
-          <span className="eq-bars" role="img" aria-label={t("row.playing")}>
-            <span />
-            <span />
-            <span />
-          </span>
-        ) : (
-          <span className="t-tech tm-index">{num(i + 1)}</span>
-        )}
+        <span className="t-tech tm-index">{num(i + 1)}</span>
       </div>
       <div role="gridcell" className="tm-title pl-title">
-        <span className="tl-cover pl-cover">{row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}</span>
+        <BoxArt shape="cover" className="tl-cover pl-cover" active={active} playable={playable} play={() => onPlay(i)} label={active ? t("row.play", { title: row.title }) : ""}>
+          {row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}
+        </BoxArt>
         {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
         <span className="pl-two">
-          <span className="t-body meta tm-text" dir="auto">{row.title}</span>
+          <span className="pl-line">
+            <span className="t-body meta tm-text box-title" dir="auto">{row.title}</span>
+            {now ? <EqBars paused={now === "paused"} /> : null}
+          </span>
           <span className="t-meta tm-sub tm-text" dir="auto">
             {row.missing ? t("missing.fileNotFound") : narrow ? [row.artist, row.album].filter(Boolean).join(" · ") : (row.artist ?? "")}
           </span>

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, 
 import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
-import { player } from "../../library/player";
+import { player, usePlaying, usePlayingAlbum } from "../../library/player";
+import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
 import { rateFromKey, useRatingVersion } from "../../library/rating";
 import { num, t, type MessageKey } from "../../i18n";
 import { formatDate } from "../../i18n/format";
@@ -139,13 +140,7 @@ function Overview({ sum, onAll5, onLoved }: { sum: FavSummary; onAll5: () => voi
           <ul className="fv-artists">
             {sum.lovedArtists.map((a) => (
               <li key={a.id}>
-                <button type="button" className="fv-artist" onClick={() => navigate("artist", { artistId: a.id })}>
-                  <ArtistAvatar name={a.name} size="md" />
-                  <span className="t-label fv-ellipsis" dir="auto">
-                    {a.name}
-                  </span>
-                  <span className="t-meta ho-muted">{t("fv.artists.loved", { n: num(a.loved) })}</span>
-                </button>
+                <LovedArtist id={a.id} name={a.name} loved={a.loved} />
               </li>
             ))}
           </ul>
@@ -210,6 +205,9 @@ function Hero({ sum }: { sum: FavSummary }) {
 
 /** Top rated: 5 rows (48 px) with cover, title / artist, stars, plays, time. Enter / double-click plays the list. */
 function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
+  const [sel, setSel] = useState(-1);
+  const [hot, setHot] = useState(-1);
+  const playing = usePlaying();
   const list = sum.topRated;
   const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement | null } | null>(null);
   const [props, setProps] = useState<number | null>(null);
@@ -260,6 +258,12 @@ function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
               data-top={i}
               tabIndex={i === 0 ? 0 : -1}
               className="fv-top-row"
+              data-box="track"
+              data-selected={sel === i || undefined}
+              data-playing={playing.id === r.id && playing.state !== "stopped" ? playing.state : undefined}
+              onPointerEnter={() => setHot(i)}
+              onPointerLeave={() => setHot(-1)}
+              onClick={() => setSel(i)}
               onDoubleClick={() => playAt(i)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -267,10 +271,15 @@ function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
               }}
             >
               <span className="t-tech ho-muted fv-rank">{num(i + 1)}</span>
-              <span className="fv-top-art">{r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}</span>
-              <span className="ho-line-text">
-                <span className="t-body-strong ho-ellipsis" dir="auto">
-                  {r.title}
+              <BoxArt shape="cover" className="fv-top-art" active={hot === i} playable={!r.missing && !r.offline && !r.unsupported} play={() => playAt(i)} label={t("row.play", { title: r.title })}>
+                {r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}
+              </BoxArt>
+              <span className="ho-line-text box-text">
+                <span className="fv-line">
+                  <span className="t-body-strong ho-ellipsis box-title" dir="auto">
+                    {r.title}
+                  </span>
+                  {playing.id === r.id && playing.state !== "stopped" ? <EqBars paused={playing.state === "paused"} /> : null}
                 </span>
                 {r.artist ? (
                   <span className="t-meta ho-muted ho-ellipsis" dir="auto">
@@ -295,13 +304,38 @@ function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
   );
 }
 
+/** Loved artist (Favorites Overview): the avatar plays the artist, the name opens the page (R7). */
+function LovedArtist({ id, name, loved }: { id: number; name: string; loved: number }) {
+  const [hot, setHot] = useState(false);
+  const open = () => navigate("artist", { artistId: id });
+  const box = useBox("artist", { open });
+  return (
+    <div className="fv-artist" role="group" tabIndex={0} aria-label={name} {...box.root} onPointerEnter={() => setHot(true)} onPointerLeave={() => setHot(false)} onKeyDown={(e) => enterIsPrimary(e, open)}>
+      <BoxArt shape="circle" active={hot} playable={actions.available} play={() => void actions.playGroup("artist", id, name, "play")} label={t("row.play", { title: name })}>
+        <ArtistAvatar name={name} size="md" />
+      </BoxArt>
+      <BoxText className="fv-artist-text" onClick={box.text.onClick}>
+        <span className="t-label fv-ellipsis box-title" dir="auto">
+          {name}
+        </span>
+        <span className="t-meta ho-muted">{t("fv.artists.loved", { n: num(loved) })}</span>
+      </BoxText>
+    </div>
+  );
+}
+
 function TopStars({ id, base, off }: { id: number; base?: number; off: boolean }) {
   useRatingVersion();
   return <RatingStars value={base ?? 0} tabIndex={-1} disabled={off} reason={t("rating.unavailable")} onSet={(v) => void setRating([id], v)} className="fv-stars" />;
 }
 
-/** Recently loved: cover tiles, newest first. A track plays from here; an album opens. Albums carry "Album". */
+/** Recently loved: cover tiles, newest first. R7: the cover plays (track or album); the text opens an album or
+    selects a track. Albums carry the Album word. */
 function RecentTiles({ items }: { items: LovedItem[] }) {
+  const [sel, setSel] = useState("");
+  const [hot, setHot] = useState("");
+  const playing = usePlaying();
+  const playingAlbum = usePlayingAlbum();
   const tracks = items.filter((x) => x.kind === "track");
   const play = (id: number) => {
     const i = tracks.findIndex((x) => x.id === id);
@@ -319,25 +353,41 @@ function RecentTiles({ items }: { items: LovedItem[] }) {
         const album = x.kind === "album";
         const art = album ? x.id : x.albumId;
         const title = album ? x.title : x.title;
+        const key = `${x.kind}-${x.id}`;
+        const open = () => navigate("album", { albumId: x.id });
+        const now = album ? playingAlbum === x.id : playing.id === x.id && playing.state !== "stopped";
         return (
-          <li key={`${x.kind}-${x.id}`}>
-            <button
-              type="button"
+          <li key={key}>
+            <div
               className="fv-tile"
-              aria-label={album ? undefined : t("row.play", { title })}
-              onClick={() => (album ? navigate("album", { albumId: x.id }) : play(x.id))}
+              role="group"
+              tabIndex={0}
+              aria-label={title}
+              data-box={album ? "album" : "track"}
+              data-selected={sel === key || undefined}
+              data-playing={now || undefined}
+              onPointerEnter={() => setHot(key)}
+              onPointerLeave={() => setHot("")}
+              onKeyDown={(e) => enterIsPrimary(e, album ? open : () => play(x.id))}
             >
-              <span className="fv-tile-art">{art ? <AlbumArtLive id={art} px={256} /> : <CoverPlaceholder />}</span>
-              <span className="t-label fv-ellipsis" dir="auto">
-                {title}
-              </span>
-              {x.artist ? (
-                <span className="t-meta ho-muted fv-ellipsis" dir="auto">
-                  {x.artist}
+              <BoxArt shape="tile" className="fv-tile-art" active={hot === key} play={() => (album ? void actions.playGroup("album", x.id, title, "play") : play(x.id))} label={t("row.play", { title })}>
+                {art ? <AlbumArtLive id={art} px={256} /> : <CoverPlaceholder />}
+              </BoxArt>
+              <BoxText onClick={(e) => (album && !e.ctrlKey && !e.metaKey && !e.shiftKey ? open() : setSel(key))}>
+                <span className="fv-line">
+                  <span className="t-label fv-ellipsis box-title" dir="auto">
+                    {title}
+                  </span>
+                  {now ? <EqBars /> : null}
                 </span>
-              ) : null}
-              <span className="t-meta ho-muted fv-ellipsis">{album ? `${t("fv.recent.album")} · ${lovedOn(x.at)}` : lovedOn(x.at)}</span>
-            </button>
+                {x.artist ? (
+                  <span className="t-meta ho-muted fv-ellipsis" dir="auto">
+                    {x.artist}
+                  </span>
+                ) : null}
+                <span className="t-meta ho-muted fv-ellipsis">{album ? `${t("fv.recent.album")} · ${lovedOn(x.at)}` : lovedOn(x.at)}</span>
+              </BoxText>
+            </div>
           </li>
         );
       })}

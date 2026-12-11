@@ -23,6 +23,7 @@ import { navigate } from "../../shell/nav";
 import { lengthParts } from "./AlbumArt";
 import type { GenreRef } from "../../library/browse";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
+import { BoxArt, EqBars } from "../../ui/box";
 
 export const formatLength = (sec: number) => {
   const { h, m } = lengthParts(sec);
@@ -124,6 +125,7 @@ export function AlbumTracklist({ album, twoColumns = false, page = false, footSt
         className="tl-row"
         aria-selected={sel === i}
         data-playing={now}
+        data-box="track"
         data-missing={tr.missing || undefined}
         data-unavailable={tr.unsupported || tr.offline || undefined}
         onClick={() => setSel(i)}
@@ -136,36 +138,17 @@ export function AlbumTracklist({ album, twoColumns = false, page = false, footSt
         }}
       >
         <div role="gridcell" className="tl-lead">
-          {now === "playing" ? (
-            <span className="eq-bars" role="img" aria-label={t("row.playing")}>
-              <span />
-              <span />
-              <span />
-            </span>
-          ) : now === "paused" ? (
-            <Icon name="pause" size="xs" className="tm-paused" label={t("row.paused")} />
-          ) : (
+          <BoxArt shape="row" active playable={playable} play={() => playAt(i)} label={t("row.play", { title: tr.title })}>
             <span className="t-tech tl-num">{tr.trackNo ?? i + 1}</span>
-          )}
-          {playable && now !== "playing" ? (
-            <IconButton
-              icon="play"
-              label={t("row.play", { title: tr.title })}
-              size="xs"
-              look="solid-round"
-              tabIndex={-1}
-              className="tl-play"
-              onClick={(e) => {
-                e.stopPropagation();
-                playAt(i);
-              }}
-            />
-          ) : null}
+          </BoxArt>
         </div>
         <div role="gridcell" className="tl-title">
           {tr.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
           <span className="tl-text">
-            <span className="t-body tl-ellipsis" dir="auto">{tr.title}</span>
+            <span className="tl-line">
+              <span className="t-body tl-ellipsis box-title" dir="auto">{tr.title}</span>
+              {now ? <EqBars paused={now === "paused"} /> : null}
+            </span>
             {isComp(tr) && tr.artist ? <span className="t-meta tl-muted tl-ellipsis" dir="auto">{tr.artist}</span> : null}
           </span>
           {tr.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}

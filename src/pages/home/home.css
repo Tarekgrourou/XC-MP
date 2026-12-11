@@ -241,3 +241,11 @@
   color: var(--text-muted);
   text-align: end;
 }
+
+/* R7 title line with eq bars (In rotation, Top rated) */
+.ho-title-line {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
+}

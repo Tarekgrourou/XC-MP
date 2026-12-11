@@ -13,6 +13,7 @@ import { playAlbum } from "./AlbumActions";
 import { AlbumHeader } from "./AlbumHeader";
 import { AlbumTracklist } from "./AlbumTracklist";
 import { isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
+import { BoxArt, EqBars } from "../../ui/box";
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
@@ -94,10 +95,8 @@ export function AlbumSplit(p: ViewProps) {
     else if (e.key === "PageUp") move(cur - page);
     else if (e.key === "Home") move(0);
     else if (e.key === "End") move(count - 1);
-    else if (e.key === "Enter" && current) {
-      if (e.ctrlKey || e.metaKey) p.open(current);
-      else playAlbum(current, "play");
-    } else if (e.key === " ") p.select(cur, { ctrl: true, shift: e.shiftKey });
+    else if (e.key === "Enter" && current) p.open(current);
+    else if (e.key === " ") p.select(cur, { ctrl: true, shift: e.shiftKey });
     else return;
     e.preventDefault();
   };
@@ -144,6 +143,7 @@ export function AlbumSplit(p: ViewProps) {
               aria-selected={v.index === cur || isSelected(p.sel, v.index)}
               data-current={v.index === cur || undefined}
               data-playing={a.id === p.playingAlbum || undefined}
+              data-box="album"
               data-album-index={v.index}
               style={{ transform: `translateY(${v.start}px)` }}
               onClick={(e) => {
@@ -151,16 +151,20 @@ export function AlbumSplit(p: ViewProps) {
                 if (p.sel.all || p.sel.set.size > 0) p.clearSel();
                 setCur(v.index);
               }}
-              onDoubleClick={() => p.open(a)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 p.openCtx({ x: e.clientX, y: e.clientY, a, index: v.index, opener: e.currentTarget });
               }}
             >
-              <AlbumArt id={a.id} px={256} version={p.artVersion} className="al-split-art" />
+              <BoxArt shape="cover" className="al-split-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
+                <AlbumArt id={a.id} px={256} version={p.artVersion} />
+              </BoxArt>
               <span className="al-split-text">
-                <span className="t-body-strong al-split-title" dir="auto" title={a.title}>
-                  {a.title}
+                <span className="al-split-line">
+                  <span className="t-body-strong al-split-title box-title" dir="auto" title={a.title}>
+                    {a.title}
+                  </span>
+                  {a.id === p.playingAlbum ? <EqBars /> : null}
                 </span>
                 {meta && !narrow ? (
                   <span className="t-meta al-split-meta" dir="auto">
@@ -168,7 +172,6 @@ export function AlbumSplit(p: ViewProps) {
                   </span>
                 ) : null}
               </span>
-              {a.id === p.playingAlbum ? <Icon name="levels" size="sm" className="al-split-mark" label={t("albums.mark.playing")} /> : null}
             </div>
           );
         })}

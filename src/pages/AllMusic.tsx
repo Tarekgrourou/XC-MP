@@ -34,6 +34,7 @@ import type { GroupedSortKey } from "./browse/browse-state";
 import { formatTime } from "../mock/library";
 import { usePrefs } from "../prefs/prefs";
 import { Icon } from "../ui/Icon";
+import { BoxArt, EqBars } from "../ui/box";
 import { Button, IconButton } from "../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry, type MenuItem } from "../ui/Menu";
 import { playlistMenuEntry } from "../library/playlist-menu";
@@ -901,6 +902,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       data-missing={row.missing || undefined}
       data-unavailable={row.unsupported || row.offline || undefined}
       data-playing={playing}
+      data-box="track"
       onDoubleClick={() => playable && onPlay(index)}
       style={{ translate: `0 ${top}px` }}
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
@@ -914,34 +916,15 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       }}
     >
       <div role="gridcell" className="tm-lead">
-        {active && playable && playing !== "playing" ? (
-          <IconButton
-            icon="play"
-            label={t("row.play", { title: row.title })}
-            size="xs"
-            look="solid-round"
-            tabIndex={-1}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPlay(index);
-            }}
-          />
-        ) : playing === "playing" ? (
-          <span className="eq-bars" role="img" aria-label={t("row.playing")}>
-            <span />
-            <span />
-            <span />
-          </span>
-        ) : playing === "paused" ? (
-          <Icon name="pause" size="xs" className="tm-paused" label={t("row.paused")} />
-        ) : (
+        <BoxArt shape="row" active={active} playable={playable} play={() => onPlay(index)} label={active ? t("row.play", { title: row.title }) : ""}>
           <span className="t-tech tm-index">{nf.format(index + 1)}</span>
-        )}
+        </BoxArt>
       </div>
       <div role="gridcell" className="tm-title">
         {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
         {row.offline ? <Icon name="drive" size="sm" className="tm-drive" label={t("row.offline")} /> : null}
-        <span className="t-body meta tm-text" dir="auto">{row.title}</span>
+        <span className="t-body meta tm-text box-title" dir="auto">{row.title}</span>
+        {playing ? <EqBars paused={playing === "paused"} /> : null}
         {row.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}
         {row.missing && active ? (
           <button

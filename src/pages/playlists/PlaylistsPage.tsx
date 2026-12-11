@@ -12,7 +12,7 @@ import { setPrefs, usePrefs, type Prefs } from "../../prefs/prefs";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { playlistMenu } from "../../shell/PlaylistsList";
 import { Icon } from "../../ui/Icon";
-import { Button, IconButton } from "../../ui/controls";
+import { Button } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { createRangeStore, useQuietVirtualizer, useScrollMargin } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
@@ -22,6 +22,7 @@ import { useArtVersion } from "../../library/albums";
 import { relative } from "../home/HomePage";
 import "../all-music.css";
 import "./playlists.css";
+import { BoxArt, BoxText, useBox } from "../../ui/box";
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const isRtl = () => document.documentElement.dir === "rtl";
@@ -230,6 +231,7 @@ function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
   const facts = p.tracks ? [t("pl.count", { n: p.tracks }), h ? t("length.hmin", { h, m }) : t("length.min", { m })].join(" · ") : null;
   const when = p.tracks === 0 ? [t("playlists.emptyList"), t("playlists.created", { when: relative(p.createdAt, now) })].join(" · ") : p.playedAt ? t("playlists.played", { when: relative(p.playedAt, now) }) : t("playlists.never");
   const off = !player.available || p.tracks === 0;
+  const box = useBox("playlist", { open: () => navigate("playlist", { playlistId: p.id }) });
   return (
     <div
       className="pls-tile"
@@ -240,13 +242,14 @@ function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
       onFocus={onFocus}
       onMouseEnter={() => setHot(true)}
       onMouseLeave={() => setHot(false)}
-      onClick={() => navigate("playlist", { playlistId: p.id })}
+      {...box.root}
       onContextMenu={(e) => {
         e.preventDefault();
         onCtx({ x: e.clientX, y: e.clientY }, e.currentTarget);
       }}
     >
-      <span className="pls-cover" data-kind={mosaic.length >= 4 ? "mosaic" : mosaic.length ? "single" : "icon"}>
+      <BoxArt shape="tile" className="pls-cover" active={hot} playable={!off} play={() => void actions.playGroup("playlist", p.id, p.name, "play")} label={t("row.play", { title: p.name })}>
+        <span className="pls-mosaic" data-kind={mosaic.length >= 4 ? "mosaic" : mosaic.length ? "single" : "icon"}>
         {mosaic.length >= 4 ? (
           mosaic.slice(0, 4).map((a) => <AlbumArt key={a} id={a} px={256} version={artVersion} />)
         ) : mosaic.length ? (
@@ -254,29 +257,18 @@ function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
         ) : (
           <Icon name="playlists" size="xl" />
         )}
-        {hot && !off ? (
-          <IconButton
-            icon="play"
-            label={t("album.play")}
-            size="md"
-            look="solid-round"
-            tabIndex={-1}
-            className="pls-play"
-            onClick={(e) => {
-              e.stopPropagation();
-              void actions.playGroup("playlist", p.id, p.name, "play");
-            }}
-          />
-        ) : null}
-      </span>
-      <span className="pls-name t-label">
-        <span className="pls-name-text" dir="auto" title={p.name}>
-          {p.name}
         </span>
-        {pinned ? <Icon name="pin" size="sm" className="pls-pin" label={t("playlists.pinned")} /> : null}
-      </span>
-      {facts ? <span className="t-meta pls-meta">{facts}</span> : null}
-      <span className="t-meta pls-meta">{when}</span>
+      </BoxArt>
+      <BoxText className="pls-text" onClick={box.text.onClick}>
+        <span className="pls-name t-label">
+          <span className="pls-name-text box-title" dir="auto" title={p.name}>
+            {p.name}
+          </span>
+          {pinned ? <Icon name="pin" size="sm" className="pls-pin" label={t("playlists.pinned")} /> : null}
+        </span>
+        {facts ? <span className="t-meta pls-meta">{facts}</span> : null}
+        <span className="t-meta pls-meta">{when}</span>
+      </BoxText>
     </div>
   );
 }

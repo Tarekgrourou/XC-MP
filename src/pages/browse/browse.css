@@ -236,8 +236,14 @@ button.bz-group-name:hover {
   block-size: var(--art-md);
   margin-block-end: var(--space-150);
 }
-.bz-tile:hover .bz-tile-art {
-  opacity: var(--opacity-hover-hint);
+.bz-tile > .box-text {
+  align-self: stretch;
+}
+.bz-tile-line {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
 }
 .bz-tile-title {
   max-inline-size: 100%;

@@ -15,6 +15,7 @@ import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
 import { player, usePlayer, usePosition, useQueue } from "../library/player";
 import type { TrackRow } from "../library/types";
+import { BoxArt, BoxText } from "../ui/box";
 import {
   CONTEXT_NAME,
   FROM_CONTEXT,
@@ -160,19 +161,48 @@ function LiveNowPlaying() {
   );
 }
 
-function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void }) {
+/** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
+    selects; double-click plays. Rows from the context have no jump command yet, so their cover does not play. */
+function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
+  const [hot, setHot] = useState(false);
+  const playable = !!play && !track.missing && !track.unsupported && !track.offline;
   return (
-    <li className="queue-row" aria-label={label} data-q={index} data-drop-index={index} tabIndex={tabIndex} onFocus={onFocus} onContextMenu={onContext} onPointerDown={onPointerDown} aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}>
+    <li
+      className="queue-row"
+      aria-label={label}
+      data-q={index}
+      data-drop-index={index}
+      data-box="track"
+      data-selected={selected || undefined}
+      tabIndex={tabIndex}
+      onFocus={onFocus}
+      onContextMenu={onContext}
+      onPointerDown={onPointerDown}
+      onPointerEnter={() => setHot(true)}
+      onPointerLeave={() => setHot(false)}
+      onDoubleClick={playable ? play : undefined}
+      aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}
+    >
       <Icon name="grip" size="md" className="queue-grip" />
-      <Thumb albumId={track.albumId} size="xs" />
-      <div className="queue-text">
-        <span className="t-body meta" dir="auto">{track.title}</span>
+      <BoxArt shape="cover" className="queue-art" active={hot} playable={playable} play={play} label={tr("row.play", { title: track.title })}>
+        <Thumb albumId={track.albumId} size="xs" />
+      </BoxArt>
+      <BoxText className="queue-text" onClick={() => onSelect?.()}>
+        <span className="t-body meta box-title" dir="auto">{track.title}</span>
         {track.artist ? <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span> : null}
-      </div>
+      </BoxText>
       {onRemove ? <IconButton icon="close" label={tr("q.removeItem", { title: track.title })} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} /> : null}
       <span className="t-tech queue-time" dir="ltr">{track.durationSec > 0 ? formatTime(track.durationSec) : ""}</span>
     </li>
   );
+}
+
+/** Play an Up next entry now: move it to the front, then skip to it (no queue jump command yet). */
+async function playUpNext(i: number) {
+  if (!player.available) return;
+  if (i > 0) await player.moveUpNext(i, 0);
+  await player.next();
+  await player.resume();
 }
 
 /** Up next ("Added by you"): ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
@@ -180,6 +210,7 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
 function UpNextList({ tracks }: { tracks: TrackRow[] }) {
   const n = tracks.length;
   const [focus, setFocus] = useState(0);
+  const [sel, setSel] = useState(-1);
   const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement } | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const want = useRef(-1);
@@ -231,7 +262,8 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
       const j = Math.max(0, Math.min(n - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
       want.current = j;
       setFocus(j);
-    } else if (e.key === "Delete" || e.key === "Backspace") remove(i);
+    } else if (e.key === "Enter") void playUpNext(i);
+    else if (e.key === "Delete" || e.key === "Backspace") remove(i);
     else if (actions.available && rateFromKey(e, [tracks[i]].filter((x) => x && !x.missing && !x.offline))) {
       /* 1–5 / 0 (G2 06: queue rows) */
     } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
@@ -257,6 +289,9 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
               setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget as HTMLElement });
             }}
             onRemove={() => remove(i)}
+            selected={sel === i}
+            onSelect={() => setSel(i)}
+            play={() => void playUpNext(i)}
           />
         ))}
       </ol>

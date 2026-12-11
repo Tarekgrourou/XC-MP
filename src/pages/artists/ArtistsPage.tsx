@@ -19,6 +19,8 @@ import { ToolButton } from "../TableControls";
 import { Rail } from "../albums/AlbumsPage";
 import { ArtistAvatar } from "./ArtistAvatar";
 import "./artists.css";
+import { BoxArt } from "../../ui/box";
+import { actions } from "../../library/actions";
 
 const BLOCK = 200;
 const CHUNK = 8;
@@ -273,6 +275,7 @@ const ArtistItem = memo(function ArtistItem({ index, a, top, focused, handlers }
       data-artist-index={index}
       tabIndex={focused ? 0 : -1}
       aria-label={list([a.name, t("artists.row.albums", { n: a.albums }), t("artists.row.tracks", { n: a.tracks })])}
+      data-box="artist"
       onFocus={() => handlers.current.setFocus(index)}
       onClick={() => handlers.current.open(a)}
       onContextMenu={(e) => {
@@ -280,8 +283,10 @@ const ArtistItem = memo(function ArtistItem({ index, a, top, focused, handlers }
         handlers.current.setCtx({ x: e.clientX, y: e.clientY, a, opener: e.currentTarget });
       }}
     >
-      <ArtistAvatar name={a.name} size="sm" />
-      <span className="t-body-strong ar-name" dir="auto">{a.name}</span>
+      <BoxArt shape="circle" active play={() => void actions.playGroup("artist", a.id, a.name, "play")} label={t("row.play", { title: a.name })}>
+        <ArtistAvatar name={a.name} size="sm" />
+      </BoxArt>
+      <span className="t-body-strong ar-name box-title" dir="auto">{a.name}</span>
       <span className="t-tech ar-num">{t("artists.row.albums", { n: a.albums })}</span>
       <span className="t-tech ar-num ar-num-tracks">{t("artists.row.tracks", { n: a.tracks })}</span>
     </div>

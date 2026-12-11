@@ -415,6 +415,11 @@
       "$type": "dimension",
       "$value": "var(--col-rate-w)",
       "$source": "R1 shrink order step 2 (sort value ~90 with ellipsis, Tarek 2026-12-11); alias of an existing 92 token, no new value"
+    },
+    "art-hover-dim": {
+      "$type": "color",
+      "$value": "color-mix(in srgb, var(--text-on-overlay) 40%, transparent)",
+      "$source": "docs/LAYOUT-RULES.md R7 (art dims on hover, Tarek 2026-12-11); text.on-overlay is the same dark ink in both themes"
     }
   }
 }

@@ -20,6 +20,8 @@ import { ToolButton } from "../TableControls";
 import { BarFilter, CommandBar } from "../../ui/CommandBar";
 import { tabSession, updateBrowse, useBrowse, type GroupSortSpec } from "./browse-state";
 import { ViewSegment } from "./SongsParts";
+import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
+import { usePlayingAlbum } from "../../library/player";
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const sum = (...names: string[]) => names.reduce((s, n) => s + cssPx(n), 0);
@@ -423,14 +425,33 @@ function StripTile({ id }: { id: number }) {
   // subscribes itself: GroupBlock is memoized and does not re-render when heads arrive
   useSyncExternalStore(albumHeads.subscribe, albumHeads.getVersion);
   const h = albumHeads.get(id);
+  const playing = usePlayingAlbum() === id;
+  const [hot, setHot] = useState(false);
+  const open = () => navigate("album", { albumId: id });
+  const box = useBox("album", { open });
   return (
-    <button type="button" className="bz-tile" onClick={() => navigate("album", { albumId: id })} aria-label={h?.title}>
-      <span className="bz-tile-art">
+    <div
+      className="bz-tile"
+      role="group"
+      tabIndex={0}
+      aria-label={h?.title}
+      {...box.root}
+      data-playing={playing || undefined}
+      onPointerEnter={() => setHot(true)}
+      onPointerLeave={() => setHot(false)}
+      onKeyDown={(e) => enterIsPrimary(e, open)}
+    >
+      <BoxArt shape="tile" className="bz-tile-art" active={hot} play={() => void actions.playGroup("album", id, h?.title ?? "", "play")} label={t("album.playAlbum", { title: h?.title ?? "" })}>
         <AlbumArtLive id={id} px={256} title={h?.title} />
-      </span>
-      <span className="t-body bz-tile-title" dir="auto">{h?.title ?? ""}</span>
-      <span className="t-meta bz-tile-year">{h?.year ?? ""}</span>
-    </button>
+      </BoxArt>
+      <BoxText onClick={box.text.onClick}>
+        <span className="bz-tile-line">
+          <span className="t-body bz-tile-title box-title" dir="auto">{h?.title ?? ""}</span>
+          {playing ? <EqBars /> : null}
+        </span>
+        <span className="t-meta bz-tile-year">{h?.year ?? ""}</span>
+      </BoxText>
+    </div>
   );
 }
 
