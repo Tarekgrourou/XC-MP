@@ -194,6 +194,37 @@
   outline-offset: calc(var(--border-2) * -1);
 }
 
+/* XC-Tabs · command look (R1): segment buttons in the command bar, h 32, icon 14 + label + count;
+   the active tab is ink (shape + fill, the non-color cue) */
+.xc-tabs[data-look="command"] {
+  flex: none;
+  padding: 0;
+  background: none;
+}
+.xc-tabs[data-look="command"] .xc-tab {
+  flex: none;
+  block-size: var(--control-md);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+}
+.xc-tabs[data-look="command"] .xc-tab:hover {
+  background: var(--surface-hover-raised);
+}
+.xc-tabs[data-look="command"] .xc-tab[aria-selected="true"] {
+  background: var(--text-primary);
+  color: var(--surface-panel);
+  box-shadow: none;
+  font-weight: var(--weight-semibold);
+}
+.xc-tabs[data-look="command"] .xc-tab[aria-selected="true"] .xc-tab-count {
+  color: inherit;
+  opacity: var(--opacity-hover-hint);
+}
+.xc-tabs[data-look="command"] .xc-tab:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+
 /* XC-Slider · track 4 · thumb 12 (hover / drag) · hit 24 · fill text.primary, accent while dragging */
 .xc-slider {
   position: relative;

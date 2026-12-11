@@ -440,6 +440,7 @@ export const ar: Catalogue = {
   "browse.chip.lossless": "بلا فقد",
   "browse.chip.hires": "عالية الدقة",
   "browse.chip.lossy": "مضغوطة",
+  "cmdbar.clearQuality": "إلغاء تصفية الجودة",
   "browse.view.label": "العرض",
   "browse.view.grouped": "مجمّع",
   "browse.view.flat": "قائمة",

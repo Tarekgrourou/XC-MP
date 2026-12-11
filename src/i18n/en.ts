@@ -427,6 +427,7 @@ export const en = {
   "browse.chip.lossless": "Lossless",
   "browse.chip.hires": "Hi-Res",
   "browse.chip.lossy": "Lossy",
+  "cmdbar.clearQuality": "Clear the quality filter",
   "browse.view.label": "View",
   "browse.view.grouped": "Grouped",
   "browse.view.flat": "Flat",

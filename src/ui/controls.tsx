@@ -60,8 +60,8 @@ interface TabsProps<T extends string> {
   onChange: (v: T) => void;
   tabs: { value: T; label: string; icon?: IconName; count?: number; /** shortcut tip, e.g. "Ctrl 1" */ hint?: string; keys?: string }[];
   idPrefix: string;
-  /** panel (segmented, sidebar / right panel) · underline (page level, h 36) */
-  look?: "panel" | "underline";
+  /** panel (segmented, sidebar / right panel) · underline (page level, h 36) · command (command bar, R1: ink when active) */
+  look?: "panel" | "underline" | "command";
 }
 
 /** XC-Tabs. Arrow keys move selection (← → Home End). */
@@ -95,7 +95,8 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix,
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             className="xc-tab t-label"
-            title={t.hint}
+            title={look === "command" ? (t.hint ?? t.label) : t.hint}
+            aria-label={look === "command" ? (t.count !== undefined ? `${t.label} ${num(t.count)}` : t.label) : undefined}
             aria-keyshortcuts={t.keys}
             onClick={() => onChange(t.value)}
             onKeyDown={(e) => onKey(e, i)}
