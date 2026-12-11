@@ -1,0 +1,890 @@
+{
+  "browse": {
+    "light-en-noqueue": {
+      "songs": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [
+          "nolabels"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      },
+      "artists": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      },
+      "genres": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      },
+      "decades": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      }
+    },
+    "light-en-queue": {
+      "songs": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 806
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 806
+        },
+        "step": [
+          "nolabels",
+          "shrink",
+          "nocount",
+          "nowords"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 850
+        },
+        "dir": "ltr"
+      },
+      "artists": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 796
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 796
+        },
+        "step": [
+          "nolabels",
+          "shrink"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 840
+        },
+        "dir": "ltr"
+      },
+      "genres": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 796
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 796
+        },
+        "step": [
+          "nolabels",
+          "shrink"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 840
+        },
+        "dir": "ltr"
+      },
+      "decades": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 796
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 796
+        },
+        "step": [
+          "nolabels"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 840
+        },
+        "dir": "ltr"
+      }
+    },
+    "dark-en-noqueue": {
+      "songs": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [
+          "nolabels"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      },
+      "artists": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      },
+      "genres": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      },
+      "decades": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 264,
+          "width": 1168
+        },
+        "dir": "ltr"
+      }
+    },
+    "light-ar-noqueue": {
+      "songs": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 36,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 36,
+          "width": 1124
+        },
+        "step": [
+          "nolabels"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 8,
+          "width": 1168
+        },
+        "dir": "rtl"
+      },
+      "artists": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 36,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 36,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 8,
+          "width": 1168
+        },
+        "dir": "rtl"
+      },
+      "genres": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 36,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 36,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 8,
+          "width": 1168
+        },
+        "dir": "rtl"
+      },
+      "decades": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 36,
+          "width": 1124
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 36,
+          "width": 1124
+        },
+        "step": [],
+        "labelsShown": true,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 772,
+          "left": 8,
+          "width": 1168
+        },
+        "dir": "rtl"
+      }
+    }
+  },
+  "sticky": {
+    "songs": {
+      "header": {
+        "top": -1940,
+        "height": 44,
+        "left": 280,
+        "width": 1124
+      },
+      "bar": {
+        "top": 52,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [
+        "nolabels"
+      ],
+      "labelsShown": false,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr",
+      "pinned": true,
+      "workspaceTop": 44,
+      "headUnderBar": 0
+    },
+    "genres": {
+      "header": {
+        "top": -1940,
+        "height": 44,
+        "left": 280,
+        "width": 1124
+      },
+      "bar": {
+        "top": 52,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": true,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr",
+      "pinned": true,
+      "workspaceTop": 44,
+      "headUnderBar": null
+    }
+  },
+  "narrow": {
+    "noqueue": {
+      "songs": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 806
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 806
+        },
+        "step": [
+          "nolabels",
+          "shrink",
+          "nocount",
+          "nowords"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 850
+        },
+        "dir": "ltr"
+      },
+      "artists": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 784
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 784
+        },
+        "step": [
+          "nolabels",
+          "shrink"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 828
+        },
+        "dir": "ltr"
+      },
+      "genres": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 784
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 784
+        },
+        "step": [
+          "nolabels",
+          "shrink"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 828
+        },
+        "dir": "ltr"
+      },
+      "decades": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 784
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 784
+        },
+        "step": [
+          "nolabels"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 828
+        },
+        "dir": "ltr"
+      }
+    },
+    "queue": {
+      "songs": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 806
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 806
+        },
+        "step": [
+          "nolabels",
+          "shrink",
+          "nocount",
+          "nowords"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 850
+        },
+        "dir": "ltr"
+      },
+      "artists": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 784
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 784
+        },
+        "step": [
+          "nolabels",
+          "shrink"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 828
+        },
+        "dir": "ltr"
+      },
+      "genres": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 784
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 784
+        },
+        "step": [
+          "nolabels",
+          "shrink"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 828
+        },
+        "dir": "ltr"
+      },
+      "decades": {
+        "header": {
+          "top": 60,
+          "height": 44,
+          "left": 280,
+          "width": 784
+        },
+        "bar": {
+          "top": 128,
+          "height": 48,
+          "left": 280,
+          "width": 784
+        },
+        "step": [
+          "nolabels"
+        ],
+        "labelsShown": false,
+        "overflow": 0,
+        "oneLine": true,
+        "workspace": {
+          "top": 44,
+          "height": 672,
+          "left": 264,
+          "width": 828
+        },
+        "dir": "ltr"
+      }
+    }
+  },
+  "pages": {
+    "albums": {
+      "header": {
+        "top": 60,
+        "height": 44,
+        "left": 280,
+        "width": 1124
+      },
+      "bar": {
+        "top": 128,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": false,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    },
+    "playlists": {
+      "header": {
+        "top": 60,
+        "height": 44,
+        "left": 280,
+        "width": 1136
+      },
+      "bar": {
+        "top": 128,
+        "height": 48,
+        "left": 280,
+        "width": 1136
+      },
+      "step": [],
+      "labelsShown": false,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    },
+    "favorites": {
+      "header": {
+        "top": 60,
+        "height": 44,
+        "left": 280,
+        "width": 1124
+      },
+      "bar": {
+        "top": 128,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": true,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    },
+    "favorites-loved": {
+      "header": {
+        "top": 60,
+        "height": 44,
+        "left": 280,
+        "width": 1124
+      },
+      "bar": {
+        "top": 128,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": true,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    },
+    "favorites-habits": {
+      "header": {
+        "top": 60,
+        "height": 44,
+        "left": 280,
+        "width": 1124
+      },
+      "bar": {
+        "top": 128,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": true,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    },
+    "genre": {
+      "header": null,
+      "bar": {
+        "top": 188,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": true,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    },
+    "decade": {
+      "header": null,
+      "bar": {
+        "top": 188,
+        "height": 48,
+        "left": 280,
+        "width": 1124
+      },
+      "step": [],
+      "labelsShown": true,
+      "overflow": 0,
+      "oneLine": true,
+      "workspace": {
+        "top": 44,
+        "height": 772,
+        "left": 264,
+        "width": 1168
+      },
+      "dir": "ltr"
+    }
+  }
+}
