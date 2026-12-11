@@ -120,6 +120,7 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
             after: <ScanBanner />,
             fitKey,
             labelGroup,
+            sticky: true,
             narrow: { quality },
             grouped: memory.songsGrouped,
             groupSort: memory.songsSort,

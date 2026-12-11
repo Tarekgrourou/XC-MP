@@ -11,7 +11,7 @@ import { railLetter } from "../../library/rail";
 import { Button } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { barPad, createRangeStore, scrollToIndexUnder, useQuietVirtualizer } from "../../ui/quiet-virtual";
 import { AlbumArtLive } from "../albums/AlbumArt";
 import { formatLength } from "../albums/AlbumTracklist";
 import { monogram } from "../artists/ArtistAvatar";
@@ -151,6 +151,7 @@ export function GroupsTab({ kind, entry, scrollRef, quality, totalPlays, header,
         label={t(`browse.tab.${kind}` as MessageKey)}
         fitKey={fitKey}
         labelGroup={labelGroup}
+        sticky
         tabs={tabs}
         filter={kind !== "decades" ? <BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t(kind === "artists" ? "browse.filter.artists" : "browse.filter.genres")} /> : null}
         count={
@@ -361,7 +362,7 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
       <div ref={listRef} className="bz-list" role="list" style={{ blockSize: virtualizer.getTotalSize() }}>
         {out}
       </div>
-      {showRail ? <LetterRail items={items} onJump={(i) => virtualizer.scrollToIndex(i, { align: "start" })} /> : null}
+      {showRail ? <LetterRail items={items} onJump={(i) => scrollToIndexUnder(virtualizer, i, "start", barPad(listRef.current))} /> : null}
     </div>
   );
 }
@@ -561,7 +562,7 @@ function GroupTable({ kind, rows, sort, onSort, tracks, hidePlays, scrollRef, en
           onJump={(i) => {
             // the letter's first row in the table: count the groups before it
             const row = items.slice(0, i).filter((x) => x.kind === "group").length;
-            scrollToIndexUnder(virtualizer, row, "start", listRef.current?.parentElement?.querySelector<HTMLElement>(".bz-thead")?.offsetHeight ?? 0);
+            scrollToIndexUnder(virtualizer, row, "start", (listRef.current?.parentElement?.querySelector<HTMLElement>(".bz-thead")?.offsetHeight ?? 0) + barPad(listRef.current));
           }}
         />
       ) : null}

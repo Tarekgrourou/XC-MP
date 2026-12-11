@@ -1,13 +1,15 @@
 // R1 (LAYOUT-RULES, decision T4): the page header and the command bar shared by every list or tabbed page.
-// Header: h1 + muted meta, page actions pushed to the end. Command bar: one strip in the page content (it scrolls
-// away with the page, Tarek 2026-12-11; table heads and rails stick at the workspace top), fixed slot order
+// Header: h1 + muted meta, page actions pushed to the end. Command bar: one strip in the page content. It scrolls
+// away with the page (table heads and rails stick at the workspace top), except with `sticky` (Browse only, Tarek
+// 2026-12-11): pinned at the workspace top with a 1 px rule, and Browse's heads, rails and jumps sit under it.
+// Fixed slot order
 //   [tabs] | [filter] [count] [Quality ▾] [extras] ……… [view] [sort]
 // A slot a page does not pass collapses. Nothing wraps. Shrink order when the bar is too narrow (R1): Columns
 // becomes an icon button, the sort value truncates, the filter shrinks 200 → 140, tab labels hide (icon + count
 // stay, label in the tooltip), the count hides, the words "Quality" / "Sort" hide. The steps follow the bar's own
 // width, not a window breakpoint. Bars that share a tab group (Browse) hide their labels together: the group
 // remembers the widest bar's need (Songs) and every tab compares its width with that, never only its own.
-import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { num, t } from "../i18n";
 import { ToolButton } from "../pages/TableControls";
 import { IconButton } from "./controls";
@@ -47,6 +49,8 @@ export interface CommandBarProps {
   fitKey?: string;
   /** tab group whose labels collapse together (e.g. "browse|en"); fitKey names the tab inside it */
   labelGroup?: string;
+  /** pinned under the title bar while the page scrolls (Browse only, Tarek 2026-12-11), 1 px rule once pinned */
+  sticky?: boolean;
 }
 
 /** fit steps: 0 everything · 1 Columns icon only · 2 sort value truncates · 3 filter shrinks · 4 no tab labels ·
@@ -74,8 +78,19 @@ function recordNeed(g: string, key: string, w: number) {
   }
 }
 
-export function CommandBar({ label, tabs, filter, count, quality, extras, view, sort, replace, fitKey = "", labelGroup }: CommandBarProps) {
+export function CommandBar({ label, tabs, filter, count, quality, extras, view, sort, replace, fitKey = "", labelGroup, sticky = false }: CommandBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLSpanElement>(null);
+  const [pinned, setPinned] = useState(false);
+  // pinned: the sentinel just above the bar has scrolled out of the workspace (no scroll listener)
+  useEffect(() => {
+    const el = sentinel.current;
+    const root = el?.closest(".workspace");
+    if (!sticky || !el || !root) return;
+    const io = new IntersectionObserver(([e]) => setPinned(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)), { root });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [sticky]);
   const [step, setStep] = useState(0);
   const [width, setWidth] = useState(0);
   // the bar's content width at each step that overflowed; a wider bar steps back once it fits again
@@ -128,33 +143,42 @@ export function CommandBar({ label, tabs, filter, count, quality, extras, view, 
   }, []);
 
   const left = filter || count || quality || extras;
-  return (
+  const bar = (
     <div
-          ref={barRef}
-          className="cmdbar"
-          role="toolbar"
-          aria-label={label}
-          data-iconcols={eff >= 1 || undefined}
-          data-trunc={eff >= 2 || undefined}
-          data-shrink={eff >= 3 || undefined}
-          data-nolabels={eff >= 4 || undefined}
-          data-nocount={step >= 5 || undefined}
-          data-nowords={step >= 6 || undefined}
-        >
-          {replace ?? (
-            <>
-              {tabs}
-              {tabs && left ? <span className="cmdbar-div" aria-hidden /> : null}
-              {filter}
-              {count ? <span className="t-meta cmdbar-count">{count}</span> : null}
-              {quality}
-              {extras}
-              <span className="cmdbar-spacer" />
-              {view}
-              {sort ? <span className="cmdbar-sort">{sort}</span> : null}
-            </>
-          )}
+      ref={barRef}
+      className="cmdbar"
+      role="toolbar"
+      aria-label={label}
+      data-iconcols={eff >= 1 || undefined}
+      data-trunc={eff >= 2 || undefined}
+      data-shrink={eff >= 3 || undefined}
+      data-nolabels={eff >= 4 || undefined}
+      data-nocount={step >= 5 || undefined}
+      data-nowords={step >= 6 || undefined}
+    >
+      {replace ?? (
+        <>
+          {tabs}
+          {tabs && left ? <span className="cmdbar-div" aria-hidden /> : null}
+          {filter}
+          {count ? <span className="t-meta cmdbar-count">{count}</span> : null}
+          {quality}
+          {extras}
+          <span className="cmdbar-spacer" />
+          {view}
+          {sort ? <span className="cmdbar-sort">{sort}</span> : null}
+        </>
+      )}
     </div>
+  );
+  if (!sticky) return bar;
+  return (
+    <>
+      <span ref={sentinel} className="cmdbar-sentinel" aria-hidden />
+      <div className="cmdbar-stick" data-pinned={pinned || undefined}>
+        {bar}
+      </div>
+    </>
   );
 }
 

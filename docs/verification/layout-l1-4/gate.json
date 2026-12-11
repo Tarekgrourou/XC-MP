@@ -1,0 +1,781 @@
+{
+  "browse": {
+    "songs": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 225048,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": {
+          "top": 148,
+          "bottom": 176
+        },
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 2000,
+        "maxScroll": 225048,
+        "bar": {
+          "top": 0,
+          "bottom": 48
+        },
+        "stick": {
+          "top": 0,
+          "bottom": 48
+        },
+        "pinned": true,
+        "head": {
+          "top": 48,
+          "bottom": 76
+        },
+        "rail": null
+      },
+      "pinnedAtTop": true,
+      "headUnderBar": true,
+      "railUnderBar": null
+    },
+    "artists-grouped": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 48572,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": null,
+        "rail": {
+          "top": 148,
+          "bottom": 624
+        }
+      },
+      "after": {
+        "scrollTop": 2000,
+        "maxScroll": 48572,
+        "bar": {
+          "top": 0,
+          "bottom": 48
+        },
+        "stick": {
+          "top": 0,
+          "bottom": 48
+        },
+        "pinned": true,
+        "head": null,
+        "rail": {
+          "top": 56,
+          "bottom": 532
+        }
+      },
+      "pinnedAtTop": true,
+      "headUnderBar": null,
+      "railUnderBar": true
+    },
+    "artists-table": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 8396,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": {
+          "top": 148,
+          "bottom": 176
+        },
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 2000,
+        "maxScroll": 8396,
+        "bar": {
+          "top": 0,
+          "bottom": 48
+        },
+        "stick": {
+          "top": 0,
+          "bottom": 48
+        },
+        "pinned": true,
+        "head": {
+          "top": 48,
+          "bottom": 76
+        },
+        "rail": null
+      },
+      "pinnedAtTop": true,
+      "headUnderBar": true,
+      "railUnderBar": null
+    },
+    "genres-grouped": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 46555,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 2000,
+        "maxScroll": 46555,
+        "bar": {
+          "top": 0,
+          "bottom": 48
+        },
+        "stick": {
+          "top": 0,
+          "bottom": 48
+        },
+        "pinned": true,
+        "head": null,
+        "rail": null
+      },
+      "pinnedAtTop": true,
+      "headUnderBar": null,
+      "railUnderBar": null
+    },
+    "genres-table": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 8176,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": {
+          "top": 148,
+          "bottom": 176
+        },
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 2000,
+        "maxScroll": 8176,
+        "bar": {
+          "top": 0,
+          "bottom": 48
+        },
+        "stick": {
+          "top": 0,
+          "bottom": 48
+        },
+        "pinned": true,
+        "head": {
+          "top": 48,
+          "bottom": 76
+        },
+        "rail": null
+      },
+      "pinnedAtTop": true,
+      "headUnderBar": true,
+      "railUnderBar": null
+    },
+    "decades-grouped": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 1288,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 1288,
+        "maxScroll": 1288,
+        "bar": {
+          "top": 0,
+          "bottom": 48
+        },
+        "stick": {
+          "top": 0,
+          "bottom": 48
+        },
+        "pinned": true,
+        "head": null,
+        "rail": null
+      },
+      "pinnedAtTop": true,
+      "headUnderBar": null,
+      "railUnderBar": null
+    },
+    "decades-table": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 0,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": {
+          "top": 148,
+          "bottom": 176
+        },
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 0,
+        "maxScroll": 0,
+        "bar": {
+          "top": 76,
+          "bottom": 124
+        },
+        "stick": {
+          "top": 76,
+          "bottom": 124
+        },
+        "pinned": false,
+        "head": {
+          "top": 148,
+          "bottom": 176
+        },
+        "rail": null
+      },
+      "pinnedAtTop": false,
+      "headUnderBar": false,
+      "railUnderBar": null
+    }
+  },
+  "rails": {
+    "artists-grouped": {
+      "letters": 26,
+      "bad": [],
+      "endOfList": [
+        "?"
+      ],
+      "rows": [
+        {
+          "pressed": "A",
+          "landedOn": "A",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "B",
+          "landedOn": "B",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "C",
+          "landedOn": "C",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "D",
+          "landedOn": "D",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "E",
+          "landedOn": "E",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "F",
+          "landedOn": "F",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "G",
+          "landedOn": "G",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "H",
+          "landedOn": "H",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "I",
+          "landedOn": "I",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "J",
+          "landedOn": "J",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "K",
+          "landedOn": "K",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "L",
+          "landedOn": "L",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "M",
+          "landedOn": "M",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "N",
+          "landedOn": "N",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "O",
+          "landedOn": "O",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "P",
+          "landedOn": "P",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "Q",
+          "landedOn": "Q",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "R",
+          "landedOn": "R",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "S",
+          "landedOn": "S",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "T",
+          "landedOn": "T",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "U",
+          "landedOn": "U",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "V",
+          "landedOn": "V",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "W",
+          "landedOn": "W",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "Y",
+          "landedOn": "Y",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "#",
+          "landedOn": "#",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "?",
+          "landedOn": null,
+          "gap": null,
+          "hiddenAbove": null,
+          "atEnd": true,
+          "ok": false
+        }
+      ]
+    },
+    "artists-table": {
+      "letters": 26,
+      "bad": [],
+      "endOfList": [
+        "U",
+        "V",
+        "W",
+        "Y",
+        "#",
+        "?"
+      ],
+      "rows": [
+        {
+          "pressed": "A",
+          "landedOn": "A",
+          "gap": 0,
+          "hiddenAbove": null,
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "B",
+          "landedOn": "B",
+          "gap": 0,
+          "hiddenAbove": "A",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "C",
+          "landedOn": "C",
+          "gap": 0,
+          "hiddenAbove": "B",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "D",
+          "landedOn": "D",
+          "gap": 0,
+          "hiddenAbove": "C",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "E",
+          "landedOn": "E",
+          "gap": 0,
+          "hiddenAbove": "D",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "F",
+          "landedOn": "F",
+          "gap": 0,
+          "hiddenAbove": "E",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "G",
+          "landedOn": "G",
+          "gap": 0,
+          "hiddenAbove": "F",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "H",
+          "landedOn": "H",
+          "gap": 0,
+          "hiddenAbove": "G",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "I",
+          "landedOn": "I",
+          "gap": 0,
+          "hiddenAbove": "H",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "J",
+          "landedOn": "J",
+          "gap": 0,
+          "hiddenAbove": "I",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "K",
+          "landedOn": "K",
+          "gap": 0,
+          "hiddenAbove": "J",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "L",
+          "landedOn": "L",
+          "gap": 0,
+          "hiddenAbove": "K",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "M",
+          "landedOn": "M",
+          "gap": 0,
+          "hiddenAbove": "L",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "N",
+          "landedOn": "N",
+          "gap": 0,
+          "hiddenAbove": "M",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "O",
+          "landedOn": "O",
+          "gap": 0,
+          "hiddenAbove": "N",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "P",
+          "landedOn": "P",
+          "gap": 0,
+          "hiddenAbove": "O",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "Q",
+          "landedOn": "Q",
+          "gap": 0,
+          "hiddenAbove": "P",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "R",
+          "landedOn": "R",
+          "gap": 0,
+          "hiddenAbove": "Q",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "S",
+          "landedOn": "S",
+          "gap": 0,
+          "hiddenAbove": "R",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "T",
+          "landedOn": "T",
+          "gap": 0,
+          "hiddenAbove": "S",
+          "atEnd": false,
+          "ok": true
+        },
+        {
+          "pressed": "U",
+          "landedOn": "U",
+          "gap": 20,
+          "hiddenAbove": "T",
+          "atEnd": true,
+          "ok": false
+        },
+        {
+          "pressed": "V",
+          "landedOn": "U",
+          "gap": 20,
+          "hiddenAbove": "T",
+          "atEnd": true,
+          "ok": false
+        },
+        {
+          "pressed": "W",
+          "landedOn": "U",
+          "gap": 20,
+          "hiddenAbove": "T",
+          "atEnd": true,
+          "ok": false
+        },
+        {
+          "pressed": "Y",
+          "landedOn": "U",
+          "gap": 20,
+          "hiddenAbove": "T",
+          "atEnd": true,
+          "ok": false
+        },
+        {
+          "pressed": "#",
+          "landedOn": "U",
+          "gap": 20,
+          "hiddenAbove": "T",
+          "atEnd": true,
+          "ok": false
+        },
+        {
+          "pressed": "?",
+          "landedOn": "U",
+          "gap": 20,
+          "hiddenAbove": "T",
+          "atEnd": true,
+          "ok": false
+        }
+      ]
+    },
+    "genres-grouped": {
+      "letters": 0,
+      "bad": [],
+      "endOfList": [],
+      "rows": []
+    },
+    "genres-table": {
+      "letters": 0,
+      "bad": [],
+      "endOfList": [],
+      "rows": []
+    }
+  },
+  "songsFocus": {
+    "rowTop": 120,
+    "headBottom": 120,
+    "fullyVisible": true
+  },
+  "others": {
+    "albums": {
+      "sticky": false,
+      "barGone": true,
+      "scrollable": true,
+      "head": null
+    },
+    "playlists": {
+      "sticky": false,
+      "barGone": false,
+      "scrollable": false,
+      "head": null
+    },
+    "favorites-overview": {
+      "sticky": false,
+      "barGone": false,
+      "scrollable": false,
+      "head": null
+    },
+    "favorites-loved": {
+      "sticky": false,
+      "barGone": true,
+      "scrollable": true,
+      "head": 0
+    },
+    "favorites-habits": {
+      "sticky": false,
+      "barGone": true,
+      "scrollable": true,
+      "head": null
+    },
+    "genre": {
+      "sticky": false,
+      "barGone": true,
+      "scrollable": true,
+      "head": null
+    },
+    "decade": {
+      "sticky": false,
+      "barGone": true,
+      "scrollable": true,
+      "head": null
+    }
+  }
+}

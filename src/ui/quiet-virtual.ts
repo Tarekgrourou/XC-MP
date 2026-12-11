@@ -72,8 +72,13 @@ export function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtuali
   return v;
 }
 
-/** scrollToIndex that keeps the row clear of a sticky table head (pass its height; grids without one use
-    plain scrollToIndex). The command bar scrolls away with the page, so nothing else sits above the list. */
+/** Height of a pinned command bar above the list (Browse only: CommandBar sticky); 0 on every other page. */
+export function barPad(list: HTMLElement | null): number {
+  return list?.closest(".page")?.querySelector<HTMLElement>(":scope > .cmdbar-stick")?.offsetHeight ?? 0;
+}
+
+/** scrollToIndex that keeps the row clear of what sticks above the list: a table head, and on Browse the pinned
+    command bar (pass their height, see barPad; grids without either use plain scrollToIndex). */
 export function scrollToIndexUnder(v: Virtualizer<HTMLElement, Element>, index: number, align: "start" | "auto", headHeight: number) {
   v.setOptions({ ...v.options, scrollPaddingStart: headHeight });
   v.scrollToIndex(index, { align });

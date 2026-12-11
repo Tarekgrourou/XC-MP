@@ -5,7 +5,7 @@ import { RatingStars } from "../ui/Rating";
 import { ratingKey, rateTargets } from "../library/rating";
 import { rateMenuEntries } from "../library/rate-menu";
 import { beginDrag } from "../ui/drag";
-import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../ui/quiet-virtual";
+import { barPad, createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../ui/quiet-virtual";
 import {
   memo,
   useCallback,
@@ -127,6 +127,8 @@ export interface SongsMode {
   /** command bar fit key from the page (tab, language) */
   fitKey?: string;
   labelGroup?: string;
+  /** the bar stays pinned (Browse) */
+  sticky?: boolean;
   narrow: Narrow;
   grouped: boolean;
   groupSort: { key: GroupedSortKey; dir: SortDir };
@@ -378,7 +380,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     if (!count) return;
     const i = Math.max(0, Math.min(count - 1, to));
     setFocusIndex(i);
-    scrollToIndexUnder(virtualizer, i, "auto", gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0);
+    scrollToIndexUnder(virtualizer, i, "auto", (gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0) + barPad(listRef.current));
     if (extend && anchor.current >= 0) return void selectRange(anchor.current, i, false);
     anchor.current = i;
     const row = client.getRow(i);
@@ -550,6 +552,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
         label={t("allMusic.toolbar.label")}
         fitKey={songs.fitKey}
         labelGroup={songs.labelGroup}
+        sticky={songs.sticky}
         tabs={songs.tabs}
         filter={<BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t("allMusic.filter.placeholder")} label={t("allMusic.filter.label")} />}
         count={
