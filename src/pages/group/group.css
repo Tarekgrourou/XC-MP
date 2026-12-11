@@ -1,10 +1,4 @@
-/* CR-10 Genre and Decade pages (G4 08–09) */
-.gp-top {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-600);
-  margin-block-end: var(--space-300);
-}
+/* CR-10 Genre and Decade pages (G4 08–09); Albums · Songs, Quality and the year row live in the command bar (R1) */
 /* header tile 96 in the design → --art-md (nearest token, like the artist monogram; see STATUS) */
 .gp-tile {
   flex: none;
@@ -23,21 +17,9 @@
   box-shadow: none;
   border: var(--border-1) dashed var(--border-strong);
 }
-.gp-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-200);
-  min-block-size: var(--control-lg);
-}
 .gp-years {
   display: flex;
   gap: var(--space-100);
-  margin-inline-start: auto;
-  /* narrow workspace: the row scrolls sideways rather than wrapping */
-  max-inline-size: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .gp-year {
   flex: none;

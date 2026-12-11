@@ -1,9 +1,5 @@
-/* Favorites (1.1 CR-17, G6 01–04). Tabs under the page header; Overview: Play favorites block beside Top rated
-   (stacked at 1100), Recently loved tiles, Loved artists; Loved & rated: toolbar + 56 px table. */
-.fv-tabs {
-  margin-block: var(--space-400);
-}
-
+/* Favorites (1.1 CR-17, G6 01–04). Header and tabs are the R1 page header + command bar; Overview: Play favorites
+   block beside Top rated (stacked at 1100), Recently loved tiles, Loved artists; Loved & rated: 56 px table. */
 /* ---------- Overview ---------- */
 .fv-overview {
   display: flex;
@@ -218,36 +214,6 @@
 }
 
 /* ---------- Loved & rated ---------- */
-.fv-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-200) var(--space-300);
-  margin-block-end: var(--space-300);
-}
-.fv-toolbar .bz-chips {
-  margin: 0;
-}
-.fv-filter {
-  flex: 0 1 calc(var(--space-1000) * 5);
-}
-.fv-kbd {
-  flex: none;
-  color: var(--text-muted);
-}
-.fv-toolbar-end {
-  display: flex;
-  align-items: center;
-  gap: var(--space-200);
-  margin-inline-start: auto;
-}
-.fv-sort {
-  margin-inline-start: 0;
-}
-.fv-filtered {
-  margin: 0 0 var(--space-200);
-  color: var(--text-secondary);
-}
 .fv-table .tm-row {
   block-size: calc(var(--home-row-art) + var(--space-400));
   border-radius: 0;

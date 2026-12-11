@@ -1,12 +1,7 @@
 /* Browse hub (CR-03). Sizes map to the token scales (no new tokens in 1.1): album header cover art.sm,
-   strip covers art.md, artist / genre marks control.lg, table rows row.directory. */
+   strip covers art.md, artist / genre marks control.lg, table rows row.directory. Header, tabs and the Quality
+   dropdown live in the command bar (ui/command-bar.css, R1). */
 
-.bz-header {
-  margin-block-end: var(--space-200);
-}
-.bz-tabs {
-  margin-block-end: var(--space-300);
-}
 .bz-page {
   padding-block-end: 0;
 }
@@ -38,45 +33,6 @@
   transition: inline-size var(--duration-std) var(--ease-std);
 }
 
-/* quality chips: the active chip is ink with a check mark (the mark is the non-color cue) */
-.bz-chips {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-200);
-  margin-block-end: var(--space-300);
-}
-.bz-chips-label {
-  color: var(--text-muted);
-  margin-inline-end: var(--space-100);
-}
-.bz-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-150);
-  block-size: var(--control-sm);
-  padding-inline: var(--space-300);
-  border-radius: var(--radius-full);
-  background: var(--surface-panel);
-  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
-  color: var(--text-primary);
-}
-.bz-chip:hover {
-  background: var(--surface-hover);
-}
-.bz-chip[aria-checked="true"] {
-  background: var(--text-primary);
-  color: var(--surface-panel);
-  box-shadow: none;
-}
-.bz-chip-count {
-  color: var(--text-muted);
-}
-.bz-chip[aria-checked="true"] .bz-chip-count {
-  color: inherit;
-  opacity: var(--opacity-hover-hint);
-}
-.bz-chip:focus-visible,
 .bz-seg-btn:focus-visible,
 .bz-tile:focus-visible,
 .bz-more:focus-visible,
@@ -96,11 +52,6 @@
   background: var(--surface-panel);
   color: var(--text-primary);
   box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
-}
-
-.bz-note {
-  margin: 0 0 var(--space-300);
-  color: var(--text-muted);
 }
 
 .bz-empty {
