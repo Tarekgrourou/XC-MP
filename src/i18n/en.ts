@@ -739,6 +739,7 @@ export const en = {
   "fv.empty.action": "Go to Browse",
   "fv.filter": "Filter favorites",
   "fv.chips": "Show",
+  "fv.chips.clear": "Show all",
   "fv.chip.all": "All",
   "fv.chip.loved": "Loved",
   "fv.chip.five": "{n}★",

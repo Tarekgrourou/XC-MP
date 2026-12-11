@@ -774,6 +774,7 @@ export const ar: Catalogue = {
   "fv.empty.action": "انتقل إلى التصفح",
   "fv.filter": "تصفية المفضلة",
   "fv.chips": "عرض",
+  "fv.chips.clear": "عرض الكل",
   "fv.chip.all": "الكل",
   "fv.chip.loved": "المحبوبة",
   "fv.chip.five": "{n}★",

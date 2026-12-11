@@ -1,10 +1,10 @@
-// Favorites › Loved & rated (1.1 CR-17, G6 03–04): one table of loved ∪ rated tracks. Filter (Ctrl F) · chips with
-// counts (All · Loved · 5★ · 4★ and up · Rated · Not rated) · Sort (default Loved or rated, newest first) · Play n ·
-// Add to queue, both on the current filter. A chip other than All shows "Filtered · n of N · chip". Rows 56 px:
+// Favorites › Loved & rated (1.1 CR-17, G6 03–04): one table of loved ∪ rated tracks. Command bar (R1): tabs · filter
+// (Ctrl F) · count · Show dropdown with counts (All · Loved · 5★ · 4★ and up · Rated · Not rated) · Sort (default
+// Loved or rated, newest first). Play n · Add to queue sit in the page header, both on the current filter. Rows 56 px:
 // # · cover + title / artist · Album · Rating · ♥ · Loved/rated · Plays · Time · ⋯; narrow: the album joins the
 // second line and Album and Loved/rated drop. Rating is always on here. Clearing the rating of a track that is not
 // loved removes it (Undo, 10 s); un-loving a rated track keeps it.
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { favorites, isFav, useFav, useFavVersion, type ChipCounts, type LovedChip, type LovedView } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
@@ -24,6 +24,8 @@ import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer, t
 import { AlbumArtLive, CoverPlaceholder } from "../albums/AlbumArt";
 import { trackMenu } from "../CompactTracks";
 import { PropertiesDialog } from "../PropertiesDialog";
+import { ToolButton } from "../TableControls";
+import { BarFilter, CommandBar } from "../../ui/CommandBar";
 import { dayKind } from "./FavoritesPage";
 import "../all-music.css";
 import "../browse/browse.css";
@@ -53,7 +55,8 @@ const shortDay = (ms: number) => {
   return k === "date" ? formatDate(ms) : t(k === "today" ? "rel.today" : "rel.yesterday");
 };
 
-export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
+/** `header(actions)`: the Favorites page header with this tab's Play n · Add to queue; `tabs`: the command bar tabs. */
+export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; header: (actions?: ReactNode) => ReactNode; tabs: ReactNode; fitKey: string }) {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const favVersion = useFavVersion();
@@ -74,6 +77,13 @@ export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
   const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sortMenu = useMenu();
+  const showMenu = useMenu();
+  const pickChip = (c: LovedChip) => {
+    setChip(c);
+    setSel(new Set());
+    setFocus(-1);
+    scrollRef.current?.scrollTo({ top: 0 });
+  };
   const restored = useRef(false);
 
   // the query: the chip, the filter (debounced), the sort; ratings and hearts change membership
@@ -298,76 +308,58 @@ export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
   const off = !count || !player.available;
 
   return (
-    <div className="fv-loved">
-      <div className="fv-toolbar" role="toolbar" aria-label={t("fv.table")}>
-        <label className="tm-filter fv-filter">
-          <Icon name="filter" size="sm" />
-          <input
-            ref={filterRef}
-            className="t-body"
-            type="search"
-            placeholder={t("fv.filter")}
-            aria-label={t("fv.filter")}
-            aria-keyshortcuts="Control+F"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && filter) {
-                e.stopPropagation();
-                setFilter("");
-              }
-            }}
-          />
-          <kbd className="t-tech fv-kbd" aria-hidden>
-            Ctrl F
-          </kbd>
-        </label>
-        <div className="bz-chips fv-chips" role="radiogroup" aria-label={t("fv.chips")}>
-          {CHIPS.map((c) => {
-            const on = c === chip;
-            return (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                className="bz-chip t-meta"
-                onClick={() => {
-                  setChip(c);
-                  setSel(new Set());
-                  setFocus(-1);
-                  scrollRef.current?.scrollTo({ top: 0 });
-                }}
-              >
-                {on ? <Icon name="check" size="xs" /> : null}
-                <span>{t(`fv.chip.${c}` as MessageKey, { n: c === "fourUp" ? 4 : 5 })}</span>
-                <span className="t-tech bz-chip-count">{counts ? num(counts[c]) : ""}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="fv-toolbar-end">
-          <Button variant="secondary" size="sm" className="pl-sort fv-sort" aria-haspopup="menu" onClick={(e) => sortMenu.openFromButton(e.currentTarget, "end")}>
-            <span className="pl-sort-k">{t("fv.sort")}</span>
-            <span className="pl-sort-v">
-              {t(SORTS[sortIdx].label)} <span aria-hidden>{sortDir === 1 ? "↑" : "↓"}</span>
-            </span>
-            <Icon name="down" size="xs" />
-          </Button>
-          {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("fv.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
-          <Button variant="primary" size="sm" icon="play" disabled={off} onClick={playAll}>
+    <>
+      {header(
+        <>
+          <Button variant="primary" icon="play" disabled={off} onClick={playAll}>
             {t("fv.playN", { n: num(count) })}
           </Button>
-          <Button variant="secondary" size="sm" disabled={off} onClick={queueAll}>
+          <Button variant="secondary" disabled={off} onClick={queueAll}>
             {t("album.addToQueue")}
           </Button>
-        </div>
-      </div>
-      {filtered && view ? (
-        <p className="t-meta fv-filtered" aria-live="polite">
-          {t("fv.filtered", { n: num(count), total: num(total), chip: t(`fv.chip.${chip}` as MessageKey, { n: chip === "fourUp" ? 4 : 5 }) })}
-        </p>
-      ) : null}
+        </>,
+      )}
+      <CommandBar
+        label={t("fv.table")}
+        fitKey={fitKey}
+        tabs={tabs}
+        filter={<BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t("fv.filter")} />}
+        count={
+          view ? (
+            <span data-filtered={filtered || undefined} aria-live="polite">
+              {filtered ? t("allMusic.count.filtered", { shown: count, total }) : t("pl.count", { n: total })}
+            </span>
+          ) : null
+        }
+        extras={
+          <>
+            <ToolButton onOpen={(el) => showMenu.openFromButton(el, "start")} expanded={!!showMenu.state}>
+              <span className="tm-tbtn-key">{t("fv.chips")}</span>
+              <span className="tm-tbtn-val">{(({ c }) => t(`fv.chip.${c}` as MessageKey, { n: c === "fourUp" ? 4 : 5 }))({ c: chip })}</span>
+            </ToolButton>
+            {chip !== "all" ? <IconButton icon="close" size="sm" label={t("fv.chips.clear")} onClick={() => pickChip("all")} /> : null}
+            {showMenu.state ? (
+              <Menu
+                entries={CHIPS.map((c): MenuEntry => ({ id: c, label: t(`fv.chip.${c}` as MessageKey, { n: c === "fourUp" ? 4 : 5 }), checked: c === chip, shortcut: counts ? num(counts[c]) : undefined, onSelect: () => pickChip(c) }))}
+                anchor={showMenu.state.anchor}
+                label={t("fv.chips")}
+                onClose={showMenu.close}
+                returnFocus={showMenu.state.opener}
+              />
+            ) : null}
+          </>
+        }
+        sort={
+          <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state}>
+            <span className="tm-tbtn-key">{t("fv.sort")}</span>
+            <span className="tm-tbtn-val">
+              {t(SORTS[sortIdx].label)} <span aria-hidden>{sortDir === 1 ? "↑" : "↓"}</span>
+            </span>
+          </ToolButton>
+        }
+      />
+      {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("fv.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
+      <div id="fv-panel" role="tabpanel" aria-labelledby="fv-tab-loved" className="fv-loved">
       <div ref={tableRef} className="tm-table fv-table" data-narrow={narrow || undefined} style={{ "--tm-cols": columns } as CSSProperties}>
         {view && count === 0 ? (
           <p className="t-body ho-muted fv-nomatch">{t("fv.noMatch")}</p>
@@ -429,9 +421,10 @@ export function LovedTab({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
           </div>
         ) : null}
       </div>
+      </div>
       {ctx ? <Menu entries={ctxEntries(ctx.row)} anchor={ctx.at} label={t("ctx.label", { name: ctx.row.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {propsId !== null ? <PropertiesDialog id={propsId} onClose={() => setPropsId(null)} /> : null}
-    </div>
+    </>
   );
 }
 

@@ -1,8 +1,8 @@
-// Favorites (1.1 CR-17, G6 01–04): header "Favorites" + "n loved · n rated" → underline tabs Overview · Loved & rated
-// (Ctrl 1–2 while the page has focus; Habits arrives with F6). Overview: Play favorites block (mosaic, totals, Play
+// Favorites (1.1 CR-17, G6 01–04): header "Favorites" + "n loved · n rated" → command bar tabs Overview · Loved & rated
+// · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Play favorites block (mosaic, totals, Play
 // favorites · Shuffle · From menu, remembered) beside Top rated (above it at 1100), then Recently loved and Loved
 // artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved or rated: one empty state.
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
@@ -15,6 +15,8 @@ import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { Button, Tabs } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
+import type { IconName } from "../../ui/icon-names";
+import { CommandBar, PageHeader } from "../../ui/CommandBar";
 import { Menu, useMenu, type MenuAnchor } from "../../ui/Menu";
 import { RatingStars } from "../../ui/Rating";
 import { setRating } from "../../library/rating";
@@ -30,6 +32,7 @@ import "./favorites.css";
 
 type Tab = "overview" | "loved" | "habits";
 const TABS: Tab[] = ["overview", "loved", "habits"];
+const TAB_ICONS: IconName[] = ["grid", "heart", "clock"];
 const FROM: PlayFrom[] = ["loved", "lovedFourUp", "five"];
 
 /** "today" · "yesterday" · a date, by the local day. */
@@ -75,28 +78,37 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   };
 
   const nothing = sum !== null && sum.all === 0;
+  const header = (actions?: ReactNode) => (
+    <PageHeader title={t("fv.title")} meta={sum ? t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }) : null} actions={actions} />
+  );
+  // R1: Overview and Habits show tabs only; Loved & rated adds filter, Show and Sort (Quality waits for Rust, see STATUS)
+  const tabs = (
+    <Tabs<Tab>
+      look="command"
+      idPrefix="fv"
+      label={t("fv.tabs")}
+      value={tab}
+      onChange={(v) => choose(v)}
+      tabs={TABS.map((k, i) => {
+        const label = t(`fv.tab.${k}` as MessageKey);
+        return { value: k, icon: TAB_ICONS[i], label, count: k === "loved" ? sum?.all : undefined, hint: t("fv.tab.hint", { label, n: i + 1 }), keys: `Control+${i + 1}` };
+      })}
+    />
+  );
+  const fitKey = `${tab}${document.documentElement.lang}`;
   return (
     <div className="page fv-page" onKeyDown={onKey}>
-      <header className="page-header">
-        <h1 className="t-title-1">{t("fv.title")}</h1>
-        {sum ? <span className="t-meta page-meta">{t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) })}</span> : null}
-      </header>
-      <div className="fv-tabs">
-        <Tabs<Tab>
-          look="underline"
-          idPrefix="fv"
-          label={t("fv.tabs")}
-          value={tab}
-          onChange={(v) => choose(v)}
-          tabs={TABS.map((k, i) => {
-            const label = t(`fv.tab.${k}` as MessageKey);
-            return { value: k, label, count: k === "loved" ? sum?.all : undefined, hint: t("fv.tab.hint", { label, n: i + 1 }), keys: `Control+${i + 1}` };
-          })}
-        />
-      </div>
-      <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-        {sum === null ? null : tab === "habits" ? <HabitsTab /> : nothing ? <Empty /> : tab === "overview" ? <Overview sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} /> : <LovedTab entry={entry} scrollRef={scrollRef} />}
-      </div>
+      {tab === "loved" && sum !== null && !nothing ? (
+        <LovedTab entry={entry} scrollRef={scrollRef} header={header} tabs={tabs} fitKey={fitKey} />
+      ) : (
+        <>
+          {header()}
+          <CommandBar label={t("fv.tabs")} fitKey={fitKey} tabs={tabs} />
+          <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
+            {sum === null ? null : tab === "habits" ? <HabitsTab /> : nothing ? <Empty /> : <Overview sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
+          </div>
+        </>
+      )}
     </div>
   );
 }
