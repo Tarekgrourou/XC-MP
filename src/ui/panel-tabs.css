@@ -1,0 +1,53 @@
+/* PanelTabs (R6, decision P2): sidebar library tabs and right-panel tabs.
+   Strip: surface-hover, radius-md, space-050 padding, tabs control-sm (R6's 3 px / 30 px mapped to the scale).
+   Active = ink fill (as the primary button). Fit rule by the strip's own width: the 300 px below is a literal
+   because container queries can't read var() (logged in docs/STATUS.md). Labels never ellipsize. */
+.pt-strip {
+  container: pt-strip / inline-size;
+  display: flex;
+  gap: var(--space-050);
+  padding: var(--space-050);
+  border-radius: var(--radius-md);
+  background: var(--surface-hover);
+}
+.pt-tab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-150);
+  block-size: var(--control-sm);
+  min-inline-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast) var(--ease-std),
+    background-color var(--duration-fast) var(--ease-std);
+}
+.pt-tab > .icon,
+.pt-count {
+  flex: none;
+}
+.pt-count {
+  color: var(--text-muted);
+}
+.pt-tab:hover {
+  color: var(--text-primary);
+}
+.pt-tab[aria-selected="true"] {
+  background: var(--text-primary);
+  color: var(--surface-panel);
+}
+.pt-tab[aria-selected="true"] .pt-count {
+  color: inherit;
+}
+@container pt-strip (width < 300px) {
+  .pt-tab:not([aria-selected="true"]) {
+    flex: none;
+  }
+  .pt-tab:not([aria-selected="true"]) .pt-label {
+    display: none;
+  }
+}

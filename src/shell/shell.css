@@ -682,7 +682,7 @@
   gap: var(--space-100);
   padding: var(--space-300) var(--space-300) var(--space-200);
 }
-.rp-head .xc-tabs {
+.rp-head .pt-strip {
   flex: 1;
   min-inline-size: 0;
 }

@@ -1,9 +1,10 @@
-// Primitives from COMPONENT-REGISTRY: XC-IconButton, XC-Button, XC-Tabs (panel look), XC-Slider.
+// Primitives from COMPONENT-REGISTRY: XC-IconButton, XC-Button, XC-Tabs (command look, segmented), PanelTabs (R6), XC-Slider.
 import { useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon, type IconSize } from "./Icon";
 import type { IconName } from "./icon-names";
 import { num } from "../i18n";
 import "./controls.css";
+import "./panel-tabs.css";
 
 type Size = "xs" | "sm" | "md" | "lg";
 const ICON_FOR: Record<Size, IconSize> = { xs: "xs", sm: "sm", md: "md", lg: "lg" };
@@ -104,6 +105,64 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, idPrefix,
             {t.icon ? <Icon name={t.icon} size="sm" /> : null}
             <span>{t.label}</span>
             {t.count !== undefined ? <span className="xc-tab-count t-tech">{num(t.count)}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+interface PanelTabsProps<T extends string> {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  tabs: { value: T; label: string; icon: IconName; count?: number }[];
+  idPrefix: string;
+}
+
+/** PanelTabs (R6, P2): the sidebar and right-panel tab strip. Fits by its own width (container query in
+    panel-tabs.css): 300 px or wider every tab shows icon + label (+ count); narrower only the active tab keeps its
+    label, the others are icon (+ count) with the full name in the tooltip and aria-label. A label is never
+    truncated. Arrow keys move focus (Home / End too); Enter or Space selects. */
+export function PanelTabs<T extends string>({ label, value, onChange, tabs, idPrefix }: PanelTabsProps<T>) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const rtl = document.documentElement.dir === "rtl";
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key as "ArrowRight"];
+    let next: number;
+    if (step) next = (i + step + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="pt-strip" role="tablist" aria-label={label}>
+      {tabs.map((t, i) => {
+        const selected = t.value === value;
+        const name = t.count !== undefined ? t.label + " " + num(t.count) : t.label;
+        return (
+          <button
+            key={t.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            id={idPrefix + "-tab-" + t.value}
+            aria-controls={idPrefix + "-panel"}
+            aria-selected={selected}
+            aria-label={name}
+            title={t.label}
+            tabIndex={selected ? 0 : -1}
+            className="pt-tab t-label"
+            onClick={() => onChange(t.value)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            <Icon name={t.icon} size="sm" />
+            <span className="pt-label">{t.label}</span>
+            {t.count !== undefined ? <span className="pt-count t-tech">{num(t.count)}</span> : null}
           </button>
         );
       })}

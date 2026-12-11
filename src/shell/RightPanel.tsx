@@ -11,7 +11,7 @@ import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz } from ".
 import { actions, type Properties } from "../library/actions";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
-import { Button, IconButton, Tabs } from "../ui/controls";
+import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
 import { player, usePlayer, usePosition, useQueue } from "../library/player";
 import type { TrackRow } from "../library/types";
@@ -505,7 +505,7 @@ export function RightPanel({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="rp-head">
-        <Tabs<PanelTab>
+        <PanelTabs<PanelTab>
           label={tr("rp.label")}
           idPrefix="rp"
           value={panelTab}

@@ -14,7 +14,7 @@ import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
-import { IconButton, Tabs } from "../ui/controls";
+import { IconButton, PanelTabs } from "../ui/controls";
 import { ArtistTree } from "./ArtistTree";
 import { PlaylistsList } from "./PlaylistsList";
 import { usePlaylists } from "../library/playlist-menu";
@@ -252,7 +252,7 @@ function LibraryPane() {
   return (
     <div className="lib-pane">
       <div className="lib-tabs">
-        <Tabs<LibTab>
+        <PanelTabs<LibTab>
           label={t("nav.library")}
           idPrefix="lib"
           value={tab}
