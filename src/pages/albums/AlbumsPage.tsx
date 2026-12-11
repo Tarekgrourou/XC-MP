@@ -20,7 +20,8 @@ import { navigate, saveEntry, type AlbumGridPosition, type NavEntry } from "../.
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { Button, IconButton } from "../../ui/controls";
 import { ToolButton } from "../TableControls";
-import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
+import { CommandBar, PageHeader, QualityMenu } from "../../ui/CommandBar";
+import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
 import { CardRow, type CardHandlers } from "./AlbumCard";
 import { playAlbum } from "./AlbumActions";
 import { AlbumList } from "./AlbumList";
@@ -54,11 +55,11 @@ export const SORTS: { key: AlbumSortKey; label: MessageKey }[] = [
   { key: "lastPlayed", label: "albums.sort.lastPlayed" },
   { key: "plays", label: "albums.sort.plays" },
 ];
-const QUALITIES: { key: FormatFilter; label: MessageKey; rule?: MessageKey }[] = [
-  { key: "all", label: "albums.format.all" },
-  { key: "lossless", label: "albums.format.lossless", rule: "albums.rule.lossless" },
-  { key: "hiRes", label: "albums.format.hiRes", rule: "albums.rule.hiRes" },
-  { key: "lossy", label: "albums.format.lossy", rule: "albums.rule.lossy" },
+const QUALITIES: { key: FormatFilter; label: MessageKey; short: MessageKey; rule?: MessageKey }[] = [
+  { key: "all", label: "albums.format.all", short: "browse.chip.all" },
+  { key: "lossless", label: "albums.format.lossless", short: "browse.chip.lossless", rule: "albums.rule.lossless" },
+  { key: "hiRes", label: "albums.format.hiRes", short: "browse.chip.hires", rule: "albums.rule.hiRes" },
+  { key: "lossy", label: "albums.format.lossy", short: "browse.chip.lossy", rule: "albums.rule.lossy" },
 ];
 
 /** Selected albums: positions in the current view, or every album. Cleared when the view changes. */
@@ -85,8 +86,16 @@ export interface GroupGridHooks {
   sort: AlbumSortKey;
   dir: 1 | -1;
   sortEntries: () => MenuEntry[];
-  /** header and toolbar, inside the page above the grid */
-  top: ReactNode;
+  /** quality of the page (CR-10 + R1 Quality dropdown); the grid lists only albums with tracks of it */
+  format: FormatFilter;
+  onFormat: (f: FormatFilter) => void;
+  /** page header (R1), above the command bar */
+  header: ReactNode;
+  /** command bar slots the page owns: tabs (Albums · Songs), Quality, extras (year jump row) */
+  tabs: ReactNode;
+  quality: ReactNode;
+  extras?: ReactNode;
+  fitKey?: string;
   onView?: (v: AlbumView) => void;
   /** set by the grid: scroll an album index to the top */
   jumpRef?: { current: ((index: number) => void) | null };
@@ -125,7 +134,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
         const saved = entry.albumGrid;
         const locate: [number | null, number | null] = [saved?.anchor?.id ?? null, entry.splitId ?? null];
         const v = group && typeof scope === "object"
-          ? await albums.query(group.sort, group.dir, "all", null, 0, BLOCK, locate, scope)
+          ? await albums.query(group.sort, group.dir, group.format, null, 0, BLOCK, locate, scope)
           : scope
           ? await albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK, locate)
           : await albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK, locate);
@@ -146,7 +155,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
     return () => {
       live = false;
     };
-  }, [client, entry, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scopeKey, favKey, group?.sort, group?.dir]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [client, entry, prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, changed, scopeKey, favKey, group?.sort, group?.dir, group?.format]); // eslint-disable-line react-hooks/exhaustive-deps
   const onView = group?.onView;
   useEffect(() => {
     if (view) onView?.(view);
@@ -269,26 +278,16 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
 
   // ---------- header ----------
   const sortMenu = useMenu();
-  const fmtMenu = useMenu();
   const srcMenu = useMenu();
-  const fmtEntries: MenuEntry[] = QUALITIES.map((f) => ({ id: f.key, label: t(f.label), checked: prefs.albumsFormat === f.key, onSelect: () => setPrefs({ albumsFormat: f.key }) }));
   const srcEntries: MenuEntry[] = [
     { id: "all", label: t("albums.source.all"), checked: prefs.albumsSource === null, onSelect: () => setPrefs({ albumsSource: null }) },
     ...status.sources.map((s): MenuEntry => ({ id: String(s.id), label: s.path, checked: prefs.albumsSource === s.id, onSelect: () => setPrefs({ albumsSource: s.id }) })),
   ];
   const sourceName = status.sources.find((s) => s.id === prefs.albumsSource)?.path;
-  const quality = QUALITIES.find((f) => f.key === prefs.albumsFormat)!;
+  const format = group ? group.format : prefs.albumsFormat;
+  const setFormat = (f: FormatFilter) => (group ? group.onFormat(f) : setPrefs({ albumsFormat: f }));
+  const quality = QUALITIES.find((f) => f.key === format)!;
   const filtered = view !== null && view.count !== view.total;
-  const meta = !view
-    ? null
-    : selCount > 0
-      ? t("albums.selected", { n: selCount })
-      : filtered
-        ? prefs.albumsFormat !== "all"
-          ? t("albums.metaFilteredQ", { shown: view.count, total: view.total, quality: t(quality.label) })
-          : t("albums.metaFiltered", { shown: view.count, total: view.total })
-        : t("albums.meta", { n: view.total });
-
   // Ctrl 1–3 switch the view (not on the Favorites tab, which has its own Ctrl keys)
   useEffect(() => {
     if (scope) return;
@@ -304,56 +303,69 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   }, [scope]);
 
   const shared = { data, sel, select, selectAll, clearSel, open, openCtx, playingAlbum, queued, artVersion, scrollRef, entry };
-  const qualityEmpty = view !== null && count === 0 && prefs.albumsFormat !== "all";
+  const qualityEmpty = view !== null && count === 0 && format !== "all";
+  const sortKey = group ? group.sort : prefs.albumsSort;
+  const sortDir = group ? group.dir : prefs.albumsDir;
+  const sortLabel = SORTS.find((s) => s.key === sortKey)?.label ?? "albums.sort.artist";
 
   return (
     <div className="page al-page-grid" data-view={mode}>
-      {group?.top}
-      {scope ? null : (
-        <header className="page-header">
-          <h1 className="t-title-1">{t("albums.title")}</h1>
-          {meta ? (
-            <span className="t-meta page-meta" data-filtered={filtered || selCount > 0 || undefined}>
-              {meta}
-            </span>
-          ) : null}
-          <div className="page-actions al-menus">
-            <div className="tm-dens al-views" role="radiogroup" aria-label={t("albums.viewMenu")}>
-              {VIEWS.map((v, i) => (
-                <IconButton
-                  key={v.key}
-                  icon={v.icon}
-                  size="sm"
-                  label={t(v.label)}
-                  shortcut={VIEW_KEYS[i]}
-                  role="radio"
-                  aria-checked={mode === v.key}
-                  className="tm-dens-btn"
-                  onClick={() => setPrefs({ albumsView: v.key })}
-                />
-              ))}
-            </div>
+      {group ? group.header : scope ? null : <PageHeader title={t("albums.title")} meta={selCount > 0 ? t("albums.selected", { n: selCount }) : view ? t("albums.meta", { n: view.total }) : null} metaFiltered={selCount > 0} />}
+      {scope && !group ? null : (
+        <CommandBar
+          label={t("albums.title")}
+          fitKey={group?.fitKey ?? document.documentElement.lang}
+          tabs={group?.tabs}
+          count={
+            view ? (
+              <span data-filtered={filtered || undefined} aria-live="polite">
+                {filtered ? t(format !== "all" ? "albums.metaFilteredQ" : "albums.metaFiltered", { shown: view.count, total: view.total, quality: t(quality.label) }) : t("albums.meta", { n: view.total })}
+              </span>
+            ) : null
+          }
+          quality={group ? group.quality : <QualityMenu<FormatFilter> value={format} all="all" options={QUALITIES.map((q) => ({ value: q.key, label: t(q.short) }))} onChange={setFormat} />}
+          extras={
+            group ? (
+              group.extras
+            ) : (
+              <ToolButton onOpen={(el) => srcMenu.openFromButton(el, "start")} expanded={!!srcMenu.state}>
+                <span className="tm-tbtn-key">{t("albums.source.button")}</span>
+                <span className="tm-tbtn-val al-src-val" dir="auto">
+                  {sourceName ?? t("albums.source.allShort")}
+                </span>
+              </ToolButton>
+            )
+          }
+          view={
+            group ? undefined : (
+              <div className="tm-dens al-views" role="radiogroup" aria-label={t("albums.viewMenu")}>
+                {VIEWS.map((v, i) => (
+                  <IconButton
+                    key={v.key}
+                    icon={v.icon}
+                    size="sm"
+                    label={t(v.label)}
+                    shortcut={VIEW_KEYS[i]}
+                    role="radio"
+                    aria-checked={mode === v.key}
+                    className="tm-dens-btn"
+                    onClick={() => setPrefs({ albumsView: v.key })}
+                  />
+                ))}
+              </div>
+            )
+          }
+          sort={
             <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state}>
               <span className="tm-tbtn-key">{t("sort.button")}</span>
               <span className="tm-tbtn-val">
-                {t(SORTS.find((s) => s.key === prefs.albumsSort)!.label)} {prefs.albumsDir === 1 ? "↑" : "↓"}
+                {t(sortLabel)} {sortDir === 1 ? "↑" : "↓"}
               </span>
             </ToolButton>
-            <ToolButton onOpen={(el) => fmtMenu.openFromButton(el, "end")} expanded={!!fmtMenu.state}>
-              <span className="tm-tbtn-key">{t("albums.format.button")}</span>
-              <span className="tm-tbtn-val">{prefs.albumsFormat === "all" ? t("albums.format.allShort") : t(quality.label)}</span>
-            </ToolButton>
-            <ToolButton onOpen={(el) => srcMenu.openFromButton(el, "end")} expanded={!!srcMenu.state}>
-              <span className="tm-tbtn-key">{t("albums.source.button")}</span>
-              <span className="tm-tbtn-val al-src-val" dir="auto">
-                {sourceName ?? t("albums.source.allShort")}
-              </span>
-            </ToolButton>
-          </div>
-        </header>
+          }
+        />
       )}
       {sortMenu.state ? <Menu entries={sortEntries()} anchor={sortMenu.state.anchor} label={t("sort.button")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
-      {fmtMenu.state ? <Menu entries={fmtEntries} anchor={fmtMenu.state.anchor} label={t("albums.format.button")} onClose={fmtMenu.close} returnFocus={fmtMenu.state.opener} /> : null}
       {srcMenu.state ? <Menu entries={srcEntries} anchor={srcMenu.state.anchor} label={t("albums.source.button")} onClose={srcMenu.close} returnFocus={srcMenu.state.opener} /> : null}
 
       {view && count === 0 ? (
@@ -362,7 +374,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
           <div className="al-empty">
             <p className="t-heading">{t("albums.empty.quality", { quality: t(quality.label) })}</p>
             {quality.rule ? <p className="t-body tl-muted">{t(quality.rule)}</p> : null}
-            <Button variant="secondary" onClick={() => setPrefs({ albumsFormat: "all" })}>
+            <Button variant="secondary" onClick={() => setFormat("all")}>
               {t("albums.empty.showAll")}
             </Button>
           </div>
@@ -605,13 +617,13 @@ function AlbumGridView(p: GridProps) {
   const focusCard = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
-    virtualizer.scrollToIndex(itemOfRow(Math.floor(j / cols)), { align: "auto" });
+    scrollToIndexUnder(virtualizer, itemOfRow(Math.floor(j / cols)), "auto", stickyPad(gridRef.current));
     pendingFocus.current = j; // focused once its card is rendered (after the scroll)
     rerender((x) => x + 1);
   };
   const jumpRef = useRef((_: number) => {});
   jumpRef.current = (index: number) => {
-    virtualizer.scrollToIndex(itemOfRow(Math.floor(index / cols)), { align: "start" });
+    scrollToIndexUnder(virtualizer, itemOfRow(Math.floor(index / cols)), "start", stickyPad(gridRef.current));
     setFocus(index);
   };
   const jump = useCallback((index: number) => jumpRef.current(index), []);
@@ -639,7 +651,7 @@ function AlbumGridView(p: GridProps) {
       const k = e.key.toUpperCase();
       const hit = view.rail.find((r) => r.label === (/[A-Z]/.test(k) ? k : /[0-9]/.test(k) ? "#" : ""));
       if (!hit) return;
-      virtualizer.scrollToIndex(itemOfRow(Math.floor(hit.index / cols)), { align: "start" });
+      scrollToIndexUnder(virtualizer, itemOfRow(Math.floor(hit.index / cols)), "start", stickyPad(gridRef.current));
       setFocus(hit.index);
       pendingFocus.current = hit.index;
     } else return;

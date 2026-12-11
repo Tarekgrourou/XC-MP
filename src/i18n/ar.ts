@@ -482,6 +482,7 @@ export const ar: Catalogue = {
   "browse.plays.none": "–",
   "browse.col.artist": "الفنان",
   "browse.col.genre": "النوع",
+  "browse.col.decade": "العقد",
   "browse.col.albums": "الألبومات",
   "browse.col.tracks": "الأغاني",
   "browse.col.length": "المدة",

@@ -25,6 +25,9 @@ export interface BrowseMemory {
   genresView: "grouped" | "table";
   genresSort: { grouped: GroupSortSpec; table: GroupSortSpec };
   decadesSort: GroupSortSpec;
+  /** L1 (R1): Decades gets Grouped / Table like Genres; the Table keeps its own sort */
+  decadesView: "grouped" | "table";
+  decadesTableSort: GroupSortSpec;
   /** Genre and Decade pages (CR-10): Albums or Songs, and each page kind's album sort */
   groupView: "albums" | "songs";
   genreAlbumsSort: { key: GroupAlbumSort; dir: SortDir };
@@ -43,6 +46,8 @@ export const DEFAULTS: BrowseMemory = {
   genresView: "grouped",
   genresSort: { grouped: { key: "tracks", dir: -1 }, table: { key: "tracks", dir: -1 } },
   decadesSort: { key: "name", dir: -1 },
+  decadesView: "grouped",
+  decadesTableSort: { key: "name", dir: -1 },
   groupView: "albums",
   genreAlbumsSort: { key: "artist", dir: 1 },
   decadeAlbumsSort: { key: "year", dir: 1 },
@@ -72,6 +77,8 @@ function sanitize(raw: unknown): BrowseMemory {
     genresView: p.genresView === "table" ? "table" : "grouped",
     genresSort: { grouped: sortOf(p.genresSort?.grouped, DEFAULTS.genresSort.grouped), table: sortOf(p.genresSort?.table, DEFAULTS.genresSort.table) },
     decadesSort: sortOf(p.decadesSort, DEFAULTS.decadesSort),
+    decadesView: p.decadesView === "table" ? "table" : "grouped",
+    decadesTableSort: sortOf(p.decadesTableSort, DEFAULTS.decadesTableSort),
     groupView: p.groupView === "songs" ? "songs" : "albums",
     genreAlbumsSort: albumSortOf(p.genreAlbumsSort, DEFAULTS.genreAlbumsSort),
     decadeAlbumsSort: albumSortOf(p.decadeAlbumsSort, DEFAULTS.decadeAlbumsSort),

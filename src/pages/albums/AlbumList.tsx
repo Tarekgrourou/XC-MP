@@ -12,7 +12,7 @@ import { saveEntry } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
 import { IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer } from "../../ui/quiet-virtual";
 import { AlbumArt } from "./AlbumArt";
 import { formatLength } from "./AlbumTracklist";
 import { Rail, isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
@@ -108,10 +108,10 @@ export function AlbumList(p: ViewProps) {
   const focusRow = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
-    virtualizer.scrollToIndex(j, { align: "auto" });
+    scrollToIndexUnder(virtualizer, j, "auto", stickyPad(bodyRef.current));
   };
   const jump = useCallback((i: number) => {
-    virtualizer.scrollToIndex(i, { align: "start" });
+    scrollToIndexUnder(virtualizer, i, "start", stickyPad(bodyRef.current));
     setFocus(i);
   }, [virtualizer]);
   const page = Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? rowH * 10) / rowH) - 1);

@@ -14,7 +14,7 @@ import { playlistMenu } from "../../shell/PlaylistsList";
 import { Icon } from "../../ui/Icon";
 import { Button, IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
 import { AlbumArt, lengthParts } from "../albums/AlbumArt";
 import { useArtVersion } from "../../library/albums";
@@ -121,7 +121,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   const move = (i: number) => {
     const j = Math.max(0, Math.min(list.length - 1, i));
     setFocus(j);
-    virtualizer.scrollToIndex(Math.floor(j / cols), { align: "auto" });
+    scrollToIndexUnder(virtualizer, Math.floor(j / cols), "auto", stickyPad(gridRef.current));
     pendingFocus.current = j;
   };
   const [ctx, setCtx] = useState<{ at: MenuAnchor; p: PlaylistInfo; opener: HTMLElement } | null>(null);

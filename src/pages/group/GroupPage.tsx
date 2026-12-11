@@ -1,29 +1,30 @@
 // CR-10 Genre and Decade pages (G4 08–09): a header like the Artist page's, then Albums (the Albums grid, scoped)
 // or Songs (Browse › Songs, narrowed). Genre albums sort by artist with the letter rail; decade albums sort by
 // year with a year jump row ('10 … '19). No genre tag (0) and Unknown year (-1) get the same page.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { actions } from "../../library/actions";
-import type { AlbumScope, AlbumView } from "../../library/albums";
-import { browse, type GroupPage as GroupInfo } from "../../library/browse";
+import type { AlbumScope, AlbumView, FormatFilter } from "../../library/albums";
+import { browse, type GroupPage as GroupInfo, type Quality } from "../../library/browse";
 import { library } from "../../library/client";
 import { player } from "../../library/player";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { t, type MessageKey } from "../../i18n";
 import type { NavEntry } from "../../shell/nav";
-import { Button, IconButton } from "../../ui/controls";
+import { Button, IconButton, Tabs } from "../../ui/controls";
+import { QualityMenu } from "../../ui/CommandBar";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { PinButton } from "../../ui/PinButton";
 import { AllMusic } from "../AllMusic";
 import { AlbumsPage, type GroupGridHooks } from "../albums/AlbumsPage";
-import { updateBrowse, useBrowse, type GroupAlbumSort } from "../browse/browse-state";
+import { setQuality, updateBrowse, useBrowse, type GroupAlbumSort } from "../browse/browse-state";
 import { share } from "../browse/GroupsTab";
-import { ViewSegment } from "../browse/SongsParts";
-import { ToolButton } from "../TableControls";
 import { decadeMark, groupName, type GroupPageKind } from "./group-name";
 import "../artists/artists.css";
 import "./group.css";
 
+const QUALITY_NAMES: MessageKey[] = ["browse.chip.all", "browse.chip.lossless", "browse.chip.hires", "browse.chip.lossy"];
+const FORMATS: FormatFilter[] = ["all", "lossless", "hiRes", "lossy"];
 const SORTS: { key: GroupAlbumSort; label: MessageKey }[] = [
   { key: "artist", label: "albums.sort.artist" },
   { key: "title", label: "albums.sort.title" },
@@ -43,7 +44,7 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
       live = false;
     };
   }, [kind, key, changed]);
-  const { memory } = useBrowse();
+  const { memory, quality } = useBrowse();
   const sort = kind === "genre" ? memory.genreAlbumsSort : memory.decadeAlbumsSort;
   const setSort = (s: typeof sort) => updateBrowse(kind === "genre" ? { genreAlbumsSort: s } : { decadeAlbumsSort: s });
   const view = memory.groupView;
@@ -62,7 +63,6 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
   }, []);
   const showYears = kind === "decade" && key >= 0 && view === "albums" && albumView?.railKind === "years";
 
-  const sortMenu = useMenu();
   const sortEntries = (): MenuEntry[] => [
     { kind: "heading", id: "h", label: t("albums.sort.heading") },
     ...SORTS.map((s): MenuEntry => ({ id: s.key, label: t(s.label), checked: sort.key === s.key, onSelect: () => setSort({ key: s.key, dir: sort.dir }) })),
@@ -79,35 +79,25 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
     );
   }
 
-  const bar = (
-    <div className="gp-bar">
-      <ViewSegment
-        label={t("group.view")}
-        value={view}
-        options={[
-          { value: "albums", label: t("nav.albums") },
-          { value: "songs", label: t("browse.tab.songs") },
-        ]}
-        onChange={(v) => updateBrowse({ groupView: v })}
-      />
-      {view === "albums" ? (
-        <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "start")} expanded={!!sortMenu.state}>
-          <span className="tm-tbtn-key">{t("sort.button")}</span>
-          <span className="tm-tbtn-val">
-            {t(SORTS.find((s) => s.key === sort.key)!.label)} {sort.dir === 1 ? "↑" : "↓"}
-          </span>
-        </ToolButton>
-      ) : null}
-      {sortMenu.state ? <Menu entries={sortEntries()} anchor={sortMenu.state.anchor} label={t("sort.button")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
-      {showYears ? <YearJump decade={key} rail={albumView.rail} current={topYear} onJump={(i) => jumpRef.current?.(i)} /> : null}
-    </div>
+  // R1: Albums · Songs are the command bar's tabs; Quality is Browse's (it stays on across Browse and these pages)
+  const tabs = (
+    <Tabs<"albums" | "songs">
+      label={t("group.view")}
+      idPrefix="gp"
+      look="command"
+      value={view}
+      onChange={(v) => updateBrowse({ groupView: v })}
+      tabs={[
+        { value: "albums", icon: "albums", label: t("nav.albums"), count: info?.albums },
+        { value: "songs", icon: "note", label: t("browse.tab.songs"), count: info?.tracks },
+      ]}
+    />
   );
-  const top = (
-    <>
-      <GroupHeader kind={kind} groupKey={key} name={name} info={info} />
-      {bar}
-    </>
+  const qualityMenu = (
+    <QualityMenu<Quality> value={quality} all={0} options={QUALITY_NAMES.map((label, q) => ({ value: q as Quality, label: t(label) }))} onChange={setQuality} />
   );
+  const header = <GroupHeader kind={kind} groupKey={key} name={name} info={info} />;
+  const fitKey = `${view}${document.documentElement.lang}`;
 
   if (view === "songs") {
     return (
@@ -116,9 +106,11 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
         entry={entry}
         scrollRef={scrollRef}
         songs={{
-          top: <div className="gp-top">{top}</div>,
-          chips: null,
-          narrow: kind === "genre" ? { quality: 0, genre: key } : { quality: 0, decade: key },
+          header,
+          tabs,
+          quality: qualityMenu,
+          fitKey,
+          narrow: kind === "genre" ? { quality, genre: key } : { quality, decade: key },
           grouped: memory.songsGrouped,
           groupSort: memory.songsSort,
           onGrouped: (on) => updateBrowse({ songsGrouped: on }),
@@ -130,13 +122,27 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
       />
     );
   }
-  return <GroupAlbums kind={kind} groupKey={key} entry={entry} scrollRef={scrollRef} top={<div className="gp-top">{top}</div>} sort={sort} sortEntries={sortEntries} onView={setAlbumView} jumpRef={jumpRef} onTop={onTop} />;
+  const group: GroupGridHooks = {
+    sort: sort.key,
+    dir: sort.dir,
+    sortEntries,
+    format: FORMATS[quality],
+    onFormat: (f) => setQuality(FORMATS.indexOf(f) as Quality),
+    header,
+    tabs,
+    quality: qualityMenu,
+    extras: showYears ? <YearJump decade={key} rail={albumView.rail} current={topYear} onJump={(i) => jumpRef.current?.(i)} /> : null,
+    fitKey,
+    onView: setAlbumView,
+    jumpRef,
+    onTop,
+  };
+  return <GroupAlbums kind={kind} groupKey={key} entry={entry} scrollRef={scrollRef} group={group} />;
 }
 
-function GroupAlbums(p: { kind: GroupPageKind; groupKey: number; entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; top: ReactNode; sort: { key: GroupAlbumSort; dir: 1 | -1 }; sortEntries: () => MenuEntry[]; onView: (v: AlbumView) => void; jumpRef: GroupGridHooks["jumpRef"]; onTop: (i: number) => void }) {
+function GroupAlbums(p: { kind: GroupPageKind; groupKey: number; entry: NavEntry; scrollRef: RefObject<HTMLElement | null>; group: GroupGridHooks }) {
   const scope: AlbumScope = useMemo(() => ({ kind: p.kind, key: p.groupKey }), [p.kind, p.groupKey]);
-  const group: GroupGridHooks = { sort: p.sort.key, dir: p.sort.dir, sortEntries: p.sortEntries, top: p.top, onView: p.onView, jumpRef: p.jumpRef, onTop: p.onTop };
-  return <AlbumsPage key={`group-albums-${p.kind}${p.groupKey}`} entry={p.entry} scrollRef={p.scrollRef} scope={scope} group={group} />;
+  return <AlbumsPage key={`group-albums-${p.kind}${p.groupKey}`} entry={p.entry} scrollRef={p.scrollRef} scope={scope} group={p.group} />;
 }
 
 function GroupHeader({ kind, groupKey, name, info }: { kind: GroupPageKind; groupKey: number; name: string; info: GroupInfo | undefined }) {

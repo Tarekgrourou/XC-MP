@@ -469,6 +469,7 @@ export const en = {
   "browse.plays.none": "–",
   "browse.col.artist": "Artist",
   "browse.col.genre": "Genre",
+  "browse.col.decade": "Decade",
   "browse.col.albums": "Albums",
   "browse.col.tracks": "Tracks",
   "browse.col.length": "Length",

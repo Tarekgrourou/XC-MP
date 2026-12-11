@@ -71,3 +71,15 @@ export function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtuali
   });
   return v;
 }
+
+/** Space a programmatic scroll must leave above a row: the page's sticky command bar (R1) plus a sticky table head. */
+export function stickyPad(list: HTMLElement | null, head?: HTMLElement | null): number {
+  const stick = list?.closest(".page")?.querySelector<HTMLElement>(":scope > .cmdbar-stick");
+  return (stick?.offsetHeight ?? 0) + (head?.offsetHeight ?? 0);
+}
+
+/** scrollToIndex that keeps the row clear of the sticky things above the list. */
+export function scrollToIndexUnder(v: Virtualizer<HTMLElement, Element>, index: number, align: "start" | "auto", pad: number) {
+  v.setOptions({ ...v.options, scrollPaddingStart: pad });
+  v.scrollToIndex(index, { align });
+}

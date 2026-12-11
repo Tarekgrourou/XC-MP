@@ -5,7 +5,7 @@ import { RatingStars } from "../ui/Rating";
 import { ratingKey, rateTargets } from "../library/rating";
 import { rateMenuEntries } from "../library/rate-menu";
 import { beginDrag } from "../ui/drag";
-import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../ui/quiet-virtual";
+import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer, type RangeStore } from "../ui/quiet-virtual";
 import {
   memo,
   useCallback,
@@ -24,7 +24,6 @@ import {
 import { library, type ViewInfo } from "../library/client";
 import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
-import { ScanStrip } from "../shell/LibraryStates";
 import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
 import type { Narrow, SortDir, SortKey, SortSpec, TrackRow } from "../library/types";
@@ -43,7 +42,8 @@ import { actions, locateTrack } from "../library/actions";
 import { num, t } from "../i18n";
 import { PropertiesDialog } from "./PropertiesDialog";
 import { COL, updateCurrent, useAllMusicView, type ColDef, type ColId, type ViewConfig } from "./all-music-view";
-import { ColumnsButton, DensitySegment, SortButton, ViewButton, columnsEntries } from "./TableControls";
+import { ColumnsButton, SortButton, columnsEntries } from "./TableControls";
+import { BarFilter, CommandBar } from "../ui/CommandBar";
 import { formatDate, formatKbps, formatKhz, formatSize } from "../i18n/format";
 import { isFav, toggleFavorites, useFav, useFavVersion } from "../library/collections";
 import { FavoriteButton } from "../ui/Favorite";
@@ -112,19 +112,20 @@ interface Props {
   /** history entry: scroll, filter and focused row are restored from it (Back / Forward) */
   entry: NavEntry;
   scrollRef: RefObject<HTMLElement | null>;
-  /** S-09 banner (rendered at the top of the page). */
-  banner?: ReactNode;
-  /** Favorites → Tracks: favorite tracks only, without the page header (the Favorites header is above). */
-  scope?: "favorites";
-  /** Browse › Songs (CR-03) */
-  songs?: SongsMode;
+  /** Browse › Songs (CR-03) or a genre / decade page's Songs view (CR-10). The 1.0 All Music route opens Browse › Songs. */
+  songs: SongsMode;
 }
 
 export interface SongsMode {
-  /** Browse header, tabs and scan banner: replaces the All Music header */
-  top: ReactNode;
-  /** quality chips, under the toolbar */
-  chips: ReactNode;
+  /** page header (R1), above the command bar */
+  header: ReactNode;
+  /** command bar slots the page owns (R1): tabs and the Quality dropdown */
+  tabs?: ReactNode;
+  quality?: ReactNode;
+  /** under the command bar (scan banner) */
+  after?: ReactNode;
+  /** command bar fit key from the page (tab, language) */
+  fitKey?: string;
   narrow: Narrow;
   grouped: boolean;
   groupSort: { key: GroupedSortKey; dir: SortDir };
@@ -139,7 +140,7 @@ export interface SongsMode {
   label: string;
 }
 
-export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
+export function AllMusic({ entry, scrollRef, songs }: Props) {
   const client = library();
   const viewState = useAllMusicView();
   const cfg = viewState.current;
@@ -177,20 +178,19 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
   // Query on sort / filter change, and again whenever the library changes (scan progress, rescan).
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const hideUnavailable = useHideUnavailable();
-  const favVersion = useFavVersion();
-  const favKey = scope ? favVersion : 0; // a scoped view follows favorite changes
+  useFavVersion(); // favorite marks re-render the rows
   useEffect(() => {
     let live = true;
     void client.ready.then(() =>
       // The block at the current scroll position comes back with the view (one round trip).
-      client.query({ sort, filter, hideUnavailable, scope, grouped, narrow: songs?.narrow }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH)).then((v) => {
+      client.query({ sort, filter, hideUnavailable, grouped, narrow: songs.narrow }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH)).then((v) => {
         if (live && v) setView(v);
       }),
     );
     return () => {
       live = false;
     };
-  }, [client, sort, filter, hideUnavailable, changed, scope, favKey, grouped, narrowKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [client, sort, filter, hideUnavailable, changed, grouped, narrowKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const firstFilter = useRef(true);
   useEffect(() => {
     saveEntry(entry, { filter });
@@ -380,7 +380,7 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
     if (!count) return;
     const i = Math.max(0, Math.min(count - 1, to));
     setFocusIndex(i);
-    virtualizer.scrollToIndex(i, { align: "auto" });
+    scrollToIndexUnder(virtualizer, i, "auto", stickyPad(listRef.current, gridRef.current?.querySelector<HTMLElement>(".tm-head")));
     if (extend && anchor.current >= 0) return void selectRange(anchor.current, i, false);
     anchor.current = i;
     const row = client.getRow(i);
@@ -547,117 +547,80 @@ export function AllMusic({ entry, scrollRef, banner, scope, songs }: Props) {
 
   return (
     <div className="page tm-page">
-      {banner}
-      {songs ? songs.top : null}
-      {scope || songs ? null : <header className="page-header">
-        <h1 className="t-title-1">{t("allMusic.title")}</h1>
-        {view ? <span className="t-meta page-meta">{t("allMusic.meta.tracks", { n: view.total })}</span> : null}
-        <div className="page-actions">
-          <Button
-            variant="secondary"
-            icon="shuffle"
-            size="md"
-            disabled={!view || !count || !actions.available}
-            onClick={() => view && void actions.shuffleView(view.viewId, t("allMusic.title"))}
-          >
-            {t("allMusic.shuffle")}
-          </Button>
-        </div>
-      </header>}
-
-      {songs ? null : <ScanStrip />}
-
-      {selectedCount > 1 ? (
-        <div
-          className="tm-toolbar tm-selbar"
-          role="toolbar"
-          aria-label={t("selection.label")}
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.stopPropagation();
-            setSel(EMPTY_SEL);
-            gridRef.current?.focus({ preventScroll: true });
-          }}
-        >
-          <span className="t-meta tm-selcount" aria-live="polite">{t("selection.count", { n: selectedCount })}</span>
-          <Button variant="primary" icon="play" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.playIds(ids, 0, t("allMusic.title")))}>
-            {t("selection.play", { n: selectedCount })}
-          </Button>
-          <Button variant="secondary" icon="pnext" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, true))}>
-            {t("ctx.playNext")}
-          </Button>
-          <Button variant="secondary" icon="addq" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, false))}>
-            {t("ctx.addToQueue")}
-          </Button>
-          <Button variant="secondary" icon="playlists" disabled={!actions.available} aria-haspopup="menu" onClick={(e) => plMenu.openFromButton(e.currentTarget)}>
-            {t("ctx.addToPlaylist")}
-          </Button>
-          {plMenu.state ? (
-            <Menu
-              entries={(playlistMenuEntry(selectedCount, selectionIds) as MenuItem).submenu!}
-              anchor={plMenu.state.anchor}
-              label={t("ctx.addToPlaylist")}
-              onClose={plMenu.close}
-              returnFocus={plMenu.state.opener}
-            />
-          ) : null}
-          <SelectionFavorite sel={sel} count={selectedCount} disabled={!actions.available} onClick={() => favoriteSelection()} />
-          <span className="tm-spacer" />
-          <IconButton icon="close" size="sm" label={t("selection.clear")} aria-keyshortcuts="Escape" onClick={() => setSel(EMPTY_SEL)} />
-        </div>
-      ) : (
-      <div className="tm-toolbar" role="toolbar" aria-label={t("allMusic.toolbar.label")}>
-        <label className="tm-filter">
-          <Icon name="filter" size="sm" />
-          <input
-            ref={filterRef}
-            className="t-body"
-            type="search"
-            placeholder={t("allMusic.filter.placeholder")}
-            aria-label={t("allMusic.filter.label")}
-            aria-keyshortcuts="Control+F"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && filter) {
-                e.stopPropagation();
-                setFilter("");
-              }
-            }}
+      {songs.header}
+      <CommandBar
+        label={t("allMusic.toolbar.label")}
+        fitKey={songs.fitKey}
+        tabs={songs.tabs}
+        filter={<BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t("allMusic.filter.placeholder")} label={t("allMusic.filter.label")} />}
+        count={
+          view ? (
+            <span data-filtered={filtered || undefined} aria-live="polite">
+              {filtered ? t("allMusic.count.filtered", { shown: view.count, total: songs.scopeTotal ?? view.total }) : t("allMusic.count.all", { n: view.count })}
+            </span>
+          ) : null
+        }
+        quality={songs.quality}
+        view={
+          <ViewSegment
+            label={t("browse.view.label")}
+            value={grouped ? "grouped" : "flat"}
+            options={[
+              { value: "grouped", label: t("browse.view.grouped") },
+              { value: "flat", label: t("browse.view.flat") },
+            ]}
+            onChange={(v) => songs.onGrouped(v === "grouped")}
           />
-        </label>
-        <span className="t-meta tm-count" data-filtered={filtered || undefined} aria-live="polite">
-          {view
-            ? filtered
-              ? t("allMusic.count.filtered", { shown: view.count, total: songs?.scopeTotal ?? view.total })
-              : t("allMusic.count.all", { n: view.count })
-            : ""}
-        </span>
-        <span className="tm-spacer" />
-        {songs ? (
+        }
+        sort={
           <>
-            <ViewSegment
-              label={t("browse.view.label")}
-              value={grouped ? "grouped" : "flat"}
-              options={[
-                { value: "grouped", label: t("browse.view.grouped") },
-                { value: "flat", label: t("browse.view.flat") },
-              ]}
-              onChange={(v) => songs.onGrouped(v === "grouped")}
-            />
             {grouped ? <GroupedSortButton sort={songs.groupSort} onChange={songs.onGroupSort} /> : <SortButton sort={sort} />}
+            <ColumnsButton cols={cfg.cols} dropped={dropped} />
           </>
-        ) : (
-          <>
-            <DensitySegment />
-            <ViewButton view={viewState} />
-            <SortButton sort={sort} />
-          </>
-        )}
-        <ColumnsButton cols={cfg.cols} dropped={dropped} />
-      </div>
-      )}
-      {songs?.chips}
+        }
+        replace={
+          selectedCount > 1 ? (
+            <div
+              className="tm-selbar"
+              role="group"
+              aria-label={t("selection.label")}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.stopPropagation();
+                setSel(EMPTY_SEL);
+                gridRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              <span className="t-meta tm-selcount" aria-live="polite">{t("selection.count", { n: selectedCount })}</span>
+              <Button variant="primary" icon="play" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.playIds(ids, 0, t("allMusic.title")))}>
+                {t("selection.play", { n: selectedCount })}
+              </Button>
+              <Button variant="secondary" icon="pnext" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, true))}>
+                {t("ctx.playNext")}
+              </Button>
+              <Button variant="secondary" icon="addq" disabled={!player.available} onClick={() => void selectionIds().then((ids) => player.add(ids, false))}>
+                {t("ctx.addToQueue")}
+              </Button>
+              <Button variant="secondary" icon="playlists" disabled={!actions.available} aria-haspopup="menu" onClick={(e) => plMenu.openFromButton(e.currentTarget)}>
+                {t("ctx.addToPlaylist")}
+              </Button>
+              <SelectionFavorite sel={sel} count={selectedCount} disabled={!actions.available} onClick={() => favoriteSelection()} />
+              <span className="tm-spacer" />
+              <IconButton icon="close" size="sm" label={t("selection.clear")} aria-keyshortcuts="Escape" onClick={() => setSel(EMPTY_SEL)} />
+            </div>
+          ) : undefined
+        }
+      />
+      {plMenu.state && selectedCount > 1 ? (
+        <Menu
+          entries={(playlistMenuEntry(selectedCount, selectionIds) as MenuItem).submenu!}
+          anchor={plMenu.state.anchor}
+          label={t("ctx.addToPlaylist")}
+          onClose={plMenu.close}
+          returnFocus={plMenu.state.opener}
+        />
+      ) : null}
+      {songs.after}
 
       <div ref={tableRef} className="tm-table" style={tableStyle}>
         <div

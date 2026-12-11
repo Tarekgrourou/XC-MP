@@ -1,5 +1,5 @@
-// Browse hub (CR-03): Songs · Artists · Genres · Decades (Ctrl 1–4), quality chips that stay on across tabs,
-// the first-scan banner under the tabs (CR-13), and each tab's remembered view, sort, filter and scroll.
+// Browse hub (CR-03): Songs · Artists · Genres · Decades (Ctrl 1–4) as command bar tabs (R1), the Quality dropdown
+// that stays on across tabs, the first-scan banner under the bar (CR-13), and each tab's remembered view, sort, filter and scroll.
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { browse, type BrowseSummary, type Quality } from "../../library/browse";
 import { library } from "../../library/client";
@@ -9,6 +9,7 @@ import { OfflineBanner } from "../../shell/LibraryStates";
 import { saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, Tabs } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
+import { PageHeader, QualityMenu } from "../../ui/CommandBar";
 import { AllMusic } from "../AllMusic";
 import { GroupsTab } from "./GroupsTab";
 import { TABS, setQuality, tabSession, updateBrowse, useBrowse, type BrowseTab } from "./browse-state";
@@ -79,33 +80,30 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
   }, []);
 
   const hours = all ? Math.round(all.durationMs / 3_600_000) : 0;
-  const top = (
+  const header = (
     <>
       <OfflineBanner />
-      <header className="page-header bz-header">
-        <h1 className="t-title-1">{t("nav.browse")}</h1>
-        {all ? <span className="t-meta page-meta">{`${t("allMusic.meta.tracks", { n: all.chips[0] })} · ${t("browse.hours", { n: num(hours) })}`}</span> : null}
-      </header>
-      <div className="bz-tabs">
-        <Tabs<BrowseTab>
-          label={t("nav.browse")}
-          idPrefix="bz"
-          look="underline"
-          value={tab}
-          onChange={switchTab}
-          tabs={[
-            { value: "songs", label: t("browse.tab.songs"), count: summary?.tracks },
-            { value: "artists", label: t("browse.tab.artists"), count: summary?.artists },
-            { value: "genres", label: t("browse.tab.genres"), count: summary?.genres },
-            { value: "decades", label: t("browse.tab.decades"), count: summary?.decades },
-          ]}
-        />
-      </div>
-      <ScanBanner />
+      <PageHeader title={t("nav.browse")} meta={all ? `${t("allMusic.meta.tracks", { n: all.chips[0] })} · ${t("browse.hours", { n: num(hours) })}` : null} />
     </>
   );
-  const chips = <QualityChips summary={summary} quality={quality} />;
+  const tabs = (
+    <Tabs<BrowseTab>
+      label={t("nav.browse")}
+      idPrefix="bz"
+      look="command"
+      value={tab}
+      onChange={switchTab}
+      tabs={[
+        { value: "songs", icon: "note", label: t("browse.tab.songs"), count: summary?.tracks },
+        { value: "artists", icon: "user", label: t("browse.tab.artists"), count: summary?.artists },
+        { value: "genres", icon: "tag", label: t("browse.tab.genres"), count: summary?.genres },
+        { value: "decades", icon: "decade", label: t("browse.tab.decades"), count: summary?.decades },
+      ]}
+    />
+  );
+  const qualityMenu = (note?: string) => <BrowseQuality summary={summary} quality={quality} note={note} />;
   const chipEmpty = quality && summary && summary.chips[quality] === 0 ? <ChipEmpty quality={quality} /> : undefined;
+  const fitKey = `${tab}${document.documentElement.lang}`;
 
   return (
     <div className="bz-panel" role="tabpanel" id="bz-panel" aria-labelledby={`bz-tab-${tab}`}>
@@ -114,8 +112,11 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
           entry={entry}
           scrollRef={scrollRef}
           songs={{
-            top,
-            chips,
+            header,
+            tabs,
+            quality: qualityMenu(),
+            after: <ScanBanner />,
+            fitKey,
             narrow: { quality },
             grouped: memory.songsGrouped,
             groupSort: memory.songsSort,
@@ -127,28 +128,22 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
           }}
         />
       ) : (
-        <GroupsTab key={tab} kind={tab} entry={entry} scrollRef={scrollRef} quality={quality} totalPlays={summary?.totalPlays ?? 0} top={top} chips={chips} chipEmpty={chipEmpty} />
+        <GroupsTab key={tab} kind={tab} entry={entry} scrollRef={scrollRef} quality={quality} totalPlays={summary?.totalPlays ?? 0} header={header} tabs={tabs} qualityMenu={qualityMenu} after={<ScanBanner />} fitKey={fitKey} chipEmpty={chipEmpty} />
       )}
     </div>
   );
 }
 
-/** All · Lossless · Hi-Res · Lossy with track counts; the active chip carries a check mark (non-color cue). */
-function QualityChips({ summary, quality }: { summary: BrowseSummary | null; quality: Quality }) {
+/** R1 Quality dropdown for Browse: All · Lossless · Hi-Res · Lossy with track counts; stays on across tabs. */
+function BrowseQuality({ summary, quality, note }: { summary: BrowseSummary | null; quality: Quality; note?: string }) {
   return (
-    <div className="bz-chips" role="radiogroup" aria-label={t("browse.quality")}>
-      <span className="t-caption bz-chips-label" aria-hidden>{t("browse.quality")}</span>
-      {CHIPS.map((c) => {
-        const on = c.q === quality;
-        return (
-          <button key={c.q} type="button" role="radio" aria-checked={on} className="bz-chip t-meta" onClick={() => setQuality(c.q)}>
-            {on ? <Icon name="check" size="xs" /> : null}
-            <span>{t(c.label)}</span>
-            <span className="t-tech bz-chip-count">{summary ? num(summary.chips[c.q]) : ""}</span>
-          </button>
-        );
-      })}
-    </div>
+    <QualityMenu<Quality>
+      value={quality}
+      all={0}
+      options={CHIPS.map((c) => ({ value: c.q, label: t(c.label), count: summary?.chips[c.q] }))}
+      note={note}
+      onChange={setQuality}
+    />
   );
 }
 

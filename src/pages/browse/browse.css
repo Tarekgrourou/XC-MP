@@ -191,7 +191,7 @@
 }
 .bz-rail {
   position: sticky;
-  inset-block-start: var(--space-200);
+  inset-block-start: calc(var(--sticky-top) + var(--space-200));
   max-block-size: calc(100vh - var(--space-1000) * 4);
 }
 
@@ -332,7 +332,7 @@ button.bz-group-name:hover {
 }
 .bz-thead {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--sticky-top);
   z-index: 1;
   block-size: var(--control-sm);
   background: var(--surface-panel);
