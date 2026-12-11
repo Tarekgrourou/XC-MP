@@ -77,7 +77,7 @@ Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layou
 
 L1 notes:
 - **New layout tokens (Tarek, 2026-12-11):** `cmdbar-h` 48 and `cmdbar-filter-w` 200 (R1 sizes with no token). R5 gaps `gap-page`, `gap-header-bar`, `gap-bar-content`, `gap-section`, `gap-section-title` point at space tokens; page CSS uses only these for vertical rhythm.
-- **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated, Playlists and the Genre / Decade pages. L1 lists the names without counts there; Browse keeps its counts.
+- **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated and the Genre / Decade pages (and a quality filter for Loved & rated, see below). L1 lists the names without counts there; Browse keeps its counts. Playlists has no Quality slot (nothing to filter by yet).
 
 ## 1.0 (branch `main`)
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.

@@ -16,6 +16,7 @@ import { Button, IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { createRangeStore, scrollToIndexUnder, stickyPad, useQuietVirtualizer } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
+import { BarFilter, CommandBar, PageHeader } from "../../ui/CommandBar";
 import { AlbumArt, lengthParts } from "../albums/AlbumArt";
 import { useArtVersion } from "../../library/albums";
 import { relative } from "../home/HomePage";
@@ -176,38 +177,27 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
 
   return (
     <div className="page pls-page">
-      <header className="page-header">
-        <h1 className="t-title-1">{t("playlists.title")}</h1>
-        {all.length ? <span className="t-meta page-meta">{[t("playlists.meta", { n: all.length }), t("pl.count", { n: totalTracks })].join(" · ")}</span> : null}
-        <div className="page-actions">
-          <label className="tm-filter">
-            <Icon name="filter" size="sm" />
-            <input
-              ref={filterRef}
-              className="t-body"
-              type="search"
-              placeholder={t("playlists.filter")}
-              aria-label={t("playlists.filter")}
-              aria-keyshortcuts="Control+F"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && filter) {
-                  e.stopPropagation();
-                  setFilter("");
-                }
-              }}
-            />
-          </label>
+      <PageHeader
+        title={t("playlists.title")}
+        meta={all.length ? [t("playlists.meta", { n: all.length }), t("pl.count", { n: totalTracks })].join(" · ") : null}
+        actions={
+          <Button variant="primary" icon="plus" disabled={!actions.available} onClick={() => void create()}>
+            {t("playlists.new")}
+          </Button>
+        }
+      />
+      <CommandBar
+        label={t("playlists.title")}
+        fitKey={document.documentElement.lang}
+        filter={<BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t("playlists.filter")} />}
+        count={filter.trim() && all.length ? <span data-filtered aria-live="polite">{t("allMusic.count.filtered", { shown: list.length, total: all.length })}</span> : null}
+        sort={
           <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state}>
             <span className="tm-tbtn-key">{t("sort.button")}</span>
             <span className="tm-tbtn-val">{t(SORTS.find((s) => s.key === prefs.playlistsSort)!.label)}</span>
           </ToolButton>
-          <Button variant="primary" icon="plus" disabled={!actions.available} onClick={() => void create()}>
-            {t("playlists.new")}
-          </Button>
-        </div>
-      </header>
+        }
+      />
       {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("playlists.sort.heading")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
       {!all.length ? (
         <div className="al-empty">
