@@ -41,7 +41,7 @@ const measure = () =>
     return {
       header: r(document.querySelector(".ph")),
       bar: r(bar),
-      step: bar ? ["nolabels", "shrink", "nocount", "nowords"].filter((k) => bar.hasAttribute(`data-${k}`)) : null,
+      step: bar ? ["iconcols", "trunc", "shrink", "nolabels", "nocount", "nowords"].filter((k) => bar.hasAttribute(`data-${k}`)) : null,
       labelsShown,
       overflow: bar ? bar.scrollWidth - bar.clientWidth : null,
       oneLine,

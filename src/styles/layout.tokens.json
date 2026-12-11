@@ -405,6 +405,16 @@
       "$type": "dimension",
       "$value": "200px",
       "$source": "docs/LAYOUT-RULES.md R1 (filter 200); new layout token approved by Tarek 2026-12-11"
+    },
+    "cmdbar-filter-min": {
+      "$type": "dimension",
+      "$value": "var(--home-card-min)",
+      "$source": "R1 shrink order step 3 (filter 200 → ~140, Tarek 2026-12-11); alias of an existing 140 token, no new value"
+    },
+    "cmdbar-sort-max": {
+      "$type": "dimension",
+      "$value": "var(--col-rate-w)",
+      "$source": "R1 shrink order step 2 (sort value ~90 with ellipsis, Tarek 2026-12-11); alias of an existing 92 token, no new value"
     }
   }
 }

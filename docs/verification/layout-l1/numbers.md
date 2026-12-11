@@ -6,22 +6,24 @@ database scanned today from `D:\XCMP-TestLib` (99,946 tracks). Raw: `gate.json`,
 
 ## Header and command bar (1440 × 900, `gate.json`)
 
-| | Header top / height | Bar top / height | Bar width | Fit step |
-|---|---|---|---|---|
-| Songs · Artists · Genres · Decades, queue closed (light, dark, Arabic) | 60 / 44 on all | 128 / 48 on all | 1124 on all | Songs: labels hidden · others: full |
-| Same, queue open | 60 / 44 on all | 128 / 48 on all | 806 · 796 · 796 · 796 | Songs: all 4 steps · Artists, Genres: labels + filter · Decades: labels |
-| 1100, queue closed and open | 60 / 44 | 128 / 48 | 828–850 | as queue open |
-| Albums, Playlists, Favorites (3 tabs) | 60 / 44 | 128 / 48 | 1124 | full |
-| Genre, Decade pages (detail header above) | — | 188 / 48 | 1124 | full |
+Shrink order on every bar (R1, Tarek 2026-12-11): 1 Columns → icon button · 2 sort value truncates at
+`--cmdbar-sort-max` (92) · 3 filter 200 → `--cmdbar-filter-min` (140) · 4 tab labels hide · 5 count hides · 6 the
+words "Quality" / "Sort" hide. Browse's four bars hide labels **as a group**: each tab records, at step 3, the
+width it needs to keep its labels (per language, kept in localStorage), and every tab hides them when its bar is
+narrower than the widest need (Songs).
 
-Every slot sits on one line and the bar never overflows (`scrollWidth − clientWidth = 0`) in all 46 measurements.
-Contact sheets: `sheet-browse-*.png` (4 tabs stacked, same crop), `sheet-narrow-1100-queue.png`.
+| | Header top / height | Bar top / height | Bar width | Tab labels | Steps taken |
+|---|---|---|---|---|---|
+| Queue closed (light, dark, Arabic) | 60 / 44 on all 4 | 128 / 48 on all 4 | 1124 on all 4 | **shown on all 4** | Songs 1–3 (Arabic: 1) · others none |
+| Queue open | 60 / 44 on all 4 | 128 / 48 on all 4 | 806 Songs · 796 others | **hidden on all 4** | Songs 1–6 · Artists, Genres 1–5 · Decades 1–4 |
+| 1100, queue closed and open | 60 / 44 | 128 / 48 | 828–850 | hidden on all 4 | 4–6 |
+| Albums, Playlists, Favorites (3 tabs) | 60 / 44 | 128 / 48 | 1124 | — | none |
+| Genre, Decade pages (detail header above) | — | 188 / 48 | 1124 | — | none |
 
-**Finding:** with the queue closed, Songs drops its tab labels at 1440. Its bar needs 1,224 px in full (tabs 429,
-filter 200, count 68, Quality 91, Grouped/Flat 121, Sort "Album artist ↑" 143, Columns 83) against 1,124. The three
-other tabs keep labels. Options: (a) accept it (R1 as written: labels go first); (b) on Songs, shrink the filter
-before hiding labels; (c) move Columns into the Sort menu or make it an icon button. Each is a rule change, so it
-is Tarek's call.
+Every slot sits on one line and no bar overflows (`scrollWidth − clientWidth = 0`) in all 46 measurements. With the
+queue open the Songs bar is 10 px wider (its workspace has no page scrollbar; the table scrolls itself); top,
+start edge and height match. Contact sheets: `sheet-browse-*.png` (4 tabs stacked, same crop),
+`sheet-narrow-1100-queue.png`.
 
 ## Sticky (scrolled 2,000 px)
 
@@ -29,6 +31,8 @@ Songs and Genres: bar pinned at 52 (workspace top 44 + `space-200`), `data-pinne
 table head flush under the bar (gap 0). `sticky-*.png`.
 
 ## Scroll at 100k (frame p95 ms · share over 16.7 ms), same machine, same session
+
+Measured on the first L1 build. The shrink-order change after it touches only the bar (CSS and fit steps).
 
 The display is vsync-paced at 60 Hz today (p50 16.7 at 1×), so "over 16.7 ms" counts 16.8 ms jitter. Earlier gates'
 5.7 ms p95 came from a different refresh state, so pre-L1 (`12db757`) was rebuilt and run here as the baseline.

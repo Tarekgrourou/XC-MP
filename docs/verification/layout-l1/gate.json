@@ -15,9 +15,11 @@
           "width": 1124
         },
         "step": [
-          "nolabels"
+          "iconcols",
+          "trunc",
+          "shrink"
         ],
-        "labelsShown": false,
+        "labelsShown": true,
         "overflow": 0,
         "oneLine": true,
         "workspace": {
@@ -119,8 +121,10 @@
           "width": 806
         },
         "step": [
-          "nolabels",
+          "iconcols",
+          "trunc",
           "shrink",
+          "nolabels",
           "nocount",
           "nowords"
         ],
@@ -149,8 +153,11 @@
           "width": 796
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels",
-          "shrink"
+          "nocount"
         ],
         "labelsShown": false,
         "overflow": 0,
@@ -177,8 +184,11 @@
           "width": 796
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels",
-          "shrink"
+          "nocount"
         ],
         "labelsShown": false,
         "overflow": 0,
@@ -205,6 +215,9 @@
           "width": 796
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels"
         ],
         "labelsShown": false,
@@ -234,9 +247,11 @@
           "width": 1124
         },
         "step": [
-          "nolabels"
+          "iconcols",
+          "trunc",
+          "shrink"
         ],
-        "labelsShown": false,
+        "labelsShown": true,
         "overflow": 0,
         "oneLine": true,
         "workspace": {
@@ -338,9 +353,9 @@
           "width": 1124
         },
         "step": [
-          "nolabels"
+          "iconcols"
         ],
-        "labelsShown": false,
+        "labelsShown": true,
         "overflow": 0,
         "oneLine": true,
         "workspace": {
@@ -443,9 +458,11 @@
         "width": 1124
       },
       "step": [
-        "nolabels"
+        "iconcols",
+        "trunc",
+        "shrink"
       ],
-      "labelsShown": false,
+      "labelsShown": true,
       "overflow": 0,
       "oneLine": true,
       "workspace": {
@@ -504,8 +521,10 @@
           "width": 806
         },
         "step": [
-          "nolabels",
+          "iconcols",
+          "trunc",
           "shrink",
+          "nolabels",
           "nocount",
           "nowords"
         ],
@@ -534,8 +553,11 @@
           "width": 784
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels",
-          "shrink"
+          "nocount"
         ],
         "labelsShown": false,
         "overflow": 0,
@@ -562,8 +584,12 @@
           "width": 784
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels",
-          "shrink"
+          "nocount",
+          "nowords"
         ],
         "labelsShown": false,
         "overflow": 0,
@@ -590,6 +616,9 @@
           "width": 784
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels"
         ],
         "labelsShown": false,
@@ -619,8 +648,10 @@
           "width": 806
         },
         "step": [
-          "nolabels",
+          "iconcols",
+          "trunc",
           "shrink",
+          "nolabels",
           "nocount",
           "nowords"
         ],
@@ -649,8 +680,11 @@
           "width": 784
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels",
-          "shrink"
+          "nocount"
         ],
         "labelsShown": false,
         "overflow": 0,
@@ -677,8 +711,12 @@
           "width": 784
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels",
-          "shrink"
+          "nocount",
+          "nowords"
         ],
         "labelsShown": false,
         "overflow": 0,
@@ -705,6 +743,9 @@
           "width": 784
         },
         "step": [
+          "iconcols",
+          "trunc",
+          "shrink",
           "nolabels"
         ],
         "labelsShown": false,

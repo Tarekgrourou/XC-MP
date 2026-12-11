@@ -104,6 +104,8 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
   const qualityMenu = (note?: string) => <BrowseQuality summary={summary} quality={quality} note={note} />;
   const chipEmpty = quality && summary && summary.chips[quality] === 0 ? <ChipEmpty quality={quality} /> : undefined;
   const fitKey = `${tab}${document.documentElement.lang}`;
+  // the four Browse bars hide their tab labels together (R1), measured against the widest (Songs)
+  const labelGroup = "browse|" + document.documentElement.lang;
 
   return (
     <div className="bz-panel" role="tabpanel" id="bz-panel" aria-labelledby={`bz-tab-${tab}`}>
@@ -117,6 +119,7 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
             quality: qualityMenu(),
             after: <ScanBanner />,
             fitKey,
+            labelGroup,
             narrow: { quality },
             grouped: memory.songsGrouped,
             groupSort: memory.songsSort,
@@ -128,7 +131,7 @@ export function BrowsePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
           }}
         />
       ) : (
-        <GroupsTab key={tab} kind={tab} entry={entry} scrollRef={scrollRef} quality={quality} totalPlays={summary?.totalPlays ?? 0} header={header} tabs={tabs} qualityMenu={qualityMenu} after={<ScanBanner />} fitKey={fitKey} chipEmpty={chipEmpty} />
+        <GroupsTab key={tab} kind={tab} entry={entry} scrollRef={scrollRef} quality={quality} totalPlays={summary?.totalPlays ?? 0} header={header} tabs={tabs} qualityMenu={qualityMenu} after={<ScanBanner />} fitKey={fitKey} labelGroup={labelGroup} chipEmpty={chipEmpty} />
       )}
     </div>
   );

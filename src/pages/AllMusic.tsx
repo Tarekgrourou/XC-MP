@@ -126,6 +126,7 @@ export interface SongsMode {
   after?: ReactNode;
   /** command bar fit key from the page (tab, language) */
   fitKey?: string;
+  labelGroup?: string;
   narrow: Narrow;
   grouped: boolean;
   groupSort: { key: GroupedSortKey; dir: SortDir };
@@ -551,6 +552,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       <CommandBar
         label={t("allMusic.toolbar.label")}
         fitKey={songs.fitKey}
+        labelGroup={songs.labelGroup}
         tabs={songs.tabs}
         filter={<BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t("allMusic.filter.placeholder")} label={t("allMusic.filter.label")} />}
         count={

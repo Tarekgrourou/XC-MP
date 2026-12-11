@@ -62,11 +62,12 @@ interface Props {
   /** under the command bar (scan banner) */
   after: ReactNode;
   fitKey: string;
+  labelGroup?: string;
   /** a quality chip with no tracks (CR-13) */
   chipEmpty?: ReactNode;
 }
 
-export function GroupsTab({ kind, entry, scrollRef, quality, totalPlays, header, tabs, qualityMenu, after, fitKey, chipEmpty }: Props) {
+export function GroupsTab({ kind, entry, scrollRef, quality, totalPlays, header, tabs, qualityMenu, after, fitKey, labelGroup, chipEmpty }: Props) {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const { memory } = useBrowse();
@@ -149,6 +150,7 @@ export function GroupsTab({ kind, entry, scrollRef, quality, totalPlays, header,
       <CommandBar
         label={t(`browse.tab.${kind}` as MessageKey)}
         fitKey={fitKey}
+        labelGroup={labelGroup}
         tabs={tabs}
         filter={kind !== "decades" ? <BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t(kind === "artists" ? "browse.filter.artists" : "browse.filter.genres")} /> : null}
         count={

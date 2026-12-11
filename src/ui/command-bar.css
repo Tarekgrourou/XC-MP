@@ -72,10 +72,34 @@
   block-size: var(--control-md);
   background: var(--surface-panel);
 }
+.cmdbar-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+}
+/* fit step 1: Columns is an icon button (name in the tooltip and aria-label) */
+.tm-tbtn-ico {
+  display: none;
+}
+.cmdbar[data-iconcols] .tm-tbtn-ico {
+  display: inline-flex;
+}
+.cmdbar[data-iconcols] .tm-cols .tm-tbtn-val,
+.cmdbar[data-iconcols] .tm-cols .tm-tbtn-chev {
+  display: none;
+}
+/* fit step 2: the sort value truncates with an ellipsis */
+.cmdbar[data-trunc] .cmdbar-sort .tm-tbtn-val {
+  max-inline-size: var(--cmdbar-sort-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* fit step 3: the filter shrinks 200 → 140 */
 .cmdbar[data-shrink] .cmdbar-filter {
   flex: 0 1 var(--cmdbar-filter-w);
   inline-size: auto;
-  min-inline-size: var(--control-lg);
+  min-inline-size: var(--cmdbar-filter-min);
 }
 
 /* dropdown buttons in the bar sit on the panel colour like the filter */
