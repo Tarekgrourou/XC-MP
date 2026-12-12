@@ -104,3 +104,9 @@
 .box-eq[data-paused] span {
   animation-play-state: paused;
 }
+
+/* R7 exception 3 (album cards): the art toggles the preview, only the ▶ circle takes the click and plays */
+.box-art[data-art-action="toggle"] .box-play {
+  pointer-events: auto;
+  cursor: pointer;
+}

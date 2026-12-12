@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
-const out = resolve(root, "docs/verification/layout-l1-3");
+const out = resolve(root, process.env.XCMP_OUT ?? "docs/verification/layout-l1-3");
+const skip = process.env.XCMP_SKIP ? new RegExp(process.env.XCMP_SKIP, "i") : null; // e.g. "^Album card": leave those boxes out
 mkdirSync(out, { recursive: true });
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 const app = await launch({ exe, env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2l13-${Date.now()}`) } });
@@ -152,7 +153,7 @@ try {
 
   // ---------- click table ----------
   const shotsOnly = process.env.XCMP_SHOTS_ONLY; // e.g. "light-ar": skip the click table, re-take one set
-  for (const b of shotsOnly ? [] : boxes) {
+  for (const b of shotsOnly ? [] : boxes.filter((x) => !skip || !skip.test(x.name))) {
     const act = async (zoneSel, action, opts) => {
       await prep(b);
       await inv("player_set_paused", { paused: true });
@@ -222,7 +223,7 @@ try {
     ["light", "en"],
     ["dark", "en"],
     ["light", "ar"],
-  ].filter(([th, l]) => !shotsOnly || shotsOnly === `${th}-${l}`)) {
+  ].filter(([th, l]) => !process.env.XCMP_NO_SHOTS && (!shotsOnly || shotsOnly === `${th}-${l}`))) {
     await js((p) => window.__xcmpSetPrefs(p), { theme, lang, dirMode: "auto" });
     await app.sleep(600);
     for (const b of boxes) {
@@ -260,6 +261,6 @@ try {
   }
   await inv("player_set_paused", { paused: true });
 } finally {
-  if (!process.env.XCMP_SHOTS_ONLY) writeFileSync(resolve(out, "gate.json"), JSON.stringify({ table, problems }, null, 2));
+  if (!process.env.XCMP_SHOTS_ONLY) writeFileSync(resolve(out, process.env.XCMP_OUT ? "others-gate.json" : "gate.json"), JSON.stringify({ table, problems }, null, 2));
   app.close();
 }

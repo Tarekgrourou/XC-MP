@@ -59,6 +59,7 @@ export function BoxArt({
   play,
   label,
   className,
+  onArt,
   children,
 }: {
   shape: "card" | "tile" | "circle" | "cover" | "row";
@@ -68,6 +69,8 @@ export function BoxArt({
   /** accessible name of the play action, e.g. "Play Blue Train" */
   label: string;
   className?: string;
+  /** R7 exception 3 (album cards): a click on the art calls this; only the centred ▶ circle plays */
+  onArt?: () => void;
   children: ReactNode;
 }) {
   const can = playable && !!play;
@@ -76,20 +79,27 @@ export function BoxArt({
       className={"box-art" + (className ? " " + className : "")}
       data-shape={shape}
       data-playable={can || undefined}
-      title={can ? label : undefined}
+      data-art-action={onArt ? "toggle" : undefined}
+      title={can && !onArt ? label : undefined}
       onClick={(e) => {
+        const onCircle = !!(e.target as HTMLElement).closest(".box-play");
+        if (onArt && !onCircle) {
+          e.stopPropagation();
+          if (e.detail === 1) onArt();
+          return;
+        }
         if (!can) return;
         e.stopPropagation();
         if (e.detail > 1) return; // a double-click on the art plays once
         play!();
       }}
-      onDoubleClick={(e) => can && e.stopPropagation()}
+      onDoubleClick={(e) => can && !onArt && e.stopPropagation()}
       // playing from the art leaves focus and selection where they were
-      onMouseDown={(e) => can && e.preventDefault()}
+      onMouseDown={(e) => can && !onArt && e.preventDefault()}
     >
       {children}
       {can && active ? (
-        <span className="box-play" aria-hidden>
+        <span className="box-play" aria-hidden title={onArt ? label : undefined}>
           <Icon name="play" size={shape === "card" ? "md" : shape === "row" || shape === "cover" ? "xs" : "sm"} />
         </span>
       ) : null}

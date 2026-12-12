@@ -674,3 +674,47 @@
   align-items: center;
   gap: var(--space-150);
 }
+
+/* ---------- XC-AlbumPreview (R7 exception 3: a click on an album card toggles it) ---------- */
+.al-vrow-preview {
+  display: block;
+}
+.al-card[aria-expanded="true"] .xc-art {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.al-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-300); /* 14 → space-300 (nearest token) */
+  margin-block-end: var(--space-400);
+  padding: var(--space-400) var(--space-500) var(--space-300); /* 18 20 12 → nearest tokens */
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
+  animation: al-pop var(--duration-std) var(--ease-enter);
+}
+@keyframes al-pop {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+.al-preview-skeleton {
+  block-size: var(--album-art-compact);
+}
+.al-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-md);
+  color: var(--text-link);
+}
+.al-open:hover {
+  background: var(--surface-hover);
+}
+.al-open:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
