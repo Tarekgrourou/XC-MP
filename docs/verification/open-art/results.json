@@ -1,0 +1,97 @@
+[
+  {
+    "name": "queue: folder.jpg file shows its cover",
+    "ok": true,
+    "info": "cover 256x256"
+  },
+  {
+    "name": "queue: file without art shows missing cover B (note below 96 px)",
+    "ok": true,
+    "info": "note"
+  },
+  {
+    "name": "embedded: the temporary entry plays",
+    "ok": true,
+    "info": "Winter tide (playing)"
+  },
+  {
+    "name": "embedded: play bar",
+    "ok": true,
+    "info": "cover 256x256"
+  },
+  {
+    "name": "embedded: Now Playing",
+    "ok": true,
+    "info": "cover 256x256"
+  },
+  {
+    "name": "embedded: full screen",
+    "ok": true,
+    "info": "cover 500x500"
+  },
+  {
+    "name": "folder: the temporary entry plays",
+    "ok": true,
+    "info": "Paper cloud (playing)"
+  },
+  {
+    "name": "folder: play bar",
+    "ok": true,
+    "info": "cover 256x256"
+  },
+  {
+    "name": "folder: Now Playing",
+    "ok": true,
+    "info": "cover 256x256"
+  },
+  {
+    "name": "folder: full screen",
+    "ok": true,
+    "info": "cover 600x600"
+  },
+  {
+    "name": "none: the temporary entry plays",
+    "ok": true,
+    "info": "Static ocean velvet (playing)"
+  },
+  {
+    "name": "none: play bar",
+    "ok": true,
+    "info": "note"
+  },
+  {
+    "name": "none: Now Playing",
+    "ok": true,
+    "info": "note"
+  },
+  {
+    "name": "none: full screen",
+    "ok": true,
+    "info": "letter H"
+  },
+  {
+    "name": "the opened folders are untouched",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "library: album grid shows covers",
+    "ok": true,
+    "info": "28 of 28"
+  },
+  {
+    "name": "library: thumbnails identical to the earlier build",
+    "ok": true,
+    "info": "113 of 113"
+  },
+  {
+    "name": "next run: play bar cover",
+    "ok": true,
+    "info": "cover 256x256"
+  },
+  {
+    "name": "next run: queue row of the embedded file",
+    "ok": true,
+    "info": "cover 256x256"
+  }
+]

@@ -163,5 +163,6 @@ Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBen
 - Installer: `npx tauri build` → `src-tauri/target/release/bundle/nsis/`. Bench and gate builds use `tauri.bench.conf.json` and must not ship.
 - Backend bench: `src-tauri/target/release/scanbench.exe cold|incremental|search <lib> <db>` (test library `D:\XCMP-TestLib`, throwaway db in a scratch folder; never the user's database).
 - WebView bench: `XCMP_DB=<db> node scripts/bench-webview.mjs --only scroll --rates 1,4 --tag <name> --out <dir>`.
+- Cover art for files outside the library: temporary entries ask `xcart` by their negative id (`art.rs` `add_loose`, UI `artIdOf`); same source rule and thumbnail files as albums, nothing in the database. Gate: `XCMP_WORK=<dir> node scripts/open-art-gate.mjs`.
 - Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).
 - Guards: `node scripts/check-styles.mjs`, `npx tsc --noEmit`.

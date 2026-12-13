@@ -91,6 +91,10 @@ export function useArtVersion() {
   return useSyncExternalStore(client.subscribeChanged, client.getChanged);
 }
 
+/** The id to ask artwork for: the track's album, or the track itself when it is a file outside the library (Open
+ *  with: negative id). undefined: the track has no album. */
+export const artIdOf = (t?: { id: number; albumId?: number } | null) => t?.albumId ?? (t && t.id < 0 ? t.id : undefined);
+
 export const artUrl = (id: number, px: 256 | 512 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
 
 // ---------- Home (1.1 CR-07) ----------

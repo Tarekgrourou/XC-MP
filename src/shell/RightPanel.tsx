@@ -3,6 +3,7 @@ import { rateFromKey, setRating, useRating } from "../library/rating";
 import { useFav } from "../library/collections";
 import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
+import { artIdOf } from "../library/albums";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
@@ -35,11 +36,11 @@ function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
 }
 
 /** A6 / B2: the album's artwork from the user's files; the note glyph when the track has no album (missing cover B). */
-function Thumb({ albumId, size }: { albumId?: number; size: "xs" | "sm" }) {
-  if (!albumId) return <ArtPlaceholder size={size} />;
+function Thumb({ artId, size }: { artId?: number; size: "xs" | "sm" }) {
+  if (!artId) return <ArtPlaceholder size={size} />;
   return (
     <span className={`art-ph art-ph-${size} art-thumb`} aria-hidden>
-      <AlbumArtLive id={albumId} px={256} />
+      <AlbumArtLive id={artId} px={256} />
     </span>
   );
 }
@@ -148,7 +149,7 @@ function LiveNowPlaying() {
   }
   return (
     <div className="np-card" aria-live="polite">
-      <Thumb albumId={p.track.albumId} size="sm" />
+      <Thumb artId={artIdOf(p.track)} size="sm" />
       <div className="np-text">
         <span className="t-heading np-title meta" dir="auto">{p.track.title}</span>
         {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{p.track.artist}</span> : null}
@@ -185,7 +186,7 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
     >
       <Icon name="grip" size="md" className="queue-grip" />
       <BoxArt shape="cover" className="queue-art" active={hot} playable={playable} play={play} label={tr("row.play", { title: track.title })}>
-        <Thumb albumId={track.albumId} size="xs" />
+        <Thumb artId={artIdOf(track)} size="xs" />
       </BoxArt>
       <BoxText className="queue-text" onClick={() => onSelect?.()}>
         <span className="t-body meta box-title" dir="auto">{track.title}</span>

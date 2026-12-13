@@ -348,6 +348,9 @@ impl Player {
             artist_id: None,
             rating: 0,
         };
+        if let Some(art) = crate::ART.get() {
+            art.add_loose(id, path);
+        }
         self.s.resolver.temp.lock().unwrap().insert(id, row);
         id
     }

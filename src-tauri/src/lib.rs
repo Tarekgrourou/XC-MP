@@ -46,6 +46,7 @@ enum ScanJob {
 static ART: std::sync::OnceLock<Arc<art::ArtService>> = std::sync::OnceLock::new();
 
 /// `xcart://localhost/album/<id>?s=<px>` (WebView2: `http://xcart.localhost/album/<id>?s=<px>`).
+/// A negative id is a file outside the library (temporary queue entry).
 /// 200 JPEG · 404 no art (disc placeholder) · 503 not now (scan running / queue full: ask again later).
 fn art_protocol(req: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
     let uri = req.uri();
@@ -62,12 +63,14 @@ fn art_protocol(req: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeR
         responder.respond(r);
     };
     let (Some(id), Some(svc)) = (id, ART.get()) else { return respond(404, vec![], "no-store") };
+    // temporary ids start again at -1 in the next run: the WebView must not keep their images
+    let keep = move |c: &'static str| if id < 0 { "no-store" } else { c };
     svc.request(
         id,
         px,
         Box::new(move |reply| match reply {
-            art::Reply::Image(b) => respond(200, b, "max-age=300"),
-            art::Reply::None => respond(404, vec![], "max-age=60"),
+            art::Reply::Image(b) => respond(200, b, keep("max-age=300")),
+            art::Reply::None => respond(404, vec![], keep("max-age=60")),
             art::Reply::Later => respond(503, vec![], "no-store"),
         }),
     );

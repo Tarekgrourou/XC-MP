@@ -378,7 +378,7 @@ pub fn on_player(app: &AppHandle, s: &PlayerState) {
     let key = s.track.as_ref().map(|r| r.id);
     let Some((changed, track_changed)) = with(|d| {
         let old = (d.now.track.as_ref().map(|t| t.0), d.now.state);
-        d.now.track = s.track.as_ref().map(|r| (r.id, r.title.clone(), r.artist.clone(), r.album.clone(), r.album_id));
+        d.now.track = s.track.as_ref().map(|r| (r.id, r.title.clone(), r.artist.clone(), r.album.clone(), r.art_id()));
         d.now.state = Some(s.state);
         (old != (key, Some(s.state)), old.0 != key)
     }) else {
@@ -387,7 +387,7 @@ pub fn on_player(app: &AppHandle, s: &PlayerState) {
     if !changed {
         return;
     }
-    let album = s.track.as_ref().and_then(|r| r.album_id);
+    let album = s.track.as_ref().and_then(|r| r.art_id());
     let have = with(|d| d.now.art.as_ref().map(|a| a.0)).flatten();
     if album.is_some() && album != have {
         request_art(app, album.unwrap_or_default());

@@ -89,6 +89,13 @@ pub struct Row {
     pub rating: u8,
 }
 
+impl Row {
+    /// What the artwork service is asked for: the album, or the temporary id of a file outside the library.
+    pub fn art_id(&self) -> Option<i64> {
+        self.album_id.or((self.id < 0).then_some(self.id))
+    }
+}
+
 /// A result group entry in the search palette.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
