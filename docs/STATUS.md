@@ -164,5 +164,6 @@ Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBen
 - Backend bench: `src-tauri/target/release/scanbench.exe cold|incremental|search <lib> <db>` (test library `D:\XCMP-TestLib`, throwaway db in a scratch folder; never the user's database).
 - WebView bench: `XCMP_DB=<db> node scripts/bench-webview.mjs --only scroll --rates 1,4 --tag <name> --out <dir>`.
 - Cover art for files outside the library: temporary entries ask `xcart` by their negative id (`art.rs` `add_loose`, UI `artIdOf`); same source rule and thumbnail files as albums, nothing in the database. Gate: `XCMP_WORK=<dir> node scripts/open-art-gate.mjs`.
+- Remove from library (DB v9): `remove.rs` (`remove_tracks`, `add_path` / `add_paths`, `restore`). A removed track keeps its id, rating, favorite and playlist slots in `excluded` / `excluded_slots`; plays stay; track ids are never reused. Files outside every library folder belong to one hidden source (`sources.kind = 'files'`). Gate: `XCMP_WORK=<dir with a COPY of library.db + prefs> node scripts/remove-gate.mjs`.
 - Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).
 - Guards: `node scripts/check-styles.mjs`, `npx tsc --noEmit`.

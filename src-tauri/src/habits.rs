@@ -123,7 +123,8 @@ impl Library {
         // joining every play to its track was ~0.7 s at 100k plays.
         let totals = |a: i64, b: i64| -> rusqlite::Result<Totals> {
             c.query_row(
-                &format!("{PC} SELECT COALESCE(SUM(t.duration_ms * pc.n), 0), COALESCE(SUM(pc.n), 0), COUNT(*) FROM pc JOIN tracks t ON t.id = pc.track_id"),
+                &format!("{PC} SELECT COALESCE(SUM(COALESCE(t.duration_ms, r.duration_ms, 0) * pc.n), 0), COALESCE(SUM(pc.n), 0), COUNT(*)
+                     FROM pc LEFT JOIN tracks t ON t.id = pc.track_id LEFT JOIN removed_tracks r ON r.id = pc.track_id"),
                 params![a, b],
                 |r| Ok(Totals { listen_ms: r.get(0)?, plays: r.get::<_, i64>(1)? as u32, tracks: r.get::<_, i64>(2)? as u32 }),
             )
@@ -156,18 +157,25 @@ impl Library {
         let top = |sql: &str| -> rusqlite::Result<Vec<(i64, u32)>> {
             c.prepare(&format!("{PC} {sql}"))?.query_map(params![start, end, top_n as i64], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as u32)))?.collect()
         };
+        // Plays of tracks removed from the library still count for an artist, album or genre that is still in it.
         let artists = top(
-            "SELECT ta.artist_id, SUM(pc.n) AS n FROM pc JOIN track_artists ta ON ta.track_id = pc.track_id AND ta.pos = 0
-             GROUP BY ta.artist_id ORDER BY n DESC, ta.artist_id LIMIT ?3",
+            "SELECT id, SUM(n) AS n FROM (
+               SELECT ta.artist_id AS id, pc.n FROM pc JOIN track_artists ta ON ta.track_id = pc.track_id AND ta.pos = 0
+               UNION ALL SELECT ar.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN artists ar ON ar.fold = r.artist_fold)
+             GROUP BY id ORDER BY n DESC, id LIMIT ?3",
         )?;
         let albums = top(
-            "SELECT t.album_id, SUM(pc.n) AS n FROM pc JOIN tracks t ON t.id = pc.track_id
-             WHERE t.album_id IS NOT NULL GROUP BY t.album_id ORDER BY n DESC, t.album_id LIMIT ?3",
+            "SELECT id, SUM(n) AS n FROM (
+               SELECT t.album_id AS id, pc.n FROM pc JOIN tracks t ON t.id = pc.track_id WHERE t.album_id IS NOT NULL
+               UNION ALL SELECT al.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN albums al ON al.gkey = r.album_gkey)
+             GROUP BY id ORDER BY n DESC, id LIMIT ?3",
         )?;
         let genres: Vec<(i64, String, u32)> = c
             .prepare(&format!(
-                "{PC} SELECT g.id, g.name, SUM(pc.n) AS n FROM pc JOIN track_genres tg ON tg.track_id = pc.track_id JOIN genres g ON g.id = tg.genre_id
-                 GROUP BY g.id ORDER BY n DESC, g.id LIMIT ?3"
+                "{PC} SELECT g.id, g.name, SUM(x.n) AS n FROM (
+                   SELECT tg.genre_id AS id, pc.n FROM pc JOIN track_genres tg ON tg.track_id = pc.track_id
+                   UNION ALL SELECT g2.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN json_each(r.genres) j JOIN genres g2 ON g2.name = j.value) x
+                 JOIN genres g ON g.id = x.id GROUP BY g.id ORDER BY n DESC, g.id LIMIT ?3"
             ))?
             .query_map(params![start, end, top_n as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? as u32)))?
             .collect::<rusqlite::Result<_>>()?;

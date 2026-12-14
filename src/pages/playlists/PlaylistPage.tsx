@@ -16,6 +16,7 @@ import { formatDate } from "../../i18n/format";
 import { DetailCard, DetailLayout, Facts, whenPlayed } from "../detail/DetailParts";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { actions, locateTrack } from "../../library/actions";
+import { removeMenuEntries } from "../../library/remove";
 import { player, pushInfoToast, usePlaying } from "../../library/player";
 import { playlists, isFav, setFavorites, useFavVersion, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistInfo, type PlaylistRow } from "../../library/collections";
 import { deletePlaylist, playlistMenuEntry } from "../../library/playlist-menu";
@@ -321,6 +322,8 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !actions.available, onSelect: () => setPropsId(c.row.id) },
       { kind: "separator", id: "s3" },
       { id: "remove", label: t("pl.remove"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void remove(positions) },
+      // by position from the whole list: a selection can reach rows that are not loaded
+      ...removeMenuEntries(() => actions.groupIds("playlist", id).then((all) => positions.map((p) => all[p])), c.row.title, () => setSel(new Set())),
     ];
   };
 

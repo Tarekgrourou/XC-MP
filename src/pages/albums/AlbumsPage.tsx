@@ -5,6 +5,7 @@
 import { RAIL_LETTERS } from "../../library/rail";
 import { pinMenuEntry } from "../../library/pins";
 import { actions } from "../../library/actions";
+import { removeAlbumMenuEntries } from "../../library/remove";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { useFavVersion } from "../../library/collections";
 import type { Virtualizer } from "@tanstack/react-virtual";
@@ -226,6 +227,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
       { kind: "separator", id: "s" },
       { id: "open", label: t("album.openPage"), icon: "disc", shortcut: "↵", onSelect: () => open(a) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },
+      ...removeAlbumMenuEntries(a),
     ];
   };
   const selectionEntries = (): MenuEntry[] => {

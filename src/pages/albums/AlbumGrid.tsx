@@ -3,6 +3,7 @@
 // uses the virtualized grid.
 import { pinMenuEntry } from "../../library/pins";
 import { actions } from "../../library/actions";
+import { removeAlbumMenuEntries } from "../../library/remove";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { AlbumRow } from "../../library/albums";
@@ -30,6 +31,7 @@ export function albumMenu(a: AlbumRow): MenuEntry[] {
     { kind: "separator", id: "s" },
     { id: "open", label: t("album.open"), icon: "disc", shortcut: "Ctrl ↵", onSelect: () => navigate("album", { albumId: a.id }) },
     { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !a.artistId, onSelect: () => a.artistId && navigate("artist", { artistId: a.artistId }) },
+    ...removeAlbumMenuEntries(a),
   ];
 }
 

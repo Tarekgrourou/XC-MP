@@ -20,6 +20,7 @@ pub mod player;
 pub mod queue;
 pub mod rating;
 pub mod open;
+pub mod remove;
 pub mod repair;
 pub mod retag;
 pub mod scan;
@@ -245,6 +246,7 @@ fn source_add(st: State<AppState>, path: String) -> Res<i64> {
     for s in repair::source_rows(&tx).map_err(err)?.into_iter().filter(|s| s.id != id && repair::is_within(&s.path, &path)) {
         repair::absorb(&tx, s.id, id).map_err(err)?;
     }
+    remove::adopt_loose(&tx, id, &path).map_err(err)?;
     tx.commit().map_err(err)?;
     st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)?;
     Ok(id)
@@ -273,10 +275,56 @@ fn source_rescan(st: State<AppState>, id: i64) -> Res<()> {
 #[tauri::command]
 fn source_remove(app: tauri::AppHandle, st: State<AppState>, id: i64) -> Res<()> {
     let mut c = db::open(st.lib.db_path()).map_err(err)?;
-    scan::remove_source(&mut c, id).map_err(err)?;
+    let ids = {
+        let _g = remove::gate_for_change();
+        scan::remove_source(&mut c, id).map_err(err)?
+    };
+    st.player.forget(&ids);
     st.lib.rebuild().map_err(err)?;
     let _ = app.emit("library-changed", st.lib.total());
     Ok(())
+}
+
+// ---------- Remove from library (Stage R) ----------
+
+/// What leaves with these tracks, for the confirm dialog.
+#[tauri::command(async)]
+fn library_remove_impact(st: State<AppState>, ids: Vec<i64>) -> Res<remove::Impact> {
+    remove::impact(&db::open_reader(st.lib.db_path()).map_err(err)?, &ids).map_err(err)
+}
+
+/// Removes tracks from the library (never from the disk) and keeps their paths out of later scans.
+#[tauri::command(async)]
+fn library_remove(app: tauri::AppHandle, st: State<AppState>, ids: Vec<i64>) -> Res<()> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    {
+        let _g = remove::gate_for_change();
+        let tx = c.transaction().map_err(err)?;
+        remove::remove_tracks(&tx, &ids, true).map_err(err)?;
+        tx.commit().map_err(err)?;
+    }
+    st.player.forget(&ids);
+    st.lib.rebuild().map_err(err)?;
+    let _ = app.emit("library-changed", st.lib.total());
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn library_excluded(st: State<AppState>, after: Option<String>, limit: usize) -> Res<remove::ExcludedList> {
+    remove::excluded_list(&db::open_reader(st.lib.db_path()).map_err(err)?, after.as_deref(), limit).map_err(err)
+}
+
+/// Puts excluded files back (all of them without `paths`). Files that are gone stay excluded and are listed.
+#[tauri::command(async)]
+fn library_restore(app: tauri::AppHandle, st: State<AppState>, paths: Option<Vec<String>>) -> Res<remove::RestoreReport> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    let rep = remove::restore(&mut c, paths).map_err(err)?;
+    if rep.restored > 0 {
+        st.lib.rebuild().map_err(err)?;
+        st.player.refresh_now();
+        let _ = app.emit("library-changed", st.lib.total());
+    }
+    Ok(rep)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -831,6 +879,16 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                 }
                 continue;
             }
+            if matches!(job, ScanJob::All { .. }) {
+                match remove::scan_loose(&mut c) {
+                    Ok(true) => {
+                        let _ = lib.rebuild();
+                        let _ = app.emit("library-changed", lib.total());
+                    }
+                    Ok(false) => {}
+                    Err(e) => log::error!("rescan of single files failed: {e}"),
+                }
+            }
             let targets: Vec<(i64, String, bool)> = match job {
                 ScanJob::All { cold } => scan::sources(&c).unwrap_or_default().into_iter().map(|s| (s.id, s.path, cold)).collect(),
                 ScanJob::Source { id, cold } => scan::source_path(&c, id).ok().flatten().map(|p| vec![(id, p, cold)]).unwrap_or_default(),
@@ -1056,7 +1114,8 @@ pub fn run() {
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan])
+            library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
+            library_remove_impact, library_remove, library_excluded, library_restore])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

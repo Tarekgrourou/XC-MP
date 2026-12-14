@@ -47,6 +47,7 @@ pub fn run(c: &mut Connection, pause: &AtomicBool, progress: &dyn Fn(usize, usiz
         rows.collect::<rusqlite::Result<_>>()?
     };
     let total = todo.len();
+    let mut seen_change = *crate::remove::gate();
     let mut caches = Caches::load(c)?;
     progress(0, total);
     for chunk in todo.chunks(CHUNK) {
@@ -57,6 +58,11 @@ pub fn run(c: &mut Connection, pause: &AtomicBool, progress: &dyn Fn(usize, usiz
         let parsed: Vec<ReadResult> = chunk.par_iter().map(|(_, p)| tags::read(p)).collect();
         st.read_ms += tr.elapsed().as_millis();
         let tw = Instant::now();
+        let gate = crate::remove::gate();
+        if *gate != seen_change {
+            seen_change = *gate;
+            caches = Caches::load(c)?;
+        }
         let tx = c.transaction()?;
         for ((id, _), res) in chunk.iter().zip(parsed) {
             st.tracks += 1;
@@ -65,6 +71,9 @@ pub fn run(c: &mut Connection, pause: &AtomicBool, progress: &dyn Fn(usize, usiz
                 st.unreadable += 1;
                 continue;
             };
+            if !tx.prepare_cached("SELECT COUNT(*) FROM tracks WHERE id = ?1")?.query_row([id], |r| r.get::<_, bool>(0))? {
+                continue; // removed from the library meanwhile
+            }
             let first = caches.set_genres(&tx, *id, &p.genres, false)?;
             tx.prepare_cached("UPDATE tracks SET genre_id = ?2, release_type = ?3, label = ?4, comment = ?5 WHERE id = ?1")?
                 .execute(params![id, first, p.release_type, p.label, p.comment])?;
@@ -77,6 +86,7 @@ pub fn run(c: &mut Connection, pause: &AtomicBool, progress: &dyn Fn(usize, usiz
         let last = chunk.last().map(|(id, _)| *id).unwrap_or(after);
         tx.execute("UPDATE session SET value = ?2 WHERE key = ?1", params![RETAG_FLAG, format!("after:{last}")])?;
         tx.commit()?;
+        drop(gate);
         st.write_ms += tw.elapsed().as_millis();
         progress(st.tracks, total);
     }

@@ -9,6 +9,7 @@ import { isFav, setFavorites } from "../library/collections";
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { TrackRow } from "../library/types";
 import { actions } from "../library/actions";
+import { removeMenuEntries } from "../library/remove";
 import { player, usePlaying } from "../library/player";
 import { navigate } from "../shell/nav";
 import { t } from "../i18n";
@@ -37,6 +38,7 @@ export function trackMenu(tr: TrackRow, onProps: (id: number) => void, genres: G
     { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || tr.missing, onSelect: () => void actions.reveal(tr.id) },
     { kind: "separator", id: "s3" },
     { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => onProps(tr.id) },
+    ...removeMenuEntries([tr.id], tr.title),
   ];
 }
 

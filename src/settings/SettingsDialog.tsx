@@ -16,6 +16,7 @@ import { SourcesList } from "../shell/Sidebar";
 import { SignalPath } from "./SignalPath";
 import { LanguageGroup } from "./LanguageGroup";
 import { ArtworkCacheRow } from "./ArtworkCacheRow";
+import { ExcludedRow } from "./ExcludedRow";
 import "./settings.css";
 
 export type SettingsCat = "general" | "appearance" | "language" | "playback" | "audio" | "library" | "about";
@@ -260,6 +261,7 @@ function Library() {
         <div className="set-sources">
           <SourcesList />
         </div>
+        <ExcludedRow />
       </Group>
       <Group title={t("set.grp.display")}>
         <Row label={t("set.unavail")} help={t("set.unavail.help")} modified={prefs.hideUnavailable !== PREF_DEFAULTS.hideUnavailable}>

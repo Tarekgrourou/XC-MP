@@ -379,3 +379,32 @@ Generated 2026-12-07 from branch `1.1` against `main`: 350 new keys and 11 keys 
 | `fv.artists` | "Loved artists" | "فنانون محبوبون" |
 | `fv.empty.title` | "Nothing loved or rated yet" | "لا شيء محبوب أو مقيّم بعد" |
 | `fv.empty.body` | "Use the heart or the stars on any track to keep it here." | "استخدم القلب أو النجوم على أي أغنية لتحفظها هنا." |
+
+## Remove from library (Stage R)
+
+`p(tracks, …)` and `p(files, …)` put each plural form of "track" / "file" in place of {x}.
+
+| Key | English | Arabic (draft) |
+|---|---|---|
+| `rm.menu` | "Remove from library…" | "إزالة من المكتبة…" |
+| `rm.menuAlbum` | "Remove album from library…" | "إزالة الألبوم من المكتبة…" |
+| `rm.title` | "Remove from library" | "إزالة من المكتبة" |
+| `rm.body.one` | "Remove “{name}” from the library?" | "هل تريد إزالة «{name}» من المكتبة؟" |
+| `rm.body.many` | { one: "Remove {n} track from the library?", other: "Remove {n} tracks from the library?" } | p(tracks, "هل تريد إزالة {x} من المكتبة؟") |
+| `rm.body.album` | { one: "Remove “{name}” ({n} track) from the library?", other: "Remove “{name}” ({n} tracks) from the library?" } | p(tracks, "هل تريد إزالة «{name}» ({x}) من المكتبة؟") |
+| `rm.body.files` | "Files on disk are not touched. You can restore them in Settings › Library sources." | "لا تُمسّ الملفات على القرص. يمكنك استعادتها من الإعدادات › مصادر المكتبة." |
+| `rm.done` | { one: "Removed {n} track from the library", other: "Removed {n} tracks from the library" } | p(tracks, "أُزيلت من المكتبة: {x}") |
+| `rm.failed` | "Couldn’t remove from the library. Nothing was changed." | "تعذّرت الإزالة من المكتبة. لم يتغيّر شيء." |
+| `rm.excluded` | { one: "Excluded files ({n})", other: "Excluded files ({n})" } | "الملفات المستبعدة ({n})" |
+| `rm.excluded.help` | "Files you removed from the library. Scans leave them out." | "ملفات أزلتها من المكتبة. يتجاوزها الفحص." |
+| `rm.excluded.show` | "Show…" | "عرض…" |
+| `rm.excluded.body` | "Restored tracks come back with their ratings, favorites, playlist places and plays." | "تعود الأغاني المستعادة بتقييماتها ومفضّلاتها وأماكنها في قوائم التشغيل ومرات تشغيلها." |
+| `rm.excluded.empty` | "No excluded files." | "لا ملفات مستبعدة." |
+| `rm.restore` | "Restore" | "استعادة" |
+| `rm.restoreOne` | "Restore {name}" | "استعادة {name}" |
+| `rm.restoreAll` | "Restore all" | "استعادة الكل" |
+| `rm.restoreAll.body` | { one: "Put {n} file back in the library?", other: "Put {n} files back in the library?" } | p(files, "هل تريد إعادة {x} إلى المكتبة؟") |
+| `rm.restoring` | "Restoring…" | "جارٍ الاستعادة…" |
+| `rm.restored` | { one: "{n} track restored.", other: "{n} tracks restored." } | p(tracks, "تمت استعادة {x}.") |
+| `rm.notFound` | { one: "{n} file was not found and stays here.", other: "{n} files were not found and stay here." } | p(files, "لم يُعثر على {x}، وتبقى هنا.") |
+| `rm.restoreFailed` | "Couldn’t restore. Nothing was changed." | "تعذّرت الاستعادة. لم يتغيّر شيء." |

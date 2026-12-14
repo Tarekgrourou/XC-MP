@@ -6,6 +6,7 @@ import { rateMenuEntries } from "../../library/rate-menu";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import type { GenreRef } from "../../library/browse";
 import { actions } from "../../library/actions";
+import { removeMenuEntries } from "../../library/remove";
 import { details, type TrackSort } from "../../library/details";
 import { isFav, setFavorites, useFavVersion } from "../../library/collections";
 import { player, usePlaying } from "../../library/player";
@@ -169,6 +170,7 @@ export function ArtistTracks({ artistId, name, total, scrollRef, changed }: { ar
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || row.missing, onSelect: () => void actions.reveal(row.id) },
       { kind: "separator", id: "s3" },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => setPropsId(row.id) },
+      ...removeMenuEntries([row.id], row.title),
     ];
   };
   const sortEntries: MenuEntry[] = SORTS.map((s) => ({ id: s.key, checked: s.key === sort, label: t(s.label), onSelect: () => setSort(s.key) }));

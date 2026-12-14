@@ -40,6 +40,7 @@ import { Menu, useMenu, type MenuAnchor, type MenuEntry, type MenuItem } from ".
 import { playlistMenuEntry } from "../library/playlist-menu";
 import { Dialog } from "../ui/Dialog";
 import { actions, locateTrack } from "../library/actions";
+import { removeMenuEntries } from "../library/remove";
 import { num, t } from "../i18n";
 import { PropertiesDialog } from "./PropertiesDialog";
 import { COL, updateCurrent, useAllMusicView, type ColDef, type ColId, type ViewConfig } from "./all-music-view";
@@ -477,6 +478,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !live || row.missing, onSelect: () => void actions.reveal(row.id) },
       sep("s3"),
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !live, onSelect: () => setPropsId(row.id) },
+      ...removeMenuEntries(() => targetIds(row), row.title, () => setSel(EMPTY_SEL)),
     ];
   };
 

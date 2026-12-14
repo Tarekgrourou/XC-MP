@@ -39,8 +39,18 @@ pub fn purge_deleted(c: &Connection) -> R<()> {
     c.execute_batch(
         "DELETE FROM playlist_items WHERE playlist_id IN (SELECT id FROM playlists WHERE deleted_at IS NOT NULL);
          DELETE FROM pins WHERE kind = 'playlist' AND ref IN (SELECT CAST(id AS TEXT) FROM playlists WHERE deleted_at IS NOT NULL);
-         DELETE FROM playlists WHERE deleted_at IS NOT NULL;",
+         DELETE FROM playlists WHERE deleted_at IS NOT NULL;
+         DELETE FROM excluded_slots WHERE playlist_id NOT IN (SELECT id FROM playlists);",
     )
+}
+
+/// Writes entry positions (entry id, position), only where they change.
+pub fn set_positions(c: &Connection, items: &[(i64, i64)]) -> R<()> {
+    let mut up = c.prepare_cached("UPDATE playlist_items SET pos = ?2 WHERE id = ?1 AND pos <> ?2")?;
+    for (id, pos) in items {
+        up.execute(params![id, pos])?;
+    }
+    Ok(())
 }
 
 /// Positions back to 0..n per playlist after rows left (source removed, tracks removed).

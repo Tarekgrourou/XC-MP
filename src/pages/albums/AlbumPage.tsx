@@ -6,12 +6,13 @@ import { albums, type AlbumDetail } from "../../library/albums";
 import { library } from "../../library/client";
 import { details, type AlbumExtra } from "../../library/details";
 import { actions } from "../../library/actions";
+import { removeAlbumMenuEntries } from "../../library/remove";
 import { player } from "../../library/player";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { usePlaylistsVersion } from "../../library/collections";
 import { t } from "../../i18n";
 import { formatBits, formatDate, formatKhz, formatSize } from "../../i18n/format";
-import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
+import { goBack, navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { FavoriteButton } from "../../ui/Favorite";
 import { Icon } from "../../ui/Icon";
@@ -118,6 +119,7 @@ function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | n
     playlistMenuEntry(album.tracks, () => actions.groupIds("album", album.id), album.offline),
     { kind: "separator", id: "s1" },
     { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || !firstTrack, onSelect: reveal },
+    ...removeAlbumMenuEntries(album, goBack), // its page has nothing left to show
   ];
   const yearLabel = [album.year ? String(album.year) : null, extra?.label].filter(Boolean).join(" · ");
   const listening: [string, ReactNode][] = extra

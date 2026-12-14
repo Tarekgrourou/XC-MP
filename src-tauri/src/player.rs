@@ -443,6 +443,20 @@ impl Player {
         let reload = self.s.queue.lock().unwrap().clear_up_next();
         self.changed(reload);
     }
+    /// Tracks left the library: they leave the queue too (the playing one plays to its end).
+    pub fn forget(&self, ids: &[i64]) {
+        let gone: HashSet<i64> = ids.iter().copied().collect();
+        let reload = self.s.queue.lock().unwrap().purge(&gone);
+        self.changed(reload);
+    }
+    /// Tracks came back to the library: the playing one may have a new album row (cover, links).
+    pub fn refresh_now(&self) {
+        let now = self.s.queue.lock().unwrap().now;
+        if let Some(n) = now {
+            set_now_row(&self.s, n.track_id);
+        }
+        self.changed(false);
+    }
     pub fn set_output(&self, id: Option<String>) {
         self.engine.set_output(id);
     }
@@ -466,7 +480,8 @@ impl Player {
         let (upcoming, remaining) = q.upcoming_context(100);
         let history: Vec<i64> = q.history.iter().rev().take(50).copied().collect();
         QueueView {
-            now: q.now.and_then(|n| rows(&[n.track_id]).into_iter().next()),
+            // a track removed from the library while it plays is known only from the row loaded when it started
+            now: q.now.and_then(|n| rows(&[n.track_id]).into_iter().next().or_else(|| self.s.now_row.lock().unwrap().clone().filter(|r| r.id == n.track_id))),
             up_next: rows(&q.up_next.iter().copied().collect::<Vec<_>>()),
             context_name: q.context.as_ref().map(|c| c.name.clone()),
             context_upcoming: rows(&upcoming),
@@ -489,6 +504,9 @@ impl Player {
         let pos: u64 = get("position_ms").and_then(|v| v.parse().ok()).unwrap_or(0);
         let mut queue = q;
         queue.next_seq = queue.next_seq.max(1);
+        if queue.now.is_some_and(|n| self.s.resolver.file(n.track_id).is_none()) {
+            queue.now = None; // removed from the library while it played, or a file opened with Open with
+        }
         let now = queue.now;
         *self.s.queue.lock().unwrap() = queue;
         if let Some(n) = now {
@@ -505,7 +523,11 @@ impl Drop for Player {
 }
 
 fn set_now_row(s: &Shared, track_id: i64) {
-    *s.now_row.lock().unwrap() = s.rows(&[track_id]).into_iter().next();
+    let row = s.rows(&[track_id]).into_iter().next();
+    let mut now = s.now_row.lock().unwrap();
+    if row.is_some() || now.as_ref().is_none_or(|r| r.id != track_id) {
+        *now = row; // a track removed while it plays keeps the row it started with
+    }
 }
 
 fn state_of(s: &Shared) -> PlayerState {

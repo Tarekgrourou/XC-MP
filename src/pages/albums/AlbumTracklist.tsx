@@ -12,6 +12,7 @@ import { isFav, setFavorites } from "../../library/collections";
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { AlbumDetail, AlbumTrack } from "../../library/albums";
 import { actions } from "../../library/actions";
+import { removeMenuEntries } from "../../library/remove";
 import { player, usePlaying } from "../../library/player";
 import { t } from "../../i18n";
 import { formatTime } from "../../mock/library";
@@ -98,6 +99,7 @@ export function AlbumTracklist({ album, twoColumns = false, page = false, footSt
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || tr.missing, onSelect: () => void actions.reveal(tr.id) },
       { kind: "separator", id: "s3" },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => setProps(tr.id) },
+      ...removeMenuEntries([tr.id], tr.title),
     ];
   };
 

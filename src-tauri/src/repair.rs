@@ -71,8 +71,9 @@ pub struct SourceRow {
     pub status: String,
 }
 
+/// Library folders (the hidden source of single files is not one).
 pub fn source_rows(c: &Connection) -> rusqlite::Result<Vec<SourceRow>> {
-    let mut q = c.prepare("SELECT id, path, status FROM sources ORDER BY id")?;
+    let mut q = c.prepare("SELECT id, path, status FROM sources WHERE kind = 'folder' ORDER BY id")?;
     let rows = q.query_map([], |r| Ok(SourceRow { id: r.get(0)?, path: r.get(1)?, status: r.get(2)? }))?;
     rows.collect()
 }
@@ -100,6 +101,7 @@ pub fn nested_pairs(sources: &[SourceRow]) -> Vec<(i64, i64)> {
 /// Moves the child source's tracks to the parent and deletes the child. Paths and track ids are unchanged.
 pub fn absorb(c: &Connection, child: i64, parent: i64) -> rusqlite::Result<()> {
     c.execute("UPDATE tracks SET source_id = ?2 WHERE source_id = ?1", params![child, parent])?;
+    c.execute("UPDATE excluded SET source_id = ?2 WHERE source_id = ?1", params![child, parent])?;
     c.execute("DELETE FROM sources WHERE id = ?1", params![child])?;
     Ok(())
 }
@@ -205,7 +207,9 @@ pub fn cleanup(c: &Connection) -> rusqlite::Result<()> {
                                AND id NOT IN (SELECT album_artist_id FROM albums WHERE album_artist_id IS NOT NULL);
          DELETE FROM genres WHERE id NOT IN (SELECT genre_id FROM track_genres)
                               AND id NOT IN (SELECT genre_id FROM tracks WHERE genre_id IS NOT NULL);
-         DELETE FROM sources WHERE status IN ('offline', 'not_found') AND id NOT IN (SELECT DISTINCT source_id FROM tracks);",
+         DELETE FROM sources WHERE status IN ('offline', 'not_found') AND id NOT IN (SELECT DISTINCT source_id FROM tracks)
+                               AND id NOT IN (SELECT source_id FROM excluded);
+         DELETE FROM album_art WHERE album_id NOT IN (SELECT id FROM albums);", // album ids are used again: no stale cover
     )
 }
 

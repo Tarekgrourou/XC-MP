@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 8;
+const SCHEMA_VERSION: i32 = 9;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -114,6 +114,60 @@ CREATE TABLE IF NOT EXISTS pins(
 /// re-read (`retag::run`, flag `session.retag_v6`) fills in the rest in the background.
 /// 1.1 Stage C (CR-06): when playback last started from a playlist (unix ms; NULL = never).
 const SCHEMA_V7: &str = "ALTER TABLE playlists ADD COLUMN played_at INTEGER;";
+/// v9 (Stage R): Remove from library. `excluded` keeps scans away from a removed path and holds what the track needs to
+/// come back as itself; `excluded_slots` its playlist places; `removed_tracks` what Habits needs about plays of tracks
+/// that are gone. `play_events` no longer refers to `tracks`: plays outlive the track (the old reference made every
+/// removal of a played track fail). `track_id_floor`: the highest id ever deleted, so an id never means another file.
+/// `sources.kind` 'files' = the hidden source of single files outside every library folder.
+const SCHEMA_V9: &str = r#"
+CREATE TABLE excluded(
+  path TEXT PRIMARY KEY,
+  source_id INTEGER NOT NULL,
+  title TEXT,
+  artist_text TEXT,
+  excluded_at INTEGER NOT NULL,
+  track_id INTEGER NOT NULL,
+  duration_ms INTEGER,
+  rating INTEGER NOT NULL DEFAULT 0,
+  rated_at INTEGER,
+  added_at INTEGER NOT NULL,
+  fav_at INTEGER                             -- NULL = was not a favorite
+);
+CREATE INDEX excluded_source ON excluded(source_id);
+CREATE TABLE excluded_slots(
+  playlist_id INTEGER NOT NULL,
+  before_pos INTEGER NOT NULL,               -- the entry (position) the slot sits before
+  ord INTEGER NOT NULL,                      -- order among slots
+  track_id INTEGER NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX excluded_slots_playlist ON excluded_slots(playlist_id, before_pos, ord);
+CREATE INDEX excluded_slots_track ON excluded_slots(track_id);
+CREATE TABLE removed_tracks(
+  id INTEGER PRIMARY KEY,
+  duration_ms INTEGER,
+  artist_fold TEXT,
+  album_gkey TEXT,
+  genres TEXT                                -- JSON array of names
+);
+CREATE TABLE play_events_v9(
+  track_id INTEGER NOT NULL,
+  played_at INTEGER NOT NULL
+);
+INSERT INTO play_events_v9(track_id, played_at) SELECT track_id, played_at FROM play_events ORDER BY rowid;
+DROP TABLE play_events;
+ALTER TABLE play_events_v9 RENAME TO play_events;
+CREATE INDEX play_events_track ON play_events(track_id, played_at);
+CREATE INDEX play_events_time ON play_events(played_at);
+CREATE TABLE track_id_floor(v INTEGER NOT NULL);
+INSERT INTO track_id_floor(v) SELECT COALESCE(MAX(track_id), 0) FROM play_events;
+CREATE TRIGGER tracks_floor AFTER DELETE ON tracks BEGIN
+  UPDATE track_id_floor SET v = OLD.id WHERE v < OLD.id;
+END;
+ALTER TABLE sources ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder';
+PRAGMA user_version = 9;
+"#;
+
 /// v8 (1.1 Stage F): when a track was rated (CR-17 "Loved/rated" date and sort). Ratings from before v8 have no
 /// date (NULL): they sort last and show no date, rather than a file date that says nothing about the rating.
 const SCHEMA_V8: &str = "ALTER TABLE tracks ADD COLUMN rated_at INTEGER;";
@@ -237,6 +291,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 8 {
         c.execute_batch(SCHEMA_V8)?;
+    }
+    if v < 9 {
+        c.execute_batch(&format!("BEGIN; {SCHEMA_V9} COMMIT;"))?;
     }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;
