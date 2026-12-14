@@ -1,10 +1,11 @@
-// Remove from library (Stage R): the confirm with counts, the menu entries, and the excluded files that Settings
-// restores. Library entries only: files on disk are never touched.
+// Stage R. Remove from library: library entries only, files on disk are never touched; Settings restores them.
+// Delete file: files go to the Windows Recycle Bin, then their tracks leave the library. Both confirm with counts.
 import { confirm } from "../ui/Confirm";
 import type { MenuEntry } from "../ui/Menu";
 import { t } from "../i18n";
 import { usingRealLibrary } from "./client";
-import { pushInfoToast } from "./player";
+import { formatSize } from "../i18n/format";
+import { pushInfoToast, pushProgressToast } from "./player";
 
 const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
   import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
@@ -58,20 +59,109 @@ export async function removeFromLibrary(list: number[], name: string, album = fa
   return true;
 }
 
-const entry = (label: string, run: () => Promise<unknown>): MenuEntry[] => [
-  { kind: "separator", id: "s-rm" },
-  { id: "rm-library", label, icon: "trash", destructive: true, disabled: !usingRealLibrary, onSelect: () => void run() },
-];
+interface DeleteImpact extends Omit<Impact, "tracks"> {
+  files: number;
+  bytes: number;
+  skippedMissing: number;
+  names: string[];
+}
 
-/** Last group of every track menu. Missing and offline tracks too: clearing dead entries is a main use. */
-export const removeMenuEntries = (ids: number[] | (() => Promise<number[]>), title: string, done?: () => void) =>
-  entry(t("rm.menu"), async () => {
-    if (await removeFromLibrary(typeof ids === "function" ? await ids() : ids, title)) done?.();
-  });
+export interface SkippedFile {
+  id: number;
+  path: string;
+  reason: "playing" | "inUse" | "denied" | "notLocal" | "noBin" | "notFound" | "failed";
+}
 
-/** Last group of the album menus: every track of the album. */
-export const removeAlbumMenuEntries = (album: { id: number; title: string }, done?: () => void) =>
-  entry(t("rm.menuAlbum"), async () => {
-    const ids = await invoke<number[]>("group_track_ids", { kind: "album", id: album.id, quality: 0 });
-    if (await removeFromLibrary(ids, album.title, true)) done?.();
+// the Details list of the last deletion (shown by SkippedHost)
+let skipped: SkippedFile[] | null = null;
+const listeners = new Set<() => void>();
+export const skippedFiles = {
+  get: () => skipped,
+  set: (l: SkippedFile[] | null) => {
+    skipped = l;
+    listeners.forEach((f) => f());
+  },
+  subscribe: (f: () => void) => (listeners.add(f), () => void listeners.delete(f)),
+};
+
+/** Moves the tracks' files to the Recycle Bin; those tracks then leave the library. Resolves true when any did. */
+export async function deleteFiles(list: number[], album?: string): Promise<boolean> {
+  const ids = [...new Set(list)];
+  if (!usingRealLibrary || !ids.length) return false;
+  const i = await invoke<DeleteImpact>("library_delete_impact", { ids });
+  const n = i.files;
+  if (!n) {
+    pushInfoToast({ text: t("del.hint") });
+    return false;
+  }
+  const size = formatSize(i.bytes);
+  const ok = await confirm({
+    title: t("del.title"),
+    body: [
+      album !== undefined ? t("del.body.album", { name: album, n, size }) : t("del.body", { n, size }),
+      i.favorites ? t("src.removeFavs", { n: i.favorites }) : "",
+      i.playlistEntries ? t("src.removePl", { n: i.playlistEntries }) : "",
+      i.skippedMissing ? t("del.leftOut", { n: i.skippedMissing }) : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    list: n > 1 ? i.names : undefined,
+    more: n > i.names.length ? t("missing.list.more", { n: n - i.names.length }) : undefined,
+    confirmLabel: t("del.confirm"),
+    cancelLabel: t("src.cancel"),
+    defaultFocus: "cancel",
   });
+  if (!ok) return false;
+  const { listen } = await import("@tauri-apps/api/event");
+  const stop = n > 50 ? await listen<[number, number]>("delete-progress", (e) => pushProgressToast(t("del.progress", { done: e.payload[0], n: e.payload[1] }))) : null;
+  try {
+    if (stop) pushProgressToast(t("del.progress", { done: 0, n }));
+    const r = await invoke<{ recycled: number[]; skipped: SkippedFile[] }>("library_delete_files", { ids });
+    stop?.();
+    const moved = r.recycled.length;
+    const k = r.skipped.length;
+    pushInfoToast({
+      text: [moved ? t("del.done", { n: moved }) : t("del.none"), k ? t("del.skipped", { n: k }) : ""].filter(Boolean).join(" · ") + (moved ? ` · ${t("del.undo")}` : ""),
+      action: k ? { label: t("del.details"), icon: "info", run: () => skippedFiles.set(r.skipped) } : undefined,
+      ttl: k ? 10_000 : undefined,
+    });
+    return moved > 0;
+  } catch {
+    stop?.();
+    pushInfoToast({ text: t("del.failed") });
+    return false;
+  }
+}
+
+/** Last group of every track menu: Remove from library, then Delete file. Remove works for missing and offline tracks
+    too (clearing dead entries is a main use); there is no file to delete for those. `n`: rows the menu acts on. */
+export const removeMenuEntries = (ids: number[] | (() => Promise<number[]>), row: { title: string; missing?: boolean; offline?: boolean }, n = 1, done?: () => void): MenuEntry[] => {
+  const list = async () => (typeof ids === "function" ? await ids() : ids);
+  const noFile = n === 1 && !!(row.missing || row.offline);
+  return [
+    { kind: "separator", id: "s-rm" },
+    { id: "rm-library", label: t("rm.menu"), icon: "trash", destructive: true, disabled: !usingRealLibrary, onSelect: () => void list().then((l) => removeFromLibrary(l, row.title)).then((ok) => ok && done?.()) },
+    { id: "del-file", label: t(n === 1 ? "del.menu" : "del.menuMany"), destructive: true, disabled: !usingRealLibrary || noFile, hint: noFile ? t("del.hint") : undefined, onSelect: () => void list().then((l) => deleteFiles(l)).then((ok) => ok && done?.()) },
+  ];
+};
+
+/** Last group of the album menus: every track of the album. `done`: runs when nothing of it is left. */
+export const removeAlbumMenuEntries = (album: { id: number; title: string; offline?: boolean }, done?: () => void): MenuEntry[] => {
+  const list = () => invoke<number[]>("group_track_ids", { kind: "album", id: album.id, quality: 0 });
+  return [
+    { kind: "separator", id: "s-rm" },
+    { id: "rm-library", label: t("rm.menuAlbum"), icon: "trash", destructive: true, disabled: !usingRealLibrary, onSelect: () => void list().then((l) => removeFromLibrary(l, album.title, true)).then((ok) => ok && done?.()) },
+    {
+      id: "del-file",
+      label: t("del.menuAlbum"),
+      destructive: true,
+      disabled: !usingRealLibrary || !!album.offline,
+      hint: album.offline ? t("del.hint") : undefined,
+      onSelect: () =>
+        void list()
+          .then((l) => deleteFiles(l, album.title))
+          // skipped files keep the album: its page stays open then
+          .then(async (ok) => ok && !(await list()).length && done?.()),
+    },
+  ];
+};

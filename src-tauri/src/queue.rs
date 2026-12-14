@@ -111,6 +111,11 @@ impl Queue {
     }
 
     /// True when the decoder has already been handed a next item (the engine must reload if that changes).
+    /// Tracks whose files are in use: the playing one and those the decoder already asked for.
+    pub fn in_use(&self) -> Vec<i64> {
+        self.now.iter().map(|n| n.track_id).chain(self.prepared.iter().map(|p| p.track_id)).collect()
+    }
+
     pub fn has_prepared(&self) -> bool {
         !self.prepared.is_empty()
     }
@@ -505,6 +510,7 @@ mod tests {
         let (s, _) = q.next_after(now.seq, ALL).unwrap();
         assert_eq!(q.peek_after(s, ALL), Some(3));
         assert_eq!(q.track_of(s), Some(2));
+        assert_eq!(q.in_use(), vec![1, 2]); // playing, and loaded to play next
     }
 
     #[test]

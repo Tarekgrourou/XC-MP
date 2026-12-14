@@ -89,7 +89,7 @@ try {
     await sleep(500);
     seen[name] = await menu();
     const end = name.startsWith("album:") ? "Remove album from library…" : "Remove from library…";
-    check(`menu: ${name}`, seen[name].at(-1) === end && seen[name].at(-2) === "—", last(seen[name]));
+    check(`menu: ${name}`, seen[name].at(-2) === end && seen[name].at(-3) === "—" && seen[name].at(-1).startsWith("Delete "), last(seen[name]));
     await key("Escape", "Escape", 27);
   };
   await look("Songs", "all-music", null, `document.querySelector(".tm-row:not(.tm-skeleton)[data-box=track]")`);
@@ -103,10 +103,12 @@ try {
   await evaluate(`window.__xcmpSetPrefs({ albumsView: "grid" })`);
   await nav("album", { albumId: album.id });
   await sleep(1200);
+  await until(`document.querySelectorAll(".page [data-tl-row]").length > 0`);
   await evaluate(`[...document.querySelectorAll(".page button[aria-haspopup=menu]")].at(0).click()`);
+  await until(`!!document.querySelector(".xc-menu")`, 5000);
   await sleep(400);
   const more = await menu();
-  check("menu: album page More", more.at(-1) === "Remove album from library…", last(more));
+  check("menu: album page More", more.at(-2) === "Remove album from library…" && more.at(-1) === "Delete album files…", last(more));
   await key("Escape", "Escape", 27);
 
   // ---- one track, with favorite and playlist lines; Cancel changes nothing ----
@@ -169,7 +171,9 @@ try {
   await sleep(800);
   await nav("album", { albumId: album.id });
   await sleep(1200);
+  await until(`document.querySelectorAll(".page [data-tl-row]").length > 0`);
   await evaluate(`[...document.querySelectorAll(".page button[aria-haspopup=menu]")].at(0).click()`);
+  await until(`!!document.querySelector(".xc-menu")`, 5000);
   await sleep(400);
   await pick("Remove album from library");
   const d3 = await dialog();
@@ -240,7 +244,7 @@ try {
   await ctx(row(0));
   await sleep(500);
   await app.screenshot(join(out, "rtl-menu.png"));
-  await evaluate(`[...document.querySelectorAll(".xc-menu [role=menuitem]")].at(-1).click()`);
+  await evaluate(`[...document.querySelectorAll(".xc-menu [role=menuitem]")].at(-2).click()`);
   await sleep(700);
   check("Arabic dialog, right to left", (await evaluate(`getComputedStyle(document.querySelector(".xc-dialog")).direction`)) === "rtl" && (await dialog()).includes("إزالة"));
   await app.screenshot(join(out, "rtl-confirm.png"));

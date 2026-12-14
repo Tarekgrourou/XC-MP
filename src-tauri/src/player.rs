@@ -70,6 +70,8 @@ struct Resolver {
     /// Files opened from Windows (Open with) that are not in the library: temporary queue entries with negative
     /// ids, tags read once. They count no plays and take no rating or heart; they are gone after a restart.
     temp: Mutex<HashMap<i64, Row>>,
+    /// tracks whose files are being deleted: not playable meanwhile
+    blocked: Mutex<HashSet<i64>>,
 }
 
 static TEMP_ID: AtomicI64 = AtomicI64::new(-1);
@@ -105,7 +107,7 @@ impl Resolver {
     }
 
     fn playable(&self, id: i64) -> bool {
-        self.file(id).is_some_and(|f| f.playable)
+        !self.blocked.lock().unwrap().contains(&id) && self.file(id).is_some_and(|f| f.playable)
     }
 
     fn album_of(&self, id: Option<i64>) -> Option<i64> {
@@ -116,6 +118,9 @@ impl Resolver {
 
     /// `prev` / `next`: the tracks played just before and after this one (play order), for album ReplayGain.
     fn item(&self, seq: u64, track_id: i64, prev: Option<i64>, next: Option<i64>) -> Option<PlayItem> {
+        if self.blocked.lock().unwrap().contains(&track_id) {
+            return None;
+        }
         let f = self.file(track_id)?;
         let mode = *self.rg.lock().unwrap();
         let album_context = mode == ReplayGainMode::Album && album_neighbours(self.album_of(Some(track_id)), self.album_of(prev), self.album_of(next));
@@ -239,7 +244,7 @@ impl Player {
         let conn = db::open_reader(&db_path)?;
         let s = Arc::new(Shared {
             queue: Mutex::new(Queue::new()),
-            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()) },
+            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()) },
             lib,
             db_path,
             last_status: Mutex::new(None),
@@ -448,6 +453,24 @@ impl Player {
         let gone: HashSet<i64> = ids.iter().copied().collect();
         let reload = self.s.queue.lock().unwrap().purge(&gone);
         self.changed(reload);
+    }
+    /// Before files are deleted: which of `ids` can't be, because the file plays or is loaded to play next. The others
+    /// can't start playing until `end_delete`.
+    pub fn begin_delete(&self, ids: &[i64]) -> HashSet<i64> {
+        let q = self.s.queue.lock().unwrap(); // held: the decoder asks for its next track under the same lock
+        let used = q.in_use();
+        // a file opened with Open with plays under its own id: compare paths too
+        let paths: HashSet<String> = used.iter().filter_map(|i| self.s.resolver.file(*i)).map(|f| crate::repair::norm(&f.path.to_string_lossy())).collect();
+        let busy: HashSet<i64> =
+            ids.iter().copied().filter(|i| used.contains(i) || self.s.resolver.file(*i).is_some_and(|f| paths.contains(&crate::repair::norm(&f.path.to_string_lossy())))).collect();
+        *self.s.resolver.blocked.lock().unwrap() = ids.iter().copied().filter(|i| !busy.contains(i)).collect();
+        busy
+    }
+    pub fn end_delete(&self) {
+        self.s.resolver.blocked.lock().unwrap().clear();
+        // the look-ahead may have passed over tracks that stay
+        self.s.queue.lock().unwrap().purge(&HashSet::new());
+        self.changed(true);
     }
     /// Tracks came back to the library: the playing one may have a new album row (cover, links).
     pub fn refresh_now(&self) {

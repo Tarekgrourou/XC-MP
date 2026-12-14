@@ -7,37 +7,37 @@
   {
     "name": "menu: Songs",
     "ok": true,
-    "info": "Properties | — | Remove from library…"
+    "info": "— | Remove from library… | Delete file…"
   },
   {
     "name": "menu: album tracklist",
     "ok": true,
-    "info": "Properties | — | Remove from library…"
+    "info": "— | Remove from library… | Delete file…"
   },
   {
     "name": "menu: playlist",
     "ok": true,
-    "info": "Remove from playlist | — | Remove from library…"
+    "info": "— | Remove from library… | Delete file…"
   },
   {
     "name": "menu: artist tracks",
     "ok": true,
-    "info": "Properties | — | Remove from library…"
+    "info": "— | Remove from library… | Delete file…"
   },
   {
     "name": "menu: album: grid right-click",
     "ok": true,
-    "info": "Go to artist | — | Remove album from library…"
+    "info": "— | Remove album from library… | Delete album files…"
   },
   {
     "name": "menu: album: list right-click",
     "ok": true,
-    "info": "Go to artist | — | Remove album from library…"
+    "info": "— | Remove album from library… | Delete album files…"
   },
   {
     "name": "menu: album page More",
     "ok": true,
-    "info": "Show in folder | — | Remove album from library…"
+    "info": "— | Remove album from library… | Delete album files…"
   },
   {
     "name": "confirm: one track",
@@ -137,7 +137,7 @@
   {
     "name": "old id, rating, favorite and date",
     "ok": true,
-    "info": "{\"rating\":4,\"rated_at\":1797255075119,\"path\":\"F:\\\\0-MSC-TYPE-C-A-FLAC\\\\2011 - Kaputt\\\\01 - Chinatown.flac\",\"added_at\":1797255074119}"
+    "info": "{\"rating\":4,\"rated_at\":1797257930001,\"path\":\"F:\\\\0-MSC-TYPE-C-A-FLAC\\\\2011 - Kaputt\\\\01 - Chinatown.flac\",\"added_at\":1797257929001}"
   },
   {
     "name": "playlist slots exactly as before",

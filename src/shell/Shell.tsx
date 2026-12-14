@@ -1,4 +1,5 @@
 // App shell: title bar · sidebar (or rail) · workspace · right panel (dock or drawer) · playback bar.
+import { SkippedHost } from "./SkippedFiles";
 import { t } from "../i18n";
 import { useEffect, useState, type CSSProperties } from "react";
 import { setPrefs, usePrefs } from "../prefs/prefs";
@@ -105,6 +106,7 @@ export function Shell() {
       <SettingsHost />
       <FullScreenPlayer />
       <ConfirmHost />
+      <SkippedHost />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
     </div>
   );

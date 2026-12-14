@@ -25,6 +25,7 @@ pub mod repair;
 pub mod retag;
 pub mod scan;
 pub mod tags;
+pub mod trash;
 
 use library::{Library, Row, SortSpec, ViewInfo};
 use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
@@ -307,6 +308,36 @@ fn library_remove(app: tauri::AppHandle, st: State<AppState>, ids: Vec<i64>) -> 
     st.lib.rebuild().map_err(err)?;
     let _ = app.emit("library-changed", st.lib.total());
     Ok(())
+}
+
+/// What Delete file moves and what leaves the library with it. Missing and offline tracks are left out.
+#[tauri::command(async)]
+fn library_delete_impact(st: State<AppState>, ids: Vec<i64>) -> Res<remove::DeleteImpact> {
+    remove::delete_impact(&db::open_reader(st.lib.db_path()).map_err(err)?, &ids).map_err(err)
+}
+
+/// One deletion at a time.
+static DELETING: Mutex<()> = Mutex::new(());
+
+/// Moves the tracks' files to the Recycle Bin, then those tracks leave the library. Files that can't go there stay.
+#[tauri::command(async)]
+fn library_delete_files(app: tauri::AppHandle, st: State<AppState>, ids: Vec<i64>) -> Res<remove::DeleteReport> {
+    let _one = DELETING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    let busy = st.player.begin_delete(&ids);
+    let rep = trash::on_shell_thread(|| {
+        remove::delete_files(&mut c, &ids, &busy, &trash::recycle, &|done, total| {
+            let _ = app.emit("delete-progress", (done, total));
+        })
+    });
+    st.player.end_delete();
+    let rep = rep.map_err(err)?;
+    if !rep.recycled.is_empty() {
+        st.player.forget(&rep.recycled);
+        st.lib.rebuild().map_err(err)?;
+        let _ = app.emit("library-changed", st.lib.total());
+    }
+    Ok(rep)
 }
 
 #[tauri::command(async)]
@@ -1115,7 +1146,7 @@ pub fn run() {
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
-            library_remove_impact, library_remove, library_excluded, library_restore])
+            library_remove_impact, library_remove, library_excluded, library_restore, library_delete_impact, library_delete_files])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

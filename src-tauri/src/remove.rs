@@ -13,6 +13,7 @@ use crate::db::now_ms;
 use crate::repair::{containing_source, is_within, norm};
 use crate::scan::{self, Caches, ScanStats};
 use crate::tags::{self, ReadResult};
+use crate::trash::Reason;
 use rayon::prelude::*;
 use rusqlite::types::Value;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -177,6 +178,89 @@ fn rewrite_playlist(tx: &Connection, playlist: i64, out: &HashSet<i64>, back: &H
         }
     }
     set_positions(tx, &moved)
+}
+
+// ---------- delete files (Part 2) ----------
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteImpact {
+    pub files: i64,
+    pub bytes: i64,
+    pub favorites: i64,
+    pub playlist_entries: i64,
+    /// missing or offline: no file to delete, left out
+    pub skipped_missing: i64,
+    /// the first file names
+    pub names: Vec<String>,
+}
+
+/// The tracks among `ids` whose file should be there, in the given order.
+fn deletable(c: &Connection, ids: &[i64]) -> R<Vec<(i64, String, i64)>> {
+    let mut rows: HashMap<i64, (String, i64)> = c
+        .prepare(
+            "SELECT t.id, t.path, t.size FROM tracks t JOIN sources s ON s.id = t.source_id
+             WHERE t.id IN rarray(?1) AND t.missing = 0 AND s.status NOT IN ('offline', 'not_found')",
+        )?
+        .query_map(params![arr(ids)], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+        .collect::<R<_>>()?;
+    Ok(ids.iter().filter_map(|i| rows.remove(i).map(|(p, s)| (*i, p, s))).collect())
+}
+
+pub fn delete_impact(c: &Connection, ids: &[i64]) -> R<DeleteImpact> {
+    let rows = deletable(c, ids)?;
+    let left: Vec<i64> = rows.iter().map(|r| r.0).collect();
+    let i = impact(c, &left)?;
+    let all = impact(c, ids)?.tracks;
+    Ok(DeleteImpact {
+        files: rows.len() as i64,
+        bytes: rows.iter().map(|r| r.2).sum(),
+        favorites: i.favorites,
+        playlist_entries: i.playlist_entries,
+        skipped_missing: all - rows.len() as i64,
+        names: rows.iter().take(5).map(|(_, p, _)| p.rsplit(['\\', '/']).next().unwrap_or(p).to_string()).collect(),
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Skipped {
+    pub id: i64,
+    pub path: String,
+    pub reason: Reason,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct DeleteReport {
+    pub recycled: Vec<i64>,
+    pub skipped: Vec<Skipped>,
+}
+
+/// Sends each file away with `recycle`, then removes exactly those tracks from the library, batch by batch, so the
+/// folder watcher finds nothing to mark missing. No exclusion: a file restored from the bin comes back as new.
+pub fn delete_files(c: &mut Connection, ids: &[i64], busy: &HashSet<i64>, recycle: &dyn Fn(&Path) -> Result<(), Reason>, progress: &dyn Fn(usize, usize)) -> R<DeleteReport> {
+    const BATCH: usize = 25;
+    let rows = deletable(c, ids)?;
+    let mut rep = DeleteReport::default();
+    let mut done = 0;
+    for batch in rows.chunks(BATCH) {
+        let mut gone = Vec::new();
+        for (id, path, _) in batch {
+            match if busy.contains(id) { Err(Reason::Playing) } else { recycle(Path::new(path)) } {
+                Ok(()) => gone.push(*id),
+                Err(reason) => rep.skipped.push(Skipped { id: *id, path: path.clone(), reason }),
+            }
+        }
+        if !gone.is_empty() {
+            let _g = gate_for_change();
+            let tx = c.transaction()?;
+            remove_tracks(&tx, &gone, false)?;
+            tx.commit()?;
+        }
+        rep.recycled.append(&mut gone);
+        done += batch.len();
+        progress(done, rows.len());
+    }
+    Ok(rep)
 }
 
 // ---------- add / restore ----------
@@ -676,6 +760,47 @@ mod tests {
         assert_eq!(t.q("SELECT COUNT(*) FROM tracks"), 3);
         assert_eq!(t.q("SELECT COUNT(*) FROM track_artists WHERE track_id NOT IN (SELECT id FROM tracks)"), 0);
         assert_eq!(t.q("SELECT COUNT(*) FROM tracks_fts"), 3);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn delete_files_to_the_bin() {
+        use crate::trash::{self, tests as bin};
+        use std::os::windows::fs::OpenOptionsExt;
+        let mut t = setup("del");
+        let (a1, a2, a3, b) = (t.id("a1"), t.id("a2"), t.id("a3"), t.id("b1"));
+        let path = |t: &T, id: i64| PathBuf::from(t.c.query_row("SELECT path FROM tracks WHERE id = ?1", [id], |r| r.get::<_, String>(0)).unwrap());
+        let (p1, p2, p3, pb) = (path(&t, a1), path(&t, a2), path(&t, a3), path(&t, b));
+        let cover = t.root().join("A").join("cover.jpg");
+        std::fs::write(&cover, "x").unwrap();
+        t.playlist(1, &[a1, a3, a2]);
+        t.play(a1, 2);
+        t.c.execute("INSERT INTO favorites VALUES (?1, 1)", [a1]).unwrap();
+        t.c.execute("UPDATE tracks SET missing = 1 WHERE id = ?1", [b]).unwrap();
+        let i = delete_impact(&t.c, &[a1, a2, a3, b]).unwrap();
+        assert_eq!((i.files, i.favorites, i.playlist_entries, i.skipped_missing, i.names.len()), (3, 1, 3, 1, 3));
+        assert_eq!(i.bytes as u64, [&p1, &p2, &p3].iter().map(|p| p.metadata().unwrap().len()).sum::<u64>());
+
+        // a2 plays, a3 is open elsewhere, b is missing: only a1 goes
+        let hold = std::fs::OpenOptions::new().read(true).share_mode(1).open(&p3).unwrap();
+        let rep = trash::on_shell_thread(|| delete_files(&mut t.c, &[a1, a2, a3, b], &HashSet::from([a2]), &trash::recycle, &|_, _| {}).unwrap());
+        drop(hold);
+        assert_eq!(rep.recycled, vec![a1]);
+        assert_eq!(rep.skipped.iter().map(|s| (s.id, s.reason)).collect::<Vec<_>>(), vec![(a2, Reason::Playing), (a3, Reason::InUse)]);
+        assert!(!p1.exists() && p2.exists() && p3.exists() && pb.exists() && cover.exists());
+        assert_eq!(t.items(1), vec![(0, a3), (1, a2)]);
+        assert_eq!(t.q("SELECT (SELECT COUNT(*) FROM favorites) + (SELECT COUNT(*) FROM excluded) + (SELECT COUNT(*) FROM excluded_slots)"), 0);
+        assert_eq!(t.q("SELECT COUNT(*) FROM play_events"), 2);
+        let st = t.scan();
+        assert_eq!((st.added, st.marked_missing), (0, 0));
+
+        // put back from the bin by hand: a new track
+        let (info, kept) = bin::in_bin(&p1).expect("in the Recycle Bin");
+        std::fs::copy(&kept, &p1).unwrap();
+        std::fs::remove_file(kept).unwrap();
+        std::fs::remove_file(info).unwrap();
+        t.scan();
+        assert!(t.id("a1") > a3.max(b), "a new id");
     }
 
     #[test]

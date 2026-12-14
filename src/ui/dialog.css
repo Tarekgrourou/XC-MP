@@ -44,6 +44,37 @@
   padding: 0 var(--space-500) var(--space-400);
   overflow-y: auto;
 }
+.xc-dialog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+}
+.xc-dialog-list li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: match-parent;
+  text-align: -webkit-match-parent;
+}
+.skipped-list .skipped-row {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-200);
+}
+.skipped-row + .skipped-row {
+  border-block-start: var(--border-1) solid var(--border-subtle);
+}
+.skipped-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skipped-row .t-body {
+  color: var(--text-primary);
+}
+.skipped-why {
+  color: var(--status-warning);
+}
 .xc-dialog-actions {
   display: flex;
   justify-content: flex-end;

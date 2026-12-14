@@ -302,7 +302,11 @@ pub fn scan_source(
                 if excluded.contains(p.as_ref()) {
                     continue;
                 }
+                let had = prev.is_some();
                 prev = tx.query_row("SELECT id FROM tracks WHERE path = ?1", [p.as_ref()], |r| r.get(0)).optional()?;
+                if had && prev.is_none() {
+                    continue; // its file was deleted meanwhile (Delete file)
+                }
                 if let Some((old, _)) = relink {
                     let there: bool = tx.query_row("SELECT COUNT(*) FROM tracks WHERE id = ?1", [old], |r| r.get(0))?;
                     relink = relink.filter(|_| there && prev.is_none());

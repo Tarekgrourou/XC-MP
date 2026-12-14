@@ -478,7 +478,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !live || row.missing, onSelect: () => void actions.reveal(row.id) },
       sep("s3"),
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !live, onSelect: () => setPropsId(row.id) },
-      ...removeMenuEntries(() => targetIds(row), row.title, () => setSel(EMPTY_SEL)),
+      ...removeMenuEntries(() => targetIds(row), row, n, () => setSel(EMPTY_SEL)),
     ];
   };
 

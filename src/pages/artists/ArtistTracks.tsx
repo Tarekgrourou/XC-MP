@@ -170,7 +170,7 @@ export function ArtistTracks({ artistId, name, total, scrollRef, changed }: { ar
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || row.missing, onSelect: () => void actions.reveal(row.id) },
       { kind: "separator", id: "s3" },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => setPropsId(row.id) },
-      ...removeMenuEntries([row.id], row.title),
+      ...removeMenuEntries([row.id], row),
     ];
   };
   const sortEntries: MenuEntry[] = SORTS.map((s) => ({ id: s.key, checked: s.key === sort, label: t(s.label), onSelect: () => setSort(s.key) }));

@@ -408,3 +408,32 @@ Generated 2026-12-07 from branch `1.1` against `main`: 350 new keys and 11 keys 
 | `rm.restored` | { one: "{n} track restored.", other: "{n} tracks restored." } | p(tracks, "تمت استعادة {x}.") |
 | `rm.notFound` | { one: "{n} file was not found and stays here.", other: "{n} files were not found and stay here." } | p(files, "لم يُعثر على {x}، وتبقى هنا.") |
 | `rm.restoreFailed` | "Couldn’t restore. Nothing was changed." | "تعذّرت الاستعادة. لم يتغيّر شيء." |
+
+## Delete file (Stage R, Part 2)
+
+| Key | English | Arabic (draft) |
+|---|---|---|
+| `del.menu` | "Delete file…" | "حذف الملف…" |
+| `del.menuMany` | "Delete files…" | "حذف الملفات…" |
+| `del.menuAlbum` | "Delete album files…" | "حذف ملفات الألبوم…" |
+| `del.hint` | "File not found. Use Remove from library" | "الملف غير موجود. استخدم «إزالة من المكتبة»" |
+| `del.title` | "Delete files" | "حذف الملفات" |
+| `del.body` | { one: "Move {n} file ({size}) to the Recycle Bin? It also leaves the library.", other: "Move {n} files ({size}) to the Recycle Bin? They also leave the library." } | p(files, "هل تريد نقل {x} ({size}) إلى سلة المحذوفات؟ سيغادر المكتبة أيضًا كل ما يُنقل.") |
+| `del.body.album` | { one: "Move the {n} file of “{name}” ({size}) to the Recycle Bin? It also leaves the library.", other: "Move the {n} files of “{name}” ({size}) to the Recycle Bin? They also leave the library." } | p(files, "هل تريد نقل ملفات «{name}» ({x}، {size}) إلى سلة المحذوفات؟ ستغادر المكتبة أيضًا.") |
+| `del.leftOut` | { one: "{n} missing or offline track is left out.", other: "{n} missing or offline tracks are left out." } | p(tracks, "تُستثنى الأغاني المفقودة أو غير المتصلة: {x}.") |
+| `del.confirm` | "Move to Recycle Bin" | "نقل إلى سلة المحذوفات" |
+| `del.progress` | "Moving to the Recycle Bin: {done} of {n}" | "جارٍ النقل إلى سلة المحذوفات: {done} من {n}" |
+| `del.done` | { one: "Moved {n} file to the Recycle Bin", other: "Moved {n} files to the Recycle Bin" } | p(files, "نُقل إلى سلة المحذوفات: {x}") |
+| `del.none` | "No files were moved" | "لم يُنقل أي ملف" |
+| `del.skipped` | { one: "{n} skipped", other: "{n} skipped" } | p(files, "تم تخطي {x}") |
+| `del.undo` | "Restore from the Recycle Bin" | "يمكن الاستعادة من سلة المحذوفات" |
+| `del.details` | "Details" | "التفاصيل" |
+| `del.failed` | "Deleting stopped because of an error. Files already moved are in the Recycle Bin." | "توقّف الحذف بسبب خطأ. الملفات التي نُقلت موجودة في سلة المحذوفات." |
+| `del.details.title` | { one: "{n} file was not moved", other: "{n} files were not moved" } | p(files, "لم يُنقل: {x}") |
+| `del.why.playing` | "Playing, or loaded to play next" | "قيد التشغيل أو جاهز للتشغيل التالي" |
+| `del.why.inUse` | "In use by another app" | "يستخدمه تطبيق آخر" |
+| `del.why.denied` | "Access denied or read-only" | "تم رفض الوصول أو الملف للقراءة فقط" |
+| `del.why.notLocal` | "Not on a local drive, can’t go to the Recycle Bin" | "ليس على قرص محلي، ولا يمكن نقله إلى سلة المحذوفات" |
+| `del.why.noBin` | "Can’t go to the Recycle Bin: it is off for this drive, or too small for the file" | "لا يمكن نقله إلى سلة المحذوفات: السلة معطّلة لهذا القرص أو أصغر من الملف" |
+| `del.why.notFound` | "File not found" | "الملف غير موجود" |
+| `del.why.failed` | "Windows couldn’t move it" | "تعذّر على Windows نقله" |

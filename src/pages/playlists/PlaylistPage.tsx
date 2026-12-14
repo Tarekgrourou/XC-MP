@@ -323,7 +323,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { kind: "separator", id: "s3" },
       { id: "remove", label: t("pl.remove"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void remove(positions) },
       // by position from the whole list: a selection can reach rows that are not loaded
-      ...removeMenuEntries(() => actions.groupIds("playlist", id).then((all) => positions.map((p) => all[p])), c.row.title, () => setSel(new Set())),
+      ...removeMenuEntries(() => actions.groupIds("playlist", id).then((all) => positions.map((p) => all[p])), c.row, pos.length, () => setSel(new Set())),
     ];
   };
 

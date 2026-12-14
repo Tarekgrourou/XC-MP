@@ -7,6 +7,11 @@ import { Button } from "./controls";
 interface Request {
   title: string;
   body: string;
+  /** shown under the body, e.g. file names (left to right), then `more` */
+  list?: string[];
+  more?: string;
+  /** where Enter lands; "cancel" for actions on files */
+  defaultFocus?: "confirm" | "cancel";
   confirmLabel: string;
   cancelLabel: string;
   resolve: (ok: boolean) => void;
@@ -40,12 +45,20 @@ export function ConfirmHost() {
       onClose={() => done(false)}
       actions={
         <>
-          <Button variant="secondary" onClick={() => done(false)}>{req.cancelLabel}</Button>
-          <Button variant="primary" data-autofocus onClick={() => done(true)}>{req.confirmLabel}</Button>
+          <Button variant="secondary" data-autofocus={req.defaultFocus === "cancel" || undefined} onClick={() => done(false)}>{req.cancelLabel}</Button>
+          <Button variant="primary" data-autofocus={req.defaultFocus !== "cancel" || undefined} onClick={() => done(true)}>{req.confirmLabel}</Button>
         </>
       }
     >
       <p className="t-body">{req.body}</p>
+      {req.list?.length ? (
+        <ul className="xc-dialog-list t-meta">
+          {req.list.map((x, i) => (
+            <li key={i} dir="auto" title={x}>{x}</li>
+          ))}
+          {req.more ? <li>{req.more}</li> : null}
+        </ul>
+      ) : null}
     </Dialog>
   );
 }
