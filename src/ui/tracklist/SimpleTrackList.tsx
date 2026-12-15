@@ -24,6 +24,9 @@ export function SimpleTrackList(p: {
   context: string;
   scrollRef: RefObject<HTMLElement | null>;
   numberOf?: (row: TrackRow, i: number) => ReactNode;
+  /** the "added" column's header and value (Playlist: Added; Habits: Last played) */
+  addedLabel?: string;
+  addedOf?: (row: TrackRow) => ReactNode;
   heads?: { at: number; node: ReactNode }[];
   titleExtra?: (row: TrackRow) => ReactNode;
   menu?: Omit<TrackMenuOpts, "onProps" | "genres" | "done">;
@@ -60,6 +63,8 @@ export function SimpleTrackList(p: {
           void (rows.length === 1 ? trackGenres(list[i].id) : Promise.resolve([] as GenreRef[])).then((genres) => setCtx({ at, rows, opener, genres }));
         }}
         numberOf={p.numberOf}
+        addedLabel={p.addedLabel}
+        addedOf={p.addedOf}
         heads={p.heads}
         titleExtra={p.titleExtra}
         rate={p.rate}

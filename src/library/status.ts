@@ -35,16 +35,19 @@ export interface LibraryStatus {
   /** playable tracks in no library folder (dropped files) */
   loose: number;
   sources: SourceInfo[];
+  /** rc2-3: the dropped-files source (files outside every library folder), listed under Sources while it holds tracks */
+  dropped: SourceInfo | null;
   scanning: ScanProgress | null;
   paused: boolean;
 }
 
 let state: LibraryStatus = usingRealLibrary
-  ? { loaded: false, total: 0, loose: 0, sources: [], scanning: null, paused: false }
+  ? { loaded: false, total: 0, loose: 0, sources: [], dropped: null, scanning: null, paused: false }
   : {
       loaded: true,
       total: 100_000,
       loose: 0,
+      dropped: null,
       sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }], // strings-ok: browser preview only
       scanning: null,
       paused: false,
@@ -124,7 +127,7 @@ export async function removeSource(s: SourceInfo) {
   const [n, favs, entries] = await (await invoke())<[number, number, number]>("source_impact", { id: s.id }).catch(() => [s.tracks + s.unsupported, 0, 0] as [number, number, number]);
   const ok = await confirm({
     title: t("src.removeTitle"),
-    body: [t("src.removeBody", { name: sourceName(s.path), n }), t("src.removeFavs", { n: favs }), t("src.removePl", { n: entries }), t("src.removeFiles")].join(" "),
+    body: [t("src.removeBody", { name: s.path ? sourceName(s.path) : t("src.dropped"), n }), t("src.removeFavs", { n: favs }), t("src.removePl", { n: entries }), t("src.removeFiles")].join(" "),
     confirmLabel: t("src.remove"),
     cancelLabel: t("src.cancel"),
   });

@@ -7,7 +7,7 @@
   {
     "name": "one file: added and played",
     "ok": true,
-    "info": "274 ms · Add to library|true · Added 1 track to library Undo"
+    "info": "267 ms · Add to library|true · Added 1 track to library Undo"
   },
   {
     "name": "the library opens without library folders",
@@ -22,7 +22,7 @@
   {
     "name": "folder: all its tracks, in order",
     "ok": true,
-    "info": "264 ms · Add to library and play|true · Added 20 tracks to library Undo"
+    "info": "265 ms · Add to library and play|true · Added 20 tracks to library Undo"
   },
   {
     "name": "it is not a library folder",

@@ -186,22 +186,25 @@ export const showSourcesTab = () => setLibTab("sources");
 
 const STATUS_KEY: Record<SourceInfo["status"], MessageKey> = { scanning: "src.status.scanning", ok: "src.status.ok", cant_read: "src.status.cantRead", offline: "src.status.offline", not_found: "src.status.notFound" };
 
-function SourceRow({ s }: { s: SourceInfo }) {
-  const problem = s.status === "cant_read" || isUnavailable(s);
+/** `dropped` (rc2-3): the source of files dropped from outside every library folder. No folder, so no path,
+    no Change location and no Locate: Rescan checks each file, Remove takes them all out of the library. */
+function SourceRow({ s, dropped }: { s: SourceInfo; dropped?: boolean }) {
+  const problem = !dropped && (s.status === "cant_read" || isUnavailable(s));
   const menu = useMenu();
+  const name = dropped ? t("src.dropped") : sourceName(s.path);
   // A2: every source, whatever its state: Rescan · Change location… · Remove… (count confirm)
   const entries: MenuEntry[] = [
     { id: "rescan", label: t("src.rescan"), icon: "rescan", disabled: s.status === "scanning", onSelect: () => void rescanSource(s) },
-    { id: "move", label: t("src.changeLocation"), icon: "folder", onSelect: () => void regrantSource(s) },
+    ...(dropped ? [] : [{ id: "move", label: t("src.changeLocation"), icon: "folder", onSelect: () => void regrantSource(s) } as MenuEntry]),
     { kind: "separator", id: "s" },
     { id: "remove", label: t("src.removeMenu"), destructive: true, onSelect: () => void removeSource(s) },
   ];
   return (
     <div className="source-row" data-problem={problem || undefined}>
-      <Icon name={s.status === "offline" ? "drive" : "folder"} size="md" />
+      <Icon name={dropped ? "note" : s.status === "offline" ? "drive" : "folder"} size="md" />
       <div className="source-text">
-        <span className="t-body source-name" dir="auto">{sourceName(s.path)}</span>
-        <span className="t-meta source-path" dir="ltr">{s.path}</span>
+        <span className="t-body source-name" dir="auto">{name}</span>
+        {dropped ? <span className="t-meta source-path">{t("src.dropped.note")}</span> : <span className="t-meta source-path" dir="ltr">{s.path}</span>}
         <span className="t-meta source-status">
           <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "rescan" : "check"} size="xs" />
           {t(STATUS_KEY[s.status])}
@@ -219,20 +222,21 @@ function SourceRow({ s }: { s: SourceInfo }) {
         ) : null}
       </div>
       {usingRealLibrary ? (
-        <IconButton icon="more" size="sm" className="source-more" label={t("src.more", { name: sourceName(s.path) })} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget, "end")} />
+        <IconButton icon="more" size="sm" className="source-more" label={t("src.more", { name })} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget, "end")} />
       ) : null}
-      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={sourceName(s.path)} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={name} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
     </div>
   );
 }
 
 export function SourcesList() {
-  const { sources } = useLibraryStatus();
+  const { sources, dropped } = useLibraryStatus();
   return (
     <div className="lib-list">
       {sources.map((s) => (
         <SourceRow key={s.id} s={s} />
       ))}
+      {dropped ? <SourceRow s={dropped} dropped /> : null}
       {usingRealLibrary ? (
         <span className="source-add">
           <Button variant="secondary" icon="plus" onClick={() => void pickAndAddFolder()}>{t("src.addFolder")}</Button>

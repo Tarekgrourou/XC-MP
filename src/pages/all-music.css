@@ -436,13 +436,10 @@
   cursor: default;
 }
 
-/* R7: the number cell is the row's art zone (▶ replaces the number); selected tints the text zone only */
+/* R7: the number cell is the row's art zone (▶ replaces the number); selected tints the whole row (rc2) */
 .tm-lead {
   align-self: stretch;
 }
 .tm-lead > .box-art {
   place-self: stretch;
-}
-.tm-row[aria-selected="true"] > .tm-lead {
-  background: var(--surface-panel);
 }

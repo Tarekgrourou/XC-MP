@@ -726,6 +726,45 @@ mod tests {
         assert_eq!(add_path(&mut t.c, &t.dir.join("none.wav")).unwrap(), Added::NotFound);
     }
 
+    /// rc2-3: the dropped-files source is listed under Sources while it holds tracks; Remove empties it, and a
+    /// library folder that contains the files adopts them (same ids, nothing twice).
+    #[test]
+    fn dropped_files_row() {
+        let mut t = setup("droprow");
+        assert!(scan::dropped(&t.c).unwrap().is_none(), "no row before a drop");
+        let out = t.dir.join("Many");
+        for i in 0..20u32 {
+            wav(&out.join(format!("{i:02}.wav")), 1000, &format!("m{i}"), "Many", "M");
+        }
+        let one = t.dir.join("One").join("o.wav");
+        wav(&one, 1000, "o", "One", "O");
+        std::fs::write(t.dir.join("One").join("x.opus"), "not decoded in v1").unwrap();
+        crate::dropped::add(&mut t.c, &[one.clone()], false, &|_, _| {}).unwrap();
+        let row = scan::dropped(&t.c).unwrap().expect("row after one file");
+        assert_eq!((row.path.as_str(), row.tracks), ("", 1));
+        crate::dropped::add(&mut t.c, &[out.clone(), t.dir.join("One").join("x.opus")], false, &|_, _| {}).unwrap();
+        let row = scan::dropped(&t.c).unwrap().unwrap();
+        assert_eq!((row.tracks, row.unsupported), (21, 1), "20 more playable, the Opus file skipped");
+        assert_eq!(scan::sources(&t.c).unwrap().len(), 1, "folder sources unchanged");
+        // the One folder becomes a library folder: its files leave the row, ids kept, nothing added twice
+        let o = t.id("o");
+        let folder = t.dir.join("One");
+        let s = scan::add_source(&t.c, &folder.to_string_lossy()).unwrap();
+        adopt_loose(&t.c, s, &folder.to_string_lossy()).unwrap();
+        let st = scan::scan_source(&mut t.c, s, &folder, false, &AtomicBool::new(false), &|_| {}).unwrap();
+        assert_eq!((st.added, t.id("o")), (0, o));
+        let row = scan::dropped(&t.c).unwrap().unwrap();
+        assert_eq!((row.tracks, row.unsupported), (20, 0));
+        // Remove on the row: its tracks leave the library, the row goes
+        let gone = scan::remove_source(&mut t.c, row.id).unwrap();
+        assert_eq!(gone.len(), 20);
+        assert!(scan::dropped(&t.c).unwrap().is_none());
+        assert_eq!(t.q("SELECT COUNT(*) FROM tracks WHERE title LIKE 'm%'"), 0);
+        // dropping again starts a new row
+        crate::dropped::add(&mut t.c, &[out.join("00.wav")], false, &|_, _| {}).unwrap();
+        assert_eq!(scan::dropped(&t.c).unwrap().unwrap().tracks, 1);
+    }
+
     #[test]
     fn dropped_files_join_the_library() {
         let mut t = setup("drop");
