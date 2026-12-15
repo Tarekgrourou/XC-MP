@@ -42,8 +42,8 @@ Use these references in order of authority:
 - Generate CSS variables from `tokens.json` at build time. Use token-backed `var()` references without fallbacks. Avoid raw hex, off-scale pixel values, and new shadows.
 - Take measurements from the registry and tokens. When the prototype and tokens disagree, the tokens win.
 - Bundle IBM Plex Sans and IBM Plex Sans Arabic locally.
-- Export the 24×24 SVG sprite from `ds-sprite.js` into the app’s icon system. Use that icon family throughout.
-- Use artwork from the user’s files. When an album has no artwork, show the disc placeholder on `surface.raised`.
+- Export the 24×24 SVG sprite from the 1.1 icon set [`xcmp-icons-1.1.svg`](docs/design/v1.1/icons/xcmp-icons-1.1.svg) (`npm run icons`) into the app’s icon system. Use that icon family throughout.
+- Use artwork from the user’s files. When an album has no artwork, show missing cover B: the title letter on larger tiles, a note glyph below that. Rules in [`GRAPHICS.md`](docs/design/v1.1/graphics/GRAPHICS.md).
 
 ### Final v1.0 decisions
 
