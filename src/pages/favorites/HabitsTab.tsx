@@ -3,16 +3,22 @@
 // Plays, Different tracks (n new), From favorites (hidden when narrow). When you listen: 7 × 24 grid, ink opacity
 // by plays, one sentence. Top artists, Top albums, Top genres; Loved, not played in 90 days (Play all / Add to
 // queue). Totals only (History is 1.2). Everything is computed on this PC.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { favorites, useFavVersion, type Habits, type HabitsPeriod } from "../../library/collections";
 import { library } from "../../library/client";
-import { player } from "../../library/player";
+import { player, usePlayingAlbum } from "../../library/player";
+import { actions } from "../../library/actions";
+import type { AlbumRow } from "../../library/albums";
 import { locale, num, t, type MessageKey } from "../../i18n";
 import { formatDate } from "../../i18n/format";
 import { navigate } from "../../shell/nav";
 import { Button, Segmented } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
-import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
+import { BoxArt, BoxText, EqBars, enterIsPrimary } from "../../ui/box";
+import { Menu } from "../../ui/Menu";
+import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
+import { AlbumArtLive, lengthParts } from "../albums/AlbumArt";
+import { albumMenu } from "../albums/AlbumGrid";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 
 const PERIODS: HabitsPeriod[] = ["days7", "days30", "months12", "all"];
@@ -68,7 +74,7 @@ function whenSentence(grid: number[][]): string | null {
   });
 }
 
-export function HabitsTab() {
+export function HabitsTab({ scrollRef }: { scrollRef: RefObject<HTMLElement | null> }) {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const favVersion = useFavVersion();
@@ -179,21 +185,7 @@ export function HabitsTab() {
           </Card>
           <Card title={t("hb.topAlbums")} className="hb-albums-card">
             {h?.topAlbums.length ? (
-              <ul className="hb-albums">
-                {h.topAlbums.map((a) => (
-                  <li key={a.id}>
-                    <button type="button" className="fv-tile" onClick={() => navigate("album", { albumId: a.id })}>
-                      <span className="fv-tile-art">
-                        <AlbumArtLive id={a.id} px={256} />
-                      </span>
-                      <span className="t-label fv-ellipsis" dir="auto">
-                        {a.title}
-                      </span>
-                      <span className="t-meta ho-muted">{t("home.rotation.plays", { n: a.playsIn })}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <TopAlbums albums={h.topAlbums} />
             ) : (
               <p className="t-meta ho-muted">{t("hb.none")}</p>
             )}
@@ -235,27 +227,83 @@ export function HabitsTab() {
               </span>
             }
           >
-            <ul className="hb-forgotten">
-              {h.forgotten.map((r) => (
-                <li key={r.id} className="hb-f-row">
-                  <span className="hb-f-art">{r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}</span>
-                  <span className="ho-line-text">
-                    <span className="t-body-strong ho-ellipsis" dir="auto">
-                      {r.title}
-                    </span>
-                    <span className="t-meta ho-muted ho-ellipsis" dir="auto">
-                      {r.artist ?? ""}
-                    </span>
-                    <span className="t-meta ho-muted ho-ellipsis">{r.last ? t("hb.last", { date: formatDate(r.last) }) : t("hb.never")}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {/* rc2-2: the shared TrackList row (hover, ▶ on the cover, ⋯ menu, double-click plays); Last played in the date column */}
+            <SimpleTrackList
+              id="hb-forgotten"
+              label={t("hb.forgotten", { d: 90 })}
+              size="double"
+              cols={["added", "time"]}
+              tracks={h.forgotten}
+              context={t("hb.forgotten", { d: 90 })}
+              scrollRef={scrollRef}
+              addedLabel={t("col.lastPlayed")}
+              addedOf={(r) => {
+                const last = (r as Habits["forgotten"][number]).last;
+                return last ? formatDate(last) : t("hb.never");
+              }}
+              dragOut
+              short
+            />
           </Card>
         ) : null}
         <p className="t-meta ho-muted hb-foot">{t("hb.foot", { p: 50, m: 4 })}</p>
       </div>
     </div>
+  );
+}
+
+/** rc2-2: Top albums as the Favorites album tile (Recently loved): the cover plays the album (▶ on hover or keyboard
+    focus), the title opens it, double-click and Enter open it, right-click is the album menu. Caption: plays in the period. */
+function TopAlbums({ albums }: { albums: (AlbumRow & { playsIn: number })[] }) {
+  const [hot, setHot] = useState(0);
+  const [ctx, setCtx] = useState<{ x: number; y: number; album: AlbumRow; opener: HTMLElement } | null>(null);
+  const playingAlbum = usePlayingAlbum();
+  return (
+    <ul className="hb-albums">
+      {albums.map((a) => {
+        const open = () => navigate("album", { albumId: a.id });
+        const now = playingAlbum === a.id;
+        return (
+          <li key={a.id}>
+            <div
+              className="fv-tile"
+              role="group"
+              tabIndex={0}
+              aria-label={a.title}
+              data-box="album"
+              data-playing={now || undefined}
+              onPointerEnter={() => setHot(a.id)}
+              onPointerLeave={() => setHot(0)}
+              onFocus={() => setHot(a.id)}
+              onBlur={() => setHot(0)}
+              onKeyDown={(e) => enterIsPrimary(e, open)}
+              onDoubleClick={(e) => {
+                if ((e.target as HTMLElement).closest(".box-play")) return;
+                open();
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setCtx({ x: e.clientX, y: e.clientY, album: a, opener: e.currentTarget as HTMLElement });
+              }}
+            >
+              <BoxArt shape="tile" className="fv-tile-art" active={hot === a.id} playable={!a.offline} play={() => void actions.playGroup("album", a.id, a.title, "play")} label={t("row.play", { title: a.title })}>
+                <AlbumArtLive id={a.id} px={256} />
+              </BoxArt>
+              <BoxText onClick={(e) => (!e.ctrlKey && !e.metaKey && !e.shiftKey ? open() : undefined)}>
+                <span className="fv-line">
+                  <span className="t-label fv-ellipsis box-title" dir="auto">
+                    {a.title}
+                  </span>
+                  {now ? <EqBars /> : null}
+                </span>
+                <span className="t-meta ho-muted fv-ellipsis">{t("home.rotation.plays", { n: a.playsIn })}</span>
+              </BoxText>
+            </div>
+          </li>
+        );
+      })}
+      {ctx ? <Menu entries={albumMenu(ctx.album)} anchor={{ x: ctx.x, y: ctx.y }} label={t("ctx.label", { name: ctx.album.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+    </ul>
   );
 }
 

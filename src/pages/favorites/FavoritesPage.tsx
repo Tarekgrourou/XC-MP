@@ -107,7 +107,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
           {header()}
           <CommandBar label={t("fv.tabs")} fitKey={fitKey} tabs={tabs} />
           <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-            {sum === null ? null : tab === "habits" ? <HabitsTab /> : nothing ? <Empty /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
+            {sum === null ? null : tab === "habits" ? <HabitsTab scrollRef={scrollRef} /> : nothing ? <Empty /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
           </div>
         </>
       )}

@@ -303,30 +303,6 @@
   gap: var(--space-300);
 }
 
-/* Loved, not played in 90 days */
-.hb-forgotten {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--home-group-min) * 0.6), 1fr));
-  gap: var(--space-300) var(--space-400);
-}
-.hb-f-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-300);
-  min-inline-size: 0;
-}
-/* 32 px art (the rule went with the old Top rated rows in L3; restored L5) */
-.hb-f-art {
-  flex: none;
-  inline-size: var(--art-xs);
-  block-size: var(--art-xs);
-}
-.hb-f-art .xc-art {
-  border-radius: var(--radius-xs);
-}
 .hb-foot {
   margin: 0;
 }
