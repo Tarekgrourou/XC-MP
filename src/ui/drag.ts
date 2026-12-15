@@ -5,7 +5,7 @@
 // Sources call `beginDrag` from onPointerDown. Targets are elements with `data-drop="<kind>:<id>"` (whole-element
 // targets: a playlist, the queue) or `data-drop-list="<name>"` with rows marked `data-drop-index` (insertion
 // targets: the line goes above / below the row under the pointer).
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 export interface DragPayload {
   /** what is dragged: tracks (ids resolved on drop), or one row of an ordered list */
@@ -15,6 +15,8 @@ export interface DragPayload {
   /** "rows": the list it belongs to and the positions moved */
   list?: string;
   positions?: number[];
+  /** shown at the pointer instead of the label chip (the lifted Pinned tile, CR-19) */
+  preview?: { node: ReactNode; width: number; height: number };
 }
 
 export interface DropHit {
@@ -32,7 +34,7 @@ interface DragState {
   y: number;
   hit: DropHit | null;
   /** the line for insertion lists: its rect in viewport coordinates */
-  line: { left: number; top: number; width: number } | null;
+  line: { left: number; top: number; width: number; height?: number } | null;
 }
 
 let state: DragState | null = null;
@@ -70,6 +72,15 @@ function locate(x: number, y: number, payload: DragPayload): Pick<DragState, "hi
   if (!row) return { hit: null, line: null };
   const r = row.getBoundingClientRect();
   const i = Number(row.dataset.dropIndex);
+  // grids (data-drop-axis="x", the Pinned grid): a vertical bar before / after the tile, in reading order
+  if (list.dataset.dropAxis === "x") {
+    const rtl = getComputedStyle(list).direction === "rtl";
+    const after = rtl ? x < r.left + r.width / 2 : x > r.left + r.width / 2;
+    const edge = after !== rtl ? r.right : r.left;
+    const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+    const mid = edge + (after !== rtl ? gap / 2 : -gap / 2);
+    return { hit: { target: name, index: after ? i + 1 : i }, line: { left: mid, top: r.top, width: 0, height: r.height } };
+  }
   const below = y > r.top + r.height / 2;
   return { hit: { target: name, index: below ? i + 1 : i }, line: { left: lr.left, width: lr.width, top: below ? r.bottom : r.top } };
 }
