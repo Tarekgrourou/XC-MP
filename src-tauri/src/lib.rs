@@ -26,6 +26,7 @@ pub mod retag;
 pub mod scan;
 pub mod tags;
 pub mod trash;
+pub mod dropped;
 
 use library::{Library, Row, SortSpec, ViewInfo};
 use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
@@ -146,6 +147,8 @@ struct Status {
     sources: Vec<SourceInfo>,
     scanning: Option<Progress>,
     paused: bool,
+    /// playable tracks that lie in no library folder (dropped files)
+    loose: i64,
 }
 
 #[derive(serde::Serialize)]
@@ -162,6 +165,7 @@ fn library_status(st: State<AppState>) -> Res<Status> {
     let c = db::open_reader(st.lib.db_path()).map_err(err)?;
     Ok(Status {
         total: st.lib.total(),
+        loose: remove::loose_count(&c).map_err(err)?,
         sources: scan::sources(&c).map_err(err)?,
         scanning: st.progress.lock().unwrap().clone(),
         paused: st.paused.load(Ordering::Relaxed),
@@ -335,6 +339,28 @@ fn library_delete_files(app: tauri::AppHandle, st: State<AppState>, ids: Vec<i64
     if !rep.recycled.is_empty() {
         st.player.forget(&rep.recycled);
         st.lib.rebuild().map_err(err)?;
+        let _ = app.emit("library-changed", st.lib.total());
+    }
+    Ok(rep)
+}
+
+/// Files and folders dropped on the window join the library and play, or go to Up next (`queue`).
+#[tauri::command(rename_all = "camelCase", async)]
+fn library_drop(app: tauri::AppHandle, st: State<AppState>, paths: Vec<PathBuf>, queue: bool, first_run: bool) -> Res<dropped::DropReport> {
+    let mut c = db::open(st.lib.db_path()).map_err(err)?;
+    let rep = dropped::add(&mut c, &paths, first_run, &|done, total| {
+        let _ = app.emit("drop-progress", (done, total));
+    })
+    .map_err(err)?;
+    // before the index is rebuilt (most of a second at 100k): the player reads the database itself
+    if queue {
+        st.player.add(&rep.ids, false);
+    } else if !rep.ids.is_empty() {
+        st.player.play_ids(rep.ids.clone(), 0, rep.name.clone());
+    }
+    if !rep.added.is_empty() {
+        st.lib.rebuild().map_err(err)?;
+        st.player.refresh_now();
         let _ = app.emit("library-changed", st.lib.total());
     }
     Ok(rep)
@@ -1146,7 +1172,7 @@ pub fn run() {
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
-            library_remove_impact, library_remove, library_excluded, library_restore, library_delete_impact, library_delete_files])
+            library_remove_impact, library_remove, library_excluded, library_restore, library_delete_impact, library_delete_files, library_drop])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

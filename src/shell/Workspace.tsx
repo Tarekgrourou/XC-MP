@@ -11,7 +11,7 @@ import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { PlaylistPage } from "../pages/playlists/PlaylistPage";
 import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
 import { GroupPage } from "../pages/group/GroupPage";
-import { useLibraryStatus } from "../library/status";
+import { firstRunOf, useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
 import { PAGE_TITLES, useNav } from "./nav";
@@ -23,14 +23,14 @@ export function Workspace() {
   const scrollRef = useRef<HTMLElement>(null);
   const status = useLibraryStatus();
   // S-01 / S-03 replace the workspace content (title bar, sidebar and playback bar stay).
-  if (status.loaded && status.sources.length === 0) {
+  if (firstRunOf(status)) {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <FirstRun />
       </main>
     );
   }
-  const playable = status.sources.reduce((n, s) => n + s.tracks, 0);
+  const playable = status.sources.reduce((n, s) => n + s.tracks, status.loose);
   if (status.loaded && !status.scanning && playable === 0) {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>

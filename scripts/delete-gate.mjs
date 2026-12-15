@@ -18,7 +18,7 @@ const out = resolve(root, "docs/verification/delete");
 mkdirSync(out, { recursive: true });
 mkdirSync(work, { recursive: true });
 const dbPath = resolve(work, "delete.db");
-for (const f of readdirSync(work)) if (f.startsWith("delete.")) rmSync(join(work, f), { force: true });
+for (const f of readdirSync(work)) if (f.startsWith("delete.")) rmSync(join(work, f), { recursive: true, force: true });
 rmSync(lib, { recursive: true, force: true });
 
 // copies: whole album folders of the test library, until there are at least 80 files

@@ -1,4 +1,5 @@
 // App shell: title bar · sidebar (or rail) · workspace · right panel (dock or drawer) · playback bar.
+import { FileDrop } from "./FileDrop";
 import { SkippedHost } from "./SkippedFiles";
 import { t } from "../i18n";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -103,6 +104,7 @@ export function Shell() {
       <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
       <SearchPalette />
       <DragLayer />
+      <FileDrop />
       <SettingsHost />
       <FullScreenPlayer />
       <ConfirmHost />

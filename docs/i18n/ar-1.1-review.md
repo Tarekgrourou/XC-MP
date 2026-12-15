@@ -437,3 +437,16 @@ Generated 2026-12-07 from branch `1.1` against `main`: 350 new keys and 11 keys 
 | `del.why.noBin` | "Can’t go to the Recycle Bin: it is off for this drive, or too small for the file" | "لا يمكن نقله إلى سلة المحذوفات: السلة معطّلة لهذا القرص أو أصغر من الملف" |
 | `del.why.notFound` | "File not found" | "الملف غير موجود" |
 | `del.why.failed` | "Windows couldn’t move it" | "تعذّر على Windows نقله" |
+
+## Drop adds to library (Stage D)
+
+| Key | English | Arabic (draft) |
+|---|---|---|
+| `drop.hint` | "Add to library and play" | "إضافة إلى المكتبة وتشغيل" |
+| `drop.hintQueue` | "Add to library and queue" | "إضافة إلى المكتبة وقائمة الانتظار" |
+| `drop.hintFirst` | "Add to library" | "إضافة إلى المكتبة" |
+| `drop.progress` | "Adding to the library: {done} of {n}" | "جارٍ الإضافة إلى المكتبة: {done} من {n}" |
+| `drop.added` | { one: "Added {n} track to library", other: "Added {n} tracks to library" } | p(tracks, "أُضيفت إلى المكتبة: {x}") |
+| `drop.exists` | { one: "{n} already in library", other: "{n} already in library" } | p(tracks, "موجود في المكتبة: {x}") |
+| `drop.none` | "No music files found" | "لم يُعثر على ملفات موسيقى" |
+| `drop.failed` | "Couldn’t add the dropped files" | "تعذّرت إضافة الملفات" |

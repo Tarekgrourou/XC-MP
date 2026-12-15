@@ -5,7 +5,7 @@
 //!   its id, rating, favorite, added date; `excluded_slots` keeps its playlist positions. Plays stay in `play_events`
 //!   under the old id, and `removed_tracks` keeps the length, artist, album and genres of those plays for Habits.
 //! - `add_path` / `add_paths`: one file into the library without walking a folder, inside a source or outside all of
-//!   them. An excluded path comes back with its old id. Restore uses it; so will dropped files (Stage D).
+//!   them. An excluded path comes back with its old id. Restore uses it; so do dropped files (dropped.rs).
 //! - Ids are never used twice (`track_id_floor`, see db.rs v9).
 
 use crate::collections::set_positions;
@@ -45,6 +45,12 @@ fn arr(ids: &[i64]) -> Rc<Vec<Value>> {
 
 pub fn find_loose(c: &Connection) -> R<Option<i64>> {
     c.query_row("SELECT id FROM sources WHERE kind = 'files'", [], |r| r.get(0)).optional()
+}
+
+/// Playable tracks that lie in no library folder.
+pub fn loose_count(c: &Connection) -> R<i64> {
+    let Some(id) = find_loose(c)? else { return Ok(0) };
+    c.query_row("SELECT COUNT(*) FROM tracks WHERE source_id = ?1 AND unsupported = 0", [id], |r| r.get(0))
 }
 
 /// The hidden source of files that lie in no library folder. Created when first needed; never listed or watched.
@@ -718,6 +724,48 @@ mod tests {
         std::fs::write(&txt, "x").unwrap();
         assert_eq!(add_path(&mut t.c, &txt).unwrap(), Added::NotAudio);
         assert_eq!(add_path(&mut t.c, &t.dir.join("none.wav")).unwrap(), Added::NotFound);
+    }
+
+    #[test]
+    fn dropped_files_join_the_library() {
+        let mut t = setup("drop");
+        let out = t.dir.join("Out");
+        wav(&out.join("b.wav"), 1000, "ob", "Out", "O");
+        wav(&out.join("A.wav"), 1000, "oa", "Out", "O");
+        wav(&out.join("sub").join("c.wav"), 1000, "oc", "Out", "O");
+        std::fs::write(out.join("cover.jpg"), "x").unwrap();
+        std::fs::write(out.join("list.m3u"), "x").unwrap();
+        let before: Vec<_> = walkdir::WalkDir::new(&t.dir).into_iter().flatten().filter(|e| e.path().starts_with(&out)).map(|e| (e.path().to_path_buf(), std::fs::metadata(e.path()).unwrap().modified().unwrap(), std::fs::read(e.path()).ok())).collect();
+        let (a1, a2) = (t.id("a1"), t.id("a2"));
+        let a = t.root().join("A");
+        t.remove(&[a2]);
+        // a folder, a file in it again, a library file, an excluded one, a file that is not music
+        let drop = [out.clone(), out.join("b.wav"), a.join("1.wav"), a.join("2.wav"), out.join("cover.jpg")];
+        let rep = crate::dropped::add(&mut t.c, &drop, false, &|_, _| {}).unwrap();
+        let (oa, ob, oc) = (t.id("oa"), t.id("ob"), t.id("oc"));
+        assert_eq!(rep.ids, vec![oa, ob, oc, a1, a2]);
+        assert_eq!(rep.added, vec![oa, ob, oc, a2], "the drop wins over the exclusion");
+        assert_eq!((rep.exists, rep.name.as_str(), loose_count(&t.c).unwrap()), (1, t.dir.file_name().unwrap().to_str().unwrap(), 3));
+        assert_eq!(t.q("SELECT COUNT(*) FROM excluded"), 0);
+        assert_eq!(scan::sources(&t.c).unwrap().len(), 1, "a dropped folder is no library folder");
+        // a rescan keeps them
+        t.scan();
+        assert!(!scan_loose(&mut t.c).unwrap());
+        assert_eq!(t.q("SELECT COUNT(*) FROM tracks WHERE missing = 0"), 7);
+        // the same drop again adds nothing
+        let again = crate::dropped::add(&mut t.c, &drop, false, &|_, _| {}).unwrap();
+        assert_eq!((again.added.len(), again.exists, again.ids), (0, 5, rep.ids.clone()));
+        // undo: only what the drop added, and it stays out
+        t.remove(&rep.added);
+        t.scan();
+        scan_loose(&mut t.c).unwrap();
+        assert_eq!((t.q("SELECT COUNT(*) FROM tracks"), t.q("SELECT COUNT(*) FROM excluded")), (3, 4));
+        // first run: folders are handed back, files are added
+        let first = crate::dropped::add(&mut t.c, &[out.clone(), out.join("sub").join("c.wav")], true, &|_, _| {}).unwrap();
+        assert_eq!((first.added, first.folders.len(), first.name.as_str()), (vec![oc], 1, "sub"));
+        for (p, m, bytes) in before {
+            assert_eq!((p.metadata().unwrap().modified().unwrap(), std::fs::read(&p).ok()), (m, bytes), "nothing on disk changed");
+        }
     }
 
     #[test]

@@ -1,0 +1,102 @@
+[
+  {
+    "name": "first run shows Add your music",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "one file: added and played",
+    "ok": true,
+    "info": "274 ms · Add to library|true · Added 1 track to library Undo"
+  },
+  {
+    "name": "the library opens without library folders",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "library folder scanned beside it",
+    "ok": true,
+    "info": "19"
+  },
+  {
+    "name": "folder: all its tracks, in order",
+    "ok": true,
+    "info": "264 ms · Add to library and play|true · Added 20 tracks to library Undo"
+  },
+  {
+    "name": "it is not a library folder",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "its tracks are in Songs and have covers",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "duplicates are counted, the new one is added",
+    "ok": true,
+    "info": "Added 1 track to library · 2 already in library Undo"
+  },
+  {
+    "name": "only a duplicate: it plays, no Undo",
+    "ok": true,
+    "info": "1 already in library"
+  },
+  {
+    "name": "no music: nothing changes",
+    "ok": true,
+    "info": "No music files found"
+  },
+  {
+    "name": "on the queue: added to Up next, playback goes on",
+    "ok": true,
+    "info": "Add to library and queue|true · Added 1 track to library Undo"
+  },
+  {
+    "name": "removed first",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "a removed file comes back with its old id",
+    "ok": true,
+    "info": "Added 1 track to library Undo"
+  },
+  {
+    "name": "a rescan keeps every dropped file",
+    "ok": true,
+    "info": "41 tracks"
+  },
+  {
+    "name": "folder and a duplicate",
+    "ok": true,
+    "info": "Added 20 tracks to library · 1 already in library Undo"
+  },
+  {
+    "name": "Undo removes only what this drop added",
+    "ok": true,
+    "info": "Removed 20 tracks from the library"
+  },
+  {
+    "name": "after Undo a rescan adds nothing back",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Arabic",
+    "ok": true,
+    "info": "أُضيفت إلى المكتبة: 20 أغنية · موجود في المكتبة: أغنية واحدة تراجع"
+  },
+  {
+    "name": "Open with plays and adds nothing; the restart keeps the library",
+    "ok": true,
+    "info": "41 tracks"
+  },
+  {
+    "name": "files on disk are untouched",
+    "ok": true,
+    "info": ""
+  }
+]
