@@ -1,7 +1,7 @@
-// Artist page (CR-09, G4 04–05): header on top (monogram, eyebrow, name, meta line, actions; bottom-aligned per
-// D-03) → main column: Top tracks as song cards (by plays; hidden with no play history), Discography split into
-// Albums · EPs & Singles · Appears on (release-type tag; no tag → Albums), All tracks virtualized in place with
-// Sort → side column on the end: In your library, Your listening (below the main column when narrow).
+// Artist page (R2): header band (monogram, eyebrow, name, meta line, actions; bottom-aligned per D-03), then full
+// width: Top tracks as song cards (by plays; hidden with no play history), Discography split into Albums · EPs &
+// Singles · Appears on (release-type tag; no tag → Albums), All tracks virtualized in place with Sort, About (In your
+// library · Your listening).
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import { artists, type ArtistDetail } from "../../library/artists";
@@ -22,7 +22,7 @@ import { PinButton } from "../../ui/PinButton";
 import { AlbumArtLive } from "../albums/AlbumArt";
 import { AlbumGrid } from "../albums/AlbumGrid";
 import { formatLength } from "../albums/AlbumTracklist";
-import { DetailCard, Facts, ordinal, whenPlayed } from "../detail/DetailParts";
+import { AboutRow, DetailCard, DetailHeader, Facts, ordinal, whenPlayed } from "../detail/DetailParts";
 import { ArtistAvatar } from "./ArtistAvatar";
 import { ArtistTracks } from "./ArtistTracks";
 import "./artists.css";
@@ -61,11 +61,11 @@ export function ArtistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, [entry, scrollRef]);
-  // side column beside the main one only while the main column keeps the workspace minimum
+  // Top tracks: 3 song cards across, 2 when the page is narrower than the workspace minimum
   useLayoutEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < cssPx("--panel-w-min") + cssPx("--space-600") + cssPx("--workspace-w-min")));
+    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < cssPx("--workspace-w-min")));
     ro.observe(el);
     return () => ro.disconnect();
   }, [artist !== undefined]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,12 +84,9 @@ export function ArtistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
         ["appears", "artist.sec.appears", extra.appears],
       ]
     : [];
-  const side = extra ? <ArtistSide extra={extra} /> : null;
   return (
-    <div className="page ar-detail">
+    <div ref={bodyRef} className="page ar-detail dh-page">
       <ArtistHeader artist={artist} extra={extra} />
-      <div ref={bodyRef} className="ar-body" data-narrow={narrow || undefined}>
-        <div className="ar-main">
           {extra?.top.length ? <TopTracks tracks={extra.top} name={artist.name} narrow={narrow} /> : null}
           {sections.some(([, , l]) => l.length) ? (
             <section aria-labelledby="ar-disc">
@@ -110,14 +107,12 @@ export function ArtistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
             </section>
           ) : null}
           {artist.tracks > 0 ? <ArtistTracks artistId={artist.id} name={artist.name} total={extra?.tracks ?? artist.tracks} scrollRef={scrollRef} changed={changed} /> : null}
-        </div>
-        {side ? <aside className="ar-side">{side}</aside> : null}
-      </div>
+          {extra ? <ArtistAbout extra={extra} /> : null}
     </div>
   );
 }
 
-/** Header: monogram · "Artist" eyebrow · name · meta line · actions (bottom-aligned, D-03). */
+/** Header band: monogram · "Artist" eyebrow · name · meta line · actions (bottom-aligned, D-03). */
 function ArtistHeader({ artist, extra }: { artist: ArtistDetail; extra: ArtistExtra | null }) {
   const menu = useMenu();
   const off = !player.available;
@@ -138,17 +133,15 @@ function ArtistHeader({ artist, extra }: { artist: ArtistDetail; extra: ArtistEx
         .join(" · ")
     : t("artists.row.tracks", { n: artist.tracks });
   return (
-    <header className="ar-head">
-      <ArtistAvatar name={artist.name} size="md" />
-      <div className="ar-head-text">
-        <span className="t-caption ar-eyebrow">{t("artist.eyebrow")}</span>
-        <h1 className="t-display ar-title" dir="auto">
-          {artist.name}
-        </h1>
-        <p className="t-meta ar-counts" dir="auto">
-          {meta}
-        </p>
-        <div className="al-actions" role="toolbar" aria-label={t("artist.actions")}>
+    <DetailHeader
+      art={<ArtistAvatar name={artist.name} size="md" />}
+      round
+      eyebrow={t("artist.eyebrow")}
+      title={artist.name}
+      meta={[<span dir="auto">{meta}</span>]}
+      actionsLabel={t("artist.actions")}
+      actions={
+        <>
           <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
             {t("album.play")}
           </Button>
@@ -161,14 +154,17 @@ function ArtistHeader({ artist, extra }: { artist: ArtistDetail; extra: ArtistEx
           <Button variant="secondary" size="md" disabled={off} onClick={() => play("queue")}>
             {t("album.addToQueue")}
           </Button>
-          <span className="al-actions-div" aria-hidden />
+        </>
+      }
+      icons={
+        <>
           <FavoriteButton kind="artist" id={artist.id} on={artist.favorite} name={artist.name} size="md" disabled={!actions.available} />
           <PinButton kind="artist" id={artist.id} />
           <IconButton icon="more" size="md" label={t("album.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
           {menu.state ? <Menu entries={more} anchor={menu.state.anchor} label={t("album.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-        </div>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }
 
@@ -215,7 +211,8 @@ function TopTracks({ tracks, name, narrow }: { tracks: TrackRow[]; name: string;
   );
 }
 
-function ArtistSide({ extra }: { extra: ArtistExtra }) {
+/** About row: In your library · Your listening. */
+function ArtistAbout({ extra }: { extra: ArtistExtra }) {
   const years = extra.yearFrom ? (extra.yearTo && extra.yearTo !== extra.yearFrom ? `${extra.yearFrom}–${extra.yearTo}` : String(extra.yearFrom)) : undefined;
   const formats = extra.formats.length ? (
     <span className="ar-formats">
@@ -228,7 +225,7 @@ function ArtistSide({ extra }: { extra: ArtistExtra }) {
   ) : undefined;
   const most = extra.mostPlayed;
   return (
-    <>
+    <AboutRow id="ar-about">
       <DetailCard title={t("artist.inLibrary")}>
         <Facts
           rows={[
@@ -259,6 +256,6 @@ function ArtistSide({ extra }: { extra: ArtistExtra }) {
           />
         </DetailCard>
       ) : null}
-    </>
+    </AboutRow>
   );
 }

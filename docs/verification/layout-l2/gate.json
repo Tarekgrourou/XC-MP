@@ -1,0 +1,453 @@
+{
+  "when": "2026-12-15T11:10:57.049Z",
+  "table": [
+    {
+      "size": "1920q",
+      "page": "Album",
+      "item": "Shut Down, Volume 2 · 12 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1276
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 4,
+      "pageH": 1324,
+      "contentH": 1324,
+      "fillBelowPage": 0,
+      "h1": "Shut Down, Volume 2"
+    },
+    {
+      "size": "1920q",
+      "page": "Artist",
+      "item": "John Maus · 65 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1276
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 5,
+      "pageH": 3366,
+      "contentH": 3366,
+      "fillBelowPage": 0,
+      "h1": "John Maus"
+    },
+    {
+      "size": "1920q",
+      "page": "Playlist",
+      "item": "14 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1276
+      },
+      "about": 3,
+      "aboutRows": 1,
+      "blocks": 3,
+      "pageH": 1092,
+      "contentH": 1092,
+      "fillBelowPage": 0,
+      "h1": "New playlist"
+    },
+    {
+      "size": "1920q",
+      "page": "Genre",
+      "item": "Rock",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1276
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 2068,
+      "contentH": 2068,
+      "fillBelowPage": 0,
+      "h1": "Rock"
+    },
+    {
+      "size": "1920q",
+      "page": "Decade",
+      "item": "2010s",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1276
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 5748,
+      "contentH": 5748,
+      "fillBelowPage": 0,
+      "h1": "2010s"
+    },
+    {
+      "size": "1920q",
+      "page": "Favorites Overview",
+      "item": "",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1276
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 6,
+      "pageH": 1006,
+      "contentH": 1006,
+      "fillBelowPage": 0,
+      "h1": "24 loved tracks · 29 rated"
+    },
+    {
+      "size": "1440",
+      "page": "Album",
+      "item": "Shut Down, Volume 2 · 12 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 4,
+      "pageH": 1329,
+      "contentH": 1329,
+      "fillBelowPage": 0,
+      "h1": "Shut Down, Volume 2"
+    },
+    {
+      "size": "1440",
+      "page": "Artist",
+      "item": "John Maus · 65 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 5,
+      "pageH": 3371,
+      "contentH": 3371,
+      "fillBelowPage": 0,
+      "h1": "John Maus"
+    },
+    {
+      "size": "1440",
+      "page": "Playlist",
+      "item": "14 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 3,
+      "aboutRows": 1,
+      "blocks": 3,
+      "pageH": 1092,
+      "contentH": 1092,
+      "fillBelowPage": 0,
+      "h1": "New playlist"
+    },
+    {
+      "size": "1440",
+      "page": "Genre",
+      "item": "Rock",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 2563,
+      "contentH": 2563,
+      "fillBelowPage": 0,
+      "h1": "Rock"
+    },
+    {
+      "size": "1440",
+      "page": "Decade",
+      "item": "2010s",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 6809,
+      "contentH": 6809,
+      "fillBelowPage": 0,
+      "h1": "2010s"
+    },
+    {
+      "size": "1440",
+      "page": "Favorites Overview",
+      "item": "",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 6,
+      "pageH": 1007,
+      "contentH": 1007,
+      "fillBelowPage": 0,
+      "h1": "24 loved tracks · 29 rated"
+    },
+    {
+      "size": "1100",
+      "page": "Album",
+      "item": "Shut Down, Volume 2 · 12 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 784
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 4,
+      "pageH": 1339,
+      "contentH": 1339,
+      "fillBelowPage": 0,
+      "h1": "Shut Down, Volume 2"
+    },
+    {
+      "size": "1100",
+      "page": "Artist",
+      "item": "John Maus · 65 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 784
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 5,
+      "pageH": 3622,
+      "contentH": 3622,
+      "fillBelowPage": 0,
+      "h1": "John Maus"
+    },
+    {
+      "size": "1100",
+      "page": "Playlist",
+      "item": "14 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 784
+      },
+      "about": 3,
+      "aboutRows": 2,
+      "blocks": 3,
+      "pageH": 1214,
+      "contentH": 1214,
+      "fillBelowPage": 0,
+      "h1": "New playlist"
+    },
+    {
+      "size": "1100",
+      "page": "Genre",
+      "item": "Rock",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 784
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 3580,
+      "contentH": 3580,
+      "fillBelowPage": 0,
+      "h1": "Rock"
+    },
+    {
+      "size": "1100",
+      "page": "Decade",
+      "item": "2010s",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 784
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 10482,
+      "contentH": 10482,
+      "fillBelowPage": 0,
+      "h1": "2010s"
+    },
+    {
+      "size": "1100",
+      "page": "Favorites Overview",
+      "item": "",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 784
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 6,
+      "pageH": 1004,
+      "contentH": 1004,
+      "fillBelowPage": 0,
+      "h1": "24 loved tracks · 29 rated"
+    },
+    {
+      "size": "ar1440",
+      "page": "Album",
+      "item": "Shut Down, Volume 2 · 12 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 4,
+      "pageH": 1329,
+      "contentH": 1329,
+      "fillBelowPage": 0,
+      "h1": "Shut Down, Volume 2"
+    },
+    {
+      "size": "ar1440",
+      "page": "Artist",
+      "item": "John Maus · 65 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 2,
+      "aboutRows": 1,
+      "blocks": 5,
+      "pageH": 3371,
+      "contentH": 3371,
+      "fillBelowPage": 0,
+      "h1": "John Maus"
+    },
+    {
+      "size": "ar1440",
+      "page": "Playlist",
+      "item": "14 tracks",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 3,
+      "aboutRows": 1,
+      "blocks": 3,
+      "pageH": 1092,
+      "contentH": 1092,
+      "fillBelowPage": 0,
+      "h1": "New playlist"
+    },
+    {
+      "size": "ar1440",
+      "page": "Genre",
+      "item": "Rock",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 2563,
+      "contentH": 2563,
+      "fillBelowPage": 0,
+      "h1": "Rock"
+    },
+    {
+      "size": "ar1440",
+      "page": "Decade",
+      "item": "2010s",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 3,
+      "pageH": 6809,
+      "contentH": 6809,
+      "fillBelowPage": 0,
+      "h1": "2010s"
+    },
+    {
+      "size": "ar1440",
+      "page": "Favorites Overview",
+      "item": "",
+      "problems": "",
+      "band": {
+        "art": 160,
+        "bottomDelta": 0,
+        "width": 1124
+      },
+      "about": 0,
+      "aboutRows": 0,
+      "blocks": 6,
+      "pageH": 1007,
+      "contentH": 1007,
+      "fillBelowPage": 0,
+      "h1": "24 أغنية محبوبة · 29 مقيّمة"
+    }
+  ],
+  "loved": {
+    "visible": 8,
+    "total": 24,
+    "rowH": 56,
+    "firstRowTop": 288,
+    "bandH": 160,
+    "viewport": 772
+  },
+  "bandTabs": {
+    "overview": true,
+    "loved": true,
+    "habits": true
+  },
+  "problems": [
+    "1440 Loved & rated: 8 rows without scrolling (needs 10)"
+  ]
+}

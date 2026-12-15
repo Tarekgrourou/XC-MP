@@ -259,6 +259,7 @@ export const ar: Catalogue = {
   "album.appearsOn": "{artist} · مشاركة",
   "detail.openArtist": "فتح صفحة الفنان",
   "detail.col.plays": "تشغيل",
+  "detail.about": "حول",
   "detail.details": "التفاصيل",
   "detail.format": "الصيغة",
   "detail.bitDepth": "عمق البت",

@@ -1,30 +1,83 @@
-// CR-09 detail pages (Album, Playlist): info column on the start side + main column, the info cards (Details,
-// Your listening, In your playlists, Top artists, Quality mix) and small value helpers.
-// The info column narrows (art-xl wide) when the main column would drop below the workspace minimum: with the
-// queue open or at 1100 (G4 02, 03, 07).
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+// R2 detail template (Album, Playlist, Artist, Genre, Decade, Favorites): a full-width header band (DetailHeader)
+// and an About row of fact cards (AboutRow), plus the cards (Details, Your listening, In your playlists, Top artists,
+// Quality mix) and small value helpers. No column beside content of unknown length (R2, R4).
+import { Children, Fragment, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { formatClock, formatDate } from "../../i18n/format";
+import { useBreakpoint } from "../../shell/breakpoints";
 import { Icon } from "../../ui/Icon";
 import "./detail.css";
 
-const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-
-export function DetailLayout({ info, children, className }: { info: ReactNode | ((narrow: boolean) => ReactNode); children: ReactNode | ((narrow: boolean) => ReactNode); className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < cssPx("--panel-w-min") + cssPx("--space-800") + cssPx("--workspace-w-min")));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+/** Header band: art slot (--art-lg; --art-md under 1100) · eyebrow · title · meta · actions | icons · optional second row.
+ *  Bottom-aligned to the art (D-03). `heading` replaces the h1 (playlist rename field). */
+export function DetailHeader(p: {
+  art: ReactNode;
+  round?: boolean;
+  eyebrow: string;
+  title?: ReactNode;
+  heading?: ReactNode;
+  titleId?: string;
+  meta?: ReactNode[];
+  below?: ReactNode;
+  actionsLabel: string;
+  actions: ReactNode;
+  icons?: ReactNode;
+  extra?: ReactNode;
+}) {
+  const narrow = useBreakpoint().mode === "rail";
+  const meta = (p.meta ?? []).filter((m) => m !== null && m !== undefined && m !== false && m !== "");
   return (
-    <div ref={ref} className={`dt ${className ?? ""}`} data-narrow={narrow || undefined}>
-      <aside className="dt-info">{typeof info === "function" ? info(narrow) : info}</aside>
-      <div className="dt-main">{typeof children === "function" ? children(narrow) : children}</div>
-    </div>
+    <header className="dh" data-narrow={narrow || undefined}>
+      <div className="dh-art" data-round={p.round || undefined}>
+        {p.art}
+      </div>
+      <div className="dh-text">
+        <span className="t-caption dh-eyebrow">{p.eyebrow}</span>
+        {p.heading ?? (
+          <h1 id={p.titleId} className="t-display dh-title" dir="auto">
+            {p.title}
+          </h1>
+        )}
+        {meta.length ? (
+          <p className="t-meta dh-meta">
+            {meta.map((m, i) => (
+              <Fragment key={i}>
+                {i ? (
+                  <span className="dh-dot" aria-hidden>
+                    ·
+                  </span>
+                ) : null}
+                {m}
+              </Fragment>
+            ))}
+          </p>
+        ) : null}
+        {p.below}
+        <div className="dh-actions" role="toolbar" aria-label={p.actionsLabel}>
+          {p.actions}
+          {p.icons ? (
+            <>
+              <span className="dh-div" aria-hidden />
+              {p.icons}
+            </>
+          ) : null}
+        </div>
+        {p.extra ? <div className="dh-extra">{p.extra}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+/** "About": the page's fact cards side by side (auto-fit, --panel-w-min each), equal height in a row; stacks when narrow. */
+export function AboutRow({ id, children }: { id: string; children: ReactNode }) {
+  if (!Children.toArray(children).length) return null;
+  return (
+    <section className="dh-about" aria-labelledby={id}>
+      <h2 id={id} className="t-heading dh-about-title">
+        {t("detail.about")}
+      </h2>
+      <div className="dh-about-grid">{children}</div>
+    </section>
   );
 }
 

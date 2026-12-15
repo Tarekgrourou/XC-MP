@@ -78,43 +78,6 @@
   white-space: nowrap;
 }
 
-/* ---------- detail ---------- */
-.ar-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-600);
-}
-.ar-head {
-  display: flex;
-  /* D-03: the artist header stays bottom-aligned */
-  align-items: flex-end;
-  gap: var(--space-600);
-}
-.ar-head-text {
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-100);
-}
-.ar-eyebrow {
-  color: var(--text-muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
-}
-.ar-title {
-  margin: 0;
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: match-parent;
-  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
-}
-.ar-counts {
-  margin: 0 0 var(--space-200);
-  color: var(--text-secondary);
-}
 .ar-section {
   display: flex;
   flex-direction: column;
@@ -152,29 +115,6 @@
   inline-size: var(--art-md);
   block-size: var(--art-md);
   font-size: var(--type-display-size);
-}
-.ar-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--panel-w-min);
-  gap: var(--space-600);
-  align-items: start;
-}
-.ar-body[data-narrow] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.ar-main {
-  min-inline-size: 0;
-}
-.ar-side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-300);
-  margin-block-start: var(--space-500);
-}
-.ar-body[data-narrow] .ar-side {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--panel-w-min), 1fr));
-  align-items: start;
 }
 .ar-disc + .ar-disc {
   margin-block-start: var(--space-200);

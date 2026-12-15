@@ -1,9 +1,6 @@
 /* CR-10 Genre and Decade pages (G4 08–09); Albums · Songs, Quality and the year row live in the command bar (R1) */
-/* header tile 96 in the design → --art-md (nearest token, like the artist monogram; see STATUS) */
+/* header tile: fills the R2 art slot (--art-lg; --art-md under 1100) */
 .gp-tile {
-  flex: none;
-  inline-size: var(--art-md);
-  block-size: var(--art-md);
   display: grid;
   place-items: center;
   border-radius: var(--radius-lg);

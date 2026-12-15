@@ -246,6 +246,7 @@ export const en = {
   "album.appearsOn": "{artist} · appears on",
   "detail.openArtist": "Open artist",
   "detail.col.plays": "Plays",
+  "detail.about": "About",
   "detail.details": "Details",
   "detail.format": "Format",
   "detail.bitDepth": "Bit depth",

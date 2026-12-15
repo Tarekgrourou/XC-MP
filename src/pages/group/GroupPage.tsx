@@ -1,4 +1,4 @@
-// CR-10 Genre and Decade pages (G4 08–09): a header like the Artist page's, then Albums (the Albums grid, scoped)
+// CR-10 Genre and Decade pages (G4 08–09): the R2 header band (no About row: no such cards yet, see STATUS), then Albums (the Albums grid, scoped)
 // or Songs (Browse › Songs, narrowed). Genre albums sort by artist with the letter rail; decade albums sort by
 // year with a year jump row ('10 … '19). No genre tag (0) and Unknown year (-1) get the same page.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
@@ -15,6 +15,7 @@ import { QualityMenu } from "../../ui/CommandBar";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { PinButton } from "../../ui/PinButton";
+import { DetailHeader } from "../detail/DetailParts";
 import { AllMusic } from "../AllMusic";
 import { AlbumsPage, type GroupGridHooks } from "../albums/AlbumsPage";
 import { setQuality, updateBrowse, useBrowse, type GroupAlbumSort } from "../browse/browse-state";
@@ -177,19 +178,18 @@ function GroupHeader({ kind, groupKey, name, info }: { kind: GroupPageKind; grou
     : "";
   const unknown = kind === "genre" ? groupKey === 0 : groupKey < 0;
   return (
-    <header className="ar-head gp-head">
-      <span className="gp-tile" data-unknown={unknown || undefined} aria-hidden>
-        {kind === "genre" ? <Icon name="tag" size="lg" /> : <span className="t-title-1">{decadeMark(groupKey)}</span>}
-      </span>
-      <div className="ar-head-text">
-        <span className="t-caption ar-eyebrow">{t(kind === "genre" ? "group.genre" : "group.decade")}</span>
-        <h1 className="t-display ar-title" dir="auto">
-          {name}
-        </h1>
-        <p className="t-meta ar-counts" dir="auto">
-          {meta}
-        </p>
-        <div className="al-actions" role="toolbar" aria-label={t("group.actions", { name })}>
+    <DetailHeader
+      art={
+        <span className="gp-tile" data-unknown={unknown || undefined} aria-hidden>
+          {kind === "genre" ? <Icon name="tag" size="lg" /> : <span className="t-display">{decadeMark(groupKey)}</span>}
+        </span>
+      }
+      eyebrow={t(kind === "genre" ? "group.genre" : "group.decade")}
+      title={name}
+      meta={[meta ? <span dir="auto">{meta}</span> : null]}
+      actionsLabel={t("group.actions", { name })}
+      actions={
+        <>
           <Button variant="primary" icon="play" size="md" disabled={off || !info} onClick={() => play("play")}>
             {t("album.play")}
           </Button>
@@ -202,13 +202,16 @@ function GroupHeader({ kind, groupKey, name, info }: { kind: GroupPageKind; grou
           <Button variant="secondary" size="md" disabled={off || !info} onClick={() => play("queue")}>
             {t("album.addToQueue")}
           </Button>
-          <span className="al-actions-div" aria-hidden />
+        </>
+      }
+      icons={
+        <>
           <PinButton kind={kind} id={groupKey} />
           <IconButton icon="more" size="md" label={t("album.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
           {menu.state ? <Menu entries={more} anchor={menu.state.anchor} label={t("album.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-        </div>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }
 

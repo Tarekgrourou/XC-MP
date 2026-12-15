@@ -1,7 +1,8 @@
-// Favorites (1.1 CR-17, G6 01–04): header "Favorites" + "n loved · n rated" → command bar tabs Overview · Loved & rated
-// · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Play favorites block (mosaic, totals, Play
-// favorites · Shuffle · From menu, remembered) beside Top rated (above it at 1100), then Recently loved and Loved
-// artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved or rated: one empty state.
+// Favorites (1.1 CR-17, G6 01–04): the R2 header band on every tab (mosaic, "n loved tracks · n rated", meta, Play ·
+// Shuffle · Play next · Add to queue, From menu; on Loved & rated the actions are that tab's Play n · Add to queue)
+// → command bar tabs Overview · Loved & rated · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Top rated
+// full width, then Recently loved and Loved artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved
+// or rated: the plain page header and one empty state.
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
@@ -26,6 +27,7 @@ import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { trackMenu } from "../CompactTracks";
 import { PropertiesDialog } from "../PropertiesDialog";
 import { Section } from "../home/HomePage";
+import { DetailHeader } from "../detail/DetailParts";
 import { LovedTab } from "./LovedTab";
 import { HabitsTab } from "./HabitsTab";
 import "../home/home.css";
@@ -79,9 +81,8 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   };
 
   const nothing = sum !== null && sum.all === 0;
-  const header = (actions?: ReactNode) => (
-    <PageHeader title={t("fv.title")} meta={sum ? t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }) : null} actions={actions} />
-  );
+  const header = (actions?: ReactNode) =>
+    sum && sum.all > 0 ? <Band sum={sum} actions={actions} /> : <PageHeader title={t("fv.title")} meta={sum ? t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }) : null} actions={actions} />;
   // R1: Overview and Habits show tabs only; Loved & rated adds filter, Show and Sort (Quality waits for Rust, see STATUS)
   const tabs = (
     <Tabs<Tab>
@@ -117,10 +118,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
 function Overview({ sum, onAll5, onLoved }: { sum: FavSummary; onAll5: () => void; onLoved: () => void }) {
   return (
     <div className="fv-overview">
-      <div className="fv-top">
-        <Hero sum={sum} />
-        <TopRated sum={sum} onAll5={onAll5} />
-      </div>
+      <TopRated sum={sum} onAll5={onAll5} />
       {sum.recentlyLoved.length ? (
         <Section
           id="fv-recent"
@@ -150,14 +148,15 @@ function Overview({ sum, onAll5, onLoved }: { sum: FavSummary; onAll5: () => voi
   );
 }
 
-/** Play favorites block: mosaic 2 × 2 · "Your favorites" · totals · meta · Play favorites · Shuffle · From menu. */
-function Hero({ sum }: { sum: FavSummary }) {
+/** Header band: mosaic · "Your favorites" · "n loved tracks · n rated" · meta · actions · From menu (R2). `actions`
+ *  replaces the play buttons and the From menu (Loved & rated: Play n · Add to queue on the current filter). */
+function Band({ sum, actions: own }: { sum: FavSummary; actions?: ReactNode }) {
   const { favFrom } = usePrefs();
   const fromMenu = useMenu();
   const fi = FROM.indexOf(favFrom);
   const total = sum.from[fi];
   const off = !total.tracks || !player.available;
-  const play = (mode: "play" | "shuffle") => void actions.playGroup("favorites", fi, t("fv.title"), mode);
+  const play = (mode: "play" | "shuffle" | "next" | "queue") => void actions.playGroup("favorites", fi, t("fv.title"), mode);
   const len = lengthParts(sum.from[0].durationSec);
   const meta = [
     t(len.h ? "length.hmin" : "length.min", len),
@@ -165,41 +164,57 @@ function Hero({ sum }: { sum: FavSummary }) {
     ...(sum.lastLovedAt ? [t(`fv.lastLoved.${dayKind(sum.lastLovedAt)}` as MessageKey, { date: formatDate(sum.lastLovedAt) })] : []),
   ].join(" · ");
   const cells = [0, 1, 2, 3].map((i) => sum.mosaic[i]);
+  const fromLabel = t(`fv.from.${favFrom}` as MessageKey, { n: favFrom === "five" ? 5 : 4 });
   return (
-    <section className="fv-hero" aria-labelledby="fv-hero-title">
-      <div className="fv-mosaic" aria-hidden>
-        {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
-      </div>
-      <div className="fv-hero-text">
-        <span className="t-caption fv-eyebrow">{t("fv.hero.eyebrow")}</span>
-        <h2 id="fv-hero-title" className="t-title-2 fv-hero-title">
-          {t("fv.hero.loved", { n: sum.loved })} · {t("fv.hero.rated", { n: num(sum.rated) })}
-        </h2>
-        <p className="t-meta fv-meta">{meta}</p>
-        <div className="fv-hero-actions" role="toolbar" aria-label={t("fv.hero")}>
-          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
-            {t("fv.play")}
-          </Button>
-          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
-            {t("album.shuffle")}
-          </Button>
+    <DetailHeader
+      art={
+        <div className="fv-mosaic" aria-hidden>
+          {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
         </div>
-        <Button variant="secondary" size="sm" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: t(`fv.from.${favFrom}` as MessageKey, { n: favFrom === "five" ? 5 : 4 }) })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
-          <span className="fv-from-k">{t("fv.from")}</span>
-          <span className="fv-from-v">{t(`fv.from.${favFrom}` as MessageKey, { n: favFrom === "five" ? 5 : 4 })}</span>
-          <Icon name="down" size="xs" />
-        </Button>
-        {fromMenu.state ? (
-          <Menu
-            entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey, { n: f === "five" ? 5 : 4 }), onSelect: () => setPrefs({ favFrom: f }) }))}
-            anchor={fromMenu.state.anchor}
-            label={t("fv.from")}
-            onClose={fromMenu.close}
-            returnFocus={fromMenu.state.opener}
-          />
-        ) : null}
-      </div>
-    </section>
+      }
+      eyebrow={t("fv.hero.eyebrow")}
+      title={`${t("fv.hero.loved", { n: sum.loved })} · ${t("fv.hero.rated", { n: num(sum.rated) })}`}
+      meta={[<span>{meta}</span>]}
+      actionsLabel={t("fv.hero")}
+      actions={
+        own ?? (
+          <>
+            <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
+              {t("fv.play")}
+            </Button>
+            <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
+              {t("album.shuffle")}
+            </Button>
+            <Button variant="secondary" size="md" disabled={off} onClick={() => play("next")}>
+              {t("album.playNext")}
+            </Button>
+            <Button variant="secondary" size="md" disabled={off} onClick={() => play("queue")}>
+              {t("album.addToQueue")}
+            </Button>
+          </>
+        )
+      }
+      extra={
+        own ? null : (
+          <>
+            <Button variant="secondary" size="sm" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: fromLabel })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
+              <span className="fv-from-k">{t("fv.from")}</span>
+              <span className="fv-from-v">{fromLabel}</span>
+              <Icon name="down" size="xs" />
+            </Button>
+            {fromMenu.state ? (
+              <Menu
+                entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey, { n: f === "five" ? 5 : 4 }), onSelect: () => setPrefs({ favFrom: f }) }))}
+                anchor={fromMenu.state.anchor}
+                label={t("fv.from")}
+                onClose={fromMenu.close}
+                returnFocus={fromMenu.state.opener}
+              />
+            ) : null}
+          </>
+        )
+      }
+    />
   );
 }
 

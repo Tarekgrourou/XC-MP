@@ -77,6 +77,7 @@ Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layou
 | L1.2 | PanelTabs (R6, P2) in the sidebar and right panel | Done (gate accepted 2026-12-11) |
 | L1.3 | Box interaction (R7, C4 · Two zones): BoxArt / BoxText + useBox on every clickable box | Done (gate accepted 2026-12-12) |
 | L1.3 fix 2 | R7 exception 3: album-card click toggles the inline preview (no delay), ▶ plays, double-click opens | Done |
+| L2 | R2 detail template: DetailHeader band + AboutRow on Album, Playlist, Artist, Genre, Decade, Favorites (branch `layout-l2`, from `remove`) | Done (gate accepted 2026-12-15). Loved & rated shows 8 rows at 1440 (needs 10): left for L3 (48 px rows fit 10) |
 
 L1 notes:
 - **L1.3 ▶ sizes:** R7's 36 / 30 px play circles map to `control-md` 32 (cards), `control-sm` 28 (tiles, avatars) and `control-xs` 24 (rows, 32 px covers). New token `art-hover-dim` (R7). Album-card inline preview restored in fix 2 (R7 exception 3); Split view keeps "text click shows the album in the pane". Playlist tiles have no playing mark (no signal for it yet).
@@ -84,6 +85,8 @@ L1 notes:
 - **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated and the Genre / Decade pages (and a quality filter for Loved & rated, see below). L1 lists the names without counts there; Browse keeps its counts. Playlists has no Quality slot (nothing to filter by yet).
 - Loved & rated has no Quality slot in L1: `favorites_loved` takes no quality argument, so a dropdown there would do nothing. Its Show dropdown + filter + sort are in the bar.
 - Shrink order (Tarek 2026-12-11): Columns icon → sort value truncates (92) → filter 200 → 140 → tab labels (Browse: together, measured against Songs) → count → Quality / Sort words. `cmdbar-filter-min` and `cmdbar-sort-max` are aliases of existing tokens (`home-card-min` 140, `col-rate-w` 92), no new values.
+- **L2 deviation from S6 (Tarek, 2026-12-15):** Genre and Decade pages get the header band but **no About row**. S6 draws In your library / Your listening cards there, but those pages have no such cards or data yet (new queries = a change request).
+- **L2 Favorites band:** the header band sits above the tabs on all three tabs (Tarek, 2026-12-15; R2 names only Overview). On Loved & rated its actions are that tab's Play n · Add to queue (current filter) and the From menu is hidden; Overview and Habits show Play favorites · Shuffle · Play next · Add to queue + From. Nothing loved or rated keeps the plain page header.
 - **PanelTabs fit width: 300 px literal** in `src/ui/panel-tabs.css` (`@container pt-strip (width < 300px)`): container queries can't read a token. At default widths both strips are below it (sidebar 248 → strip 232, panel 320 → strip 264), so only the active tab shows its label; full labels from sidebar 316 / panel 332. R6's 3 px pad / 30 px tab mapped to `space-050` / `control-sm`.
 
 ## 1.0 (branch `main`)

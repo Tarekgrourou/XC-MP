@@ -1,6 +1,6 @@
-// Album page (CR-09, G4 01–03): info column on the start side (art, eyebrow, title, artist, meta, badge, actions,
-// Details · Your listening · In your playlists cards) → tracklist with Plays, footer from tags, More by artist.
-// Only what the library has: empty facts and empty cards are left out.
+// Album page (R2): header band (art, eyebrow, title, artist · year · genre · length · badge, actions) → tracklist
+// with Plays and the footer from tags → comment → More by artist → About (Details · Your listening · In your
+// playlists). Only what the library has: empty facts and empty cards are left out.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
 import { library } from "../../library/client";
@@ -18,7 +18,7 @@ import { FavoriteButton } from "../../ui/Favorite";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { PinButton } from "../../ui/PinButton";
-import { DetailCard, DetailLayout, Facts, RatingValue, playsWithRank, whenPlayed } from "../detail/DetailParts";
+import { AboutRow, DetailCard, DetailHeader, Facts, RatingValue, playsWithRank, whenPlayed } from "../detail/DetailParts";
 import { AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
 import { AlbumGrid } from "./AlbumGrid";
@@ -74,31 +74,33 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
   const footStart = [album.year ? t("album.released", { year: String(album.year) }) : null, extra?.label].filter(Boolean).join(" · ");
   const more = extra?.more ?? [];
   return (
-    <div className="page al-page">
-      <DetailLayout info={<AlbumInfo album={album} extra={extra} />}>
+    <div className="page al-page dh-page">
+      <AlbumHeader album={album} extra={extra} />
+      <div>
         <AlbumTracklist album={album} page footStart={footStart} />
         {extra?.comment ? (
           <p className="t-meta dt-comment" dir="auto">
             {extra.comment}
           </p>
         ) : null}
-        {more.length && album.artist ? (
-          <section aria-labelledby="al-more">
-            <div className="dt-section-head">
-              <h2 id="al-more" className="t-heading" dir="auto">
-                {t("album.moreBy", { artist: album.artist })}
-              </h2>
-              {album.artistId ? (
-                <button type="button" className="t-meta dt-section-link" onClick={() => navigate("artist", { artistId: album.artistId })}>
-                  {t("detail.openArtist")}
-                  <Icon name="chev" size="xs" className="mirror" />
-                </button>
-              ) : null}
-            </div>
-            <AlbumGrid albums={more} label={t("album.moreBy", { artist: album.artist })} oneRow />
-          </section>
-        ) : null}
-      </DetailLayout>
+      </div>
+      {more.length && album.artist ? (
+        <section aria-labelledby="al-more">
+          <div className="dt-section-head">
+            <h2 id="al-more" className="t-heading" dir="auto">
+              {t("album.moreBy", { artist: album.artist })}
+            </h2>
+            {album.artistId ? (
+              <button type="button" className="t-meta dt-section-link" onClick={() => navigate("artist", { artistId: album.artistId })}>
+                {t("detail.openArtist")}
+                <Icon name="chev" size="xs" className="mirror" />
+              </button>
+            ) : null}
+          </div>
+          <AlbumGrid albums={more} label={t("album.moreBy", { artist: album.artist })} oneRow />
+        </section>
+      ) : null}
+      {extra ? <AlbumAbout album={album} extra={extra} /> : null}
     </div>
   );
 }
@@ -110,7 +112,7 @@ function releaseEyebrow(type?: string) {
   return t("album.page");
 }
 
-function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | null }) {
+function AlbumHeader({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | null }) {
   const menu = useMenu();
   const off = album.offline || !player.available;
   const firstTrack = album.tracksList.find((x) => !x.missing);
@@ -122,8 +124,78 @@ function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | n
     ...removeAlbumMenuEntries(album, goBack), // its page has nothing left to show
   ];
   const yearLabel = [album.year ? String(album.year) : null, extra?.label].filter(Boolean).join(" · ");
-  const listening: [string, ReactNode][] = extra
-    ? [
+  return (
+    <DetailHeader
+      art={<AlbumArtLive id={album.id} px={600} className="dh-cover" title={album.title} />}
+      eyebrow={releaseEyebrow(extra?.releaseType)}
+      title={album.title}
+      meta={[
+        album.artist ? (
+          <button
+            type="button"
+            className="al-artist t-meta"
+            dir="auto"
+            disabled={!album.artistId}
+            onClick={() => album.artistId && navigate("artist", { artistId: album.artistId })}
+          >
+            {album.artist}
+          </button>
+        ) : null,
+        yearLabel ? <span dir="auto">{yearLabel}</span> : null,
+        album.genre && album.genreId ? (
+          <button type="button" className="dt-meta-link" dir="auto" onClick={() => navigate("genre", { genre: album.genreId, narrowName: album.genre })}>
+            {album.genre}
+          </button>
+        ) : null,
+        <span>{[t("album.tracks", { n: album.tracks }), formatLength(album.durationSec)].join(" · ")}</span>,
+        album.format ? (
+          <span className="tm-badge t-badge dh-badge" dir="ltr">
+            {album.format}
+          </span>
+        ) : null,
+      ]}
+      below={
+        album.offline || album.missing ? (
+          <p className="t-meta al-notice">
+            <Icon name={album.offline ? "drive" : "warn"} size="sm" />
+            {album.offline ? t("album.offline") : t("album.missingTracks", { n: album.missing })}
+          </p>
+        ) : null
+      }
+      actionsLabel={t("album.actions")}
+      actions={
+        <>
+          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => playAlbum(album, "play")}>
+            {t("album.play")}
+          </Button>
+          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => playAlbum(album, "shuffle")}>
+            {t("album.shuffle")}
+          </Button>
+          <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "next")}>
+            {t("album.playNext")}
+          </Button>
+          <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "queue")}>
+            {t("album.addToQueue")}
+          </Button>
+        </>
+      }
+      icons={
+        <>
+          <FavoriteButton kind="album" id={album.id} on={album.favorite} name={album.title} size="md" disabled={!actions.available} />
+          <PinButton kind="album" id={album.id} size="md" />
+          <IconButton icon="more" size="md" label={t("album.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
+          {menu.state ? <Menu entries={moreEntries} anchor={menu.state.anchor} label={t("album.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+        </>
+      }
+    />
+  );
+}
+
+/** About row: Details · Your listening · In your playlists (each only when it has something). */
+function AlbumAbout({ album, extra }: { album: AlbumDetail; extra: AlbumExtra }) {
+  const firstTrack = album.tracksList.find((x) => !x.missing);
+  const reveal = () => firstTrack && void actions.reveal(firstTrack.id);
+  const listening: [string, ReactNode][] = [
         [t("detail.plays"), extra.plays ? playsWithRank(extra.plays, extra.rank) : undefined],
         [t("detail.lastPlayed"), extra.lastPlayed ? whenPlayed(extra.lastPlayed) : undefined],
         [
@@ -135,70 +207,10 @@ function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | n
             : undefined,
         ],
         [t("detail.rating"), extra.rated && extra.ratingAvg ? <RatingValue avg={extra.ratingAvg} n={extra.rated} /> : undefined],
-      ]
-    : [];
+      ];
   return (
-    <>
-      <AlbumArtLive id={album.id} px={600} className="dt-art" title={album.title} />
-      <div className="dt-head">
-        <span className="t-caption dt-eyebrow">{releaseEyebrow(extra?.releaseType)}</span>
-        <h1 className="t-title-2 dt-title" dir="auto" title={album.title}>
-          {album.title}
-        </h1>
-        {album.artist ? (
-          <button
-            type="button"
-            className="al-artist t-body-strong"
-            dir="auto"
-            disabled={!album.artistId}
-            onClick={() => album.artistId && navigate("artist", { artistId: album.artistId })}
-          >
-            {album.artist}
-          </button>
-        ) : null}
-        <p className="t-meta dt-meta">
-          {yearLabel ? <span dir="auto">{yearLabel}</span> : null}
-          {album.genre && album.genreId ? (
-            <button type="button" className="dt-meta-link" dir="auto" onClick={() => navigate("genre", { genre: album.genreId, narrowName: album.genre })}>
-              {album.genre}
-            </button>
-          ) : null}
-          <span>{[t("album.tracks", { n: album.tracks }), formatLength(album.durationSec)].join(" · ")}</span>
-        </p>
-        {album.format ? (
-          <span className="tm-badge t-badge dt-badge" dir="ltr">
-            {album.format}
-          </span>
-        ) : null}
-        {album.offline || album.missing ? (
-          <p className="t-meta al-notice">
-            <Icon name={album.offline ? "drive" : "warn"} size="sm" />
-            {album.offline ? t("album.offline") : t("album.missingTracks", { n: album.missing })}
-          </p>
-        ) : null}
-      </div>
-      <div className="dt-actions" role="toolbar" aria-label={t("album.actions")}>
-        <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => playAlbum(album, "play")}>
-          {t("album.play")}
-        </Button>
-        <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => playAlbum(album, "shuffle")}>
-          {t("album.shuffle")}
-        </Button>
-        <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "next")}>
-          {t("album.playNext")}
-        </Button>
-        <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "queue")}>
-          {t("album.addToQueue")}
-        </Button>
-      </div>
-      <div className="dt-icons">
-        <FavoriteButton kind="album" id={album.id} on={album.favorite} name={album.title} size="md" disabled={!actions.available} />
-        <PinButton kind="album" id={album.id} size="md" />
-        <IconButton icon="more" size="md" label={t("album.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
-        {menu.state ? <Menu entries={moreEntries} anchor={menu.state.anchor} label={t("album.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-      </div>
-      {extra ? (
-        <DetailCard title={t("detail.details")}>
+    <AboutRow id="al-about">
+      <DetailCard title={t("detail.details")}>
           <Facts
             rows={[
               [t("detail.format"), album.format ? <span dir="ltr">{album.format}</span> : undefined],
@@ -215,13 +227,12 @@ function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | n
             </Button>
           ) : null}
         </DetailCard>
-      ) : null}
       {listening.some(([, v]) => v) ? (
         <DetailCard title={t("detail.listening")}>
           <Facts rows={listening} />
         </DetailCard>
       ) : null}
-      {extra?.playlists.length ? (
+      {extra.playlists.length ? (
         <DetailCard title={t("detail.inPlaylists")}>
           <div className="dt-chips">
             {extra.playlists.map((p) => (
@@ -232,6 +243,6 @@ function AlbumInfo({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | n
           </div>
         </DetailCard>
       ) : null}
-    </>
+    </AboutRow>
   );
 }

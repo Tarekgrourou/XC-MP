@@ -718,3 +718,11 @@
 .al-open:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
 }
+
+/* R2 header band: the artist link and the notice sit in the band's meta flow */
+.dh-meta .al-artist {
+  margin-block-start: 0;
+}
+.dh-text .al-notice {
+  margin: 0;
+}

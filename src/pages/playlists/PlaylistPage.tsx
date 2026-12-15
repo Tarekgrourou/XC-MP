@@ -1,19 +1,20 @@
-// Playlist page (CR-09, G4 06–07): info column on the start side (mosaic, editable name and description, counts,
-// Created · Updated, actions, Sort; Top artists · Quality mix · Your listening cards) → playlist table.
+// Playlist page (R2): header band (mosaic, editable name and description, counts, Created · Updated, actions, Sort)
+// → playlist table → About (Top artists · Quality mix · Your listening).
 // Rows load in 200-row blocks and render virtualized. Custom order (default) is the user's: Alt ↑ / Alt ↓ move rows,
 // drag the handle. Other sorts come from Rust as a position order; drag and move are off there. Delete removes with
-// Undo. Columns: handle + # · cover + Title (artist below) · Album · Added · ♥ · Plays · Time · ⋯; with a narrow info
-// column the rows go two-line (artist · album below the title) and Album and Added drop.
+// Undo. Columns: handle + # · cover + Title (artist below) · Album · Added · ♥ · Plays · Time · ⋯; when the table is
+// narrower than the workspace minimum the rows go two-line (artist · album below the title) and Album and Added drop.
 import { rateFromKey } from "../../library/rating";
 import { rateMenuEntries } from "../../library/rate-menu";
 import type { GenreRef } from "../../library/browse";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
 import { beginDrag, onDrop, type DragPayload, type DropHit } from "../../ui/drag";
 import { PinButton } from "../../ui/PinButton";
+import { cssMs } from "../../ui/cssTime";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { details, type PlaylistExtra, type TrackSort } from "../../library/details";
 import { formatDate } from "../../i18n/format";
-import { DetailCard, DetailLayout, Facts, whenPlayed } from "../detail/DetailParts";
+import { AboutRow, DetailCard, DetailHeader, Facts, whenPlayed } from "../detail/DetailParts";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { actions, locateTrack } from "../../library/actions";
 import { removeMenuEntries } from "../../library/remove";
@@ -66,6 +67,17 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const [sel, setSel] = useState<Set<number>>(new Set());
   const anchor = useRef(-1);
   const gridRef = useRef<HTMLDivElement>(null);
+  // two-line rows when the table is narrower than the workspace minimum (1100 with the queue open)
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const min = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--workspace-w-min")) || 0;
+    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < min));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [info === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const listRef = useRef<HTMLDivElement>(null);
   const restored = useRef(!entry.scrollTop);
   const prefs = usePrefs();
@@ -343,16 +355,11 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     ).join(" ");
   const sortEntries: MenuEntry[] = SORTS.map((x) => ({ id: x.key, checked: x.key === sort, label: t(x.label), onSelect: () => setSort(x.key) }));
   return (
-    <div className="page tm-page pl-page">
-      <DetailLayout
-        info={
-          info ? (
-            <PlaylistInfoCol info={info} extra={extra} startRename={!!entry.rename} onRenamed={() => saveEntry(entry, { rename: false })} sortLabel={t(SORTS.find((x) => x.key === sort)?.label ?? "pl.sort.custom")} sortEntries={sortEntries} />
-          ) : null
-        }
-      >
-        {(narrow) => (
-          <>
+    <div className="page tm-page pl-page dh-page">
+      {info ? (
+        <PlaylistHeader info={info} startRename={!!entry.rename} onRenamed={() => saveEntry(entry, { rename: false })} sortLabel={t(SORTS.find((x) => x.key === sort)?.label ?? "pl.sort.custom")} sortEntries={sortEntries} />
+      ) : null}
+      <div ref={bodyRef}>
             {info && count === 0 ? (
               <div className="fv-empty">
                 <p className="t-heading">{t("pl.empty.title")}</p>
@@ -400,9 +407,8 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
                 ) : null}
               </div>
             ) : null}
-          </>
-        )}
-      </DetailLayout>
+      </div>
+      {info ? <PlaylistAbout info={info} extra={extra} /> : null}
       {ctx ? <Menu entries={ctxEntries(ctx)} anchor={ctx.at} label={t("ctx.label", { name: ctx.row.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {propsId !== null ? <PropertiesDialog id={propsId} onClose={() => setPropsId(null)} /> : null}
     </div>
@@ -522,9 +528,9 @@ const dayLabel = (ms: number) => {
   return d === 0 ? t("rel.today") : d === 1 ? t("rel.yesterday") : formatDate(ms);
 };
 
-/** Info column: mosaic · "Playlist" eyebrow · name (editable) · description (editable) · counts · Created · Updated ·
- *  actions (two equal rows, then pin · more · Sort) · Top artists · Quality mix · Your listening. */
-function PlaylistInfoCol({ info, extra, startRename, onRenamed, sortLabel, sortEntries }: { info: PlaylistInfo; extra: PlaylistExtra | null; startRename: boolean; onRenamed: () => void; sortLabel: string; sortEntries: MenuEntry[] }) {
+/** Header band: mosaic · "Playlist" eyebrow · name (editable) · description (editable) · counts · Created · Updated ·
+ *  actions | pin · more, then Sort on the second row. */
+function PlaylistHeader({ info, startRename, onRenamed, sortLabel, sortEntries }: { info: PlaylistInfo; startRename: boolean; onRenamed: () => void; sortLabel: string; sortEntries: MenuEntry[] }) {
   const [editing, setEditing] = useState<"name" | "description" | null>(startRename ? "name" : null);
   const [draft, setDraft] = useState("");
   const menu = useMenu();
@@ -533,7 +539,10 @@ function PlaylistInfoCol({ info, extra, startRename, onRenamed, sortLabel, sortE
   useEffect(() => {
     if (!editing) return;
     setDraft(editing === "name" ? info.name : (info.description ?? ""));
-    requestAnimationFrame(() => inputRef.current?.select());
+    // after a menu choice the menu hands focus back to ⋯ once it has faded out (--duration-fast): focus the field
+    // after that, or the field loses focus at once and its blur commits and closes it
+    const h = window.setTimeout(() => requestAnimationFrame(() => inputRef.current?.select()), cssMs("--duration-fast"));
+    return () => window.clearTimeout(h);
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const commit = () => {
     const v = draft.trim();
@@ -578,54 +587,70 @@ function PlaylistInfoCol({ info, extra, startRename, onRenamed, sortLabel, sortE
       }}
     />
   );
-  const q = extra ? extra.hires + extra.lossless + extra.lossy + extra.other : 0;
   return (
-    <>
-      <div className="fv-mosaic pl-mosaic" aria-hidden>
-        {cells.map((a, i) => (a ? <AlbumArtLive key={`${i}-${a}`} id={a} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
-      </div>
-      <div className="dt-head">
-        <span className="t-caption dt-eyebrow">{t("pl.eyebrow")}</span>
-        {editing === "name" ? (
-          field(t("pl.renameLabel"), undefined, "t-title-2")
+    <DetailHeader
+      art={
+        <div className="fv-mosaic pl-mosaic" aria-hidden>
+          {cells.map((a, i) => (a ? <AlbumArtLive key={`${i}-${a}`} id={a} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
+        </div>
+      }
+      eyebrow={t("pl.eyebrow")}
+      heading={
+        editing === "name" ? (
+          field(t("pl.renameLabel"), undefined, "t-display")
         ) : (
-          <h1 className="t-title-2 dt-title">
+          <h1 className="t-display dh-title">
             <button type="button" className="pl-name meta" dir="auto" title={t("pl.rename")} disabled={!actions.available} onClick={() => setEditing("name")}>
               {info.name}
             </button>
           </h1>
-        )}
-        {editing === "description" ? field(t("pl.descriptionLabel"), t("pl.descriptionPlaceholder"), "t-meta") : info.description ? <p className="t-meta dt-desc pl-desc" dir="auto">{info.description}</p> : null}
-        <p className="t-meta dt-meta">
-          <span>{facts}</span>
-          <span>{t("pl.createdUpdated", { created: formatDate(info.createdAt), updated: dayLabel(info.updatedAt) })}</span>
-        </p>
-      </div>
-      <div className="dt-actions" role="toolbar" aria-label={t("pl.actions")}>
-        <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
-          {t("album.play")}
-        </Button>
-        <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
-          {t("album.shuffle")}
-        </Button>
-        <Button variant="secondary" size="md" disabled={off} onClick={() => play("next")}>
-          {t("album.playNext")}
-        </Button>
-        <Button variant="secondary" size="md" disabled={off} onClick={() => play("queue")}>
-          {t("album.addToQueue")}
-        </Button>
-      </div>
-      <div className="dt-icons">
-        <PinButton kind="playlist" id={info.id} size="md" />
-        <IconButton icon="more" size="md" label={t("pl.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
-        {menu.state ? <Menu entries={more} anchor={menu.state.anchor} label={t("pl.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-        <Button variant="secondary" size="sm" className="pl-sort" aria-haspopup="menu" onClick={(e) => sortMenu.openFromButton(e.currentTarget)}>
-          <span className="pl-sort-k">{t("pl.sort")}</span>
-          <span className="pl-sort-v">{sortLabel}</span>
-          <Icon name="down" size="xs" />
-        </Button>
-        {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("pl.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
-      </div>
+        )
+      }
+      meta={[<span>{facts}</span>, <span>{t("pl.createdUpdated", { created: formatDate(info.createdAt), updated: dayLabel(info.updatedAt) })}</span>]}
+      below={editing === "description" ? field(t("pl.descriptionLabel"), t("pl.descriptionPlaceholder"), "t-meta") : info.description ? <p className="t-meta dh-desc pl-desc" dir="auto">{info.description}</p> : null}
+      actionsLabel={t("pl.actions")}
+      actions={
+        <>
+          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
+            {t("album.play")}
+          </Button>
+          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
+            {t("album.shuffle")}
+          </Button>
+          <Button variant="secondary" size="md" disabled={off} onClick={() => play("next")}>
+            {t("album.playNext")}
+          </Button>
+          <Button variant="secondary" size="md" disabled={off} onClick={() => play("queue")}>
+            {t("album.addToQueue")}
+          </Button>
+        </>
+      }
+      icons={
+        <>
+          <PinButton kind="playlist" id={info.id} size="md" />
+          <IconButton icon="more" size="md" label={t("pl.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
+          {menu.state ? <Menu entries={more} anchor={menu.state.anchor} label={t("pl.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+        </>
+      }
+      extra={
+        <>
+          <Button variant="secondary" size="sm" className="pl-sort" aria-haspopup="menu" onClick={(e) => sortMenu.openFromButton(e.currentTarget)}>
+            <span className="pl-sort-k">{t("pl.sort")}</span>
+            <span className="pl-sort-v">{sortLabel}</span>
+            <Icon name="down" size="xs" />
+          </Button>
+          {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("pl.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
+        </>
+      }
+    />
+  );
+}
+
+/** About row: Top artists · Quality mix · Your listening. */
+function PlaylistAbout({ info, extra }: { info: PlaylistInfo; extra: PlaylistExtra | null }) {
+  const q = extra ? extra.hires + extra.lossless + extra.lossy + extra.other : 0;
+  return (
+    <AboutRow id="pl-about">
       {extra?.topArtists.length ? (
         <DetailCard title={t("pl.topArtists")}>
           <ul className="pl-artists">
@@ -670,7 +695,7 @@ function PlaylistInfoCol({ info, extra, startRename, onRenamed, sortLabel, sortE
           ]}
         />
       </DetailCard>
-    </>
+    </AboutRow>
   );
 }
 

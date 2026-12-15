@@ -2,7 +2,7 @@
 // Per album-card context: art click and text click toggle the preview (no play, no navigation); the ▶ circle plays and
 // does not toggle; double-click opens the album page (and is the preview painted in between? measured at 0 and 120 ms
 // between the presses); Enter toggles; Esc closes; the preview's ✕ closes.
-//   XCMP_WORK=<folder with library.db (a copy)> node scripts/layout-l1-3-fix2-gate.mjs
+//   XCMP_WORK=<folder with library.db (a copy)> [XCMP_OUT=<folder>] [XCMP_ONLY=<regex>] node scripts/layout-l1-3-fix2-gate.mjs
 import { launch } from "./webview-cdp.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -11,7 +11,9 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
-const out = resolve(root, "docs/verification/layout-l1-3-fix2");
+const out = process.env.XCMP_OUT ? resolve(process.env.XCMP_OUT) : resolve(root, "docs/verification/layout-l1-3-fix2");
+// XCMP_ONLY: regex of context names to run (e.g. "Artist|More by")
+const only = process.env.XCMP_ONLY ? new RegExp(process.env.XCMP_ONLY) : null;
 mkdirSync(out, { recursive: true });
 const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2f2-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
@@ -101,7 +103,7 @@ try {
   await app.sleep(1200);
   await inv("player_set_paused", { paused: true });
 
-  for (const ctx of contexts) {
+  for (const ctx of contexts.filter((c) => !only || only.test(c.name))) {
     const fresh = async () => {
       await ctx.go();
       await app.until(`!!document.querySelector(${JSON.stringify(ctx.scope + " .al-card:not(.al-card-skel)")})`, 15_000).catch(() => {});

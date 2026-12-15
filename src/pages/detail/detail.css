@@ -1,89 +1,117 @@
-/* ---------- CR-09 detail pages: info column + main (G4 01–03, 06–07) ---------- */
-/* Info column: 300 in the design → --panel-w-min; 232 narrow → --art-xl (nearest tokens, see STATUS). */
-.dt {
-  display: grid;
-  grid-template-columns: var(--panel-w-min) minmax(0, 1fr);
-  gap: var(--space-800);
-  align-items: start;
-}
-.dt[data-narrow] {
-  grid-template-columns: var(--art-xl) minmax(0, 1fr);
+/* ---------- R2 detail template: header band + About row ---------- */
+.dh {
+  display: flex;
+  /* D-03: bottom-aligned to the art */
+  align-items: flex-end;
   gap: var(--space-600);
 }
-.dt-info {
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-250);
+.dh-art {
+  flex: none;
+  inline-size: var(--art-lg);
+  block-size: var(--art-lg);
 }
-.dt-main {
-  min-inline-size: 0;
+.dh[data-narrow] .dh-art {
+  inline-size: var(--art-md);
+  block-size: var(--art-md);
 }
-.dt-art {
+.dh .dh-art > * {
   inline-size: 100%;
+  block-size: 100%;
+}
+.dh-cover {
   aspect-ratio: 1;
   border-radius: var(--art-radius);
 }
-.dt-art::after {
+.dh-cover::after {
   box-shadow: var(--elev-art-lg);
 }
-.dt-head {
+.dh .dh-art[data-round] > * {
+  border-radius: var(--radius-full);
+}
+.dh-text {
+  min-inline-size: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-050);
-  margin-block-start: var(--space-200);
+  gap: var(--space-100);
 }
-.dt-eyebrow {
+.dh-eyebrow {
   color: var(--text-muted);
   letter-spacing: var(--type-caption-tracking);
   text-transform: var(--type-caption-transform);
 }
-.dt-title {
+.dh-title {
   margin: 0;
   max-inline-size: 100%;
   overflow-wrap: anywhere;
   text-align: match-parent;
   text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.dt-meta {
-  margin: var(--space-100) 0 0;
+.dh-meta {
+  margin: 0;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-100);
   max-inline-size: 100%;
   color: var(--text-secondary);
 }
-.dt-meta > span {
-  overflow-wrap: anywhere;
+.dh-dot {
+  color: var(--text-muted);
 }
-.dt-badge {
-  margin-block-start: var(--space-150);
-}
-.dt-desc {
-  margin: var(--space-150) 0 0;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-/* actions: two equal rows (Play · Shuffle, Play next · Add to queue), then icons */
-.dt-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.dh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-150);
   margin-block-start: var(--space-200);
 }
-.dt-actions > .xc-btn {
-  justify-content: center;
-  min-inline-size: 0;
+.dh-div {
+  inline-size: var(--border-1);
+  block-size: var(--control-sm);
+  margin-inline: var(--space-100);
+  background: var(--border-subtle);
 }
-.dt-icons {
+.dh-extra {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-100);
+  gap: var(--space-150);
+  margin-block-start: var(--space-100);
+}
+.dh-badge {
+  align-self: center;
+}
+.dh-desc {
+  margin: 0;
+  max-inline-size: 72ch;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.dh-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-section-title);
+}
+.dh-about-title {
+  margin: 0;
+}
+.dh-about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--panel-w-min), 1fr));
+  gap: var(--space-300);
+  align-items: stretch;
+}
+/* detail page body: header band, then sections at the section rhythm (R5) */
+.dh-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-section);
 }
 
 /* cards */
@@ -120,10 +148,6 @@
   min-inline-size: 0;
   color: var(--text-primary);
   overflow-wrap: anywhere;
-}
-.dt[data-narrow] .dt-fact {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
 }
 .dt-card > .xc-btn {
   align-self: flex-start;
