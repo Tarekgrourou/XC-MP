@@ -1,11 +1,13 @@
-// A small album card grid (artist discography, Home shelves): fluid columns (min 152), R7 two-zone cards; a click
+// A small album card grid on the R4 Shelf (More by, Discography, Home rows): stretching columns (min 152, the last
+// card ends at the section action), R7 two-zone cards; a click
 // toggles the inline preview, a full-width row under the clicked card's row (R7 exception 3); arrows between cards. For short lists only; the Albums page
 // uses the virtualized grid.
 import { pinMenuEntry } from "../../library/pins";
 import { actions } from "../../library/actions";
 import { removeAlbumMenuEntries } from "../../library/remove";
 import { playlistMenuEntry } from "../../library/playlist-menu";
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { ShelfMore, ShelfRow, shelfShown, useShelfGeometry } from "../../ui/Shelf";
 import type { AlbumRow } from "../../library/albums";
 import { useArtVersion } from "../../library/albums";
 import { navigate } from "../../shell/nav";
@@ -17,7 +19,6 @@ import { AlbumPreview } from "./AlbumPreview";
 import "./albums.css";
 import { usePlayingAlbum } from "../../library/player";
 
-const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const isRtl = () => document.documentElement.dir === "rtl";
 
 export function albumMenu(a: AlbumRow): MenuEntry[] {
@@ -35,29 +36,20 @@ export function albumMenu(a: AlbumRow): MenuEntry[] {
   ];
 }
 
-/** `minVar`: the card minimum width token (152 by default; Home's New in your library uses 140). */
-/** `oneRow`: only the albums that fit one row (More by on the album page). */
-export function AlbumGrid({ albums: all, label, minVar = "--album-card-min", oneRow = false, subOf }: { albums: AlbumRow[]; label: string; minVar?: string; oneRow?: boolean; subOf?: (a: AlbumRow) => string }) {
+/** `oneRow`: one shelf row (More by, Home rows); with `more`, "+N more" takes the last column when they don't fit.
+    `total`: the full count behind `albums` (the "+N" counts from it). Without `oneRow` the shelf wraps (Discography). */
+export function AlbumGrid({ albums: all, label, oneRow = false, subOf, more, total }: { albums: AlbumRow[]; label: string; oneRow?: boolean; subOf?: (a: AlbumRow) => string; more?: { unit?: (n: number) => string; onOpen: () => void }; total?: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
   const [expanded, setExpanded] = useState<{ id: number; index: number } | null>(null);
   const [focus, setFocus] = useState(0);
   const [ctx, setCtx] = useState<{ x: number; y: number; a: AlbumRow; opener: HTMLElement } | null>(null);
   const version = useArtVersion();
   const playingAlbum = usePlayingAlbum();
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const cols = useMemo(() => {
-    const min = cssPx(minVar);
-    const gap = cssPx("--space-300");
-    return Math.max(1, Math.floor((width + gap) / (min + gap)));
-  }, [width, minVar]);
-  const albums = oneRow ? all.slice(0, cols) : all;
+  const { cols } = useShelfGeometry(ref);
+  const count = total ?? all.length;
+  const shown = oneRow ? shelfShown(count, cols, !!more) : all.length;
+  const albums = all.slice(0, shown);
+  const rest = oneRow && more && count > shown ? count - shown : 0;
 
   const handlers = useRef<CardHandlers>(null as unknown as CardHandlers);
   handlers.current = {
@@ -94,12 +86,17 @@ export function AlbumGrid({ albums: all, label, minVar = "--album-card-min", one
     <div ref={ref} className="al-sgrid" role="grid" aria-label={label} onKeyDown={onKey}>
       {rows.map((row, r) => (
         <div key={r} role="presentation">
-          <div role="row" className="al-srow" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          <ShelfRow cols={cols} className="al-srow">
             {row.map((a, c) => {
               const i = r * cols + c;
               return <Card key={a.id} index={i} a={a} focused={i === focus} expanded={expanded?.id === a.id} handlers={handlers} artVersion={version} sub={subOf?.(a)} mark={a.id === playingAlbum ? "playing" : undefined} />;
             })}
-          </div>
+            {rest && r === rows.length - 1 && more ? (
+              <div role="gridcell">
+                <ShelfMore n={rest} unit={more.unit?.(rest)} onOpen={more.onOpen} />
+              </div>
+            ) : null}
+          </ShelfRow>
           {r === previewRow && expanded ? (
             <div role="row">
               <div role="gridcell" aria-colspan={cols}>

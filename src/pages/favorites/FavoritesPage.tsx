@@ -3,7 +3,7 @@
 // → command bar tabs Overview · Loved & rated · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Top rated
 // full width, then Recently loved and Loved artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved
 // or rated: the plain page header and one empty state.
-import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
@@ -28,6 +28,10 @@ import { HabitsTab } from "./HabitsTab";
 import "../home/home.css";
 import "./favorites.css";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
+import { ShelfMore, shelfShown, useShelfGeometry } from "../../ui/Shelf";
+import { trackMenu } from "../../ui/tracklist/track-menu";
+import { albumMenu } from "../albums/AlbumGrid";
+import { PropertiesDialog } from "../PropertiesDialog";
 
 type Tab = "overview" | "loved" | "habits";
 const TABS: Tab[] = ["overview", "loved", "habits"];
@@ -126,7 +130,7 @@ function Overview({ sum, onAll5, onLoved, scrollRef }: { scrollRef: RefObject<HT
             </Button>
           }
         >
-          <RecentTiles items={sum.recentlyLoved} />
+          <RecentTiles items={sum.recentlyLoved} loved={sum.loved} onMore={onLoved} />
         </Section>
       ) : null}
       {sum.lovedArtists.length ? (
@@ -263,9 +267,16 @@ function LovedArtist({ id, name, loved }: { id: number; name: string; loved: num
 
 /** Recently loved: cover tiles, newest first. R7: the cover plays (track or album); the text opens an album or
     selects a track. Albums carry the Album word. */
-function RecentTiles({ items }: { items: LovedItem[] }) {
+/** R4 shelf, one row; more than fit: "+N more" (loved tracks not shown) opens Loved & rated, newest first. */
+function RecentTiles({ items: all, loved, onMore }: { items: LovedItem[]; loved: number; onMore: () => void }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const { cols } = useShelfGeometry(ref);
+  const items = all.slice(0, shelfShown(all.length, cols, true));
+  const rest = items.length < all.length ? Math.max(all.length - items.length, loved - items.filter((x) => x.kind === "track").length) : 0;
   const [sel, setSel] = useState("");
   const [hot, setHot] = useState("");
+  const [ctx, setCtx] = useState<{ x: number; y: number; item: LovedItem; opener: HTMLElement } | null>(null);
+  const [props, setProps] = useState<number | null>(null);
   const playing = usePlaying();
   const playingAlbum = usePlayingAlbum();
   const tracks = items.filter((x) => x.kind === "track");
@@ -280,7 +291,7 @@ function RecentTiles({ items }: { items: LovedItem[] }) {
     );
   };
   return (
-    <ul className="fv-tiles">
+    <ul ref={ref} className="fv-tiles shelf-row" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {items.map((x) => {
         const album = x.kind === "album";
         const art = album ? x.id : x.albumId;
@@ -301,6 +312,16 @@ function RecentTiles({ items }: { items: LovedItem[] }) {
               onPointerEnter={() => setHot(key)}
               onPointerLeave={() => setHot("")}
               onKeyDown={(e) => enterIsPrimary(e, album ? open : () => play(x.id))}
+              onDoubleClick={(e) => {
+                if ((e.target as HTMLElement).closest(".box-play")) return;
+                if (album) open();
+                else play(x.id);
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setSel(key);
+                setCtx({ x: e.clientX, y: e.clientY, item: x, opener: e.currentTarget as HTMLElement });
+              }}
             >
               <BoxArt shape="tile" className="fv-tile-art" active={hot === key} play={() => (album ? void actions.playGroup("album", x.id, title, "play") : play(x.id))} label={t("row.play", { title })}>
                 {art ? <AlbumArtLive id={art} px={256} /> : <CoverPlaceholder />}
@@ -323,6 +344,21 @@ function RecentTiles({ items }: { items: LovedItem[] }) {
           </li>
         );
       })}
+      {rest ? (
+        <li>
+          <ShelfMore n={rest} unit={t("fv.more.loved", { n: rest })} onOpen={onMore} />
+        </li>
+      ) : null}
+      {ctx ? (
+        <Menu
+          entries={ctx.item.kind === "album" ? albumMenu(ctx.item) : trackMenu([ctx.item], { onProps: setProps })}
+          anchor={{ x: ctx.x, y: ctx.y }}
+          label={t("ctx.label", { name: ctx.item.title })}
+          onClose={() => setCtx(null)}
+          returnFocus={ctx.opener}
+        />
+      ) : null}
+      {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
     </ul>
   );
 }

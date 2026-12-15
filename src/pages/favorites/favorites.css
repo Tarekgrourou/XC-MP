@@ -44,13 +44,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--home-card-min), 1fr));
-  grid-template-rows: auto;
-  grid-auto-rows: 0;
-  row-gap: 0;
-  column-gap: var(--space-400);
-  overflow: hidden;
 }
 .fv-tile {
   inline-size: 100%;

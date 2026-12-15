@@ -805,6 +805,7 @@ export const ar: Catalogue = {
   "fv.hero": "تشغيل المفضلة",
   "fv.hero.eyebrow": "مفضلتك",
   "fv.hero.loved": { zero: "لا أغاني محبوبة", one: "أغنية محبوبة واحدة", two: "أغنيتان محبوبتان", few: "{n} أغانٍ محبوبة", many: "{n} أغنية محبوبة", other: "{n} أغنية محبوبة" },
+  "fv.more.loved": { zero: "أغانٍ محبوبة أخرى", one: "أغنية محبوبة أخرى", two: "أغنيتان محبوبتان أخريان", few: "أغانٍ محبوبة أخرى", many: "أغنية محبوبة أخرى", other: "أغنية محبوبة أخرى" },
   "fv.hero.rated": "{n} مقيّمة",
   "fv.lastLoved.today": "آخر إعجاب اليوم",
   "fv.lastLoved.yesterday": "آخر إعجاب أمس",

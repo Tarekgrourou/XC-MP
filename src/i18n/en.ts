@@ -770,6 +770,7 @@ export const en = {
   "fv.hero": "Play favorites",
   "fv.hero.eyebrow": "Your favorites",
   "fv.hero.loved": { one: "{n} loved track", other: "{n} loved tracks" },
+  "fv.more.loved": { one: "more loved track", other: "more loved tracks" },
   "fv.hero.rated": "{n} rated",
   "fv.lastLoved.today": "last loved today",
   "fv.lastLoved.yesterday": "last loved yesterday",

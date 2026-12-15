@@ -22,6 +22,9 @@ import { tabSession, updateBrowse, useBrowse, type GroupSortSpec } from "./brows
 import { ViewSegment } from "./SongsParts";
 import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
 import { usePlayingAlbum } from "../../library/player";
+import { ShelfMore, ShelfRow, shelfGeometry } from "../../ui/Shelf";
+import { albums, type AlbumRow } from "../../library/albums";
+import { albumMenu } from "../albums/AlbumGrid";
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const sum = (...names: string[]) => names.reduce((s, n) => s + cssPx(n), 0);
@@ -304,19 +307,19 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // R4 shelf: stretching columns over the list width; the cover is a card wide, so the block grows with it.
   // block: padding · header · gap · cover · caption (title + year) · divider. Letter heading: control.md.
+  const geo = shelfGeometry(width);
   const sizes = useMemo(
     () => ({
-      block: sum("--space-400", "--space-400", "--control-lg", "--space-300", "--art-md", "--space-150", "--type-body-line", "--type-meta-line", "--border-1"),
+      block: sum("--space-400", "--space-400", "--control-lg", "--space-300", "--space-150", "--type-body-line", "--type-meta-line", "--border-1") + geo.cardW,
       letter: cssPx("--control-md"),
-      tile: cssPx("--art-md"),
-      gap: cssPx("--space-400"),
     }),
-    [density], // eslint-disable-line react-hooks/exhaustive-deps
+    [density, geo.cardW], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const fit = Math.max(1, Math.floor((width + sizes.gap) / (sizes.tile + sizes.gap)));
-  // artists: up to 6 covers, more than 6 → 5 + "+N more albums" (CR-03); genres and decades fill the width
-  const maxTiles = kind === "artists" ? Math.min(6, fit) : fit;
+  // artists: up to 6 covers, more than 6 → 5 + "+N more albums" (CR-03; a short shelf keeps the card width);
+  // genres and decades fill the columns, "+N more" in the last one
+  const maxTiles = kind === "artists" ? Math.min(6, geo.cols) : geo.cols;
   const margin = useListOffset(listRef, [items.length > 0]);
   const ranges = useMemo(() => createRangeStore(4), []);
   const restored = useRef(!entry.scrollTop);
@@ -355,7 +358,7 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
           {it.letter}
         </h2>
       ) : (
-        <GroupBlock key={`g${it.g.key}`} kind={kind} g={it.g} y={y} tracks={tracks} quality={quality} maxTiles={maxTiles} />
+        <GroupBlock key={`g${it.g.key}`} kind={kind} g={it.g} y={y} tracks={tracks} quality={quality} maxTiles={maxTiles} cols={geo.cols} />
       ),
     );
   }
@@ -369,7 +372,7 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
   );
 }
 
-const GroupBlock = memo(function GroupBlock({ kind, g, y, tracks, quality, maxTiles }: { kind: GroupKind; g: GroupRow; y: number; tracks: number; quality: Quality; maxTiles: number }) {
+const GroupBlock = memo(function GroupBlock({ kind, g, y, tracks, quality, maxTiles, cols }: { kind: GroupKind; g: GroupRow; y: number; tracks: number; quality: Quality; maxTiles: number; cols: number }) {
   const name = groupName(kind, g);
   const unknown = isUnknown(kind, g);
   const facts =
@@ -406,17 +409,12 @@ const GroupBlock = memo(function GroupBlock({ kind, g, y, tracks, quality, maxTi
           {t(kind === "artists" ? "browse.playAll" : "allMusic.shuffle")}
         </Button>
       </div>
-      <div className="bz-strip">
+      <ShelfRow cols={cols} className="bz-strip" role="presentation">
         {shown.map((id) => (
           <StripTile key={id} id={id} />
         ))}
-        {more ? (
-          <button type="button" className="bz-more" onClick={() => openGroup(kind, g)} disabled={!canOpen}>
-            <span className="t-heading">{t("browse.more.n", { n: num(g.albums - shown.length) })}</span>
-            <span className="t-meta">{t("browse.more.albums", { n: g.albums - shown.length })}</span>
-          </button>
-        ) : null}
-      </div>
+        {more ? <ShelfMore n={g.albums - shown.length} unit={t("browse.more.albums", { n: g.albums - shown.length })} onOpen={() => openGroup(kind, g)} disabled={!canOpen} /> : null}
+      </ShelfRow>
     </section>
   );
 });
@@ -429,9 +427,16 @@ function StripTile({ id }: { id: number }) {
   const [hot, setHot] = useState(false);
   const open = () => navigate("album", { albumId: id });
   const box = useBox("album", { open });
+  const [ctx, setCtx] = useState<{ x: number; y: number; a: AlbumRow; opener: HTMLElement } | null>(null);
   return (
+    <>
     <div
       className="bz-tile"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        const at = { x: e.clientX, y: e.clientY, opener: e.currentTarget as HTMLElement };
+        void albums.detail(id).then((a) => a && setCtx({ ...at, a }));
+      }}
       role="group"
       tabIndex={0}
       aria-label={h?.title}
@@ -452,6 +457,8 @@ function StripTile({ id }: { id: number }) {
         <span className="t-meta bz-tile-year">{h?.year ?? ""}</span>
       </BoxText>
     </div>
+    {ctx ? <Menu entries={albumMenu(ctx.a)} anchor={{ x: ctx.x, y: ctx.y }} label={t("ctx.label", { name: ctx.a.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+    </>
   );
 }
 

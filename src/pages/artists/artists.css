@@ -100,10 +100,7 @@
   outline: none;
 }
 .al-srow {
-  display: grid;
-  column-gap: var(--space-300);
   padding-block-end: var(--space-400);
-  align-items: start;
 }
 .tl-compact {
   border-block-start: 0;

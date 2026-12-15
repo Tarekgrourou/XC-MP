@@ -97,7 +97,7 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
               </button>
             ) : null}
           </div>
-          <AlbumGrid albums={more} label={t("album.moreBy", { artist: album.artist })} oneRow />
+          <AlbumGrid albums={more} label={t("album.moreBy", { artist: album.artist })} oneRow more={album.artistId ? { unit: (n) => t("browse.more.albums", { n }), onOpen: () => navigate("artist", { artistId: album.artistId }) } : undefined} />
         </section>
       ) : null}
       {extra ? <AlbumAbout album={album} extra={extra} /> : null}

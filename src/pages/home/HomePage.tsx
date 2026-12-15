@@ -140,7 +140,20 @@ export function HomePage({ entry }: { entry: NavEntry }) {
             </>
           }
         >
-          <AlbumGrid albums={h.added} label={t("home.added")} minVar="--home-card-min" oneRow subOf={addedSub} />
+          <AlbumGrid
+            albums={h.added}
+            label={t("home.added")}
+            oneRow
+            subOf={addedSub}
+            total={Math.max(h.added.length, h.addedTotal)}
+            more={{
+              unit: (n) => t("browse.more.albums", { n }),
+              onOpen: () => {
+                setPrefs({ albumsSort: "added", albumsDir: -1 });
+                navigate("albums", {});
+              },
+            }}
+          />
         </Section>
       ) : null}
 
@@ -162,7 +175,18 @@ export function HomePage({ entry }: { entry: NavEntry }) {
             </>
           }
         >
-          <AlbumGrid albums={h.rediscover} label={t("home.rediscover")} minVar="--home-card-min" oneRow />
+          <AlbumGrid
+            albums={h.rediscover}
+            label={t("home.rediscover")}
+            oneRow
+            more={{
+              unit: (n) => t("browse.more.albums", { n }),
+              onOpen: () => {
+                setPrefs(h.rediscoverNever ? { albumsSort: "plays", albumsDir: 1 } : { albumsSort: "lastPlayed", albumsDir: 1 });
+                navigate("albums", {});
+              },
+            }}
+          />
         </Section>
       ) : null}
 

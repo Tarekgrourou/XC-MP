@@ -35,7 +35,6 @@
 
 .bz-seg-btn:focus-visible,
 .bz-tile:focus-visible,
-.bz-more:focus-visible,
 .bz-group-name:focus-visible,
 .bz-tlink:focus-visible,
 .bz-head-title:focus-visible {
@@ -216,15 +215,7 @@ button.bz-group-name:hover {
   color: var(--text-muted);
 }
 
-.bz-strip {
-  display: flex;
-  gap: var(--space-400);
-  overflow: hidden;
-}
-.bz-tile,
-.bz-more {
-  flex: none;
-  inline-size: var(--art-md);
+.bz-tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -232,8 +223,8 @@ button.bz-group-name:hover {
   border-radius: var(--radius-md);
 }
 .bz-tile-art {
-  inline-size: var(--art-md);
-  block-size: var(--art-md);
+  inline-size: 100%;
+  aspect-ratio: 1;
   margin-block-end: var(--space-150);
 }
 .bz-tile > .box-text {
@@ -256,22 +247,6 @@ button.bz-group-name:hover {
   min-block-size: var(--type-meta-line);
   color: var(--text-muted);
 }
-.bz-more {
-  block-size: var(--art-md);
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
-  color: var(--text-secondary);
-}
-.bz-more .t-heading {
-  color: var(--text-primary);
-}
-.bz-more:not(:disabled):hover {
-  background: var(--surface-hover-raised);
-}
-
 /* Table */
 .bz-table[data-kind="artists"] {
   --bz-cols: minmax(var(--col-title-min), 3fr) var(--col-plays-w) var(--col-plays-w) var(--col-added-w) var(--col-plays-w) var(--col-last-w);
