@@ -3,35 +3,31 @@
 // → command bar tabs Overview · Loved & rated · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Top rated
 // full width, then Recently loved and Loved artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved
 // or rated: the plain page header and one empty state.
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
 import { player, usePlaying, usePlayingAlbum } from "../../library/player";
 import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
-import { rateFromKey, useRatingVersion } from "../../library/rating";
 import { num, t, type MessageKey } from "../../i18n";
 import { formatDate } from "../../i18n/format";
-import { formatTime } from "../../mock/library";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { Button, Tabs } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import type { IconName } from "../../ui/icon-names";
 import { CommandBar, PageHeader } from "../../ui/CommandBar";
-import { Menu, useMenu, type MenuAnchor } from "../../ui/Menu";
-import { RatingStars } from "../../ui/Rating";
-import { setRating } from "../../library/rating";
+import { Menu, useMenu } from "../../ui/Menu";
+import { useRatingVersion } from "../../library/rating";
 import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
-import { trackMenu } from "../CompactTracks";
-import { PropertiesDialog } from "../PropertiesDialog";
 import { Section } from "../home/HomePage";
 import { DetailHeader } from "../detail/DetailParts";
 import { LovedTab } from "./LovedTab";
 import { HabitsTab } from "./HabitsTab";
 import "../home/home.css";
 import "./favorites.css";
+import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
 
 type Tab = "overview" | "loved" | "habits";
 const TABS: Tab[] = ["overview", "loved", "habits"];
@@ -107,7 +103,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
           {header()}
           <CommandBar label={t("fv.tabs")} fitKey={fitKey} tabs={tabs} />
           <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-            {sum === null ? null : tab === "habits" ? <HabitsTab /> : nothing ? <Empty /> : <Overview sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
+            {sum === null ? null : tab === "habits" ? <HabitsTab /> : nothing ? <Empty /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
           </div>
         </>
       )}
@@ -115,10 +111,10 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   );
 }
 
-function Overview({ sum, onAll5, onLoved }: { sum: FavSummary; onAll5: () => void; onLoved: () => void }) {
+function Overview({ sum, onAll5, onLoved, scrollRef }: { scrollRef: RefObject<HTMLElement | null>; sum: FavSummary; onAll5: () => void; onLoved: () => void }) {
   return (
     <div className="fv-overview">
-      <TopRated sum={sum} onAll5={onAll5} />
+      <TopRated sum={sum} onAll5={onAll5} scrollRef={scrollRef} />
       {sum.recentlyLoved.length ? (
         <Section
           id="fv-recent"
@@ -219,37 +215,8 @@ function Band({ sum, actions: own }: { sum: FavSummary; actions?: ReactNode }) {
 }
 
 /** Top rated: 5 rows (48 px) with cover, title / artist, stars, plays, time. Enter / double-click plays the list. */
-function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
-  const [sel, setSel] = useState(-1);
-  const [hot, setHot] = useState(-1);
-  const playing = usePlaying();
+function TopRated({ sum, onAll5, scrollRef }: { sum: FavSummary; onAll5: () => void; scrollRef: RefObject<HTMLElement | null> }) {
   const list = sum.topRated;
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement | null } | null>(null);
-  const [props, setProps] = useState<number | null>(null);
-  const ref = useRef<HTMLOListElement>(null);
-  const playAt = (i: number) => {
-    const r = list[i];
-    if (!player.available || !r || r.missing || r.unsupported || r.offline) return;
-    void player.playIds(
-      list.map((x) => x.id),
-      i,
-      t("fv.top"),
-    );
-  };
-  const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
-    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-top]")];
-    const at = rows.indexOf(document.activeElement as HTMLElement);
-    if (at < 0) return;
-    const r = list[at];
-    if (e.key === "ArrowDown") rows[Math.min(rows.length - 1, at + 1)]?.focus();
-    else if (e.key === "ArrowUp") rows[Math.max(0, at - 1)]?.focus();
-    else if (e.key === "Enter") playAt(at);
-    else if (actions.available && rateFromKey(e, [r].filter((x) => !x.missing && !x.offline))) {
-      /* 1–5 / 0 */
-    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, i: at, opener: rows[at] });
-    else return;
-    e.preventDefault();
-  };
   const five = sum.from[2].tracks;
   return (
     <Section
@@ -266,55 +233,10 @@ function TopRated({ sum, onAll5 }: { sum: FavSummary; onAll5: () => void }) {
       }
     >
       {list.length ? (
-        <ol ref={ref} className="fv-top-list" onKeyDown={onKey} aria-label={t("fv.top")}>
-          {list.map((r, i) => (
-            <li
-              key={r.id}
-              data-top={i}
-              tabIndex={i === 0 ? 0 : -1}
-              className="fv-top-row"
-              data-box="track"
-              data-selected={sel === i || undefined}
-              data-playing={playing.id === r.id && playing.state !== "stopped" ? playing.state : undefined}
-              onPointerEnter={() => setHot(i)}
-              onPointerLeave={() => setHot(-1)}
-              onClick={() => setSel(i)}
-              onDoubleClick={() => playAt(i)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget });
-              }}
-            >
-              <span className="t-tech ho-muted fv-rank">{num(i + 1)}</span>
-              <BoxArt shape="cover" className="fv-top-art" active={hot === i} playable={!r.missing && !r.offline && !r.unsupported} play={() => playAt(i)} label={t("row.play", { title: r.title })}>
-                {r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}
-              </BoxArt>
-              <span className="ho-line-text box-text">
-                <span className="fv-line">
-                  <span className="t-body-strong ho-ellipsis box-title" dir="auto">
-                    {r.title}
-                  </span>
-                  {playing.id === r.id && playing.state !== "stopped" ? <EqBars paused={playing.state === "paused"} /> : null}
-                </span>
-                {r.artist ? (
-                  <span className="t-meta ho-muted ho-ellipsis" dir="auto">
-                    {r.artist}
-                  </span>
-                ) : null}
-              </span>
-              <TopStars id={r.id} base={r.rating} off={!actions.available || r.missing || !!r.offline} />
-              <span className="t-tech ho-muted fv-num">{r.plays ? num(r.plays) : ""}</span>
-              <span className="t-tech ho-muted fv-num" dir="ltr">
-                {r.durationSec > 0 ? formatTime(r.durationSec) : ""}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <SimpleTrackList id="fv-top" label={t("fv.top")} size="double" cols={["rating", "plays", "time"]} tracks={list} context={t("fv.top")} scrollRef={scrollRef} dragOut short />
       ) : (
         <p className="t-meta ho-muted">{t("fv.top.none")}</p>
       )}
-      {ctx ? <Menu entries={trackMenu(list[ctx.i], setProps)} anchor={ctx.at} label={t("ctx.label", { name: list[ctx.i].title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
-      {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
     </Section>
   );
 }
@@ -337,11 +259,6 @@ function LovedArtist({ id, name, loved }: { id: number; name: string; loved: num
       </BoxText>
     </div>
   );
-}
-
-function TopStars({ id, base, off }: { id: number; base?: number; off: boolean }) {
-  useRatingVersion();
-  return <RatingStars value={base ?? 0} tabIndex={-1} disabled={off} reason={t("rating.unavailable")} onSet={(v) => void setRating([id], v)} className="fv-stars" />;
 }
 
 /** Recently loved: cover tiles, newest first. R7: the cover plays (track or album); the text opens an album or

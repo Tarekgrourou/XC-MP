@@ -39,53 +39,6 @@
 .fv-toprated {
   min-inline-size: 0;
 }
-.fv-top-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.fv-top-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-300);
-  min-block-size: calc(var(--art-xs) + var(--space-400));
-  padding-inline: var(--space-150);
-  border-block-end: var(--border-1) solid var(--border-subtle);
-  outline: none;
-}
-.fv-top-row:last-child {
-  border-block-end: none;
-}
-.fv-top-row:hover {
-  background: var(--surface-hover);
-}
-.fv-top-row:focus-visible {
-  outline: var(--border-2) solid var(--focus-ring);
-  outline-offset: calc(var(--border-2) * -1);
-}
-.fv-rank {
-  flex: none;
-  inline-size: var(--control-xs);
-  text-align: center;
-}
-.fv-top-art {
-  flex: none;
-  inline-size: var(--art-xs);
-  block-size: var(--art-xs);
-}
-.fv-top-art .xc-art,
-.fv-row-art .xc-art {
-  border-radius: var(--radius-xs);
-}
-.fv-stars {
-  flex: none;
-}
-.fv-num {
-  flex: none;
-  min-inline-size: var(--col-plays-w);
-  text-align: end;
-}
-
 /* Recently loved: one row of cover tiles */
 .fv-tiles {
   margin: 0;
@@ -166,23 +119,7 @@
 .fv-artist:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
   outline-offset: calc(var(--border-2) * -1);
-}
-
-/* ---------- Loved & rated ---------- */
-.fv-table .tm-row {
-  block-size: calc(var(--home-row-art) + var(--space-400));
-  border-radius: 0;
-  box-shadow: inset 0 calc(var(--border-1) * -1) 0 var(--border-subtle);
-}
-.fv-row-art {
-  flex: none;
-  inline-size: var(--home-row-art);
-  block-size: var(--home-row-art);
-}
-.fv-dash {
-  padding-inline-start: var(--space-100);
-}
-.fv-nomatch {
+}.fv-nomatch {
   padding-block: var(--space-600);
 }
 

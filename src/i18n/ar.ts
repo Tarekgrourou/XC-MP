@@ -54,6 +54,7 @@ export const ar: Catalogue = {
   "col.title": "العنوان",
   "col.artist": "الفنان",
   "col.album": "الألبوم",
+  "col.art": "الغلاف",
   "col.year": "السنة",
   "col.genre": "النوع",
   "col.duration": "المدة",

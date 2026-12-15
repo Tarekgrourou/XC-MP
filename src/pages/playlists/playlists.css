@@ -37,27 +37,6 @@
 .pl-desc {
   color: var(--text-primary);
 }
-
-/* lead cell: drag handle (shown on hover / focus) + position */
-.pl-lead {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-050);
-}
-.pl-grip {
-  color: var(--text-muted);
-  visibility: hidden;
-  cursor: grab;
-}
-.tm-row:hover .pl-grip,
-.tm-row[data-focused] .pl-grip {
-  visibility: visible;
-}
-.pl-table .tm-row {
-  block-size: var(--row-track);
-}
-
 /* ---------- Playlists page (CR-06) ---------- */
 .pls-grid {
   position: relative;
@@ -151,22 +130,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.pl-title {
-  gap: var(--space-250);
-}
-.pl-cover {
-  flex: none;
-}
-.pl-two {
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-}
-.pl-two > * {
-  line-height: var(--type-meta-line);
-}
-.pl-artists {
+}.pl-artists {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -234,11 +198,7 @@
 .pl-qbar > [data-q="other"],
 .pl-qswatch[data-q="other"] {
   background: var(--surface-pressed);
-}
-.pl-table .tm-head {
-  background: var(--surface-workspace);
-}
-.pl-sort .xc-btn-label {
+}.pl-sort .xc-btn-label {
   display: inline-flex;
   align-items: center;
   gap: var(--space-100);

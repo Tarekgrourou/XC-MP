@@ -41,6 +41,7 @@ export const en = {
   "col.title": "Title",
   "col.artist": "Artist",
   "col.album": "Album",
+  "col.art": "Cover",
   "col.year": "Year",
   "col.genre": "Genre",
   "col.duration": "Time",

@@ -4,34 +4,30 @@
 // drag the handle. Other sorts come from Rust as a position order; drag and move are off there. Delete removes with
 // Undo. Columns: handle + # · cover + Title (artist below) · Album · Added · ♥ · Plays · Time · ⋯; when the table is
 // narrower than the workspace minimum the rows go two-line (artist · album below the title) and Album and Added drop.
-import { rateFromKey } from "../../library/rating";
 import { rateMenuEntries } from "../../library/rate-menu";
 import type { GenreRef } from "../../library/browse";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
 import { beginDrag, onDrop, type DragPayload, type DropHit } from "../../ui/drag";
 import { PinButton } from "../../ui/PinButton";
 import { cssMs } from "../../ui/cssTime";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { details, type PlaylistExtra, type TrackSort } from "../../library/details";
 import { formatDate } from "../../i18n/format";
 import { AboutRow, DetailCard, DetailHeader, Facts, whenPlayed } from "../detail/DetailParts";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { actions, locateTrack } from "../../library/actions";
 import { removeMenuEntries } from "../../library/remove";
-import { player, pushInfoToast, usePlaying } from "../../library/player";
-import { playlists, isFav, setFavorites, useFavVersion, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistInfo, type PlaylistRow } from "../../library/collections";
+import { player, pushInfoToast } from "../../library/player";
+import { playlists, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistInfo, type PlaylistRow } from "../../library/collections";
 import { deletePlaylist, playlistMenuEntry } from "../../library/playlist-menu";
 import { library } from "../../library/client";
-import { usePrefs } from "../../prefs/prefs";
 import { num, t, type MessageKey } from "../../i18n";
 import { formatTime } from "../../mock/library";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
-import { BoxArt, EqBars } from "../../ui/box";
+import { TrackList, type TrackListApi } from "../../ui/tracklist/TrackList";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
-import { FavoriteButton } from "../../ui/Favorite";
-import { createRangeStore, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../../ui/quiet-virtual";
 import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { PropertiesDialog } from "../PropertiesDialog";
 import "../all-music.css";
@@ -50,8 +46,6 @@ const SORTS: { key: PlSort; label: MessageKey; dir: 1 | -1 }[] = [
   { key: "plays", label: "pl.sort.plays", dir: -1 },
   { key: "time", label: "pl.sort.time", dir: -1 },
 ];
-const CHUNK = 8;
-const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
   const id = entry.playlistId ?? 0;
@@ -64,23 +58,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const pending = useRef(new Set<number>());
   const [rowsVersion, bump] = useState(0);
   const [focus, setFocus] = useState(entry.focus ?? -1);
-  const [sel, setSel] = useState<Set<number>>(new Set());
-  const anchor = useRef(-1);
-  const gridRef = useRef<HTMLDivElement>(null);
-  // two-line rows when the table is narrower than the workspace minimum (1100 with the queue open)
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
-  useLayoutEffect(() => {
-    const el = bodyRef.current;
-    if (!el) return;
-    const min = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--workspace-w-min")) || 0;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < min));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [info === null]); // eslint-disable-line react-hooks/exhaustive-deps
-  const listRef = useRef<HTMLDivElement>(null);
   const restored = useRef(!entry.scrollTop);
-  const prefs = usePrefs();
   const [sort, setSort] = useState<PlSort>("custom");
   const sortDir = SORTS.find((x) => x.key === sort)?.dir ?? 1;
   /** display index → playlist position (null in Custom order) */
@@ -140,22 +118,11 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       });
     }
   };
-  const ensureRef = useRef(ensure);
-  ensureRef.current = ensure;
-
-  const rowH = useMemo(() => cssPx("--row-track"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const scrollMargin = useScrollMargin(listRef, scrollRef, [info !== undefined, count > 0]);
-  const ranges = useMemo(() => createRangeStore(CHUNK), []);
-  const virtualizer = useQuietVirtualizer({ count, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin }, (v) => {
-    const vi = v.getVirtualItems();
-    const first = vi[0]?.index ?? 0;
-    const last = vi[vi.length - 1]?.index ?? -1;
-    ranges.set(first, last, v.options.count);
-    ensureRef.current(first - BLOCK / 4, last + BLOCK / 2);
+  const api = useRef<TrackListApi | null>(null);
+  const onRange = (first: number, last: number) => {
+    ensure(first - BLOCK / 4, last + BLOCK / 2);
     if (restored.current && scrollRef.current) saveEntry(entry, { scrollTop: scrollRef.current.scrollTop });
-  });
-  useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
-  useEffect(() => ensureRef.current(ranges.get().first - BLOCK / 4, ranges.get().last + BLOCK / 2), [rowsVersion, count, ranges]);
+  };
   useLayoutEffect(() => {
     if (restored.current || !info || !scrollRef.current) return;
     restored.current = true;
@@ -171,28 +138,25 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     void allIds().then((ids) => player.playIds(order ? order.map((p) => ids[p]) : ids, i, info?.name ?? ""));
     void playlists.played(id);
   };
-  const targets = (i: number): number[] => (sel.has(i) ? [...sel].sort((a, b) => a - b) : [i]);
-  const targetPositions = (i: number): number[] => targets(i).map(posOf).sort((a, b) => a - b);
   const remove = async (positions: number[]) => {
     if (!info || !positions.length) return;
     const removed = await playlists.remove(id, positions);
-    setSel(new Set());
+    api.current?.setSelection(new Set());
     pushInfoToast({
       text: t("pl.removed", { n: removed.length, name: info.name }),
       action: { label: t("toast.undo"), run: () => void playlists.restore(id, removed) },
     });
   };
   /** Alt ↑ / Alt ↓: the focused row (or the selected rows) one step. */
-  const step = async (dir: -1 | 1) => {
-    const from = sel.size > 1 && sel.has(focus) ? [...sel].sort((a, b) => a - b) : [focus];
+  const step = async (dir: -1 | 1, from: number[]) => {
     if (!custom || from[0] + dir < 0 || from[from.length - 1] + dir >= count) return;
     const to = dir < 0 ? from[0] - 1 : from[from.length - 1] + 2;
     const first = await playlists.move(id, from, to);
     const moved = new Set(from.map((_, k) => first + k));
-    setSel(from.length > 1 ? moved : new Set());
+    api.current?.setSelection(from.length > 1 ? moved : new Set([first + from.indexOf(focus)]));
     const f = first + from.indexOf(focus);
-    setFocus(f);
-    virtualizer.scrollToIndex(f, { align: "auto" });
+    api.current?.setFocus(f);
+    api.current?.scrollTo(f);
   };
 
   // ---------- drag and drop: reorder rows, or insert tracks dragged from elsewhere ----------
@@ -203,8 +167,8 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       const first = p.positions[0];
       if (p.positions.length === 1 && (hit.index === first || hit.index === first + 1)) return;
       void playlists.move(id, p.positions, hit.index).then((at) => {
-        setSel(p.positions!.length > 1 ? new Set(p.positions!.map((_, k) => at + k)) : new Set());
-        setFocus(at);
+        api.current?.setSelection(new Set(p.positions!.map((_, k) => at + k)));
+        api.current?.setFocus(at);
       });
     } else if (p.kind === "tracks") {
       const at = hit.index;
@@ -214,10 +178,14 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     }
   };
   useEffect(() => onDrop("pl", (p, h) => dropRef.current(p, h)), []);
-  const startRowDrag = (e: React.PointerEvent, i: number) => {
-    if (!actions.available || !custom || e.shiftKey || e.ctrlKey || e.metaKey) return;
-    const positions = sel.has(i) && sel.size > 1 ? [...sel].sort((a, b) => a - b) : [i];
+  const startRowDrag = (e: React.PointerEvent, positions: number[], i: number) => {
+    if (!actions.available) return;
     const row = getRow(i);
+    if (!custom) {
+      // sorted: the rows go out as tracks (to another playlist in the sidebar)
+      const ids = positions.map((p) => getRow(p)?.id).filter((x): x is number => x !== undefined);
+      return beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (row?.title ?? ""), ids: () => ids }));
+    }
     beginDrag(e, () => ({
       kind: "rows",
       list: "pl",
@@ -227,94 +195,32 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     }));
   };
 
-  // Rows and each row are memoized: while scrolling only rows entering the range render (as All Music).
-  const live = useRef({ getRow, onRowClick: (_e: MouseEvent, _i: number) => {}, playAt, openCtx: (_a: MenuAnchor, _i: number, _o: HTMLElement | null) => {}, startRowDrag });
-  const stable = useMemo(
-    () => ({
-      getRow: (i: number) => live.current.getRow(i),
-      onClick: (e: MouseEvent, i: number) => live.current.onRowClick(e, i),
-      onPlay: (i: number) => live.current.playAt(i),
-      onCtx: (a: MenuAnchor, i: number, o: HTMLElement | null) => live.current.openCtx(a, i, o),
-      onDrag: (e: React.PointerEvent, i: number) => live.current.startRowDrag(e, i),
-    }),
-    [],
-  );
-
-  // ---------- selection and keyboard ----------
-  const moveFocus = (i: number, extend: boolean) => {
-    if (!count) return;
-    const j = Math.max(0, Math.min(count - 1, i));
-    setFocus(j);
-    if (extend) {
-      const a = anchor.current >= 0 ? anchor.current : j;
-      const s = new Set<number>();
-      for (let k = Math.min(a, j); k <= Math.max(a, j); k++) s.add(k);
-      setSel(s);
-    } else {
-      anchor.current = j;
-      setSel(new Set());
-    }
-    virtualizer.scrollToIndex(j, { align: "auto" });
-  };
-  const onRowClick = (e: MouseEvent, i: number) => {
-    setFocus(i);
-    if (e.shiftKey && anchor.current >= 0) {
-      const s = new Set<number>();
-      for (let k = Math.min(anchor.current, i); k <= Math.max(anchor.current, i); k++) s.add(k);
-      setSel(s);
-    } else if (e.ctrlKey || e.metaKey) {
-      const s = new Set(sel);
-      if (s.has(i)) s.delete(i);
-      else s.add(i);
-      setSel(s);
-      anchor.current = i;
-    } else {
-      setSel(new Set([i]));
-      anchor.current = i;
-    }
-  };
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; ts: number[]; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
-  const openCtx = (at: MenuAnchor, i: number, opener: HTMLElement | null) => {
+  const openCtx = (at: MenuAnchor, ts: number[], i: number, opener: HTMLElement | null) => {
     const row = getRow(i);
     if (!row) return;
-    if (!sel.has(i)) setSel(new Set([i]));
-    setFocus(i);
-    void trackGenres(row.id).then((genres) => setCtx({ ...{ at, i, row, opener: opener ?? gridRef.current }, genres }));
+    void trackGenres(row.id).then((genres) => setCtx({ at, i, ts, row, opener, genres }));
   };
-  live.current = { getRow, onRowClick, playAt, openCtx, startRowDrag };
-  const pageRows = () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 400) / rowH) - 2);
-  const onKey = (e: KeyboardEvent) => {
+  /** Alt ↑↓ (Custom order) and Delete: the playlist's own keys before the list's. */
+  const onKeyExtra = (e: KeyboardEvent, f: number, ts: number[]) => {
     const k = e.key;
     if (e.altKey && (k === "ArrowUp" || k === "ArrowDown")) {
-      if (focus >= 0 && actions.available) void step(k === "ArrowUp" ? -1 : 1);
-    } else if (k === "ArrowDown") moveFocus(focus + 1, e.shiftKey);
-    else if (k === "ArrowUp") moveFocus(focus - 1, e.shiftKey);
-    else if (k === "PageDown") moveFocus(focus + pageRows(), e.shiftKey);
-    else if (k === "PageUp") moveFocus(focus - pageRows(), e.shiftKey);
-    else if (k === "Home") moveFocus(0, e.shiftKey);
-    else if (k === "End") moveFocus(count - 1, e.shiftKey);
-    else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "a") setSel(new Set(Array.from({ length: count }, (_, i) => i)));
-    else if (k === "Escape" && sel.size) setSel(new Set());
-    else if (k === "Enter" && focus >= 0) playAt(focus);
-    else if ((k === "Delete" || k === "Backspace") && focus >= 0 && actions.available) void remove(targetPositions(focus));
-    else if (focus >= 0 && actions.available && rateFromKey(e, rated(targets(focus)).filter((x) => { const r = getRow(focus); return !(r && x.id === r.id && (r.missing || r.offline)); }))) {
-      /* 1–5 / 0: the selection when the focused row is part of it */
-    } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && focus >= 0) {
-      const r = getRow(focus);
-      if (r && actions.available) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
-    } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && focus >= 0) {
-      const el = document.getElementById(`pl-row-${focus}`);
-      if (el) openCtx({ rect: el.getBoundingClientRect(), align: "end" }, focus, gridRef.current);
-    } else return;
-    e.preventDefault();
+      if (f >= 0 && actions.available) void step(k === "ArrowUp" ? -1 : 1, ts);
+      return true;
+    }
+    if ((k === "Delete" || k === "Backspace") && f >= 0 && actions.available) {
+      void remove(ts.map(posOf).sort((a, b) => a - b));
+      return true;
+    }
+    return false;
   };
 
   const rated = (pos: number[]) => pos.map((p) => getRow(p)).filter((r): r is PlaylistRow => !!r).map((r) => ({ id: r.id, rating: r.rating }));
-  const ctxEntries = (c: { i: number; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
-    const pos = targets(c.i);
+  const ctxEntries = (c: { i: number; ts: number[]; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
+    const pos = c.ts;
     const single = pos.length === 1;
-    const positions = targetPositions(c.i);
+    const positions = pos.map(posOf).sort((a, b) => a - b);
     const live = player.available && !c.row.missing && !c.row.unsupported && !c.row.offline;
     const ids = () => Promise.all(pos.map((p) => getRow(p)?.id)).then((x) => x.filter((v): v is number => v !== undefined));
     return [
@@ -335,7 +241,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { kind: "separator", id: "s3" },
       { id: "remove", label: t("pl.remove"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void remove(positions) },
       // by position from the whole list: a selection can reach rows that are not loaded
-      ...removeMenuEntries(() => actions.groupIds("playlist", id).then((all) => positions.map((p) => all[p])), c.row, pos.length, () => setSel(new Set())),
+      ...removeMenuEntries(() => actions.groupIds("playlist", id).then((all) => positions.map((p) => all[p])), c.row, pos.length, () => api.current?.setSelection(new Set())),
     ];
   };
 
@@ -348,18 +254,13 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       </div>
     );
   }
-  const columns = (narrow: boolean) =>
-    (narrow
-      ? ["var(--control-md)", "minmax(var(--col-title-min), 1fr)", "var(--control-xs)", "var(--col-plays-w)", "var(--col-time-w)", "var(--control-xs)"]
-      : ["var(--control-md)", "minmax(var(--col-title-min), 2fr)", "minmax(0, 1fr)", "var(--col-added-w)", "var(--control-xs)", "var(--col-plays-w)", "var(--col-time-w)", "var(--control-xs)"]
-    ).join(" ");
   const sortEntries: MenuEntry[] = SORTS.map((x) => ({ id: x.key, checked: x.key === sort, label: t(x.label), onSelect: () => setSort(x.key) }));
   return (
     <div className="page tm-page pl-page dh-page">
       {info ? (
         <PlaylistHeader info={info} startRename={!!entry.rename} onRenamed={() => saveEntry(entry, { rename: false })} sortLabel={t(SORTS.find((x) => x.key === sort)?.label ?? "pl.sort.custom")} sortEntries={sortEntries} />
       ) : null}
-      <div ref={bodyRef}>
+      <div>
             {info && count === 0 ? (
               <div className="fv-empty">
                 <p className="t-heading">{t("pl.empty.title")}</p>
@@ -370,42 +271,39 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
               </div>
             ) : null}
             {count > 0 ? (
-              <div className="tm-table pl-table" data-narrow={narrow || undefined} style={{ "--tm-cols": columns(narrow) } as CSSProperties}>
-                <div
-                  ref={gridRef}
-                  className="tm-grid"
-                  role="grid"
-                  aria-label={t("pl.table")}
-                  aria-rowcount={count + 1}
-                  aria-multiselectable
-                  aria-activedescendant={focus >= 0 ? `pl-row-${focus}` : undefined}
-                  tabIndex={0}
-                  onKeyDown={onKey}
-                  onFocus={() => focus < 0 && setFocus(ranges.get().first)}
-                >
-                  <div className="tm-head" role="row" aria-rowindex={1}>
-                    <div role="columnheader" className="tm-hcell t-caption tm-num">{t("pl.position")}</div>
-                    <div role="columnheader" className="tm-hcell t-caption">{t("col.title")}</div>
-                    {narrow ? null : <div role="columnheader" className="tm-hcell t-caption">{t("col.album")}</div>}
-                    {narrow ? null : <div role="columnheader" className="tm-hcell t-caption">{t("pl.col.added")}</div>}
-                    <div role="columnheader" className="tm-hcell t-caption tm-sr"><span className="tm-sr-only">{t("col.favorite")}</span></div>
-                    <div role="columnheader" className="tm-hcell t-caption tm-end">{t("detail.col.plays")}</div>
-                    <div role="columnheader" className="tm-hcell t-caption tm-end">{t("col.duration")}</div>
-                    <div role="columnheader" className="tm-hcell t-caption tm-sr"><span className="tm-sr-only">{t("col.more")}</span></div>
-                  </div>
-                  <div ref={listRef} className="tm-list" data-drop-list={custom ? "pl" : undefined} data-drop-accept={custom ? "tracks" : undefined} style={{ blockSize: virtualizer.getTotalSize() }}>
-                    <Rows ranges={ranges} rowH={rowH} getRow={stable.getRow} version={rowsVersion} focus={focus} sel={sel} custom={custom} narrow={narrow} onClick={stable.onClick} onPlay={stable.onPlay} onCtx={stable.onCtx} onDrag={stable.onDrag} />
-                  </div>
-                </div>
+              <>
+                <TrackList
+                  id="pl"
+                  label={t("pl.table")}
+                  size="double"
+                  cols={["album", "added", "fav", "plays", "time"]}
+                  count={count}
+                  getRow={getRow}
+                  version={rowsVersion}
+                  scrollRef={scrollRef}
+                  onRange={onRange}
+                  onPlay={playAt}
+                  onMenu={openCtx}
+                  addedLabel={t("pl.col.added")}
+                  addedOf={(r) => (r.addedAt ? formatDate(r.addedAt) : "")}
+                  onDragStart={startRowDrag}
+                  grip={custom}
+                  dropList={custom ? "pl" : undefined}
+                  dropAccept={custom ? "tracks" : undefined}
+                  onKeyExtra={onKeyExtra}
+                  initialFocus={entry.focus ?? -1}
+                  onFocusChange={setFocus}
+                  apiRef={api}
+                />
                 {info ? (
-                  <div className="t-meta tl-foot" data-page>
+                  <div className="t-meta tk-foot">
                     <span />
                     <span>
                       {t("pl.count", { n: info.tracks })} · <span dir="ltr">{formatTime(info.durationSec)}</span>
                     </span>
                   </div>
                 ) : null}
-              </div>
+              </>
             ) : null}
       </div>
       {info ? <PlaylistAbout info={info} extra={extra} /> : null}
@@ -414,113 +312,6 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     </div>
   );
 }
-
-interface RowsProps {
-  ranges: RangeStore;
-  rowH: number;
-  getRow: (i: number) => PlaylistRow | undefined;
-  version: number;
-  focus: number;
-  sel: Set<number>;
-  custom: boolean;
-  narrow: boolean;
-  onClick: (e: MouseEvent, i: number) => void;
-  onPlay: (i: number) => void;
-  onCtx: (at: MenuAnchor, i: number, opener: HTMLElement | null) => void;
-  onDrag: (e: React.PointerEvent, i: number) => void;
-}
-
-/** Only this layer re-renders while scrolling (quiet virtualizer). */
-const Rows = memo(function Rows({ ranges, rowH, getRow, focus, sel, custom, narrow, onClick, onPlay, onCtx, onDrag }: RowsProps) {
-  const r = useSyncExternalStore(ranges.subscribe, ranges.get);
-  const playing = usePlaying();
-  useFavVersion(); // inline hearts follow changes made elsewhere
-  const out = [];
-  for (let i = Math.max(0, r.from); i <= r.to; i++) {
-    const row = getRow(i);
-    const top = i * rowH;
-    if (!row) {
-      out.push(<div key={`s${i}`} className="tm-row tm-skeleton" style={{ translate: `0 ${top}px` }} aria-hidden />);
-      continue;
-    }
-    const now = row.id === playing.id && playing.state !== "stopped" ? playing.state : undefined;
-    out.push(<PlRow key={`${i}-${row.id}`} i={i} row={row} top={top} now={now} focused={focus === i} selected={sel.has(i)} custom={custom} narrow={narrow} onClick={onClick} onPlay={onPlay} onCtx={onCtx} onDrag={onDrag} />);
-  }
-  return <>{out}</>;
-});
-
-const PlRow = memo(function PlRow({ i, row, top, now, focused, selected, custom, narrow, onClick, onPlay, onCtx, onDrag }: { i: number; row: PlaylistRow; top: number; now?: string; focused: boolean; selected: boolean; custom: boolean; narrow: boolean; onClick: RowsProps["onClick"]; onPlay: RowsProps["onPlay"]; onCtx: RowsProps["onCtx"]; onDrag: RowsProps["onDrag"] }) {
-  const [hot, setHot] = useState(false);
-  const playable = !row.missing && !row.unsupported && !row.offline;
-  const active = hot || focused;
-  return (
-    <div
-      id={`pl-row-${i}`}
-      role="row"
-      aria-rowindex={i + 2}
-      aria-selected={selected}
-      className="tm-row"
-      data-focused={focused || undefined}
-      data-missing={row.missing || undefined}
-      data-unavailable={row.unsupported || row.offline || undefined}
-      data-playing={now}
-      data-box="track"
-      data-drop-index={custom ? i : undefined}
-      style={{ translate: `0 ${top}px` }}
-      onPointerDown={(e) => onDrag(e, i)}
-      onClick={(e) => onClick(e, i)}
-      onDoubleClick={() => playable && onPlay(i)}
-      onPointerEnter={() => setHot(true)}
-      onPointerLeave={() => setHot(false)}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onCtx({ x: e.clientX, y: e.clientY }, i, null);
-      }}
-    >
-      <div role="gridcell" className="tm-lead pl-lead">
-        {custom ? <Icon name="grip" size="xs" className="pl-grip" label={t("pl.handle")} /> : null}
-        <span className="t-tech tm-index">{num(i + 1)}</span>
-      </div>
-      <div role="gridcell" className="tm-title pl-title">
-        <BoxArt shape="cover" className="tl-cover pl-cover" active={active} playable={playable} play={() => onPlay(i)} label={active ? t("row.play", { title: row.title }) : ""}>
-          {row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}
-        </BoxArt>
-        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
-        <span className="pl-two">
-          <span className="pl-line">
-            <span className="t-body meta tm-text box-title" dir="auto">{row.title}</span>
-            {now ? <EqBars paused={now === "paused"} /> : null}
-          </span>
-          <span className="t-meta tm-sub tm-text" dir="auto">
-            {row.missing ? t("missing.fileNotFound") : narrow ? [row.artist, row.album].filter(Boolean).join(" · ") : (row.artist ?? "")}
-          </span>
-        </span>
-      </div>
-      {narrow ? null : <div role="gridcell" className="t-body meta tm-sub tm-text" dir="auto">{row.album ?? ""}</div>}
-      {narrow ? null : <div role="gridcell" className="t-tech tm-sub tm-text">{row.addedAt ? formatDate(row.addedAt) : ""}</div>}
-      <div role="gridcell" className="tm-fav">
-        {active || isFav("track", row.id, row.favorite) ? <FavoriteButton kind="track" id={row.id} on={row.favorite} name={row.title} size="xs" tabIndex={-1} disabled={!actions.available || row.offline} /> : null}
-      </div>
-      <div role="gridcell" className="t-tech tm-sub tm-end">{row.plays ? num(row.plays) : ""}</div>
-      <div role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>
-      <div role="gridcell" className="tm-more">
-        {active || selected ? (
-          <IconButton
-            icon="more"
-            label={t("ctx.label", { name: row.title })}
-            size="xs"
-            tabIndex={-1}
-            aria-haspopup="menu"
-            onClick={(e) => {
-              e.stopPropagation();
-              onCtx({ rect: e.currentTarget.getBoundingClientRect(), align: "end" }, i, e.currentTarget);
-            }}
-          />
-        ) : null}
-      </div>
-    </div>
-  );
-});
 
 const dayLabel = (ms: number) => {
   const day = (x: number) => Math.floor((x - new Date(x).getTimezoneOffset() * 60_000) / 86_400_000);

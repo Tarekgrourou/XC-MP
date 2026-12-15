@@ -19,7 +19,7 @@ import { Menu, type MenuAnchor } from "../../ui/Menu";
 import { AlbumArtLive } from "../albums/AlbumArt";
 import { AlbumGrid } from "../albums/AlbumGrid";
 import { formatLength } from "../albums/AlbumTracklist";
-import { trackMenu } from "../CompactTracks";
+import { trackMenu } from "../../ui/tracklist/track-menu";
 import { PropertiesDialog } from "../PropertiesDialog";
 import "./home.css";
 
@@ -354,7 +354,7 @@ function Rotation({ list, plays30 }: { list: HomeRotation[]; plays30: number }) 
           </li>
         ))}
       </ol>
-      {ctx ? <Menu entries={trackMenu(list[ctx.i], setProps)} anchor={ctx.at} label={t("ctx.label", { name: list[ctx.i].title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx ? <Menu entries={trackMenu([list[ctx.i]], { onProps: setProps })} anchor={ctx.at} label={t("ctx.label", { name: list[ctx.i].title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
     </Section>
   );

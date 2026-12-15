@@ -1,0 +1,74 @@
+/* R3 One TrackList (TrackList.tsx) on the .tm engine (all-music.css). Single rows: --row-track (density);
+   Double: 48 = --art-xs + --space-400, 32 px art, title over artist. Header and dividers are the engine's (R3). */
+.tk[data-size="double"] .tm-row {
+  block-size: calc(var(--art-xs) + var(--space-400));
+}
+.tk-lead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-050);
+}
+.tk-grip {
+  color: var(--text-muted);
+  visibility: hidden;
+  cursor: grab;
+}
+.tm-row:hover .tk-grip,
+.tm-row[data-focused] .tk-grip {
+  visibility: visible;
+}
+.tk-art {
+  display: grid;
+  place-items: center;
+}
+.tk-cover {
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+  border-radius: var(--art-radius);
+  overflow: hidden;
+}
+.tk-two {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* playing: accent title only; the artist line keeps its colour */
+.tk-row[data-playing] .tk-two > .tm-sub {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+.tk-rating {
+  display: flex;
+  align-items: center;
+}
+/* group head (album discs) above its first row */
+.tk-head-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: flex-end;
+  block-size: var(--disc-heading-h);
+  padding-inline: var(--space-250);
+  padding-block-end: var(--space-100);
+}
+.tk-head-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  color: var(--text-secondary);
+}
+/* the footer under a page list (album: release facts · tracks · length) */
+.tk-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-300);
+  padding-inline: var(--space-250);
+  margin-block-start: var(--space-250);
+  color: var(--text-muted);
+}
+.tk-by {
+  flex: 0 1 auto;
+  margin-inline-start: var(--space-200);
+}

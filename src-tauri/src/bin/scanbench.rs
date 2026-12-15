@@ -530,12 +530,11 @@ fn home_bench(dbp: &Path) -> Value {
     let mut last = None;
     for _ in 0..20 {
         let t = Instant::now();
-        last = Some(lib.home().unwrap());
+        last = Some(lib.home(0).unwrap());
         ms.push(t.elapsed().as_secs_f64() * 1000.0);
     }
     let h = last.unwrap();
-    json!({ "homeMs": pct(ms), "cont": h.cont.is_some(), "unfinished": h.unfinished.len(), "rotation": h.rotation.len(), "favorites": h.favorites.len(),
-            "artistsBack": h.artists_back.len(), "added": h.added.len(), "addedTotal": h.added_total, "rediscover": h.rediscover.len(), "plays30": h.plays30 })
+    json!({ "homeMs": pct(ms), "resume": h.resume.is_some(), "unfinished": h.unfinished.len(), "added": h.added.len(), "addedTotal": h.added_total, "plays30": h.plays30 })
 }
 
 fn real(dir: &Path) -> Value {

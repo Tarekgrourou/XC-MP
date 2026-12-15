@@ -1,0 +1,530 @@
+{
+  "sheet": [
+    {
+      "name": "Album",
+      "file": "list-al-tracks.png",
+      "size": "single",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 36,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    },
+    {
+      "name": "Artist · Top tracks",
+      "file": "list-ar-top.png",
+      "size": "double",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 48,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    },
+    {
+      "name": "Artist · All tracks",
+      "file": "list-ar.png",
+      "size": "single",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 36,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    },
+    {
+      "name": "Playlist (Custom order)",
+      "file": "list-pl.png",
+      "size": "double",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 48,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    },
+    {
+      "name": "Favorites · Top rated",
+      "file": "list-fv-top.png",
+      "size": "double",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 48,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    },
+    {
+      "name": "Favorites · Loved & rated",
+      "file": "list-fv.png",
+      "size": "double",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 48,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    },
+    {
+      "name": "All Music",
+      "file": "list-tm.png",
+      "size": "single",
+      "headH": 32,
+      "headLine": "1px rgb(138, 142, 151)",
+      "headPos": "sticky",
+      "headBg": "rgb(255, 255, 255)",
+      "caption": "11px uppercase rgb(100, 106, 116)",
+      "rowH": 36,
+      "divider": "1px rgb(227, 227, 232)",
+      "radius": "0px"
+    }
+  ],
+  "loved": {
+    "visible": 10,
+    "rowH": 48,
+    "firstRowTop": 292,
+    "viewport": 772
+  },
+  "table": [
+    {
+      "list": "Album",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "al-tracks-row-0 → al-tracks-row-1"
+    },
+    {
+      "list": "Album",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Album",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "9 items"
+    },
+    {
+      "list": "Album",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Album",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Album",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "ar-top-row-0 → ar-top-row-1"
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "9 items"
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "ar-row-0 → ar-row-1"
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "9 items"
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "pl-row-0 → pl-row-1"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "11 items"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "11 items"
+    },
+    {
+      "list": "Playlist (Custom order)",
+      "check": "drag row 1 below row 3",
+      "ok": true,
+      "detail": "[2816,3762,4074,2503] → [3762,4074,2816,2503]"
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "fv-top-row-0 → fv-top-row-1"
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "fv-row-0 → fv-row-1"
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "All Music",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "tm-row-0 → tm-row-1"
+    },
+    {
+      "list": "All Music",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "All Music",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "All Music",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "All Music",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "All Music",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    }
+  ],
+  "problems": []
+}

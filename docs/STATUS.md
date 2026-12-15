@@ -78,6 +78,7 @@ Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layou
 | L1.3 | Box interaction (R7, C4 · Two zones): BoxArt / BoxText + useBox on every clickable box | Done (gate accepted 2026-12-12) |
 | L1.3 fix 2 | R7 exception 3: album-card click toggles the inline preview (no delay), ▶ plays, double-click opens | Done |
 | L2 | R2 detail template: DetailHeader band + AboutRow on Album, Playlist, Artist, Genre, Decade, Favorites (branch `layout-l2`, from `remove`) | Done (gate accepted 2026-12-15). Loved & rated shows 8 rows at 1440 (needs 10): left for L3 (48 px rows fit 10) |
+| L3 | R3 One TrackList (`src/ui/tracklist/`): Single 36 / Double 48 on the .tm engine, fixed column order, one header and divider style; Album, Artist all tracks + Top tracks (top 5), Playlist, Favorites Top rated, Loved & rated moved; CompactTracks, .fv-top-row, the 56 px Loved table, the artist song cards and the Album page .tl mode retired (preview and Split pane keep compact .tl, decision A) | Done (gate accepted 2026-12-15). Loved & rated shows 10 rows at 1440 |
 
 L1 notes:
 - **L1.3 ▶ sizes:** R7's 36 / 30 px play circles map to `control-md` 32 (cards), `control-sm` 28 (tiles, avatars) and `control-xs` 24 (rows, 32 px covers). New token `art-hover-dim` (R7). Album-card inline preview restored in fix 2 (R7 exception 3); Split view keeps "text click shows the album in the pane". Playlist tiles have no playing mark (no signal for it yet).

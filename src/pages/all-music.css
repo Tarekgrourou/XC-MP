@@ -166,9 +166,10 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  block-size: var(--control-sm);
-  background: var(--surface-panel);
-  border-block-end: var(--border-1) solid var(--border-subtle);
+  /* R3: one header on every track list: caption caps, muted, sticky, a strong line under it */
+  block-size: var(--control-md);
+  background: var(--surface-workspace);
+  border-block-end: var(--border-1) solid var(--border-strong);
   color: var(--text-muted);
 }
 .tm-hcell {
@@ -224,7 +225,8 @@
   inset-block-start: 0;
   inset-inline: 0;
   block-size: var(--row-track);
-  border-radius: var(--radius-md);
+  /* R3: a 1 px divider under every row, on every list */
+  border-block-end: var(--border-1) solid var(--border-subtle);
   cursor: default;
   user-select: none;
 }
@@ -443,10 +445,4 @@
 }
 .tm-row[aria-selected="true"] > .tm-lead {
   background: var(--surface-panel);
-}
-.pl-line {
-  min-inline-size: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-150);
 }

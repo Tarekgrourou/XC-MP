@@ -22,7 +22,7 @@ import { AboutRow, DetailCard, DetailHeader, Facts, RatingValue, playsWithRank, 
 import { AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
 import { AlbumGrid } from "./AlbumGrid";
-import { AlbumTracklist, formatLength } from "./AlbumTracklist";
+import { AlbumTracks, formatLength } from "./AlbumTracklist";
 import "./albums.css";
 
 export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
@@ -77,7 +77,7 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
     <div className="page al-page dh-page">
       <AlbumHeader album={album} extra={extra} />
       <div>
-        <AlbumTracklist album={album} page footStart={footStart} />
+        <AlbumTracks album={album} footStart={footStart} scrollRef={scrollRef} />
         {extra?.comment ? (
           <p className="t-meta dt-comment" dir="auto">
             {extra.comment}
