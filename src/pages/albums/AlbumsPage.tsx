@@ -22,7 +22,7 @@ import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { Button, IconButton } from "../../ui/controls";
 import { ToolButton } from "../TableControls";
 import { CommandBar, PageHeader, QualityMenu } from "../../ui/CommandBar";
-import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn, type RangeStore } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn, type RangeStore, useRemeasure } from "../../ui/quiet-virtual";
 import { deciderIndex } from "../group/years";
 import { CardRow, type CardHandlers } from "./AlbumCard";
 import { playAlbum } from "./AlbumActions";
@@ -290,7 +290,9 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const format = group ? group.format : prefs.albumsFormat;
   const setFormat = (f: FormatFilter) => (group ? group.onFormat(f) : setPrefs({ albumsFormat: f }));
   const quality = QUALITIES.find((f) => f.key === format)!;
-  const filtered = view !== null && view.count !== view.total;
+  // Genre / Decade pages: view.total is the whole library, so the scope shows its own count ("55 albums", S6); an
+  // active Quality shows in its button
+  const filtered = !group && view !== null && view.count !== view.total;
   // Ctrl 1–3 switch the view (not on the Favorites tab, which has its own Ctrl keys)
   useEffect(() => {
     if (scope) return;
@@ -322,7 +324,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
           count={
             view ? (
               <span data-filtered={filtered || undefined} aria-live="polite">
-                {filtered ? t(format !== "all" ? "albums.metaFilteredQ" : "albums.metaFiltered", { shown: view.count, total: view.total, quality: t(quality.label) }) : t("albums.meta", { n: view.total })}
+                {filtered ? t(format !== "all" ? "albums.metaFilteredQ" : "albums.metaFiltered", { shown: view.count, total: view.total, quality: t(quality.label) }) : t("albums.meta", { n: group ? view.count : view.total })}
               </span>
             ) : null
           }
@@ -554,7 +556,7 @@ function AlbumGridView(p: GridProps) {
       saveEntry(entry, { scrollTop, albumGrid: { anchor } });
     },
   );
-  useEffect(() => virtualizer.measure(), [rowH, cols, virtualizer, expanded]);
+  useRemeasure(virtualizer, [rowH, cols, virtualizer, expanded]);
   // ---------- history: scroll and focus; a new size keeps the album at the top in place ----------
   useLayoutEffect(() => {
     const saved = restore.current;

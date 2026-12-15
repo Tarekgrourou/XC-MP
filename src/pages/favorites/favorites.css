@@ -318,6 +318,15 @@
   gap: var(--space-300);
   min-inline-size: 0;
 }
+/* 32 px art (the rule went with the old Top rated rows in L3; restored L5) */
+.hb-f-art {
+  flex: none;
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+}
+.hb-f-art .xc-art {
+  border-radius: var(--radius-xs);
+}
 .hb-foot {
   margin: 0;
 }

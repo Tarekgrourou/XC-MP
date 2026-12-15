@@ -3,17 +3,17 @@
 .ho-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-600); /* 28 (prototype) → space-600 */
+  gap: var(--gap-section);
 }
-/* B9: the page gap (space-600) spaces the header from the first section; its own margin doubled the gap */
+/* R5: header → first section at --gap-bar-content (Home has no command bar), sections at --gap-section */
 .ho-page > .page-header {
-  margin-block-end: 0;
+  margin-block-end: calc(var(--gap-bar-content) - var(--gap-section));
 }
 .ho-section {
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-200);
+  gap: var(--gap-section-title);
 }
 .ho-eyebrow {
   color: var(--text-secondary);
@@ -145,8 +145,9 @@
 }
 
 /* section head: title + note stacked, actions at the end */
-.ho-head {
+.section-head.ho-head {
   align-items: flex-end;
+  margin-block-end: 0;
 }
 .ho-head-text {
   flex: 1;

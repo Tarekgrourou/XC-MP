@@ -68,18 +68,25 @@ Stage G build notes (for H):
 - **Temporary entries:** negative track ids live in the player's memory. They count no plays and take no rating or heart, and the UI hides those controls for `id < 0`.
 - **Installer:** `nsis/hooks.nsh` writes only OpenWithProgids and `Applications\xcmp.exe` (HKCU), and uninstall removes them. Its "Audio file" / "Playlist" names are English (H).
 
-## Layout 1.1.1 (branch `layout`)
+## Layout 1.1.1 (branches `layout` → `remove` → `layout-l2`)
+Branch chain: `1.1` → `layout` (L1–L1.3) → `remove` (Stage R, drag-drop) → `layout-l2` (L2–L5); `layout-l2` holds all of it. In `main` up to L4 (PR #3, 2026-12-15); L5 and later go in with the next PR.
 Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layout-target/`.
 
 | Stage | What | State |
 |---|---|---|
-| L1 | R5 rhythm tokens, PageHeader + CommandBar (R1) on Browse, Albums, Playlists, Favorites, Genre, Decade | Building |
+| L1 | R5 rhythm tokens, PageHeader + CommandBar (R1) on Browse, Albums, Playlists, Favorites, Genre, Decade | Done (gate 2026-12-11, `docs/verification/layout-l1/`) |
+| L1 fixes | Command bar scrolls away (not sticky); jumps and rails measure the list's real top | Done (2026-12-11) |
+| L1.4 | Command bar pinned on Browse only (`sticky`), heads, rails and jumps under it | Done (2026-12-11) |
 | L1.2 | PanelTabs (R6, P2) in the sidebar and right panel | Done (gate accepted 2026-12-11) |
 | L1.3 | Box interaction (R7, C4 · Two zones): BoxArt / BoxText + useBox on every clickable box | Done (gate accepted 2026-12-12) |
 | L1.3 fix 2 | R7 exception 3: album-card click toggles the inline preview (no delay), ▶ plays, double-click opens | Done |
+| R1 | Remove from library (tracks and albums), restore in Settings (branch `remove`, `docs/BUILD-PROMPT-REMOVE.md`) | Done (2026-12-14, `docs/verification/remove/`) |
+| R2 | Delete file (tracks and albums) to the Windows Recycle Bin, confirm with item count | Done (2026-12-14) |
+| Drop | Files and folders dropped on the window join the library and play | Done (2026-12-15, `docs/verification/drop/`) |
 | L2 | R2 detail template: DetailHeader band + AboutRow on Album, Playlist, Artist, Genre, Decade, Favorites (branch `layout-l2`, from `remove`) | Done (gate accepted 2026-12-15). Loved & rated shows 8 rows at 1440 (needs 10): left for L3 (48 px rows fit 10) |
 | L3 | R3 One TrackList (`src/ui/tracklist/`): Single 36 / Double 48 on the .tm engine, fixed column order, one header and divider style; Album, Artist all tracks + Top tracks (top 5), Playlist, Favorites Top rated, Loved & rated moved; CompactTracks, .fv-top-row, the 56 px Loved table, the artist song cards and the Album page .tl mode retired (preview and Split pane keep compact .tl, decision A) | Done (gate accepted 2026-12-15). Loved & rated shows 10 rows at 1440 |
 | L4 | R4 Shelf (`src/ui/Shelf.tsx`): stretching 152 px columns, last column flush with the section action, "+N more" last, short shelves keep card width; Browse groups, More by, Discography, Home rows, Recently loved. Home and Recently loved use 152 (were 140), Recently loved is one row + "+N more" → Loved & rated, Discography wraps (Tarek, 2026-12-15). Browse tiles and Recently loved gain the right-click menu; Recently loved tiles gain double-click | Done (gate accepted 2026-12-15) |
+| L5 | Sweep: 17 pages × 1920 queue / 1440 / 1100 / Arabic checked; R5 gaps fixed (header → bar 12, Browse bar, detail sections 32 / 12, Home and Favorites sections); Browse groups no longer overlap after a width change (`useRemeasure`); Genre / Decade count is the scope's; Habits art size restored; zero raw px in page CSS (artwork rules → `src/ui/album-art.css`). Kept: Favorites header without ♥ pin ⋯ (Tarek, 2026-12-15). After shots in `docs/layout-after/` | Done (gate accepted 2026-12-15) |
 
 L1 notes:
 - **L1.3 ▶ sizes:** R7's 36 / 30 px play circles map to `control-md` 32 (cards), `control-sm` 28 (tiles, avatars) and `control-xs` 24 (rows, 32 px covers). New token `art-hover-dim` (R7). Album-card inline preview restored in fix 2 (R7 exception 3); Split view keeps "text click shows the album in the pane". Playlist tiles have no playing mark (no signal for it yet).
@@ -90,8 +97,17 @@ L1 notes:
 - **L2 deviation from S6 (Tarek, 2026-12-15):** Genre and Decade pages get the header band but **no About row**. S6 draws In your library / Your listening cards there, but those pages have no such cards or data yet (new queries = a change request).
 - **L2 Favorites band:** the header band sits above the tabs on all three tabs (Tarek, 2026-12-15; R2 names only Overview). On Loved & rated its actions are that tab's Play n · Add to queue (current filter) and the From menu is hidden; Overview and Habits show Play favorites · Shuffle · Play next · Add to queue + From. Nothing loved or rated keeps the plain page header.
 - **PanelTabs fit width: 300 px literal** in `src/ui/panel-tabs.css` (`@container pt-strip (width < 300px)`): container queries can't read a token. At default widths both strips are below it (sidebar 248 → strip 232, panel 320 → strip 264), so only the active tab shows its label; full labels from sidebar 316 / panel 332. R6's 3 px pad / 30 px tab mapped to `space-050` / `control-sm`.
+- **L5 deviation from S7 (Tarek, 2026-12-15):** the Favorites header has no "| ♥ pin ⋯" after the actions (nothing to love or pin) and its button reads "Play favorites".
+- **F-FilterBar target superseded** by R1 / T4: Quality is a dropdown (no chips) and the bar pins on Browse only. It has no after shot in `docs/layout-after/`.
+- **Open items (layout):**
+  - Per-quality counts in the Quality dropdown on Albums, Loved & rated, Genre and Decade, and a quality filter for Loved & rated: need Rust queries.
+  - Genre / Decade About row (S6): needs data and queries, so a change request.
+  - Recently loved "+N more" counts loved tracks not shown (approximate); Browse Artists keeps "+N more" at column 6 (CR-03 cap).
+  - L5 not in `main` yet (next PR from `layout-l2`).
+  - Tarek: 1.1.0-rc.1 install and manual checks; open risks R-01, R-03, R-04 and R-07 below.
 
 ## 1.0 (branch `main`)
+`main` now also holds 1.1 and layout L1–L4 (PR #3, 2026-12-15).
 Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
 
 ## Read first

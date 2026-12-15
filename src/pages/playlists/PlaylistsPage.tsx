@@ -14,7 +14,7 @@ import { playlistMenu } from "../../shell/PlaylistsList";
 import { Icon } from "../../ui/Icon";
 import { Button } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, useQuietVirtualizer, useScrollMargin } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, useRemeasure } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
 import { BarFilter, CommandBar, PageHeader } from "../../ui/CommandBar";
 import { AlbumArt, lengthParts } from "../albums/AlbumArt";
@@ -98,7 +98,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
       if (restored.current && scrollRef.current) saveEntry(entry, { scrollTop: scrollRef.current.scrollTop });
     },
   );
-  useEffect(() => virtualizer.measure(), [rowH, cols, virtualizer]);
+  useRemeasure(virtualizer, [rowH, cols, virtualizer]);
   useSyncExternalStore(ranges.subscribe, ranges.get);
   useLayoutEffect(() => {
     if (restored.current || !width || !scrollRef.current || !all.length) return;

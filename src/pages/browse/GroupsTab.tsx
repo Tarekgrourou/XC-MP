@@ -11,7 +11,7 @@ import { railLetter } from "../../library/rail";
 import { Button } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { barPad, createRangeStore, scrollToIndexUnder, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { barPad, createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useRemeasure } from "../../ui/quiet-virtual";
 import { AlbumArtLive } from "../albums/AlbumArt";
 import { formatLength } from "../albums/AlbumTracklist";
 import { monogram } from "../artists/ArtistAvatar";
@@ -331,7 +331,7 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
       if (restored.current) saveEntry(entry, { scrollTop: scrollRef.current?.scrollTop ?? 0 });
     },
   );
-  useEffect(() => virtualizer.measure(), [sizes, items, virtualizer]);
+  useRemeasure(virtualizer, [sizes, items, virtualizer]);
   useLayoutEffect(() => {
     if (restored.current || !items.length || !scrollRef.current) return;
     restored.current = true;
@@ -364,7 +364,13 @@ function GroupedList({ kind, items, tracks, quality, scrollRef, entry, density, 
   }
   return (
     <div className="bz-body">
-      <div ref={listRef} className="bz-list" role="list" style={{ blockSize: virtualizer.getTotalSize() }}>
+      <div
+        ref={listRef}
+        className="bz-list"
+        role="list"
+        // R5: bar → content is --gap-bar-content; a group's own top padding would add to it
+        style={{ blockSize: virtualizer.getTotalSize(), marginBlockStart: items[0]?.kind === "group" ? "calc(var(--space-400) * -1)" : undefined }}
+      >
         {out}
       </div>
       {showRail ? <LetterRail items={items} onJump={(i) => scrollToIndexUnder(virtualizer, i, "start", barPad(listRef.current))} /> : null}

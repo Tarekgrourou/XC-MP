@@ -2,7 +2,7 @@
 // TanStack Virtual without useVirtualizer's re-render on every scroll event: the virtualizer reports to a
 // small range store, and only the rows layer re-renders, and only when the rendered range changes.
 import { Virtualizer, elementScroll, observeElementOffset, observeElementRect, type VirtualizerOptions } from "@tanstack/react-virtual";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useReducer, useRef, useState, type DependencyList, type RefObject } from "react";
 
 export interface Range {
   first: number;
@@ -70,6 +70,17 @@ export function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtuali
     return cleanup;
   });
   return v;
+}
+
+/** Re-measure when a row size changes (width, density, columns) and render the new positions in the same frame:
+    measure() alone only notifies the range store, which doesn't re-render when the visible range stays the same,
+    so rows kept their old offsets and overlapped (L5). */
+export function useRemeasure(v: Virtualizer<HTMLElement, Element>, deps: DependencyList) {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    v.measure();
+    bump();
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Height of a pinned command bar above the list (Browse only: CommandBar sticky); 0 on every other page. */
