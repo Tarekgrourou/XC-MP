@@ -20,7 +20,7 @@ export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
             {t.action ? (
               <Button
                 variant="secondary"
-                icon="undo"
+                icon={t.action.icon ?? "undo"}
                 onClick={() => {
                   t.action!.run();
                   dismissToast(t.id);

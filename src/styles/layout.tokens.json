@@ -370,6 +370,56 @@
       "$type": "dimension",
       "$value": "52px",
       "$source": "Desktop Music Player - XC-MP v5.0.dc.html (mini player play / pause 52 round)"
+    },
+    "gap-page": {
+      "$type": "dimension",
+      "$value": "var(--space-400)",
+      "$source": "docs/LAYOUT-RULES.md R5 (page padding)"
+    },
+    "gap-header-bar": {
+      "$type": "dimension",
+      "$value": "var(--space-300)",
+      "$source": "docs/LAYOUT-RULES.md R5 (header to command bar)"
+    },
+    "gap-bar-content": {
+      "$type": "dimension",
+      "$value": "var(--space-600)",
+      "$source": "docs/LAYOUT-RULES.md R5 (command bar to content)"
+    },
+    "gap-section": {
+      "$type": "dimension",
+      "$value": "var(--space-800)",
+      "$source": "docs/LAYOUT-RULES.md R5 (section to section)"
+    },
+    "gap-section-title": {
+      "$type": "dimension",
+      "$value": "var(--space-300)",
+      "$source": "docs/LAYOUT-RULES.md R5 (section title to content)"
+    },
+    "cmdbar-h": {
+      "$type": "dimension",
+      "$value": "48px",
+      "$source": "docs/LAYOUT-RULES.md R1 (command bar 48 tall); new layout token approved by Tarek 2026-12-11"
+    },
+    "cmdbar-filter-w": {
+      "$type": "dimension",
+      "$value": "200px",
+      "$source": "docs/LAYOUT-RULES.md R1 (filter 200); new layout token approved by Tarek 2026-12-11"
+    },
+    "cmdbar-filter-min": {
+      "$type": "dimension",
+      "$value": "var(--home-card-min)",
+      "$source": "R1 shrink order step 3 (filter 200 → ~140, Tarek 2026-12-11); alias of an existing 140 token, no new value"
+    },
+    "cmdbar-sort-max": {
+      "$type": "dimension",
+      "$value": "var(--col-rate-w)",
+      "$source": "R1 shrink order step 2 (sort value ~90 with ellipsis, Tarek 2026-12-11); alias of an existing 92 token, no new value"
+    },
+    "art-hover-dim": {
+      "$type": "color",
+      "$value": "color-mix(in srgb, var(--text-on-overlay) 40%, transparent)",
+      "$source": "docs/LAYOUT-RULES.md R7 (art dims on hover, Tarek 2026-12-11); text.on-overlay is the same dark ink in both themes"
     }
   }
 }

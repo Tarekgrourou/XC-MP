@@ -2,11 +2,9 @@
 // S-09 source disconnected banner, S-10 output device lost (component only; triggered by the engine in Stage 4).
 // Rule: a state replaces the content area only, one heading, one sentence, at most one primary action.
 import { list, t, tx } from "../i18n";
-import { useEffect, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
 import {
-  addFolder,
   pickAndAddFolder,
   regrantSource,
   setHideUnavailable,
@@ -18,26 +16,10 @@ import {
 import "./library-states.css";
 
 
-/** S-01: no sources. The whole window is a drop target. */
+/** S-01: no sources. The whole window is a drop target (FileDrop). */
 export function FirstRun() {
-  const [over, setOver] = useState(false);
-  useEffect(() => {
-    if (!("__TAURI_INTERNALS__" in window)) return;
-    let un: (() => void) | undefined;
-    void import("@tauri-apps/api/webview").then(async ({ getCurrentWebview }) => {
-      un = await getCurrentWebview().onDragDropEvent((e) => {
-        if (e.payload.type === "over" || e.payload.type === "enter") setOver(true);
-        else if (e.payload.type === "leave") setOver(false);
-        else if (e.payload.type === "drop") {
-          setOver(false);
-          e.payload.paths.forEach((p) => void addFolder(p));
-        }
-      });
-    });
-    return () => un?.();
-  }, []);
   return (
-    <div className="ls-state" data-drop={over || undefined}>
+    <div className="ls-state">
       <Icon name="folder" size="xl" />
       <h1 className="t-title-2">{t("s01.title")}</h1>
       <p className="t-body ls-sentence">{t("s01.body")}</p>
@@ -76,7 +58,7 @@ export function ScanStrip() {
   const total = scanning.toRead || scanning.found;
   return (
     <div className="ls-scan" role="status">
-      <Icon name="refresh" size="sm" />
+      <Icon name="rescan" size="sm" />
       <span className="t-body-strong">{tx("s02.scanning", { name: <span dir="auto">{src ? sourceName(src.path) : t("s02.folder")}</span> })}</span>
       <span className="t-meta ls-scan-count">
         {scanning.phase === "walking"

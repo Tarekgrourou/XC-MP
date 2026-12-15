@@ -8,6 +8,7 @@ import { player } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
+import { BoxArt } from "../ui/box";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
 import { navigate } from "./nav";
@@ -296,10 +297,11 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
       aria-selected={selected}
       className="sp-opt"
       data-kind={item.kind}
+      data-box={item.kind === "track" ? "track" : item.kind === "all" ? undefined : item.kind}
       onPointerEnter={onHover}
       onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
     >
-      <span className="sp-art" data-round={item.kind === "artist" || undefined} aria-hidden>
+      <BoxArt shape={item.kind === "artist" ? "circle" : "cover"} className="sp-art" active={selected} playable={playable} play={() => onOpen(true)} label={t("row.play", { title: label })}>
         {/* A6: tracks and albums show their album artwork (placeholder when there is none) */}
         {item.kind === "album" ? (
           <AlbumArtLive id={item.hit.id} px={256} />
@@ -308,7 +310,7 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
         ) : (
           <Icon name={icon} size="md" />
         )}
-      </span>
+      </BoxArt>
       <span className="sp-text">
         {item.kind === "all" ? <span className="sp-label t-body">{label}</span> : <Label text={label} query={query} />}
         {sub ? <span className="sp-sub t-meta" dir="auto">{sub}</span> : null}

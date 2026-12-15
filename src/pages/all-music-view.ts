@@ -6,10 +6,11 @@ import type { MessageKey } from "../i18n";
 import { getPrefs, setPrefs, type Density } from "../prefs/prefs";
 import type { SortKey, SortSpec } from "../library/types";
 import { TOKENS } from "../styles/token-names";
+import { onShowRatingColumn } from "../library/rating";
 
 export type ColId =
   | "artist" | "album" | "year" | "genre" | "format" | "bitrate" | "sampleRate"
-  | "plays" | "added" | "lastPlayed" | "filename" | "path" | "size";
+  | "plays" | "added" | "lastPlayed" | "filename" | "path" | "size" | "rating";
 
 export interface ColDef {
   id: ColId;
@@ -22,9 +23,11 @@ export interface ColDef {
   flex?: number;
   /** numbers align to the end */
   end?: boolean;
+  /** fixed width = `w` × span (Rating: 5 × 24 targets) */
+  span?: number;
 }
 
-/** Columns menu order (prototype list; Rating is left out: the library has no ratings). */
+/** Columns menu order (prototype list). 1.1 CR-08: Rating, off by default, 120 px = 5 × 24 targets. */
 export const COLS: ColDef[] = [
   { id: "artist", label: "col.artist", p: 90, min: "--col-artist-min", flex: 1.2 },
   { id: "album", label: "col.album", p: 80, min: "--col-album-min", flex: 1.2 },
@@ -39,6 +42,7 @@ export const COLS: ColDef[] = [
   { id: "filename", label: "col.filename", p: 96, min: "--col-filename-min", flex: 1.4 },
   { id: "path", label: "col.path", p: 31, min: "--col-path-min", flex: 1.4 },
   { id: "size", label: "col.size", p: 60, w: "--col-size-w", min: "--col-size-w", end: true },
+  { id: "rating", label: "col.rating", p: 65, w: "--control-xs", min: "--control-xs", span: 5 },
 ];
 export const COL = Object.fromEntries(COLS.map((c) => [c.id, c])) as Record<ColId, ColDef>;
 const COL_IDS = COLS.map((c) => c.id);
@@ -72,7 +76,7 @@ export interface AllMusicState {
   saved: SavedView[];
 }
 
-const SORT_KEYS: SortKey[] = ["title", "artist", "album", "year", "duration", "format", "genre", "bitrate", "sampleRate", "plays", "added", "lastPlayed", "filename", "path", "size", "library"];
+const SORT_KEYS: SortKey[] = ["title", "artist", "album", "year", "duration", "format", "genre", "bitrate", "sampleRate", "plays", "added", "lastPlayed", "filename", "path", "size", "rating", "library"];
 
 function cleanCfg(c: unknown): ViewConfig | null {
   if (!c || typeof c !== "object") return null;
@@ -167,3 +171,9 @@ export function resetColumns() {
   const s = get();
   commit({ ...s, current: { ...s.current, cols: DEFAULT_CFG.cols, widths: {} } });
 }
+
+/** The first rating's toast action (CR-08): adds the Rating column to the current Songs view. */
+onShowRatingColumn(() => {
+  const s = get();
+  if (!s.current.cols.includes("rating")) commit({ ...s, current: { ...s.current, cols: [...s.current.cols, "rating"] } });
+});

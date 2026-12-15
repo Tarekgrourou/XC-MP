@@ -3,6 +3,7 @@
 import { PinButton } from "../../ui/PinButton";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { actions, type GroupMode } from "../../library/actions";
+import { removeAlbumMenuEntries } from "../../library/remove";
 import { player } from "../../library/player";
 import type { AlbumRow } from "../../library/albums";
 import { t } from "../../i18n";
@@ -23,6 +24,7 @@ export function AlbumActions({ album, compact = false }: { album: AlbumRow; comp
     { id: "next", label: t("album.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(album, "next") },
     { id: "queue", label: t("album.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(album, "queue") },
     playlistMenuEntry(album.tracks, () => actions.groupIds("album", album.id), album.offline),
+    ...removeAlbumMenuEntries(album),
   ];
   return (
     <div className="al-actions" role="toolbar" aria-label={t("album.actions")} data-compact={compact || undefined}>

@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 5;
+const SCHEMA_VERSION: i32 = 9;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -108,6 +108,99 @@ CREATE TABLE IF NOT EXISTS pins(
 );
 "#;
 
+/// v6 (1.1 Stage A): rating (CR-08, app database only), multi-genre per track with names exactly as tagged (CR-03),
+/// release type / label / comment tags (CR-09). `genres` is rebuilt so a name is unique as written ("rock" and "Rock"
+/// are two genres; ids are kept). Existing tracks get `track_genres` from their 1.0 genre now; the one-time tag
+/// re-read (`retag::run`, flag `session.retag_v6`) fills in the rest in the background.
+/// 1.1 Stage C (CR-06): when playback last started from a playlist (unix ms; NULL = never).
+const SCHEMA_V7: &str = "ALTER TABLE playlists ADD COLUMN played_at INTEGER;";
+/// v9 (Stage R): Remove from library. `excluded` keeps scans away from a removed path and holds what the track needs to
+/// come back as itself; `excluded_slots` its playlist places; `removed_tracks` what Habits needs about plays of tracks
+/// that are gone. `play_events` no longer refers to `tracks`: plays outlive the track (the old reference made every
+/// removal of a played track fail). `track_id_floor`: the highest id ever deleted, so an id never means another file.
+/// `sources.kind` 'files' = the hidden source of single files outside every library folder.
+const SCHEMA_V9: &str = r#"
+CREATE TABLE excluded(
+  path TEXT PRIMARY KEY,
+  source_id INTEGER NOT NULL,
+  title TEXT,
+  artist_text TEXT,
+  excluded_at INTEGER NOT NULL,
+  track_id INTEGER NOT NULL,
+  duration_ms INTEGER,
+  rating INTEGER NOT NULL DEFAULT 0,
+  rated_at INTEGER,
+  added_at INTEGER NOT NULL,
+  fav_at INTEGER                             -- NULL = was not a favorite
+);
+CREATE INDEX excluded_source ON excluded(source_id);
+CREATE TABLE excluded_slots(
+  playlist_id INTEGER NOT NULL,
+  before_pos INTEGER NOT NULL,               -- the entry (position) the slot sits before
+  ord INTEGER NOT NULL,                      -- order among slots
+  track_id INTEGER NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX excluded_slots_playlist ON excluded_slots(playlist_id, before_pos, ord);
+CREATE INDEX excluded_slots_track ON excluded_slots(track_id);
+CREATE TABLE removed_tracks(
+  id INTEGER PRIMARY KEY,
+  duration_ms INTEGER,
+  artist_fold TEXT,
+  album_gkey TEXT,
+  genres TEXT                                -- JSON array of names
+);
+CREATE TABLE play_events_v9(
+  track_id INTEGER NOT NULL,
+  played_at INTEGER NOT NULL
+);
+INSERT INTO play_events_v9(track_id, played_at) SELECT track_id, played_at FROM play_events ORDER BY rowid;
+DROP TABLE play_events;
+ALTER TABLE play_events_v9 RENAME TO play_events;
+CREATE INDEX play_events_track ON play_events(track_id, played_at);
+CREATE INDEX play_events_time ON play_events(played_at);
+CREATE TABLE track_id_floor(v INTEGER NOT NULL);
+INSERT INTO track_id_floor(v) SELECT COALESCE(MAX(track_id), 0) FROM play_events;
+CREATE TRIGGER tracks_floor AFTER DELETE ON tracks BEGIN
+  UPDATE track_id_floor SET v = OLD.id WHERE v < OLD.id;
+END;
+ALTER TABLE sources ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder';
+PRAGMA user_version = 9;
+"#;
+
+/// v8 (1.1 Stage F): when a track was rated (CR-17 "Loved/rated" date and sort). Ratings from before v8 have no
+/// date (NULL): they sort last and show no date, rather than a file date that says nothing about the rating.
+const SCHEMA_V8: &str = "ALTER TABLE tracks ADD COLUMN rated_at INTEGER;";
+
+const SCHEMA_V6: &str = r#"
+CREATE TABLE genres_v6(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  fold TEXT NOT NULL
+);
+INSERT INTO genres_v6(id, name, fold) SELECT id, name, fold FROM genres;
+DROP TABLE genres;
+ALTER TABLE genres_v6 RENAME TO genres;
+CREATE INDEX genres_fold ON genres(fold);
+ALTER TABLE tracks ADD COLUMN rating INTEGER NOT NULL DEFAULT 0 CHECK(rating BETWEEN 0 AND 5);
+ALTER TABLE tracks ADD COLUMN release_type TEXT;
+ALTER TABLE tracks ADD COLUMN label TEXT;
+ALTER TABLE tracks ADD COLUMN comment TEXT;
+CREATE TABLE track_genres(
+  track_id INTEGER NOT NULL,
+  genre_id INTEGER NOT NULL,
+  pos INTEGER NOT NULL,
+  PRIMARY KEY(track_id, pos)
+);
+CREATE INDEX track_genres_genre ON track_genres(genre_id, track_id);
+ALTER TABLE albums ADD COLUMN artist_id INTEGER;            -- CR-04: album artist, else track artist; NULL = Unknown
+CREATE INDEX albums_artist ON albums(artist_id);
+INSERT INTO track_genres(track_id, genre_id, pos) SELECT id, genre_id, 0 FROM tracks WHERE genre_id IS NOT NULL;
+"#;
+
+/// Session flag for the one-time tag re-read after the v6 migration.
+pub const RETAG_FLAG: &str = "retag_v6";
+
 /// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
 /// v4 (Stage 5C): Home looks at play history by date window.
 const SCHEMA_V4: &str = "CREATE INDEX IF NOT EXISTS play_events_time ON play_events(played_at);";
@@ -176,6 +269,32 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     if v < 5 {
         c.execute_batch(SCHEMA_V5)?;
     }
+    if v < 6 {
+        // rebuilding `genres` follows SQLite's table-rebuild recipe: foreign keys off around the transaction
+        // (ids are kept, so every reference stays valid), then checked
+        let fk: i32 = c.pragma_query_value(None, "foreign_keys", |r| r.get(0))?;
+        c.pragma_update(None, "foreign_keys", 0)?;
+        c.execute_batch(&format!("BEGIN; {SCHEMA_V6} COMMIT;"))?;
+        let broken: i64 = c.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))?;
+        if broken > 0 {
+            log::error!("v6 migration: {broken} foreign key problems after the genres rebuild");
+        }
+        c.pragma_update(None, "foreign_keys", fk)?;
+        crate::repair::refresh_album_artists(&c)?;
+        // only a library that existed before 1.1 needs its tags read again (a new one is read in full by its scan)
+        if v >= 1 {
+            c.execute("INSERT OR REPLACE INTO session(key, value) VALUES (?1, 'pending')", [RETAG_FLAG])?;
+        }
+    }
+    if v < 7 {
+        c.execute_batch(SCHEMA_V7)?;
+    }
+    if v < 8 {
+        c.execute_batch(SCHEMA_V8)?;
+    }
+    if v < 9 {
+        c.execute_batch(&format!("BEGIN; {SCHEMA_V9} COMMIT;"))?;
+    }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
@@ -197,4 +316,57 @@ pub fn now_ms() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A 1.0 (v5) library migrates to v6 with a backup, keeps its data, and asks for the one-time re-read.
+    #[test]
+    fn migrates_v5_to_v6() {
+        let dir = std::env::temp_dir().join(format!("xcmp-v6-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("library.db");
+        {
+            let c = Connection::open(&path).unwrap();
+            for s in [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5] {
+                c.execute_batch(s).unwrap();
+            }
+            c.execute_batch(
+                "INSERT INTO sources(id, path) VALUES (1, 'D:/m');
+                 INSERT INTO artists(id, name, fold) VALUES (1, 'Björk', 'bjork'), (2, 'Guest', 'guest');
+                 INSERT INTO genres(id, name, fold) VALUES (7, 'Rock', 'rock');
+                 INSERT INTO albums(id, gkey, title, album_artist_id, folder) VALUES (1, 'aa:x', 'Post', 1, 'D:/m/a'), (2, 'fa:y', 'Loose', NULL, 'D:/m/b'), (3, 'dir:z', NULL, NULL, 'D:/m/c');
+                 INSERT INTO tracks(id, source_id, path, mtime, size, album_id, genre_id, added_at) VALUES
+                   (1, 1, 'D:/m/a/1.flac', 0, 0, 1, 7, 0), (2, 1, 'D:/m/b/1.flac', 0, 0, 2, NULL, 0), (3, 1, 'D:/m/c/1.flac', 0, 0, 3, NULL, 0);
+                 INSERT INTO track_artists VALUES (1, 1, 0), (2, 2, 0);
+                 INSERT INTO favorites VALUES (1, 5);
+                 PRAGMA user_version = 5;",
+            )
+            .unwrap();
+        }
+        let c = open(&path).unwrap();
+        let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+        assert_eq!(v, SCHEMA_VERSION);
+        let backups = std::fs::read_dir(&dir).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".bak-")).count();
+        assert_eq!(backups, 1, "backup before the migration");
+        let q = |sql: &str| -> i64 { c.query_row(sql, [], |r| r.get(0)).unwrap() };
+        assert_eq!(q("SELECT COUNT(*) FROM tracks"), 3);
+        assert_eq!(q("SELECT COUNT(*) FROM favorites"), 1);
+        assert_eq!(q("SELECT genre_id FROM track_genres WHERE track_id = 1 AND pos = 0"), 7, "genre ids kept");
+        assert_eq!(q("SELECT SUM(rating) FROM tracks"), 0);
+        assert_eq!(q("SELECT COUNT(*) FROM pragma_table_info('playlists') WHERE name = 'played_at'"), 1, "v7 column");
+        // CR-04: album artist → track artist → Unknown (NULL)
+        assert_eq!(q("SELECT artist_id FROM albums WHERE id = 1"), 1);
+        assert_eq!(q("SELECT artist_id FROM albums WHERE id = 2"), 2);
+        assert_eq!(q("SELECT artist_id IS NULL FROM albums WHERE id = 3"), 1);
+        assert_eq!(q(&format!("SELECT COUNT(*) FROM session WHERE key = '{RETAG_FLAG}' AND value = 'pending'")), 1);
+        // genre names are exact now: "rock" is a second genre next to "Rock"
+        c.execute("INSERT INTO genres(name, fold) VALUES ('rock', 'rock')", []).unwrap();
+        assert!(c.execute("UPDATE tracks SET rating = 6 WHERE id = 1", []).is_err(), "rating is 0–5");
+        drop(c);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

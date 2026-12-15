@@ -8,6 +8,9 @@
 //! - Lazy: only requested thumbnails are made (the grid asks for visible cards). At most 2 worker threads,
 //!   newest request first, older requests beyond 64 are dropped (the card asks again when it is shown).
 //! - Never during a library scan: generation waits; cached thumbnails are still served.
+//! - Files outside the library (Open with: temporary queue entries, negative ids) use the same source rule and the
+//!   same thumbnail files. Nothing about them goes in the database, and they do not wait for a scan (a file opened
+//!   while the app starts would otherwise stay blank through the boot scan).
 //! - Decoding has explicit limits (dimensions and memory). A failed, oversized or tiny image is "no art",
 //!   never an error or a panic.
 
@@ -19,15 +22,22 @@ use lofty::file::TaggedFileExt;
 use lofty::picture::PictureType;
 use lofty::probe::Probe;
 use rusqlite::{params, OptionalExtension};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Instant, UNIX_EPOCH};
 
-/// Thumbnail edge sizes: cards (256) and headers / previews (600).
-pub const SIZES: [u32; 2] = [256, 600];
+/// Thumbnail edge sizes: cards (256), large grid tiles at 3–4 across (512, CR-05) and headers (600).
+/// 256 and 600 are made together on first request; 512 only when a large tile asks for it.
+pub const SIZES: [u32; 3] = [256, 512, 600];
+const LARGE_TILE: u32 = 512;
+
+/// The cached size that serves a request for `px`.
+pub fn size_for(px: u32) -> u32 {
+    SIZES.into_iter().find(|s| px <= *s).unwrap_or(SIZES[SIZES.len() - 1])
+}
 const MAX_SIDE: u32 = 8000;
 const MAX_ALLOC: u64 = 192 * 1024 * 1024;
 /// Images smaller than this on either side are treated as no art (tracking pixels, broken placeholders).
@@ -49,6 +59,7 @@ pub enum Reply {
 type Respond = Box<dyn FnOnce(Reply) + Send>;
 
 struct Job {
+    /// album id; negative: a temporary entry (`loose`)
     album: i64,
     px: u32,
     respond: Respond,
@@ -70,7 +81,15 @@ pub struct ArtService {
     scanning: Arc<dyn Fn() -> bool + Send + Sync>,
     queue: Mutex<VecDeque<Job>>,
     cv: Condvar,
+    loose: Mutex<HashMap<i64, Loose>>,
     pub stats: Stats,
+}
+
+/// A file outside the library, by its temporary queue id.
+struct Loose {
+    path: PathBuf,
+    /// "no art" was the answer at this probe (folder mtime + file mtime)
+    none_at: Option<i64>,
 }
 
 #[derive(Clone)]
@@ -100,7 +119,7 @@ fn fnv(s: &str) -> u64 {
 impl ArtService {
     pub fn start(lib: Arc<Library>, dir: PathBuf, scanning: Arc<dyn Fn() -> bool + Send + Sync>) -> Arc<ArtService> {
         let _ = std::fs::create_dir_all(&dir);
-        let s = Arc::new(ArtService { lib, dir, scanning, queue: Mutex::new(VecDeque::new()), cv: Condvar::new(), stats: Stats::default() });
+        let s = Arc::new(ArtService { lib, dir, scanning, queue: Mutex::new(VecDeque::new()), cv: Condvar::new(), loose: Mutex::new(HashMap::new()), stats: Stats::default() });
         for i in 0..WORKERS {
             let s2 = s.clone();
             std::thread::Builder::new().name(format!("art-{i}")).spawn(move || s2.work()).expect("art worker");
@@ -116,9 +135,17 @@ impl ArtService {
         self.dir.join(format!("{:016x}-{}-{}-{}.jpg", fnv(&src.path.to_string_lossy()), src.size, src.mtime, px))
     }
 
+    /// A file outside the library got the temporary queue id `id` (negative): its art can be requested by that id.
+    pub fn add_loose(&self, id: i64, path: &Path) {
+        self.loose.lock().unwrap().insert(id, Loose { path: path.to_path_buf(), none_at: None });
+    }
+
     /// Answer from the cache when the recorded source is unchanged; otherwise queue a job.
     pub fn request(self: &Arc<Self>, album: i64, px: u32, respond: Respond) {
-        let px = if px > SIZES[0] { SIZES[1] } else { SIZES[0] };
+        let px = size_for(px);
+        if album < 0 {
+            return self.enqueue(album, px, respond); // the worker looks in the cache: its folder may be slow to list
+        }
         match self.cached(album, px) {
             Some(Reply::Image(b)) => {
                 self.stats.hits.fetch_add(1, Ordering::Relaxed);
@@ -134,6 +161,10 @@ impl ArtService {
             self.stats.later.fetch_add(1, Ordering::Relaxed);
             return respond(Reply::Later);
         }
+        self.enqueue(album, px, respond);
+    }
+
+    fn enqueue(&self, album: i64, px: u32, respond: Respond) {
         let dropped = {
             let mut q = self.queue.lock().unwrap();
             q.push_back(Job { album, px, respond });
@@ -193,19 +224,20 @@ impl ArtService {
                     q = self.cv.wait(q).unwrap();
                 }
             };
-            if (self.scanning)() {
+            if job.album >= 0 && (self.scanning)() {
                 self.stats.later.fetch_add(1, Ordering::Relaxed);
                 (job.respond)(Reply::Later);
                 continue;
             }
             // A cache hit may have appeared since the job was queued (same album at another size, or twice).
-            if let Some(Reply::Image(b)) = self.cached(job.album, job.px) {
+            let cached = if job.album < 0 { self.cached_loose(job.album, job.px) } else { self.cached(job.album, job.px) };
+            if let Some(Reply::Image(b)) = cached {
                 self.stats.hits.fetch_add(1, Ordering::Relaxed);
                 (job.respond)(Reply::Image(b));
                 continue;
             }
             let t = Instant::now();
-            let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.make(job.album, job.px))).unwrap_or(Reply::None);
+            let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| if job.album < 0 { self.make_loose(job.album, job.px) } else { self.make(job.album, job.px) })).unwrap_or(Reply::None);
             match &reply {
                 Reply::Image(_) => {
                     self.stats.made.fetch_add(1, Ordering::Relaxed);
@@ -231,44 +263,59 @@ impl ArtService {
             .unwrap_or_default();
         drop(c);
 
-        let mut found: Option<(Source, image::DynamicImage)> = None;
-        for p in folder_candidates(Path::new(&folder)) {
-            if let (Some((size, mtime)), Ok(bytes)) = (stamp(&p), std::fs::read(&p)) {
-                if let Some(img) = decode(&bytes) {
-                    found = Some((Source { kind: "folder", path: p, size, mtime }, img));
-                    break;
-                }
-            }
-        }
-        if found.is_none() {
-            for (path, missing) in &tracks {
-                if *missing {
-                    continue;
-                }
-                let p = PathBuf::from(path);
-                let Some((size, mtime)) = stamp(&p) else { continue };
-                let Some(bytes) = embedded_cover(&p) else { continue };
-                if let Some(img) = decode(&bytes) {
-                    found = Some((Source { kind: "embedded", path: p, size, mtime }, img));
-                }
-                break; // first readable track only
-            }
-        }
-        let Some((src, img)) = found else {
+        let files = tracks.into_iter().filter(|t| !t.1).map(|t| PathBuf::from(t.0));
+        let made = find_art(Path::new(&folder), files).and_then(|(src, img)| self.write_thumbs(&src, &img, px).map(|out| (src, out)));
+        let Some((src, out)) = made else {
             self.record(album, None, probe);
             return Reply::None;
         };
+        self.record(album, Some(&src), probe);
+        Reply::Image(out)
+    }
+
+    /// Temporary entry: the thumbnail of the source `find_art` would pick, when that file is unchanged. None: make it
+    /// (a better candidate without a thumbnail may be new, or unreadable).
+    fn cached_loose(&self, id: i64, px: u32) -> Option<Reply> {
+        let path = self.loose.lock().unwrap().get(&id)?.path.clone();
+        let src = folder_candidates(path.parent()?).into_iter().next().unwrap_or(path);
+        let (size, mtime) = stamp(&src)?;
+        std::fs::read(self.thumb_path(&Source { kind: "", path: src, size, mtime }, px)).ok().map(Reply::Image)
+    }
+
+    fn make_loose(&self, id: i64, px: u32) -> Reply {
+        let Some((path, none_at)) = self.loose.lock().unwrap().get(&id).map(|l| (l.path.clone(), l.none_at)) else { return Reply::None };
+        let Some(folder) = path.parent() else { return Reply::None };
+        let at = |p: &Path| stamp(p).map_or(0, |s| s.1);
+        let probe = at(folder).wrapping_mul(31).wrapping_add(at(&path));
+        if none_at == Some(probe) {
+            return Reply::None;
+        }
+        match find_art(folder, std::iter::once(path.clone())).and_then(|(src, img)| self.write_thumbs(&src, &img, px)) {
+            Some(out) => Reply::Image(out),
+            None => {
+                if let Some(l) = self.loose.lock().unwrap().get_mut(&id) {
+                    l.none_at = Some(probe);
+                }
+                Reply::None
+            }
+        }
+    }
+
+    /// Writes the thumbnail files of a source and returns the one asked for. None: the image can't be encoded.
+    fn write_thumbs(&self, src: &Source, img: &image::DynamicImage, px: u32) -> Option<Vec<u8>> {
         let mut out = Vec::new();
         for size in SIZES {
-            // make both sizes from one decode; the large one is cheap once the image is in memory
+            if size == LARGE_TILE && px != LARGE_TILE {
+                continue; // only for large grid tiles: keeps scan-time work and disk use as in 1.0
+            }
+            // make the sizes from one decode; the large ones are cheap once the image is in memory
             let thumb = if img.width() > size || img.height() > size { img.thumbnail(size, size) } else { img.clone() };
             let mut buf = Vec::new();
             let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 85);
             if thumb.to_rgb8().write_with_encoder(enc).is_err() {
-                self.record(album, None, probe);
-                return Reply::None;
+                return None;
             }
-            let path = self.thumb_path(&src, size);
+            let path = self.thumb_path(src, size);
             let tmp = path.with_extension("tmp");
             if std::fs::write(&tmp, &buf).is_ok() {
                 let _ = std::fs::rename(&tmp, &path);
@@ -277,8 +324,7 @@ impl ArtService {
                 out = buf;
             }
         }
-        self.record(album, Some(&src), probe);
-        Reply::Image(out)
+        Some(out)
     }
 
     fn record(&self, album: i64, src: Option<&Source>, probe: i64) {
@@ -309,6 +355,23 @@ impl ArtService {
     pub fn cache_bytes(&self) -> u64 {
         std::fs::read_dir(&self.dir).map(|d| d.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0)
     }
+}
+
+/// The art of a folder of tracks: its first readable folder image, else the cover in the first track that has one.
+fn find_art(folder: &Path, tracks: impl Iterator<Item = PathBuf>) -> Option<(Source, image::DynamicImage)> {
+    for p in folder_candidates(folder) {
+        if let (Some((size, mtime)), Ok(bytes)) = (stamp(&p), std::fs::read(&p)) {
+            if let Some(img) = decode(&bytes) {
+                return Some((Source { kind: "folder", path: p, size, mtime }, img));
+            }
+        }
+    }
+    for p in tracks {
+        let Some((size, mtime)) = stamp(&p) else { continue };
+        let Some(bytes) = embedded_cover(&p) else { continue };
+        return decode(&bytes).map(|img| (Source { kind: "embedded", path: p, size, mtime }, img)); // first readable track only
+    }
+    None
 }
 
 /// Folder images by name priority. Album folders named "CD1" / "Disc 2" also look one level up.
@@ -395,7 +458,94 @@ mod tests {
     }
 
     #[test]
+    fn requested_sizes_map_to_cached_ones() {
+        assert_eq!(size_for(64), 256);
+        assert_eq!(size_for(256), 256);
+        assert_eq!(size_for(300), 512);
+        assert_eq!(size_for(512), 512);
+        assert_eq!(size_for(600), 600);
+        assert_eq!(size_for(2000), 600);
+    }
+
+    #[test]
     fn fnv_is_stable() {
         assert_eq!(fnv("a"), 0xaf63dc4c8601ec8c);
+    }
+
+    /// A FLAC with no audio frames: STREAMINFO, then an embedded front cover when given.
+    fn flac(cover: Option<&[u8]>) -> Vec<u8> {
+        let mut f = b"fLaC".to_vec();
+        let info = [0x10, 0, 0x10, 0, 0, 0, 0, 0, 0, 0, 0x0A, 0xC4, 0x42, 0xF0, 0, 0, 0, 0].into_iter().chain([0u8; 16]);
+        f.extend([if cover.is_some() { 0 } else { 0x80 }, 0, 0, 34]);
+        f.extend(info);
+        if let Some(c) = cover {
+            let mut b = Vec::new();
+            b.extend(3u32.to_be_bytes());
+            b.extend(10u32.to_be_bytes());
+            b.extend(b"image/jpeg");
+            b.extend([0u8; 20]); // no description, size and depth unset
+            b.extend((c.len() as u32).to_be_bytes());
+            b.extend(c);
+            f.push(0x86);
+            f.extend(&(b.len() as u32).to_be_bytes()[1..]);
+            f.extend(b);
+        }
+        f
+    }
+
+    fn ask(s: &Arc<ArtService>, id: i64) -> Reply {
+        let (tx, rx) = std::sync::mpsc::channel();
+        s.request(id, 256, Box::new(move |r| drop(tx.send(r))));
+        rx.recv_timeout(std::time::Duration::from_secs(20)).unwrap()
+    }
+
+    /// Width of the thumbnail: the test covers differ only in size.
+    fn width(r: Reply) -> Option<u32> {
+        match r {
+            Reply::Image(b) => Some(decode(&b).unwrap().width()),
+            Reply::None => None,
+            Reply::Later => panic!("later"),
+        }
+    }
+
+    #[test]
+    fn files_outside_the_library() {
+        let root = std::env::temp_dir().join(format!("xcmp-loose-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in ["embedded", "folder", "none", "lib"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+            std::fs::write(root.join(d).join("a.flac"), flac((d != "none").then(|| jpeg(40, 40)).as_deref())).unwrap();
+        }
+        std::fs::write(root.join("folder/folder.jpg"), jpeg(60, 60)).unwrap(); // wins over the embedded cover
+        let lib = Arc::new(Library::open(&root.join("library.db")).unwrap());
+        let c = db::open(lib.db_path()).unwrap();
+        c.execute("INSERT INTO albums(id, gkey, title, folder) VALUES (1, 'k', 'In', ?1)", params![root.join("folder").to_string_lossy()]).unwrap();
+        // a scan is running: only library art waits for it
+        let scan = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let start = || {
+            let sc = scan.clone();
+            let s = ArtService::start(lib.clone(), root.join("art"), Arc::new(move || sc.load(Ordering::Relaxed)));
+            for (i, d) in ["embedded", "folder", "none"].iter().enumerate() {
+                s.add_loose(-1 - i as i64, &root.join(d).join("a.flac"));
+            }
+            s
+        };
+        let s = start();
+        assert!(matches!(ask(&s, 1), Reply::Later));
+        assert_eq!([-1, -2, -3, -9].map(|i| width(ask(&s, i))), [Some(40), Some(60), None, None]);
+        // next run: the same thumbnail files answer, nothing is made again
+        let s = start();
+        assert_eq!([-1, -2].map(|i| width(ask(&s, i))), [Some(40), Some(60)]);
+        assert_eq!((s.stats.hits.load(Ordering::Relaxed), s.stats.made.load(Ordering::Relaxed)), (2, 0));
+        // art added later is found
+        std::fs::write(root.join("none/cover.jpg"), jpeg(80, 80)).unwrap();
+        assert_eq!(width(ask(&s, -3)), Some(80));
+        // library album: as before, and the only one recorded in the database; the music folders are untouched
+        scan.store(false, Ordering::Relaxed);
+        assert_eq!(width(ask(&s, 1)), Some(60));
+        assert_eq!(c.query_row("SELECT COUNT(*), MIN(album_id) FROM album_art", [], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))).unwrap(), (1, 1));
+        assert_eq!(std::fs::read_dir(root.join("embedded")).unwrap().count(), 1);
+        drop(c);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

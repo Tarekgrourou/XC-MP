@@ -78,43 +78,6 @@
   white-space: nowrap;
 }
 
-/* ---------- detail ---------- */
-.ar-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-600);
-}
-.ar-head {
-  display: flex;
-  /* D-03: the artist header stays bottom-aligned */
-  align-items: flex-end;
-  gap: var(--space-600);
-}
-.ar-head-text {
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-100);
-}
-.ar-eyebrow {
-  color: var(--text-muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
-}
-.ar-title {
-  margin: 0;
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: match-parent;
-  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
-}
-.ar-counts {
-  margin: 0 0 var(--space-200);
-  color: var(--text-secondary);
-}
 .ar-section {
   display: flex;
   flex-direction: column;
@@ -137,11 +100,28 @@
   outline: none;
 }
 .al-srow {
-  display: grid;
-  column-gap: var(--space-300);
   padding-block-end: var(--space-400);
-  align-items: start;
 }
 .tl-compact {
   border-block-start: 0;
+}
+
+/* ---------- 1.1 artist page (CR-09, G4 04–05) ---------- */
+/* monogram 96 in the design → --art-md (nearest token, see STATUS) */
+.ar-avatar[data-size="md"] {
+  inline-size: var(--art-md);
+  block-size: var(--art-md);
+  font-size: var(--type-display-size);
+}
+.ar-disc + .ar-disc {
+  margin-block-start: var(--space-200);
+}
+.ar-sort {
+  margin-inline-start: auto;
+}
+.ar-formats {
+  display: flex;
+  flex-direction: column;
+}.ar-table .tm-head {
+  background: var(--surface-workspace);
 }

@@ -17,6 +17,9 @@ export interface ViewInfo {
   sortMs: number;
   filterMs: number;
   sortCached: boolean;
+  /** grouped views: index where each album group starts, and its album id (0 = no album) */
+  groups?: number[];
+  groupAlbums?: number[];
 }
 
 interface ViewReply extends ViewInfo {
@@ -71,7 +74,7 @@ export function decodeRows(buf: ArrayBuffer): TrackRow[] {
     if (f & 32) row.album = str();
     if (f & 64) row.format = str();
     if (year) row.year = year;
-    // optional columns (see rows_bin): u32 bitrate · u32 sample rate · u32 plays · f64 added · f64 last played · f64 size · genre? · path
+    // optional columns (see rows_bin): u32 bitrate · u32 sample rate · u32 plays · f64 added · f64 last played · f64 size · genre? · path · u32 album · u32 artist · u8 rating
     const bitrate = v.getUint32(o, true);
     const sampleRate = v.getUint32(o + 4, true);
     row.plays = v.getUint32(o + 8, true);
@@ -87,9 +90,11 @@ export function decodeRows(buf: ArrayBuffer): TrackRow[] {
     row.path = str();
     const albumId = v.getUint32(o, true);
     const artistId = v.getUint32(o + 4, true);
-    o += 8;
+    const rating = v.getUint8(o + 8);
+    o += 9;
     if (albumId) row.albumId = albumId;
     if (artistId) row.artistId = artistId;
+    if (rating) row.rating = rating;
     rows[i] = row;
   }
   return rows;
@@ -110,6 +115,8 @@ class TauriBackend implements Backend {
 
   async query(q: ViewQuery, blockStart: number, n: number) {
     if (q.scope === "favorites") return (await this.invoke)<ViewReply>("favorites_query", { sort: q.sort, filter: q.filter, blockStart, n });
+    if (q.grouped || q.narrow)
+      return (await this.invoke)<ViewReply>("browse_query", { sort: q.sort, grouped: !!q.grouped, narrow: q.narrow ?? { quality: 0 }, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
     return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
   }
   async rows(viewId: number, start: number, n: number) {
@@ -202,7 +209,7 @@ class LibraryClient {
     const qid = ++this.qid;
     const m = await this.backend.query(q, Math.floor(Math.max(0, nearIndex) / BLOCK) * BLOCK, BLOCK);
     if (qid !== this.qid) return null;
-    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached };
+    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached, groups: m.groups, groupAlbums: m.groupAlbums };
     this.viewId = m.viewId;
     this.lastView = info;
     this.blocks.clear();

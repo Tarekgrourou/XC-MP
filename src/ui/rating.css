@@ -1,0 +1,49 @@
+/* XC-Rating (G2 06): 5 × 24 targets, ink stars, text.secondary preview, dashed when disabled. */
+.rt {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.rt:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.rt-star {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+  color: var(--text-muted);
+  transition: color var(--duration-fast) var(--ease-std);
+}
+.rt-star[data-on] {
+  color: var(--text-primary);
+}
+.rt[data-preview] .rt-star[data-on] {
+  color: var(--text-secondary);
+}
+.rt[data-disabled] {
+  cursor: default;
+}
+.rt[data-disabled] .rt-star {
+  color: var(--text-muted);
+  stroke-dasharray: 2 2;
+}
+.rt-mixed {
+  margin-inline-start: var(--space-100);
+  color: var(--text-secondary);
+}
+
+/* album average: one glyph + number, display only */
+.rt-avg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-050);
+  color: var(--text-secondary);
+}
+.rt-avg-of {
+  margin-inline-start: var(--space-100);
+}

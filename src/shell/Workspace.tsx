@@ -2,15 +2,16 @@
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { useRef } from "react";
-import { AllMusic } from "../pages/AllMusic";
+import { BrowsePage } from "../pages/browse/BrowsePage";
 import { AlbumsPage } from "../pages/albums/AlbumsPage";
 import { AlbumPage } from "../pages/albums/AlbumPage";
-import { ArtistsPage } from "../pages/artists/ArtistsPage";
 import { HomePage } from "../pages/home/HomePage";
 import { ArtistPage } from "../pages/artists/ArtistPage";
 import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { PlaylistPage } from "../pages/playlists/PlaylistPage";
-import { useLibraryStatus } from "../library/status";
+import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
+import { GroupPage } from "../pages/group/GroupPage";
+import { firstRunOf, useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
 import { PAGE_TITLES, useNav } from "./nav";
@@ -22,14 +23,14 @@ export function Workspace() {
   const scrollRef = useRef<HTMLElement>(null);
   const status = useLibraryStatus();
   // S-01 / S-03 replace the workspace content (title bar, sidebar and playback bar stay).
-  if (status.loaded && status.sources.length === 0) {
+  if (firstRunOf(status)) {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <FirstRun />
       </main>
     );
   }
-  const playable = status.sources.reduce((n, s) => n + s.tracks, 0);
+  const playable = status.sources.reduce((n, s) => n + s.tracks, status.loose);
   if (status.loaded && !status.scanning && playable === 0) {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
@@ -67,10 +68,10 @@ export function Workspace() {
       </main>
     );
   }
-  if (current.page === "artists") {
+  if (current.page === "playlists") {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
-        <ArtistsPage key={`artists-${index}`} entry={current} scrollRef={scrollRef} />
+        <PlaylistsPage key={`playlists-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
@@ -81,6 +82,13 @@ export function Workspace() {
       </main>
     );
   }
+  if (current.page === "genre" || current.page === "decade") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
+        <GroupPage key={`${current.page}-${index}`} kind={current.page} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
   if (current.page === "album") {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
@@ -88,10 +96,10 @@ export function Workspace() {
       </main>
     );
   }
-  if (current.page === "all-music") {
+  if (current.page === "browse") {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
-        <AllMusic key={`all-music-${index}`} entry={current} scrollRef={scrollRef} banner={<OfflineBanner />} />
+        <BrowsePage key={`browse-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

@@ -22,13 +22,15 @@ type R<T> = rusqlite::Result<T>;
 pub struct FavSets {
     pub albums: HashSet<String>,
     pub artists: HashSet<String>,
+    /// 1.1 (CR-08) per album id: (sum of ratings, rated tracks), for the card average
+    pub album_ratings: std::collections::HashMap<i64, (u32, u32)>,
 }
 
 impl FavSets {
     pub fn load(c: &Connection) -> R<FavSets> {
         let albums = c.prepare("SELECT gkey FROM fav_albums")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
         let artists = c.prepare("SELECT fold FROM fav_artists")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
-        Ok(FavSets { albums, artists })
+        Ok(FavSets { albums, artists, album_ratings: crate::rating::album_ratings(c)? })
     }
 }
 
@@ -37,8 +39,18 @@ pub fn purge_deleted(c: &Connection) -> R<()> {
     c.execute_batch(
         "DELETE FROM playlist_items WHERE playlist_id IN (SELECT id FROM playlists WHERE deleted_at IS NOT NULL);
          DELETE FROM pins WHERE kind = 'playlist' AND ref IN (SELECT CAST(id AS TEXT) FROM playlists WHERE deleted_at IS NOT NULL);
-         DELETE FROM playlists WHERE deleted_at IS NOT NULL;",
+         DELETE FROM playlists WHERE deleted_at IS NOT NULL;
+         DELETE FROM excluded_slots WHERE playlist_id NOT IN (SELECT id FROM playlists);",
     )
+}
+
+/// Writes entry positions (entry id, position), only where they change.
+pub fn set_positions(c: &Connection, items: &[(i64, i64)]) -> R<()> {
+    let mut up = c.prepare_cached("UPDATE playlist_items SET pos = ?2 WHERE id = ?1 AND pos <> ?2")?;
+    for (id, pos) in items {
+        up.execute(params![id, pos])?;
+    }
+    Ok(())
 }
 
 /// Positions back to 0..n per playlist after rows left (source removed, tracks removed).
@@ -116,7 +128,10 @@ pub struct PlaylistInfo {
     pub missing: u32,
     pub created_at: i64,
     pub updated_at: i64,
-    /// header mosaic: up to 4 album ids (detail only)
+    /// playback last started from this playlist (CR-06)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub played_at: Option<i64>,
+    /// mosaic: the first 4 different albums in playlist order (CR-06)
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mosaic: Vec<i64>,
 }
@@ -151,7 +166,7 @@ pub struct PinInfo {
 
 impl Library {
     /// Runs `f` on the writer connection (opened on first use) inside a transaction.
-    fn write<T>(&self, f: impl FnOnce(&rusqlite::Transaction) -> R<T>) -> R<T> {
+    pub(crate) fn write<T>(&self, f: impl FnOnce(&rusqlite::Transaction) -> R<T>) -> R<T> {
         let mut g = self.writer.lock().unwrap();
         if g.is_none() {
             *g = Some(db::open(self.db_path())?);
@@ -273,12 +288,12 @@ impl Library {
     }
 
     /// Artist rows for any artist ids (featured-only included), in the given order.
-    fn artist_rows(&self, ids: &[i64]) -> R<Vec<ArtistRow>> {
+    pub(crate) fn artist_rows(&self, ids: &[i64]) -> R<Vec<ArtistRow>> {
         let favs = self.favs.read().unwrap().clone();
         let c = self.reader();
         let mut st = c.prepare_cached(
             "SELECT ar.id, ar.name, ar.fold,
-                    (SELECT COUNT(*) FROM albums al WHERE al.album_artist_id = ar.id),
+                    (SELECT COUNT(*) FROM albums al WHERE al.artist_id = ar.id),
                     (SELECT COUNT(*) FROM track_artists ta WHERE ta.artist_id = ar.id),
                     (SELECT COUNT(*) FROM play_events p JOIN track_artists ta ON ta.track_id = p.track_id WHERE ta.artist_id = ar.id)
              FROM artists ar WHERE ar.id = ?1",
@@ -390,7 +405,7 @@ impl Library {
     fn playlist_info(&self, c: &Connection, id: i64) -> R<Option<PlaylistInfo>> {
         c.query_row(
             "SELECT p.id, p.name, p.description, p.created_at, p.updated_at,
-                    COUNT(i.id), COALESCE(SUM(t.duration_ms), 0), COALESCE(SUM(t.missing), 0)
+                    COUNT(i.id), COALESCE(SUM(t.duration_ms), 0), COALESCE(SUM(t.missing), 0), p.played_at
              FROM playlists p LEFT JOIN playlist_items i ON i.playlist_id = p.id LEFT JOIN tracks t ON t.id = i.track_id
              WHERE p.id = ?1 AND p.deleted_at IS NULL GROUP BY p.id",
             params![id],
@@ -404,6 +419,7 @@ impl Library {
                     tracks: r.get::<_, i64>(5)? as u32,
                     duration_sec: r.get::<_, i64>(6)? as f64 / 1000.0,
                     missing: r.get::<_, i64>(7)? as u32,
+                    played_at: r.get(8)?,
                     mosaic: vec![],
                 })
             },
@@ -411,11 +427,14 @@ impl Library {
         .optional()
     }
 
-    /// Sidebar list, by name.
+    /// Sidebar list and the Playlists page (with mosaics), by name; the page sorts on its own.
     pub fn playlists(&self) -> R<Vec<PlaylistInfo>> {
         let c = self.reader();
         let ids: Vec<i64> = c.prepare_cached("SELECT id FROM playlists WHERE deleted_at IS NULL")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
         let mut out: Vec<PlaylistInfo> = ids.iter().filter_map(|id| self.playlist_info(&c, *id).transpose()).collect::<R<_>>()?;
+        for p in &mut out {
+            p.mosaic = mosaic(&c, p.id)?;
+        }
         out.sort_by_cached_key(|p| (crate::identity::fold(&p.name), p.id));
         Ok(out)
     }
@@ -424,29 +443,25 @@ impl Library {
     pub fn playlist_detail(&self, id: i64) -> R<Option<PlaylistInfo>> {
         let c = self.reader();
         let Some(mut p) = self.playlist_info(&c, id)? else { return Ok(None) };
-        let mut st = c.prepare_cached(
-            "SELECT t.album_id FROM playlist_items i JOIN tracks t ON t.id = i.track_id
-             WHERE i.playlist_id = ?1 AND t.album_id IS NOT NULL ORDER BY i.pos LIMIT 400",
-        )?;
-        for a in st.query_map(params![id], |r| r.get::<_, i64>(0))? {
-            let a = a?;
-            if !p.mosaic.contains(&a) {
-                p.mosaic.push(a);
-                if p.mosaic.len() == 4 {
-                    break;
-                }
-            }
-        }
+        p.mosaic = mosaic(&c, id)?;
         Ok(Some(p))
+    }
+
+    /// Playback started from this playlist (Play, Shuffle, or a row in it): its "Last played" (CR-06).
+    pub fn playlist_played(&self, id: i64) -> R<()> {
+        self.write(|tx| {
+            tx.execute("UPDATE playlists SET played_at = ?2 WHERE id = ?1", params![id, db::now_ms()])?;
+            Ok(())
+        })
     }
 
     /// Rows from position `start` (keyset on the position index).
     pub fn playlist_rows(&self, id: i64, start: u32, n: u32) -> R<Vec<PlaylistRow>> {
-        let items: Vec<(u32, i64)> = {
+        let items: Vec<(u32, i64, i64)> = {
             let c = self.reader();
             let v = c
-                .prepare_cached("SELECT pos, track_id FROM playlist_items WHERE playlist_id = ?1 AND pos >= ?2 ORDER BY pos LIMIT ?3")?
-                .query_map(params![id, start, n], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .prepare_cached("SELECT pos, track_id, added_at FROM playlist_items WHERE playlist_id = ?1 AND pos >= ?2 ORDER BY pos LIMIT ?3")?
+                .query_map(params![id, start, n], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
                 .collect::<R<_>>()?;
             v
         };
@@ -455,9 +470,12 @@ impl Library {
         // rows_by_ids drops ids it cannot find; match by id in order
         let mut it = rows.into_iter().peekable();
         let mut out = Vec::with_capacity(items.len());
-        for (pos, tid) in items {
+        // CR-09: Added is when the track joined the playlist
+        for (pos, tid, added) in items {
             if it.peek().is_some_and(|r| r.id == tid) {
-                out.push(PlaylistRow { pos, row: it.next().unwrap() });
+                let mut row = it.next().unwrap();
+                row.added_at = added;
+                out.push(PlaylistRow { pos, row });
             }
         }
         Ok(out)
@@ -575,6 +593,10 @@ impl Library {
             "album" => self.album_index().and_then(|a| a.gkey_of(id).map(str::to_string)),
             "artist" => self.reader().query_row("SELECT fold FROM artists WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
             "playlist" => Some(id.to_string()),
+            // CR-10: a genre by its folded name (0 = No genre tag), a decade by its first year (-1 = Unknown year)
+            "genre" if id == 0 => Some("0".into()),
+            "genre" => self.reader().query_row("SELECT fold FROM genres WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
+            "decade" => Some(id.to_string()),
             _ => None,
         })
     }
@@ -588,7 +610,7 @@ impl Library {
             let hit: Option<(i64, String, Option<String>)> = match kind.as_str() {
                 "album" => c
                     .query_row(
-                        "SELECT al.id, COALESCE(al.title, al.folder), ar.name FROM albums al LEFT JOIN artists ar ON ar.id = al.album_artist_id WHERE al.gkey = ?1",
+                        "SELECT al.id, COALESCE(al.title, al.folder), ar.name FROM albums al LEFT JOIN artists ar ON ar.id = al.artist_id WHERE al.gkey = ?1",
                         params![rf],
                         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
                     )
@@ -597,6 +619,10 @@ impl Library {
                 "playlist" => c
                     .query_row("SELECT id, name FROM playlists WHERE id = CAST(?1 AS INTEGER) AND deleted_at IS NULL", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None)))
                     .optional()?,
+                // names of No genre tag / decades are the UI's (translated): sent empty
+                "genre" if rf == "0" => Some((0, String::new(), None)),
+                "genre" => c.query_row("SELECT id, name FROM genres WHERE fold = ?1", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None))).optional()?,
+                "decade" => rf.parse::<i64>().ok().map(|d| (d, String::new(), None)),
                 _ => None,
             };
             if let Some((id, mut name, sub)) = hit {
@@ -671,6 +697,25 @@ fn move_block(items: &[i64], from: &[u32], to: u32) -> (Vec<i64>, u32) {
     let first = insert_at as u32;
     rest.splice(insert_at..insert_at, block);
     (rest, first)
+}
+
+/// The first 4 different albums in playlist order (looks at the first 400 items).
+fn mosaic(c: &Connection, id: i64) -> R<Vec<i64>> {
+    let mut st = c.prepare_cached(
+        "SELECT t.album_id FROM playlist_items i JOIN tracks t ON t.id = i.track_id
+         WHERE i.playlist_id = ?1 AND t.album_id IS NOT NULL ORDER BY i.pos LIMIT 400",
+    )?;
+    let mut out = Vec::new();
+    for a in st.query_map(params![id], |r| r.get::<_, i64>(0))? {
+        let a = a?;
+        if !out.contains(&a) {
+            out.push(a);
+            if out.len() == 4 {
+                break;
+            }
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

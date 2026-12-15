@@ -1,0 +1,22 @@
+{
+  "lang": {
+    "03-songs-grouped-light": "en",
+    "04-songs-flat-light": "en",
+    "05-artists-grouped-light": "en",
+    "06-artists-table-light": "en",
+    "07-genres-grouped-light": "en",
+    "08-genres-table-light": "en",
+    "09-decades-light": "en",
+    "03-songs-grouped-dark": "en",
+    "07-genres-grouped-dark": "en",
+    "15-songs-grouped-1100": "en",
+    "16-genres-grouped-1100": "en",
+    "17-artists-grouped-1100": "en",
+    "03-songs-grouped-rtl": "ar"
+  },
+  "railSticky": {
+    "before": 252,
+    "after": 52,
+    "scroller": "workspace"
+  }
+}

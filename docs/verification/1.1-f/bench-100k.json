@@ -1,0 +1,1075 @@
+{
+  "db": "100k copy: 99,946 tracks · 10,000 loved · 20,000 rated · 100,000 play events",
+  "ipc": {
+    "favoritesSummary": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 72.8,
+        "p95": 83.7,
+        "max": 83.7
+      },
+      "rust": null
+    },
+    "homeData": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 80.3,
+        "p95": 81.3,
+        "max": 81.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 75.3,
+        "p95": 76.8,
+        "max": 76.8
+      }
+    },
+    "habitsForgottenIds": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 33,
+        "p95": 36.5,
+        "max": 36.5
+      },
+      "rust": null
+    },
+    "habits_days7": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 69.5,
+        "p95": 72.5,
+        "max": 72.5
+      },
+      "rust": {
+        "n": 5,
+        "p50": 65.5,
+        "p95": 67.8,
+        "max": 67.8
+      }
+    },
+    "habits_days30": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 88.9,
+        "p95": 91.5,
+        "max": 91.5
+      },
+      "rust": {
+        "n": 5,
+        "p50": 84.3,
+        "p95": 87.7,
+        "max": 87.7
+      }
+    },
+    "habits_months12": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 139.8,
+        "p95": 150.3,
+        "max": 150.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 136.3,
+        "p95": 146.5,
+        "max": 146.5
+      }
+    },
+    "habits_all": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 136.4,
+        "p95": 152.2,
+        "max": 152.2
+      },
+      "rust": {
+        "n": 5,
+        "p50": 132.6,
+        "p95": 148.3,
+        "max": 148.3
+      }
+    },
+    "loved_all": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 34,
+        "p95": 37.6,
+        "max": 37.6
+      },
+      "rust": {
+        "n": 5,
+        "p50": 28.8,
+        "p95": 30.9,
+        "max": 30.9
+      }
+    },
+    "loved_loved": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 31.5,
+        "p95": 32.5,
+        "max": 32.5
+      },
+      "rust": {
+        "n": 5,
+        "p50": 25.7,
+        "p95": 27.3,
+        "max": 27.3
+      }
+    },
+    "loved_five": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 29.6,
+        "p95": 31.8,
+        "max": 31.8
+      },
+      "rust": {
+        "n": 5,
+        "p50": 24.5,
+        "p95": 26,
+        "max": 26
+      }
+    },
+    "loved_fourUp": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 29.3,
+        "p95": 34.8,
+        "max": 34.8
+      },
+      "rust": {
+        "n": 5,
+        "p50": 23.6,
+        "p95": 29.2,
+        "max": 29.2
+      }
+    },
+    "loved_rated": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 29.8,
+        "p95": 31,
+        "max": 31
+      },
+      "rust": {
+        "n": 5,
+        "p50": 24.4,
+        "p95": 25.8,
+        "max": 25.8
+      }
+    },
+    "loved_notRated": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 27.4,
+        "p95": 32.5,
+        "max": 32.5
+      },
+      "rust": {
+        "n": 5,
+        "p50": 22,
+        "p95": 26.1,
+        "max": 26.1
+      }
+    },
+    "loved_all_withDates": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 86.2,
+        "p95": 90.3,
+        "max": 90.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 27,
+        "p95": 29.6,
+        "max": 29.6
+      }
+    },
+    "loved_sort_rating": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 33.4,
+        "p95": 45.3,
+        "max": 45.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 27.5,
+        "p95": 38.7,
+        "max": 38.7
+      }
+    },
+    "loved_sort_title": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 34.5,
+        "p95": 44.2,
+        "max": 44.2
+      },
+      "rust": {
+        "n": 5,
+        "p50": 28.8,
+        "p95": 38.8,
+        "max": 38.8
+      }
+    },
+    "loved_sort_artist": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 30,
+        "p95": 40.9,
+        "max": 40.9
+      },
+      "rust": {
+        "n": 5,
+        "p50": 24.4,
+        "p95": 35.1,
+        "max": 35.1
+      }
+    },
+    "loved_sort_album": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 31.4,
+        "p95": 42.3,
+        "max": 42.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 25.8,
+        "p95": 36.1,
+        "max": 36.1
+      }
+    },
+    "loved_sort_plays": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 31.5,
+        "p95": 40.5,
+        "max": 40.5
+      },
+      "rust": {
+        "n": 5,
+        "p50": 26.1,
+        "p95": 35,
+        "max": 35
+      }
+    },
+    "loved_sort_duration": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 30.5,
+        "p95": 46.9,
+        "max": 46.9
+      },
+      "rust": {
+        "n": 5,
+        "p50": 25.7,
+        "p95": 38.3,
+        "max": 38.3
+      }
+    },
+    "loved_sort_added": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 30.9,
+        "p95": 39.7,
+        "max": 39.7
+      },
+      "rust": {
+        "n": 5,
+        "p50": 25.6,
+        "p95": 34.7,
+        "max": 34.7
+      }
+    },
+    "loved_filter_l": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 33.9,
+        "p95": 35.1,
+        "max": 35.1
+      },
+      "rust": {
+        "n": 5,
+        "p50": 28.1,
+        "p95": 29.1,
+        "max": 29.1
+      }
+    },
+    "loved_filter_la": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 32.3,
+        "p95": 33.3,
+        "max": 33.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 26.6,
+        "p95": 27.6,
+        "max": 27.6
+      }
+    },
+    "loved_filter_lan": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 32.7,
+        "p95": 34.3,
+        "max": 34.3
+      },
+      "rust": {
+        "n": 5,
+        "p50": 27.3,
+        "p95": 28.4,
+        "max": 28.4
+      }
+    },
+    "loved_filter_lantern": {
+      "roundTrip": {
+        "n": 5,
+        "p50": 34.9,
+        "p95": 36.5,
+        "max": 36.5
+      },
+      "rust": {
+        "n": 5,
+        "p50": 28.9,
+        "p95": 29.9,
+        "max": 29.9
+      }
+    }
+  },
+  "ipcCounts": {
+    "summary": {
+      "loved": 10000,
+      "rated": 20000,
+      "all": 28012,
+      "from": [
+        {
+          "tracks": 10000,
+          "durationSec": 1647703.809999979
+        },
+        {
+          "tracks": 20001,
+          "durationSec": 3318256.2800003677
+        },
+        {
+          "tracks": 4544,
+          "durationSec": 758404.0699999925
+        }
+      ],
+      "mosaic": [
+        7637,
+        6465,
+        5907,
+        5657
+      ],
+      "topRated": [
+        {
+          "id": 4907,
+          "title": "North floor ember",
+          "artist": "Ash Vale / Maya Moreau City / Up/Down Club",
+          "album": "Violet water lantern",
+          "year": 1975,
+          "durationSec": 123,
+          "format": "FLAC 16/44.1",
+          "favorite": false,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Rock",
+          "sampleRate": 44100,
+          "plays": 46,
+          "addedAt": 1796422296682,
+          "lastPlayed": 1796219747551,
+          "path": "D:/XCMP-TestLib\\Music\\Ash Vale\\Violet water lantern\\07 North floor ember.flac",
+          "size": 5121,
+          "albumId": 451,
+          "artistId": 318,
+          "rating": 5
+        },
+        {
+          "id": 2155,
+          "title": "Harbour hold summer",
+          "artist": "Ada Okafor Harbour",
+          "album": "Greatest Hits",
+          "year": 1975,
+          "durationSec": 0.99,
+          "format": "MP3 128",
+          "favorite": false,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 24",
+          "bitrate": 128,
+          "sampleRate": 44100,
+          "plays": 36,
+          "addedAt": 1796422296615,
+          "lastPlayed": 1796536648781,
+          "path": "D:/XCMP-TestLib\\Music\\Ada Okafor Harbour\\Greatest Hits\\07 Harbour hold summer.mp3",
+          "size": 16268,
+          "albumId": 196,
+          "artistId": 131,
+          "rating": 5
+        },
+        {
+          "id": 27213,
+          "title": "Dust coast morning",
+          "artist": "Juno Quinn Salt",
+          "album": "Shore",
+          "year": 2019,
+          "durationSec": 282,
+          "format": "FLAC 16/44.1",
+          "favorite": false,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 19",
+          "sampleRate": 44100,
+          "plays": 36,
+          "addedAt": 1796422297472,
+          "lastPlayed": 1795808071717,
+          "path": "D:/XCMP-TestLib\\Music\\Juno Quinn Salt\\Shore\\01 Dust coast morning.flac",
+          "size": 11491,
+          "albumId": 2598,
+          "artistId": 865,
+          "rating": 5
+        },
+        {
+          "id": 99934,
+          "title": "空海",
+          "artist": "風青 青",
+          "album": "Under",
+          "year": 1987,
+          "durationSec": 166,
+          "format": "FLAC 16/44.1",
+          "favorite": false,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 07",
+          "sampleRate": 44100,
+          "plays": 34,
+          "addedAt": 1796422300721,
+          "lastPlayed": 1796215138381,
+          "path": "D:/XCMP-TestLib\\Music\\風青 青\\Under\\10 空海.flac",
+          "size": 6775,
+          "albumId": 9256,
+          "artistId": 75,
+          "rating": 5
+        },
+        {
+          "id": 59747,
+          "title": "Golden line hold atlas",
+          "artist": "The Floor Satellites",
+          "album": "Harbour harbour",
+          "year": 2016,
+          "durationSec": 0.99,
+          "format": "MP3 128",
+          "favorite": false,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 20",
+          "bitrate": 128,
+          "sampleRate": 44100,
+          "plays": 30,
+          "addedAt": 1796422298832,
+          "lastPlayed": 1796334581586,
+          "path": "D:/XCMP-TestLib\\Music\\The Floor Satellites\\Harbour harbour\\12 Golden line hold atlas.mp3",
+          "size": 16278,
+          "albumId": 5673,
+          "artistId": 694,
+          "rating": 5
+        }
+      ],
+      "recentlyLoved": [
+        {
+          "kind": "track",
+          "id": 81661,
+          "title": "Ghost",
+          "artist": "Theo Moreau Weather / The Kestrel Sleepers",
+          "album": "Kestrel mirror",
+          "year": 1969,
+          "durationSec": 250,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 12",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422300023,
+          "path": "D:/XCMP-TestLib\\Music\\Theo Moreau Weather\\Kestrel mirror\\01 Ghost.flac",
+          "size": 10220,
+          "albumId": 7637,
+          "artistId": 1673,
+          "rating": 0,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 68558,
+          "title": "Neon",
+          "artist": "The Night Lighthouses",
+          "album": "Light window",
+          "year": 1988,
+          "durationSec": 235,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 29",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422299265,
+          "path": "D:/XCMP-TestLib\\Music\\The Night Lighthouses\\Light window\\08 Neon.flac",
+          "size": 9591,
+          "albumId": 6465,
+          "artistId": 944,
+          "rating": 0,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 62333,
+          "title": "Cloud copper",
+          "artist": "The Harbour Archivists",
+          "album": "Dust",
+          "year": 2021,
+          "durationSec": 279,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 22",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422298975,
+          "path": "D:/XCMP-TestLib\\Music\\The Harbour Archivists\\Dust\\08 Cloud copper.flac",
+          "size": 11362,
+          "albumId": 5907,
+          "artistId": 863,
+          "rating": 0,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 59528,
+          "title": "Drift",
+          "artist": "The Floor Pilots",
+          "album": "Drift ferry",
+          "year": 1971,
+          "durationSec": 303,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 04",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422298829,
+          "path": "D:/XCMP-TestLib\\Music\\The Floor Pilots\\Drift ferry\\03 Drift.flac",
+          "size": 12326,
+          "albumId": 5657,
+          "artistId": 430,
+          "rating": 4,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 55364,
+          "title": "Road drift still",
+          "artist": "The Cedar Satellites",
+          "album": "Sky quiet",
+          "year": 1968,
+          "durationSec": 223,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 09",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422298653,
+          "path": "D:/XCMP-TestLib\\Music\\The Cedar Satellites\\Sky quiet\\08 Road drift still.flac",
+          "size": 9185,
+          "albumId": 5285,
+          "artistId": 383,
+          "rating": 0,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 54610,
+          "title": "Ember hold island",
+          "artist": "The Bloom Weathermen / Sana Vale Atlas",
+          "album": "Neon",
+          "year": 2019,
+          "durationSec": 132,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Rock",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422298644,
+          "path": "D:/XCMP-TestLib\\Music\\The Bloom Weathermen\\Neon\\07 Ember hold island.flac",
+          "size": 5465,
+          "albumId": 5222,
+          "artistId": 1377,
+          "rating": 0,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 52448,
+          "title": "Violet",
+          "artist": "Sana Okafor Hollow",
+          "album": "Harbour hymn sky",
+          "year": 1972,
+          "durationSec": 241,
+          "format": "FLAC 16/44.1",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Genre 23",
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422298595,
+          "path": "D:/XCMP-TestLib\\Music\\Sana Okafor Hollow\\Harbour hymn sky\\05 Violet.flac",
+          "size": 9830,
+          "albumId": 5038,
+          "artistId": 262,
+          "rating": 0,
+          "at": 1796658110627
+        },
+        {
+          "kind": "track",
+          "id": 48673,
+          "title": "Hold blue ember frost",
+          "artist": "Rowan Grove Wall",
+          "album": "Morning",
+          "year": 1992,
+          "durationSec": 0.99,
+          "format": "MP3 128",
+          "favorite": true,
+          "missing": false,
+          "unsupported": false,
+          "offline": false,
+          "genre": "Rock",
+          "bitrate": 128,
+          "sampleRate": 44100,
+          "plays": 0,
+          "addedAt": 1796422298360,
+          "path": "D:/XCMP-TestLib\\Music\\Rowan Grove Wall\\Morning\\06 Hold blue ember frost.mp3",
+          "size": 16259,
+          "albumId": 4702,
+          "artistId": 1133,
+          "rating": 0,
+          "at": 1796658110627
+        }
+      ],
+      "lovedArtists": [
+        {
+          "id": 19,
+          "name": "Fox/Hound",
+          "albums": 4,
+          "tracks": 514,
+          "plays": 406,
+          "favorite": false,
+          "loved": 51
+        },
+        {
+          "id": 21,
+          "name": "Up/Down Club",
+          "albums": 8,
+          "tracks": 559,
+          "plays": 1613,
+          "favorite": false,
+          "loved": 51
+        },
+        {
+          "id": 1,
+          "name": "AC/DC",
+          "albums": 4,
+          "tracks": 480,
+          "plays": 374,
+          "favorite": false,
+          "loved": 51
+        },
+        {
+          "id": 5,
+          "name": "Sun/Moon Theory",
+          "albums": 7,
+          "tracks": 554,
+          "plays": 446,
+          "favorite": false,
+          "loved": 48
+        },
+        {
+          "id": 335,
+          "name": "Path Tester",
+          "albums": 216,
+          "tracks": 216,
+          "plays": 266,
+          "favorite": false,
+          "loved": 30
+        },
+        {
+          "id": 203,
+          "name": "Ash Grove Night",
+          "albums": 9,
+          "tracks": 116,
+          "plays": 128,
+          "favorite": false,
+          "loved": 19
+        },
+        {
+          "id": 1906,
+          "name": "Iris Voss",
+          "albums": 6,
+          "tracks": 90,
+          "plays": 107,
+          "favorite": false,
+          "loved": 17
+        },
+        {
+          "id": 327,
+          "name": "The Tide Machines",
+          "albums": 8,
+          "tracks": 95,
+          "plays": 37,
+          "favorite": false,
+          "loved": 17
+        }
+      ],
+      "lovedArtistsTotal": 1926,
+      "lastLovedAt": 1796658110627
+    },
+    "lovedAll": 28012,
+    "forgotten": 8822,
+    "habitsAll": {
+      "plays": 100000,
+      "tracks": 22595
+    }
+  },
+  "ui": {
+    "1x": {
+      "homeOpen": 119.4,
+      "favoritesOpen": 126.7,
+      "lovedOpen": 94.7,
+      "lovedScroll": [
+        {
+          "pxPerSec": 1000,
+          "over16_7": 0,
+          "p95": 9.1,
+          "rows": 48,
+          "scrollH": 1568946
+        },
+        {
+          "pxPerSec": 3000,
+          "over16_7": 0,
+          "p95": 10.2,
+          "rows": 48,
+          "scrollH": 1568946
+        },
+        {
+          "pxPerSec": 8000,
+          "over16_7": 0,
+          "p95": 9.7,
+          "rows": 24,
+          "scrollH": 1568946
+        }
+      ],
+      "lovedSort": [
+        {
+          "label": "Rating",
+          "ms": 62.7,
+          "changed": false
+        },
+        {
+          "label": "Title",
+          "ms": 50.2,
+          "changed": false
+        },
+        {
+          "label": "Artist",
+          "ms": 48.8,
+          "changed": false
+        },
+        {
+          "label": "Album",
+          "ms": 50.8,
+          "changed": false
+        },
+        {
+          "label": "Plays",
+          "ms": 63.3,
+          "changed": false
+        },
+        {
+          "label": "Time",
+          "ms": 53.9,
+          "changed": false
+        },
+        {
+          "label": "Date added",
+          "ms": 58.9,
+          "changed": false
+        },
+        {
+          "label": "Loved or rated",
+          "ms": 51.7,
+          "changed": false
+        }
+      ],
+      "lovedChips": [
+        {
+          "chip": "Loved 10,000",
+          "ms": 45.7
+        },
+        {
+          "chip": "5★ 4,544",
+          "ms": 63.8
+        },
+        {
+          "chip": "4★ and up 11,103",
+          "ms": 64.5
+        },
+        {
+          "chip": "Rated 20,000",
+          "ms": 75
+        },
+        {
+          "chip": "Not rated 8,012",
+          "ms": 69.2
+        },
+        {
+          "chip": "All 28,012",
+          "ms": 64.7
+        }
+      ],
+      "lovedFilter": [
+        {
+          "ch": "l",
+          "ms": 176.7,
+          "line": "Filtered · 24,787 of 28,012 · All"
+        },
+        {
+          "ch": "a",
+          "ms": 156.3,
+          "line": "Filtered · 7,326 of 28,012 · All"
+        },
+        {
+          "ch": "n",
+          "ms": 171.6,
+          "line": "Filtered · 3,605 of 28,012 · All"
+        },
+        {
+          "ch": "t",
+          "ms": 172.4,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        },
+        {
+          "ch": "e",
+          "ms": 164.4,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        },
+        {
+          "ch": "r",
+          "ms": 164.5,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        },
+        {
+          "ch": "n",
+          "ms": 164.5,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        }
+      ],
+      "habitsOpen": 140.5,
+      "habitsPeriod": [
+        {
+          "period": "7 days",
+          "ms": 98
+        },
+        {
+          "period": "12 months",
+          "ms": 167.7
+        },
+        {
+          "period": "All time",
+          "ms": 170
+        },
+        {
+          "period": "30 days",
+          "ms": 111.7
+        }
+      ]
+    },
+    "4x": {
+      "homeOpen": 222.1,
+      "favoritesOpen": 197.1,
+      "lovedOpen": 230,
+      "lovedScroll": [
+        {
+          "pxPerSec": 1000,
+          "over16_7": 4.5,
+          "p95": 15.6,
+          "rows": 48,
+          "scrollH": 1568946
+        },
+        {
+          "pxPerSec": 3000,
+          "over16_7": 33.6,
+          "p95": 36.5,
+          "rows": 48,
+          "scrollH": 1568946
+        },
+        {
+          "pxPerSec": 8000,
+          "over16_7": 23.4,
+          "p95": 59.6,
+          "rows": 24,
+          "scrollH": 1568946
+        }
+      ],
+      "lovedSort": [
+        {
+          "label": "Rating",
+          "ms": 109.3,
+          "changed": false
+        },
+        {
+          "label": "Title",
+          "ms": 61.5,
+          "changed": false
+        },
+        {
+          "label": "Artist",
+          "ms": 67.6,
+          "changed": false
+        },
+        {
+          "label": "Album",
+          "ms": 80.4,
+          "changed": false
+        },
+        {
+          "label": "Plays",
+          "ms": 70.1,
+          "changed": false
+        },
+        {
+          "label": "Time",
+          "ms": 64.3,
+          "changed": false
+        },
+        {
+          "label": "Date added",
+          "ms": 76.8,
+          "changed": false
+        },
+        {
+          "label": "Loved or rated",
+          "ms": 64.9,
+          "changed": false
+        }
+      ],
+      "lovedChips": [
+        {
+          "chip": "Loved 10,000",
+          "ms": 71.6
+        },
+        {
+          "chip": "5★ 4,544",
+          "ms": 174
+        },
+        {
+          "chip": "4★ and up 11,103",
+          "ms": 172.5
+        },
+        {
+          "chip": "Rated 20,000",
+          "ms": 156.4
+        },
+        {
+          "chip": "Not rated 8,012",
+          "ms": 145.4
+        },
+        {
+          "chip": "All 28,012",
+          "ms": 128
+        }
+      ],
+      "lovedFilter": [
+        {
+          "ch": "l",
+          "ms": 205.4,
+          "line": "Filtered · 24,787 of 28,012 · All"
+        },
+        {
+          "ch": "a",
+          "ms": 204.3,
+          "line": "Filtered · 7,326 of 28,012 · All"
+        },
+        {
+          "ch": "n",
+          "ms": 219.7,
+          "line": "Filtered · 3,605 of 28,012 · All"
+        },
+        {
+          "ch": "t",
+          "ms": 204.9,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        },
+        {
+          "ch": "e",
+          "ms": 219.5,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        },
+        {
+          "ch": "r",
+          "ms": 214.3,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        },
+        {
+          "ch": "n",
+          "ms": 195.3,
+          "line": "Filtered · 1,883 of 28,012 · All"
+        }
+      ],
+      "habitsOpen": 245.4,
+      "habitsPeriod": [
+        {
+          "period": "7 days",
+          "ms": 159.6
+        },
+        {
+          "period": "12 months",
+          "ms": 246.2
+        },
+        {
+          "period": "All time",
+          "ms": 198.7
+        },
+        {
+          "period": "30 days",
+          "ms": 163.4
+        }
+      ]
+    }
+  },
+  "errors": 0
+}

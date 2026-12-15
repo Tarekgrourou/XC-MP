@@ -1,0 +1,162 @@
+[
+  {
+    "name": "migration v8 to v9 keeps tracks and plays",
+    "ok": true,
+    "info": "8 → 9, 5423 tracks, 386 plays"
+  },
+  {
+    "name": "menu: Songs",
+    "ok": true,
+    "info": "— | Remove from library… | Delete file…"
+  },
+  {
+    "name": "menu: album tracklist",
+    "ok": true,
+    "info": "— | Remove from library… | Delete file…"
+  },
+  {
+    "name": "menu: playlist",
+    "ok": true,
+    "info": "— | Remove from library… | Delete file…"
+  },
+  {
+    "name": "menu: artist tracks",
+    "ok": true,
+    "info": "— | Remove from library… | Delete file…"
+  },
+  {
+    "name": "menu: album: grid right-click",
+    "ok": true,
+    "info": "— | Remove album from library… | Delete album files…"
+  },
+  {
+    "name": "menu: album: list right-click",
+    "ok": true,
+    "info": "— | Remove album from library… | Delete album files…"
+  },
+  {
+    "name": "menu: album page More",
+    "ok": true,
+    "info": "— | Remove album from library… | Delete album files…"
+  },
+  {
+    "name": "confirm: one track",
+    "ok": true,
+    "info": "Remove from library Remove “Chinatown” from the library? 1 favorite goes with it. 2 playlist entries are removed. Files on disk are not touched. You can restore them in Settings › Library sources. Cancel Remove"
+  },
+  {
+    "name": "Cancel changes nothing",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "toast",
+    "ok": true,
+    "info": "Removed 1 track from the library"
+  },
+  {
+    "name": "the playing track plays on after its removal",
+    "ok": true,
+    "info": "Chinatown (playing); queue shows Chinatown"
+  },
+  {
+    "name": "gone from the library, plays kept",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "playlist positions stay 0..n",
+    "ok": true,
+    "info": "0:5439,1:79,2:5438,3:80"
+  },
+  {
+    "name": "Habits totals do not change",
+    "ok": true,
+    "info": "[{\"listenMs\":68175770,\"plays\":181,\"tracks\":64},{\"listenMs\":68175770,\"plays\":181,\"tracks\":64}]"
+  },
+  {
+    "name": "then the next track plays",
+    "ok": true,
+    "info": "Blue Eyes"
+  },
+  {
+    "name": "confirm: 3 tracks, no extra lines",
+    "ok": true,
+    "info": "Remove from library Remove 3 tracks from the library? Files on disk are not touched. You can restore them in Settings › Library sources. Cancel Remove"
+  },
+  {
+    "name": "3 tracks left, selection cleared",
+    "ok": true,
+    "info": "Stumble Then Rise on Some Awkward Morning, Movie (Never Made), 13 Angels Standing Guard 'Round the Side of Your Bed"
+  },
+  {
+    "name": "confirm: album",
+    "ok": true,
+    "info": "Remove from library Remove “Kaputt” (8 tracks) from the library? 2 playlist entries are removed. Files on disk are not touched. You can restore them in Settings › Library sources. Cancel Remove"
+  },
+  {
+    "name": "album gone, page goes back to Albums",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "files are still on disk",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "rescan keeps them out",
+    "ok": true,
+    "info": "5411"
+  },
+  {
+    "name": "Settings row",
+    "ok": true,
+    "info": "Excluded files (13)"
+  },
+  {
+    "name": "a missing file stays, File not found",
+    "ok": true,
+    "info": "Gone song Nobody C:\\Users\\Tarek\\AppData\\Local\\Temp\\claude\\s\\362285449640\\scratchpad\\rm\\gone.flac File not found Restore / 1 file was not found and stays here."
+  },
+  {
+    "name": "Restore one",
+    "ok": true,
+    "info": "12 rows shown at first"
+  },
+  {
+    "name": "Restore all",
+    "ok": true,
+    "info": "Restore all Put 12 files back in the library? Restored tracks come back with their ratings, favorites, playlist places and plays. Cancel Restore → 11 tracks restored. 1 file was not found and stays here."
+  },
+  {
+    "name": "the playing track has its album again",
+    "ok": true,
+    "info": "Blue Eyes"
+  },
+  {
+    "name": "old id, rating, favorite and date",
+    "ok": true,
+    "info": "{\"rating\":4,\"rated_at\":1797257930001,\"path\":\"F:\\\\0-MSC-TYPE-C-A-FLAC\\\\2011 - Kaputt\\\\01 - Chinatown.flac\",\"added_at\":1797257929001}"
+  },
+  {
+    "name": "playlist slots exactly as before",
+    "ok": true,
+    "info": "0:78,1:5439,2:79,3:78,4:5438,5:80"
+  },
+  {
+    "name": "every track kept its id",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Esc closes only the list",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Arabic dialog, right to left",
+    "ok": true,
+    "info": ""
+  }
+]

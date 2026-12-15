@@ -1,4 +1,5 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
+import { decadeMark, groupName } from "../pages/group/group-name";
 import { openSettings } from "../settings/SettingsDialog";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
@@ -13,21 +14,24 @@ import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
-import { IconButton, Tabs } from "../ui/controls";
+import { IconButton, PanelTabs } from "../ui/controls";
 import { ArtistTree } from "./ArtistTree";
 import { PlaylistsList } from "./PlaylistsList";
 import { usePlaylists } from "../library/playlist-menu";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
-// "Manage · Duplicates" is V2 (CLAUDE.md § v1 scope). Genres and History are hidden in v1 (decided 2026-12-03;
-// History is covered by the All Music saved view "Listening").
+// CR-02: Home · Browse · Albums · Favorites. "Manage · Duplicates" stays out (1.1 scope); All Music and Artists
+// live in Browse (Songs, Artists tabs).
 const BROWSE: { page: PageId; icon: IconName }[] = [
   { page: "home", icon: "home" },
+  { page: "browse", icon: "browse" },
+  { page: "albums", icon: "albums" },
   { page: "favorites", icon: "heart" },
-  { page: "all-music", icon: "note" },
-  { page: "albums", icon: "disc" },
-  { page: "artists", icon: "user" },
 ];
+
+/** The 1.1 sprite draws a filled glyph for the current page (home-f, browse-f, albums-f, heart-f). */
+const filled = (icon: IconName): IconName => (`${icon}-f` in FILLED ? (`${icon}-f` as IconName) : icon);
+const FILLED: Record<string, true> = { "home-f": true, "browse-f": true, "albums-f": true, "heart-f": true };
 
 function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   const { current } = useNav();
@@ -39,7 +43,7 @@ function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
       aria-current={active ? "page" : undefined}
       onClick={() => navigate(page)}
     >
-      <Icon name={icon} size="md" />
+      <Icon name={active ? filled(icon) : icon} size="md" />
       <span className="nav-label t-body">{PAGE_TITLES[page]}</span>
     </button>
   );
@@ -76,11 +80,22 @@ function Pinned() {
   );
   if (!list.length) return null;
   const openPin = (p: PinInfo) =>
-    p.kind === "album" ? navigate("album", { albumId: p.id }) : p.kind === "artist" ? navigate("artist", { artistId: p.id }) : navigate("playlist", { playlistId: p.id });
+    p.kind === "album"
+      ? navigate("album", { albumId: p.id })
+      : p.kind === "artist"
+        ? navigate("artist", { artistId: p.id })
+        : p.kind === "genre"
+          ? navigate("genre", { genre: p.id, narrowName: p.name || undefined })
+          : p.kind === "decade"
+            ? navigate("decade", { decade: p.id })
+            : navigate("playlist", { playlistId: p.id });
+  const label = (p: PinInfo) => (p.kind === "genre" || p.kind === "decade" ? groupName(p.kind, p.id, p.name) : p.name);
   const here = (p: PinInfo) =>
     (p.kind === "album" && current.page === "album" && current.albumId === p.id) ||
     (p.kind === "artist" && current.page === "artist" && current.artistId === p.id) ||
-    (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id);
+    (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id) ||
+    (p.kind === "genre" && current.page === "genre" && (current.genre ?? 0) === p.id) ||
+    (p.kind === "decade" && current.page === "decade" && (current.decade ?? -1) === p.id);
   const move = (i: number, dir: -1 | 1) => {
     want.current = i + dir;
     void movePin(list, i, dir);
@@ -126,10 +141,10 @@ function Pinned() {
               className="nav-item"
               data-pin={i}
               data-drop-index={i}
-              onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: p.name }))}
+              onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: label(p) }))}
               data-drop={p.kind === "playlist" ? `playlist:${p.id}` : undefined}
               aria-current={here(p) ? "page" : undefined}
-              aria-label={`${p.name} · ${t(`pin.kind.${p.kind}` as MessageKey)}`}
+              aria-label={`${label(p)} · ${t(`pin.kind.${p.kind}` as MessageKey)}`}
               onClick={() => openPin(p)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -142,14 +157,18 @@ function Pinned() {
                 <span className="pin-art" aria-hidden>
                   <AlbumArtLive id={p.id} px={256} />
                 </span>
+              ) : p.kind === "genre" ? (
+                <Icon name="tag" size="md" />
+              ) : p.kind === "decade" ? (
+                <span className="pin-monogram t-badge" aria-hidden>{decadeMark(p.id)}</span>
               ) : (
                 <Icon name="playlists" size="md" />
               )}
-              <span className="nav-label t-body meta" dir="auto">{p.name}</span>
+              <span className="nav-label t-body meta" dir="auto">{label(p)}</span>
             </button>
           ))
         : null}
-      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={list[ctx.i].name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={label(list[ctx.i])} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
     </div>
   );
 }
@@ -172,7 +191,7 @@ function SourceRow({ s }: { s: SourceInfo }) {
   const menu = useMenu();
   // A2: every source, whatever its state: Rescan · Change location… · Remove… (count confirm)
   const entries: MenuEntry[] = [
-    { id: "rescan", label: t("src.rescan"), icon: "refresh", disabled: s.status === "scanning", onSelect: () => void rescanSource(s) },
+    { id: "rescan", label: t("src.rescan"), icon: "rescan", disabled: s.status === "scanning", onSelect: () => void rescanSource(s) },
     { id: "move", label: t("src.changeLocation"), icon: "folder", onSelect: () => void regrantSource(s) },
     { kind: "separator", id: "s" },
     { id: "remove", label: t("src.removeMenu"), destructive: true, onSelect: () => void removeSource(s) },
@@ -184,7 +203,7 @@ function SourceRow({ s }: { s: SourceInfo }) {
         <span className="t-body source-name" dir="auto">{sourceName(s.path)}</span>
         <span className="t-meta source-path" dir="ltr">{s.path}</span>
         <span className="t-meta source-status">
-          <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "refresh" : "check"} size="xs" />
+          <Icon name={problem || s.issue ? "warn" : s.status === "scanning" ? "rescan" : "check"} size="xs" />
           {t(STATUS_KEY[s.status])}
           {s.status !== "cant_read" ? ` · ${t("src.tracks", { n: s.tracks })}` : ""}
           {s.unsupported ? ` · ${t("src.skipped", { n: s.unsupported })}` : ""}
@@ -233,7 +252,7 @@ function LibraryPane() {
   return (
     <div className="lib-pane">
       <div className="lib-tabs">
-        <Tabs<LibTab>
+        <PanelTabs<LibTab>
           label={t("nav.library")}
           idPrefix="lib"
           value={tab}

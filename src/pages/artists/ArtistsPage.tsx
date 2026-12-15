@@ -1,6 +1,7 @@
 // Artists (screen 06): directory header (count · filter · Sort) → virtualized XC-DirectoryRow list of album
 // artists → A–Z rail for the Name sort (hidden below 1100). List only in v1: the Grid / List / Split switch is
 // hidden (build correction). Featured-only artists are reached through search and "Go to artist".
+import { railLetter } from "../../library/rail";
 import { pinMenuEntry } from "../../library/pins";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { favorites as favoritesApi, useFavVersion } from "../../library/collections";
@@ -13,11 +14,13 @@ import { useBreakpoint } from "../../shell/breakpoints";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
 import { Rail } from "../albums/AlbumsPage";
 import { ArtistAvatar } from "./ArtistAvatar";
 import "./artists.css";
+import { BoxArt } from "../../ui/box";
+import { actions } from "../../library/actions";
 
 const BLOCK = 200;
 const CHUNK = 8;
@@ -94,10 +97,7 @@ export function ArtistsPage({ entry, scrollRef, scope }: { entry: NavEntry; scro
 
   const count = view?.count ?? 0;
   const rowH = useMemo(() => cssPx("--row-directory"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    if (listRef.current) setScrollMargin(listRef.current.offsetTop);
-  }, [view !== null]);
+  const scrollMargin = useScrollMargin(listRef, scrollRef, [view !== null]);
   const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const virtualizer = useQuietVirtualizer({ count, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin }, (v) => {
     const vi = v.getVirtualItems();
@@ -275,6 +275,7 @@ const ArtistItem = memo(function ArtistItem({ index, a, top, focused, handlers }
       data-artist-index={index}
       tabIndex={focused ? 0 : -1}
       aria-label={list([a.name, t("artists.row.albums", { n: a.albums }), t("artists.row.tracks", { n: a.tracks })])}
+      data-box="artist"
       onFocus={() => handlers.current.setFocus(index)}
       onClick={() => handlers.current.open(a)}
       onContextMenu={(e) => {
@@ -282,8 +283,10 @@ const ArtistItem = memo(function ArtistItem({ index, a, top, focused, handlers }
         handlers.current.setCtx({ x: e.clientX, y: e.clientY, a, opener: e.currentTarget });
       }}
     >
-      <ArtistAvatar name={a.name} size="sm" />
-      <span className="t-body-strong ar-name" dir="auto">{a.name}</span>
+      <BoxArt shape="circle" active play={() => void actions.playGroup("artist", a.id, a.name, "play")} label={t("row.play", { title: a.name })}>
+        <ArtistAvatar name={a.name} size="sm" />
+      </BoxArt>
+      <span className="t-body-strong ar-name box-title" dir="auto">{a.name}</span>
       <span className="t-tech ar-num">{t("artists.row.albums", { n: a.albums })}</span>
       <span className="t-tech ar-num ar-num-tracks">{t("artists.row.tracks", { n: a.tracks })}</span>
     </div>
@@ -305,10 +308,4 @@ async function favoriteArtistsView(filter: string): Promise<ArtistView> {
 
 const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Same buckets as the backend rail: A–Z (accents folded), "#" for digits and symbols, "…" for other scripts. */
-function railLetter(name: string) {
-  const c = fold(name).trim()[0];
-  if (!c) return "#";
-  if (/[a-z]/.test(c)) return c.toUpperCase();
-  return c.charCodeAt(0) < 128 ? "#" : "…";
-}
+

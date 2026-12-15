@@ -1,0 +1,677 @@
+{
+  "away": {
+    "browse-songs": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 225048,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": 148,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 225048,
+        "barTop": -1424,
+        "barBottom": -1376,
+        "head": 0,
+        "rail": null
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "browse-artists": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 48572,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": 148
+      },
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 48572,
+        "barTop": -1424,
+        "barBottom": -1376,
+        "head": null,
+        "rail": 8
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "browse-genres": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 46555,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 46555,
+        "barTop": -1424,
+        "barBottom": -1376,
+        "head": null,
+        "rail": null
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "browse-decades": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 1288,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 1288,
+        "maxScroll": 1288,
+        "barTop": -1212,
+        "barBottom": -1164,
+        "head": null,
+        "rail": null
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "albums": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 17685,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": 148
+      },
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 17685,
+        "barTop": -1424,
+        "barBottom": -1376,
+        "head": null,
+        "rail": 8
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "playlists": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 0,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 0,
+        "maxScroll": 0,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": null
+      },
+      "barGone": false,
+      "scrollable": false
+    },
+    "favorites-overview": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 115,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 115,
+        "maxScroll": 115,
+        "barTop": -39,
+        "barBottom": 9,
+        "head": null,
+        "rail": null
+      },
+      "barGone": false,
+      "scrollable": false
+    },
+    "favorites-loved": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 1070,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": 148,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 1070,
+        "maxScroll": 1070,
+        "barTop": -994,
+        "barBottom": -946,
+        "head": 0,
+        "rail": null
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "favorites-habits": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 232,
+        "barTop": 76,
+        "barBottom": 124,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 232,
+        "maxScroll": 232,
+        "barTop": -156,
+        "barBottom": -108,
+        "head": null,
+        "rail": null
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "genre": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 1747,
+        "barTop": 144,
+        "barBottom": 192,
+        "head": null,
+        "rail": 216
+      },
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 1747,
+        "barTop": -1356,
+        "barBottom": -1308,
+        "head": null,
+        "rail": 8
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "decade": {
+      "before": {
+        "scrollTop": 0,
+        "maxScroll": 5993,
+        "barTop": 144,
+        "barBottom": 192,
+        "head": null,
+        "rail": null
+      },
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 5993,
+        "barTop": -1356,
+        "barBottom": -1308,
+        "head": null,
+        "rail": null
+      },
+      "barGone": true,
+      "scrollable": true
+    },
+    "browse-genres-table": {
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 8176,
+        "barTop": -1424,
+        "barBottom": -1376,
+        "head": 0,
+        "rail": null
+      },
+      "barGone": true
+    },
+    "browse-artists-table": {
+      "after": {
+        "scrollTop": 1500,
+        "maxScroll": 8396,
+        "barTop": -1424,
+        "barBottom": -1376,
+        "head": 0,
+        "rail": null
+      },
+      "barGone": true
+    }
+  },
+  "rails": {
+    "albums-B-clicked": true,
+    "albums-B": {
+      "gap": 0,
+      "text": "Archevil · Ariel Pink · 2021"
+    },
+    "albums-M-clicked": true,
+    "albums-M": {
+      "gap": 0,
+      "text": "Three Sided Tape Volume ONE · Lil Ugly Mane · 2013"
+    },
+    "albums-S-clicked": true,
+    "albums-S": {
+      "gap": 0,
+      "text": "In Dreams · Roy Orbison · 1963"
+    },
+    "artists-B-clicked": true,
+    "artists-grouped-B": {
+      "gap": 0,
+      "text": "B"
+    },
+    "artists-M-clicked": true,
+    "artists-grouped-M": {
+      "gap": 0,
+      "text": "M"
+    },
+    "artists-S-clicked": true,
+    "artists-grouped-S": {
+      "gap": 0,
+      "text": "S"
+    },
+    "artists-table-B-clicked": true,
+    "artists-table-B": {
+      "gap": 0,
+      "text": "B · B.o.B"
+    },
+    "artists-table-M-clicked": true,
+    "artists-table-M": {
+      "gap": 0,
+      "text": "M · Mac DeMarco"
+    },
+    "artists-table-S-clicked": true,
+    "artists-table-S": {
+      "gap": 0,
+      "text": "S · Sandy Denny"
+    }
+  },
+  "decade": {
+    "presses": [
+      {
+        "pressed": "’10",
+        "markedNow": "’10",
+        "markedLater": "’10",
+        "rowTop": 0,
+        "rowYears": [
+          "2010",
+          "2010",
+          "2010",
+          "2010",
+          "2010",
+          "2010"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’11",
+        "markedNow": "’11",
+        "markedLater": "’11",
+        "rowTop": 0,
+        "rowYears": [
+          "2010",
+          "2010",
+          "2010",
+          "2010",
+          "2011",
+          "2011"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’12",
+        "markedNow": "’12",
+        "markedLater": "’12",
+        "rowTop": 0,
+        "rowYears": [
+          "2011",
+          "2011",
+          "2011",
+          "2011",
+          "2011",
+          "2012"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’13",
+        "markedNow": "’13",
+        "markedLater": "’13",
+        "rowTop": 0,
+        "rowYears": [
+          "2012",
+          "2012",
+          "2012",
+          "2013",
+          "2013",
+          "2013"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’14",
+        "markedNow": "’14",
+        "markedLater": "’14",
+        "rowTop": 0,
+        "rowYears": [
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2014",
+          "2014"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’15",
+        "markedNow": "’15",
+        "markedLater": "’15",
+        "rowTop": 0,
+        "rowYears": [
+          "2014",
+          "2014",
+          "2014",
+          "2015",
+          "2015",
+          "2015"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’16",
+        "markedNow": "’16",
+        "markedLater": "’16",
+        "rowTop": 0,
+        "rowYears": [
+          "2015",
+          "2015",
+          "2015",
+          "2015",
+          "2015",
+          "2016"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’17",
+        "markedNow": "’17",
+        "markedLater": "’17",
+        "rowTop": 0,
+        "rowYears": [
+          "2016",
+          "2016",
+          "2016",
+          "2016",
+          "2017",
+          "2017"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’18",
+        "markedNow": "’18",
+        "markedLater": "’18",
+        "rowTop": 0,
+        "rowYears": [
+          "2018",
+          "2018",
+          "2018",
+          "2018",
+          "2018",
+          "2018"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": false
+      },
+      {
+        "pressed": "’19",
+        "markedNow": "’19",
+        "markedLater": "’19",
+        "rowTop": 56,
+        "rowYears": [
+          "2018",
+          "2018",
+          "2018",
+          "2018",
+          "2018",
+          "2019"
+        ],
+        "firstAlbumAtTop": true,
+        "atEnd": true
+      }
+    ],
+    "hand": [
+      {
+        "dy": 400,
+        "marked": "’11",
+        "scrollTop": 400,
+        "maxScroll": 5993,
+        "rowTop": 49,
+        "rowYears": [
+          "2010",
+          "2010",
+          "2010",
+          "2010",
+          "2011",
+          "2011"
+        ],
+        "follows": true
+      },
+      {
+        "dy": 400,
+        "marked": "’12",
+        "scrollTop": 800,
+        "maxScroll": 5993,
+        "rowTop": 116,
+        "rowYears": [
+          "2011",
+          "2011",
+          "2011",
+          "2011",
+          "2011",
+          "2012"
+        ],
+        "follows": true
+      },
+      {
+        "dy": 400,
+        "marked": "’12",
+        "scrollTop": 1200,
+        "maxScroll": 5993,
+        "rowTop": -51,
+        "rowYears": [
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012"
+        ],
+        "follows": true
+      },
+      {
+        "dy": 400,
+        "marked": "’12",
+        "scrollTop": 1600,
+        "maxScroll": 5993,
+        "rowTop": 16,
+        "rowYears": [
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012"
+        ],
+        "follows": true
+      },
+      {
+        "dy": 400,
+        "marked": "’13",
+        "scrollTop": 2000,
+        "maxScroll": 5993,
+        "rowTop": 83,
+        "rowYears": [
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2013"
+        ],
+        "follows": true
+      },
+      {
+        "dy": 400,
+        "marked": "’14",
+        "scrollTop": 2400,
+        "maxScroll": 5993,
+        "rowTop": -84,
+        "rowYears": [
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2014",
+          "2014"
+        ],
+        "follows": true
+      },
+      {
+        "dy": -400,
+        "marked": "’13",
+        "scrollTop": 2000,
+        "maxScroll": 5993,
+        "rowTop": 83,
+        "rowYears": [
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2013"
+        ],
+        "follows": true
+      },
+      {
+        "dy": -400,
+        "marked": "’12",
+        "scrollTop": 1600,
+        "maxScroll": 5993,
+        "rowTop": 16,
+        "rowYears": [
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012"
+        ],
+        "follows": true
+      },
+      {
+        "dy": -400,
+        "marked": "’12",
+        "scrollTop": 1200,
+        "maxScroll": 5993,
+        "rowTop": -51,
+        "rowYears": [
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012",
+          "2012"
+        ],
+        "follows": true
+      }
+    ],
+    "decade": 2010,
+    "years": [
+      {
+        "y": "’10",
+        "on": true
+      },
+      {
+        "y": "’11",
+        "on": true
+      },
+      {
+        "y": "’12",
+        "on": true
+      },
+      {
+        "y": "’13",
+        "on": true
+      },
+      {
+        "y": "’14",
+        "on": true
+      },
+      {
+        "y": "’15",
+        "on": true
+      },
+      {
+        "y": "’16",
+        "on": true
+      },
+      {
+        "y": "’17",
+        "on": true
+      },
+      {
+        "y": "’18",
+        "on": true
+      },
+      {
+        "y": "’19",
+        "on": true
+      }
+    ],
+    "afterJump": {
+      "held": {
+        "marked": "’15",
+        "scrollTop": 3016,
+        "maxScroll": 5993,
+        "rowTop": 0,
+        "rowYears": [
+          "2014",
+          "2014",
+          "2014",
+          "2015",
+          "2015",
+          "2015"
+        ]
+      },
+      "released": {
+        "marked": "’13",
+        "scrollTop": 2116,
+        "maxScroll": 5993,
+        "rowTop": -33,
+        "rowYears": [
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2013",
+          "2013"
+        ]
+      },
+      "followsAfterRelease": true
+    }
+  }
+}

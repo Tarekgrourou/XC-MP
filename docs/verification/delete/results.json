@@ -1,0 +1,92 @@
+[
+  {
+    "name": "confirm: one file",
+    "ok": true,
+    "info": "Delete files Move 1 file (6.4 KB) to the Recycle Bin? It also leaves the library. Cancel Move to Recycle Bin"
+  },
+  {
+    "name": "Cancel has the focus",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Enter deletes nothing",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "one file is in the Recycle Bin and out of the library",
+    "ok": true,
+    "info": "Moved 1 file to the Recycle Bin · Restore from the Recycle Bin"
+  },
+  {
+    "name": "not excluded",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "confirm: album, names listed",
+    "ok": true,
+    "info": "Delete files Move the 9 files of “Winter blue road” (421.3 KB) to the Recycle Bin? They also leave the library. 02 Light ferry.flac 03 Line island under cedar.flac 04 Wall marble.flac 05 Blue ocean river.flac 06 North desert hours.flac and 4 more Cancel Move to Recycle Bin"
+  },
+  {
+    "name": "playing, in-use and read-only files stay",
+    "ok": true,
+    "info": "3 of 9 stay · Moved 6 files to the Recycle Bin · 3 skipped · Restore from the Recycle Bin Details"
+  },
+  {
+    "name": "the others are in the bin",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "covers and other files are untouched",
+    "ok": true,
+    "info": "cover.jpg"
+  },
+  {
+    "name": "Details: a reason per file",
+    "ok": true,
+    "info": "3 files were not moved 02 Light ferry.flac D:\\XCMP-TestLib\\delete-gate\\Elena Okafor\\Winter blue road\\02 Light ferry.flac Playing, or loaded to play next 09 Neon echo road.flac D:\\XCMP-TestLib\\delete-gate\\Elena Okafor\\Winter blue road\\09 Neon echo road.flac Access denied or read-only 10 Winter silver.flac D:\\XCMP-TestLib\\delete-gate\\Elena Okafor\\Winter blue road\\10 Winter silver.flac In use by another app Close"
+  },
+  {
+    "name": "the playing track stays loaded",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "watcher marks nothing missing, adds nothing",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "restored from the bin: back as a new track",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "missing track: Delete off with a hint, Remove on",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "confirm: selection says what is left out",
+    "ok": true,
+    "info": "Delete files Move 106 files (1.1 MB) to the Recycle Bin? They also leave the library. 1 missing or offline track is left out. 01 Golden stone.flac 02 Light ferry.flac 09 Neon echo road.flac 10 Winter silver.flac 02 Low quiet desert light.flac and 101 more Cancel Move to Recycle Bin"
+  },
+  {
+    "name": "progress is shown, then the result",
+    "ok": true,
+    "info": "106 files in 2376 ms · Moving to the Recycle Bin: 0 of 106 → Moving to the Recycle Bin: 25 of 106 → Moving to the Recycle Bin: 50 of 106 → Moving to the Recycle Bin: 75 of 106 → Moving to the Recycle Bin: 100 of 106 → Moving to the Recycle Bin: 106 of 106 → Moved 105 files to the Recycle Bin · 1 skipped · Restore from the Recycle Bin"
+  },
+  {
+    "name": "only the skipped and the missing track are left",
+    "ok": true,
+    "info": "[\"02 Light ferry.flac\",\"01 Sea.flac\"]"
+  },
+  {
+    "name": "Arabic dialog, right to left",
+    "ok": true,
+    "info": "حذف الملفات هل تريد نقل ملف واحد (6.2 KB) إلى سلة المحذوفات؟ سيغادر المكتبة أيضًا كل ما يُنقل. إلغاء نقل إلى سلة المحذوفات"
+  }
+]

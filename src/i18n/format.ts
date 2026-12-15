@@ -47,3 +47,5 @@ export function formatDate(ms: number, order = locale().dateOrder): string {
   return order === "dmy" ? `${p.day} ${p.month} ${p.year}` : `${p.month} ${p.day}${t("sep.list").trimEnd()} ${p.year}`;
 }
 export const formatDateTime = (ms: number) => list([formatDate(ms), fmts().time.format(ms)]);
+/** Clock time (always Western digits), e.g. "1:12 PM". */
+export const formatClock = (ms: number) => fmts().time.format(ms);

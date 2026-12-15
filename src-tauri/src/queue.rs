@@ -9,7 +9,7 @@
 //! (gapless look-ahead); they are committed by `advance_to(seq)` when playback really crosses into them.
 
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +111,11 @@ impl Queue {
     }
 
     /// True when the decoder has already been handed a next item (the engine must reload if that changes).
+    /// Tracks whose files are in use: the playing one and those the decoder already asked for.
+    pub fn in_use(&self) -> Vec<i64> {
+        self.now.iter().map(|n| n.track_id).chain(self.prepared.iter().map(|p| p.track_id)).collect()
+    }
+
     pub fn has_prepared(&self) -> bool {
         !self.prepared.is_empty()
     }
@@ -357,6 +362,29 @@ impl Queue {
         self.invalidate()
     }
 
+    /// Tracks removed from the library leave Up next, the context and the history. The playing one plays to its end,
+    /// and the context keeps its place (that entry is no longer playable, so it is not played again).
+    /// Returns true when the engine must reload its look-ahead.
+    pub fn purge(&mut self, gone: &HashSet<i64>) -> bool {
+        self.up_next.retain(|i| !gone.contains(i));
+        self.history.retain(|i| !gone.contains(i));
+        if let Some(c) = self.context.as_mut() {
+            let here = c.order.get(c.cur).copied();
+            let mut at = vec![None; c.ids.len()];
+            let mut ids = Vec::with_capacity(c.ids.len());
+            for (i, id) in c.ids.iter().enumerate() {
+                if !gone.contains(id) || here == Some(i as u32) {
+                    at[i] = Some(ids.len() as u32);
+                    ids.push(*id);
+                }
+            }
+            c.order = c.order.iter().filter_map(|i| at[*i as usize]).collect();
+            c.cur = here.and_then(|i| at[i as usize]).and_then(|i| c.order.iter().position(|o| *o == i)).unwrap_or(0);
+            c.ids = ids;
+        }
+        self.invalidate()
+    }
+
     /// Upcoming context tracks after the current one, in play order (for the queue panel).
     pub fn upcoming_context(&self, limit: usize) -> (Vec<i64>, usize) {
         let Some(c) = self.context.as_ref() else { return (vec![], 0) };
@@ -482,6 +510,31 @@ mod tests {
         let (s, _) = q.next_after(now.seq, ALL).unwrap();
         assert_eq!(q.peek_after(s, ALL), Some(3));
         assert_eq!(q.track_of(s), Some(2));
+        assert_eq!(q.in_use(), vec![1, 2]); // playing, and loaded to play next
+    }
+
+    #[test]
+    fn purge_keeps_the_place() {
+        for shuffle in [false, true] {
+            let mut q = Queue::new();
+            q.set_shuffle(shuffle);
+            let now = q.play_context("L".into(), (1..=6).collect(), 2).unwrap(); // 3 plays
+            q.add(&[2, 9], false);
+            q.next_after(now.seq, ALL);
+            let gone = HashSet::from([1, 2, 3]);
+            assert!(q.purge(&gone)); // the look-ahead was a removed track
+            assert_eq!(q.now.unwrap().track_id, 3); // plays to its end
+            let left = |id: i64| !gone.contains(&id);
+            let (mut seq, mut seen) = (now.seq, vec![]);
+            while let Some((s, t)) = q.next_after(seq, &left) {
+                q.advance_to(s);
+                seen.push(t);
+                seq = s;
+            }
+            assert_eq!(seen[0], 9); // what is left of Up next first
+            seen.sort();
+            assert_eq!(seen, vec![4, 5, 6, 9]);
+        }
     }
 
     #[test]

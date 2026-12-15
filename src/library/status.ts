@@ -32,16 +32,19 @@ export interface ScanProgress {
 export interface LibraryStatus {
   loaded: boolean;
   total: number;
+  /** playable tracks in no library folder (dropped files) */
+  loose: number;
   sources: SourceInfo[];
   scanning: ScanProgress | null;
   paused: boolean;
 }
 
 let state: LibraryStatus = usingRealLibrary
-  ? { loaded: false, total: 0, sources: [], scanning: null, paused: false }
+  ? { loaded: false, total: 0, loose: 0, sources: [], scanning: null, paused: false }
   : {
       loaded: true,
       total: 100_000,
+      loose: 0,
       sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }], // strings-ok: browser preview only
       scanning: null,
       paused: false,
@@ -80,6 +83,10 @@ export function useLibraryStatus(): LibraryStatus {
     () => state,
   );
 }
+
+/** S-01: no library folders and no dropped files. */
+export const firstRunOf = (s: LibraryStatus) => s.loaded && s.sources.length === 0 && s.loose === 0;
+export const isFirstRun = () => firstRunOf(state);
 
 // ---------- actions ----------
 export const sourceName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;

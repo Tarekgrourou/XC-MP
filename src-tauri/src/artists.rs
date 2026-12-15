@@ -3,7 +3,7 @@
 //! (reached through search or "Go to artist"): own albums as the discography, then Top tracks / Tracks.
 
 use crate::albums::{letter, AlbumRow, RailEntry};
-use crate::library::{ranks, Library, Row};
+use crate::library::{rail_ranks, Library, Row};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -72,17 +72,17 @@ pub struct ArtistIndex {
 
 impl ArtistIndex {
     pub fn build(c: &Connection) -> rusqlite::Result<ArtistIndex> {
-        // album artists only; counts: albums as album artist, credited tracks, plays of credited tracks
+        // album artists, with the CR-04 fallback (albums.artist_id); counts: albums as album artist, credited tracks, plays of credited tracks
         let mut q = c.prepare(
             "SELECT ar.id, ar.name,
-                    (SELECT COUNT(*) FROM albums al WHERE al.album_artist_id = ar.id),
+                    (SELECT COUNT(*) FROM albums al WHERE al.artist_id = ar.id),
                     (SELECT COUNT(*) FROM track_artists ta WHERE ta.artist_id = ar.id),
                     (SELECT MIN(t.added_at) FROM track_artists ta JOIN tracks t ON t.id = ta.track_id WHERE ta.artist_id = ar.id),
                     pe.n, pe.last, ar.fold
              FROM artists ar
              LEFT JOIN (SELECT ta.artist_id AS aid, COUNT(*) AS n, MAX(p.played_at) AS last
                         FROM play_events p JOIN track_artists ta ON ta.track_id = p.track_id GROUP BY ta.artist_id) pe ON pe.aid = ar.id
-             WHERE EXISTS (SELECT 1 FROM albums al WHERE al.album_artist_id = ar.id)
+             WHERE EXISTS (SELECT 1 FROM albums al WHERE al.artist_id = ar.id)
              ORDER BY ar.id",
         )?;
         let (mut ids, mut rows, mut names, mut last, mut added, mut fold) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -104,7 +104,7 @@ impl ArtistIndex {
             fold.push(r.get::<_, String>(7)?);
             ids.push(id);
         }
-        Ok(ArtistIndex { name_rank: ranks(&names), ids, fold, rows, last, added, sorts: Mutex::new(HashMap::new()) })
+        Ok(ArtistIndex { name_rank: rail_ranks(&names), ids, fold, rows, last, added, sorts: Mutex::new(HashMap::new()) })
     }
 
     pub fn len(&self) -> usize {
@@ -223,7 +223,7 @@ impl Library {
     pub fn artist_albums(&self, id: i64) -> rusqlite::Result<Vec<AlbumRow>> {
         let ids: Vec<i64> = {
             let c = self.reader();
-            let v = c.prepare_cached("SELECT id FROM albums WHERE album_artist_id = ?1")?.query_map(params![id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+            let v = c.prepare_cached("SELECT id FROM albums WHERE artist_id = ?1")?.query_map(params![id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
             v
         };
         let Some(ai) = self.album_index() else { return Ok(vec![]) };
@@ -241,7 +241,7 @@ impl Library {
                 return Ok(None);
             };
             let album_ids: Vec<i64> = c
-                .prepare_cached("SELECT id FROM albums WHERE album_artist_id = ?1")?
+                .prepare_cached("SELECT id FROM albums WHERE artist_id = ?1")?
                 .query_map(params![id], |r| r.get(0))?
                 .collect::<rusqlite::Result<_>>()?;
             // top tracks: credited tracks by play count (played at least once)

@@ -122,9 +122,85 @@ export interface FavOverview {
   mosaic: number[];
 }
 
+// ---------- Favorites 1.1 (CR-17, G6) ----------
+export type LovedChip = "all" | "loved" | "five" | "fourUp" | "rated" | "notRated";
+export type PlayFrom = "loved" | "lovedFourUp" | "five";
+export interface ChipCounts {
+  all: number;
+  loved: number;
+  five: number;
+  fourUp: number;
+  rated: number;
+  notRated: number;
+}
+export interface FromTotals {
+  tracks: number;
+  durationSec: number;
+}
+export type LovedItem = ({ kind: "track"; at: number } & TrackRow) | ({ kind: "album"; at: number } & AlbumRow);
+export interface FavSummary {
+  loved: number;
+  rated: number;
+  /** loved ∪ rated tracks (the Loved & rated tab count) */
+  all: number;
+  /** All loved · Loved + 4★ and up · 5★ only */
+  from: [FromTotals, FromTotals, FromTotals];
+  /** artists of the loved tracks */
+  lovedArtistsTotal: number;
+  lastLovedAt?: number;
+  mosaic: number[];
+  topRated: TrackRow[];
+  recentlyLoved: LovedItem[];
+  lovedArtists: (ArtistRow & { loved: number })[];
+}
+export interface LovedView {
+  viewId: number;
+  count: number;
+  total: number;
+  rowsStart: number;
+  rows: TrackRow[];
+  counts: ChipCounts;
+  /** [track id, loved-or-rated date] for every loved or rated track (any chip); undated tracks are absent.
+   *  Only when asked for (`withDates`). */
+  dates?: [number, number][];
+}
+
+export type HabitsPeriod = "days7" | "days30" | "months12" | "all";
+export interface HabitsTotals {
+  listenMs: number;
+  plays: number;
+  tracks: number;
+}
+export interface Habits {
+  ms: number;
+  from?: number;
+  to: number;
+  days: number;
+  now: HabitsTotals;
+  prev?: HabitsTotals;
+  newTracks: number;
+  lovedPlays: number;
+  /** [Mon = 0 … Sun][hour] */
+  grid: number[][];
+  topArtists: (ArtistRow & { playsIn: number })[];
+  topAlbums: (AlbumRow & { playsIn: number })[];
+  topGenres: { id: number; name: string; playsIn: number }[];
+  forgotten: (TrackRow & { last?: number })[];
+  forgottenTotal: number;
+}
+
 export const favorites = {
+  habits: (period: HabitsPeriod) => invoke<Habits>("habits", { period, tzMin: new Date().getTimezoneOffset() }),
+  forgottenIds: () => invoke<number[]>("habits_forgotten_ids"),
   overview: () => invoke<FavOverview>("favorites_overview"),
   artists: () => invoke<ArtistRow[]>("favorite_artists"),
+  summary: () => invoke<FavSummary>("favorites_summary"),
+  /** `sort` null = loved or rated, newest first */
+  loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number, withDates: boolean) =>
+    invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n, withDates }),
+  rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeRows),
+  ids: (viewId: number, start: number, end: number) => invoke<number[]>("library_ids", { viewId, start, end }),
+  playIds: (from: PlayFrom) => invoke<number[]>("favorites_play_ids", { from }),
 };
 
 // ---------- playlists ----------
@@ -138,6 +214,9 @@ export interface PlaylistInfo {
   missing: number;
   createdAt: number;
   updatedAt: number;
+  /** playback last started from this playlist (CR-06); absent = never */
+  playedAt?: number;
+  /** the first 4 different albums in playlist order (CR-06) */
   mosaic?: number[];
 }
 
@@ -152,6 +231,8 @@ export interface RemovedItem {
 export const playlists = {
   list: () => invoke<PlaylistInfo[]>("playlists_list"),
   detail: (id: number) => invoke<PlaylistInfo | null>("playlist_detail", { id }),
+  /** a row was played from the playlist's page: its "Last played" (Play / Shuffle are marked in Rust) */
+  played: (id: number) => invoke<void>("playlist_played", { id }),
   /** compact binary rows (the scroll path, like All Music); positions are start + k */
   rows: (id: number, start: number, n: number) =>
     invoke<ArrayBuffer>("playlist_rows_bin", { id, start, n }).then((buf) => decodeRows(buf).map((r, k): PlaylistRow => ({ ...r, pos: start + k }))),
@@ -171,7 +252,8 @@ export const usePlaylistItemsChanged = () => useSyncExternalStore(subscribe, () 
 // ---------- pins ----------
 
 export interface PinInfo {
-  kind: "album" | "artist" | "playlist";
+  /** genre: 0 = No genre tag · decade: first year, -1 = Unknown year (their names are the UI's: `name` is empty) */
+  kind: "album" | "artist" | "playlist" | "genre" | "decade";
   id: number;
   name: string;
   sub?: string;

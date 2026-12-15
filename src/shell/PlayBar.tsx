@@ -10,7 +10,8 @@ import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/lib
 import { player, usePlayer, usePosition, type OutputDevice, type RepeatMode } from "../library/player";
 import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
 import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
-import { AlbumArtLive, DiscPlaceholder } from "../pages/albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
+import { artIdOf } from "../library/albums";
 import { openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
@@ -109,6 +110,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   }, [real]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const track = real ? live.track : { id: 0, title: NOW_PLAYING.title, artist: NOW_PLAYING.artist, durationSec: NOW_PLAYING.durationSec, format: formatLabel(NOW_PLAYING.format), favorite: true, missing: false };
+  const artId = artIdOf(track);
   const durMs = real ? live.durationMs || (track?.durationSec ?? 0) * 1000 : NOW_PLAYING.durationSec * 1000;
   const posMs = dragPos !== null ? dragPos * durMs : real ? livePos : mockPos * durMs;
   const playing = real ? live.state === "playing" : mockPlaying;
@@ -129,7 +131,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           title={prefs.lmArtLast && prefs.lmLast === "mini" ? `${t("lm.mini")} (Ctrl M)` : `${t("lm.artFs")} (F11)`}
           onClick={openLastMode}
         >
-          {track?.albumId ? <AlbumArtLive id={track.albumId} px={256} /> : <DiscPlaceholder />}
+          {artId ? <AlbumArtLive id={artId} px={256} /> : <CoverPlaceholder />}
         </button>
         <div className="pb-now-text" aria-live="polite">
           {track ? (
@@ -141,7 +143,8 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             <span className="t-meta pb-artist">{t("pb.nothing")}</span>
           )}
         </div>
-        {track ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
+        {/* a file opened from Windows that is not in the library (negative id) takes no heart */}
+        {track && track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
       </div>
 
       {/* Transport, seek and times never mirror (README § RTL). */}

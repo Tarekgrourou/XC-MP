@@ -52,10 +52,10 @@ export function DensitySegment() {
 }
 
 /** `labelledBy`: a visible label elsewhere (Settings rows); the button then reads as "label, value". */
-export function ToolButton({ onOpen, title, children, expanded, labelledBy }: { onOpen: (el: HTMLElement) => void; title?: string; children: ReactNode; expanded: boolean; labelledBy?: string }) {
+export function ToolButton({ onOpen, title, children, expanded, labelledBy, label, className }: { onOpen: (el: HTMLElement) => void; title?: string; children: ReactNode; expanded: boolean; labelledBy?: string; label?: string; className?: string }) {
   const id = useId();
   return (
-    <button type="button" id={id} className="tm-tbtn t-meta" title={title} aria-haspopup="menu" aria-expanded={expanded} aria-labelledby={labelledBy ? `${labelledBy} ${id}` : undefined} onClick={(e) => onOpen(e.currentTarget)}>
+    <button type="button" id={id} className={["tm-tbtn t-meta", className].filter(Boolean).join(" ")} title={title} aria-label={label} aria-haspopup="menu" aria-expanded={expanded} aria-labelledby={labelledBy ? `${labelledBy} ${id}` : undefined} onClick={(e) => onOpen(e.currentTarget)}>
       {children}
       <Icon name="down" size="sm" className="tm-tbtn-chev" />
     </button>
@@ -75,7 +75,7 @@ export function ViewButton({ view }: { view: AllMusicState }) {
     ...allViews(view).map((v): MenuEntry => ({ id: v.id, label: viewName(v), checked: v.id === view.active, onSelect: () => applyView(v.id) })),
     { kind: "separator", id: "s" },
     { id: "save", label: t("view.saveAs"), icon: "plus", onSelect: () => setDialog("save") },
-    ...(custom ? [{ id: "update", label: t("view.update", { name: active.name }), icon: "refresh", disabled: !modified, onSelect: updateActive } as MenuEntry] : []),
+    ...(custom ? [{ id: "update", label: t("view.update", { name: active.name }), icon: "rescan", disabled: !modified, onSelect: updateActive } as MenuEntry] : []),
     { id: "manage", label: t("view.manage"), icon: "settings", onSelect: () => setDialog("manage") },
   ];
   return (
@@ -208,7 +208,10 @@ export function ColumnsButton({ cols, dropped }: { cols: ColId[]; dropped: ColId
         onOpen={(el) => menu.openFromButton(el, "end")}
         expanded={!!menu.state}
         title={dropped.length ? t("columns.hiddenTip", { list: list(labels) }) : t("columns.tip")}
+        label={dropped.length ? t("columns.hidden", { n: dropped.length }) : t("columns.button")}
+        className="tm-cols"
       >
+        <Icon name="columns" size="sm" className="tm-tbtn-ico" />
         <span className="tm-tbtn-val">{dropped.length ? t("columns.hidden", { n: dropped.length }) : t("columns.button")}</span>
       </ToolButton>
       {menu.state ? (

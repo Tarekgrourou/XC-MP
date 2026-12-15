@@ -5,13 +5,6 @@
   padding-block-end: 0;
 }
 
-.tm-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-200);
-  block-size: var(--control-lg);
-  margin-block-end: var(--space-100);
-}
 .tm-filter {
   flex: 0 1 calc(var(--space-1000) * 7);
   min-inline-size: 0;
@@ -173,9 +166,10 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  block-size: var(--control-sm);
-  background: var(--surface-panel);
-  border-block-end: var(--border-1) solid var(--border-subtle);
+  /* R3: one header on every track list: caption caps, muted, sticky, a strong line under it */
+  block-size: var(--control-md);
+  background: var(--surface-workspace);
+  border-block-end: var(--border-1) solid var(--border-strong);
   color: var(--text-muted);
 }
 .tm-hcell {
@@ -231,7 +225,8 @@
   inset-block-start: 0;
   inset-inline: 0;
   block-size: var(--row-track);
-  border-radius: var(--radius-md);
+  /* R3: a 1 px divider under every row, on every list */
+  border-block-end: var(--border-1) solid var(--border-subtle);
   cursor: default;
   user-select: none;
 }
@@ -340,6 +335,12 @@
   display: grid;
   place-items: center;
 }
+/* Rating cell (G2 06): empty when unrated until the row is hovered or focused */
+.tm-rating {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
 
 /* S-04 skeleton (only after 300 ms) */
 .tm-skeleton:hover {
@@ -433,4 +434,15 @@
 }
 .tm-sort[draggable="true"] {
   cursor: default;
+}
+
+/* R7: the number cell is the row's art zone (▶ replaces the number); selected tints the text zone only */
+.tm-lead {
+  align-self: stretch;
+}
+.tm-lead > .box-art {
+  place-self: stretch;
+}
+.tm-row[aria-selected="true"] > .tm-lead {
+  background: var(--surface-panel);
 }

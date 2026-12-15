@@ -70,17 +70,18 @@ struct Existing {
 
 /// In-memory id caches so the writer doesn't look up artists / albums / genres per row.
 #[derive(Default)]
-struct Caches {
+pub(crate) struct Caches {
     artists: HashMap<String, i64>,
     genres: HashMap<String, i64>,
     albums: HashMap<String, i64>,
 }
 
 impl Caches {
-    fn load(c: &Connection) -> rusqlite::Result<Self> {
+    pub(crate) fn load(c: &Connection) -> rusqlite::Result<Self> {
         let mut me = Caches::default();
-        for (table, map) in [("artists", &mut me.artists), ("genres", &mut me.genres)] {
-            let mut st = c.prepare(&format!("SELECT fold, id FROM {table}"))?;
+        // artists are one identity per folded name; genres are kept exactly as tagged (v6, CR-03)
+        for (sql, map) in [("SELECT fold, id FROM artists", &mut me.artists), ("SELECT name, id FROM genres", &mut me.genres)] {
+            let mut st = c.prepare(sql)?;
             for r in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
                 let (k, v) = r?;
                 map.insert(k, v);
@@ -105,19 +106,33 @@ impl Caches {
         Ok(id)
     }
 
-    fn genre(&mut self, c: &Connection, name: &str) -> rusqlite::Result<i64> {
-        let f = fold(name);
-        if let Some(id) = self.genres.get(&f) {
+    pub(crate) fn genre(&mut self, c: &Connection, name: &str) -> rusqlite::Result<i64> {
+        if let Some(id) = self.genres.get(name) {
             return Ok(*id);
         }
-        c.execute("INSERT INTO genres(name, fold) VALUES (?1, ?2)", params![name, f])?;
+        c.execute("INSERT INTO genres(name, fold) VALUES (?1, ?2)", params![name, fold(name)])?;
         let id = c.last_insert_rowid();
-        self.genres.insert(f, id);
+        self.genres.insert(name.to_string(), id);
         Ok(id)
+    }
+
+    /// Every genre of a track, in tag order; the first is also `tracks.genre_id` (1.0 queries).
+    /// `fresh`: a track inserted just now has no rows to clear.
+    pub(crate) fn set_genres(&mut self, c: &Connection, track_id: i64, genres: &[String], fresh: bool) -> rusqlite::Result<Option<i64>> {
+        if !fresh {
+            c.prepare_cached("DELETE FROM track_genres WHERE track_id = ?1")?.execute(params![track_id])?;
+        }
+        let mut first = None;
+        for (pos, g) in genres.iter().enumerate() {
+            let gid = self.genre(c, g)?;
+            first.get_or_insert(gid);
+            c.prepare_cached("INSERT INTO track_genres(track_id, genre_id, pos) VALUES (?1, ?2, ?3)")?.execute(params![track_id, gid, pos as i64])?;
+        }
+        Ok(first)
     }
 }
 
-fn file_stamp(md: &std::fs::Metadata) -> (i64, i64) {
+pub(crate) fn file_stamp(md: &std::fs::Metadata) -> (i64, i64) {
     let mtime = md
         .modified()
         .ok()
@@ -132,7 +147,7 @@ pub fn add_source(c: &Connection, path: &str) -> rusqlite::Result<i64> {
     c.query_row("SELECT id FROM sources WHERE path = ?1", params![path], |r| r.get(0))
 }
 
-fn parsed_duration(r: &ReadResult) -> Option<i64> {
+pub(crate) fn parsed_duration(r: &ReadResult) -> Option<i64> {
     match r {
         ReadResult::Ok(p) => p.duration_ms.map(|d| d as i64),
         ReadResult::Unsupported { .. } => None,
@@ -183,6 +198,11 @@ pub fn scan_source(
     // A4: tell the UI a scan started before the first file, so the health chip never reads "up to date" mid-scan.
     progress(Progress { source_id, phase: Phase::Walking, found: 0, read: 0, to_read: 0 });
 
+    // Files removed from the library stay out; rows may change while this scan runs (see remove.rs).
+    let mut seen_change = *crate::remove::gate();
+    let mut changed = false;
+    let mut excluded = crate::remove::excluded_paths(c, source_id)?;
+
     // Existing rows for this source.
     let mut existing: HashMap<String, Existing> = HashMap::new();
     {
@@ -216,6 +236,9 @@ pub fn scan_source(
         let Ok(md) = entry.metadata() else { continue };
         let (mtime, size) = file_stamp(&md);
         let path = entry.path().to_string_lossy().to_string();
+        if excluded.contains(&path) {
+            continue;
+        }
         st.found += 1;
         if st.found % 5000 == 0 {
             progress(Progress { source_id, phase: Phase::Walking, found: st.found, read: 0, to_read: 0 });
@@ -259,19 +282,48 @@ pub fn scan_source(
         let parsed: Vec<ReadResult> = chunk.par_iter().map(|(p, ..)| tags::read(p)).collect();
         st.read_ms += tr.elapsed().as_millis();
         let tx_t = Instant::now();
+        let gate = crate::remove::gate();
+        if *gate != seen_change {
+            // tracks were removed or added meanwhile: ids loaded before may be gone
+            seen_change = *gate;
+            changed = true;
+            caches = Caches::load(c)?;
+            excluded = crate::remove::excluded_paths(c, source_id)?;
+            if source_path(c, source_id)?.is_none() {
+                st.status = "removed".into();
+                return Ok(st);
+            }
+        }
         let tx = c.transaction()?;
         for ((path, mtime, size, prev, relink), res) in chunk.iter().zip(parsed) {
-            let prev = match (prev, relink) {
-                (None, Some((old, dur))) if parsed_duration(&res) == *dur => {
-                    st.relinked += 1;
-                    Some(*old)
+            let (mut prev, mut relink) = (*prev, *relink);
+            if changed {
+                let p = path.to_string_lossy();
+                if excluded.contains(p.as_ref()) {
+                    continue;
                 }
-                _ => *prev,
+                let had = prev.is_some();
+                prev = tx.query_row("SELECT id FROM tracks WHERE path = ?1", [p.as_ref()], |r| r.get(0)).optional()?;
+                if had && prev.is_none() {
+                    continue; // its file was deleted meanwhile (Delete file)
+                }
+                if let Some((old, _)) = relink {
+                    let there: bool = tx.query_row("SELECT COUNT(*) FROM tracks WHERE id = ?1", [old], |r| r.get(0))?;
+                    relink = relink.filter(|_| there && prev.is_none());
+                }
+            }
+            let prev = match (prev, relink) {
+                (None, Some((old, dur))) if parsed_duration(&res) == dur => {
+                    st.relinked += 1;
+                    Some(old)
+                }
+                _ => prev,
             };
-            let added = write_track(&tx, &mut caches, source_id, path, *mtime, *size, prev, res, &mut st)?;
+            let added = write_track(&tx, &mut caches, source_id, path, *mtime, *size, prev, None, res, &mut st)?.1;
             if added { st.added += 1 } else { st.updated += 1 }
         }
         tx.commit()?;
+        drop(gate);
         st.write_ms += tx_t.elapsed().as_millis();
         st.read += chunk.len();
         progress(Progress { source_id, phase: Phase::Reading, found: st.found, read: st.read, to_read: total });
@@ -279,6 +331,7 @@ pub fn scan_source(
 
     // ---- missing / restored (never delete) ----
     progress(Progress { source_id, phase: Phase::Finishing, found: st.found, read: st.read, to_read: total });
+    let gate = crate::remove::gate();
     let tx = c.transaction()?;
     {
         let mut miss = tx.prepare_cached("UPDATE tracks SET missing = 1 WHERE id = ?1 AND missing = 0")?;
@@ -296,6 +349,7 @@ pub fn scan_source(
         crate::repair::cleanup(&tx)?;
     }
     tx.commit()?;
+    drop(gate);
     let issue = (st.unreadable_dirs > 0).then(|| st.unreadable_dirs.to_string());
     c.execute("UPDATE sources SET status = 'ok', issue = ?2, last_scan = ?3 WHERE id = ?1", params![source_id, issue, now_ms()])?;
     st.status = "ok".into();
@@ -304,8 +358,10 @@ pub fn scan_source(
     Ok(st)
 }
 
+/// Writes one read file: over the track `prev`, else as a new track (with the id `as_id` when a removed track comes
+/// back, else one never used before). Returns its id and whether it was inserted.
 #[allow(clippy::too_many_arguments)]
-fn write_track(
+pub(crate) fn write_track(
     c: &Connection,
     caches: &mut Caches,
     source_id: i64,
@@ -313,9 +369,10 @@ fn write_track(
     mtime: i64,
     size: i64,
     prev: Option<i64>,
+    as_id: Option<i64>,
     res: ReadResult,
     st: &mut ScanStats,
-) -> rusqlite::Result<bool> {
+) -> rusqlite::Result<(i64, bool)> {
     let path_s = path.to_string_lossy().to_string();
     let folder = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
     let (p, unsupported) = match res {
@@ -347,7 +404,7 @@ fn write_track(
             }
         })
     };
-    let genre_id = match p.genre.as_deref() {
+    let genre_id = match p.genres.first() {
         Some(g) => Some(caches.genre(c, g)?),
         None => None,
     };
@@ -357,20 +414,24 @@ fn write_track(
     let id = if let Some(id) = prev {
         c.prepare_cached(
             "UPDATE tracks SET mtime=?2, size=?3, title=?4, artist_text=?5, album_id=?6, disc=?7, track_no=?8, year=?9, genre_id=?10,
-             duration_ms=?11, codec=?12, sample_rate=?13, bit_depth=?14, bitrate=?15, missing=0, unsupported=?16, source_id=?17, path=?18 WHERE id=?1",
+             duration_ms=?11, codec=?12, sample_rate=?13, bit_depth=?14, bitrate=?15, missing=0, unsupported=?16, source_id=?17, path=?18,
+             release_type=?19, label=?20, comment=?21 WHERE id=?1",
         )?
-        .execute(params![id, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, source_id, path_s])?;
+        .execute(params![id, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, source_id, path_s, p.release_type, p.label, p.comment])?;
         c.prepare_cached("DELETE FROM track_artists WHERE track_id = ?1")?.execute(params![id])?;
         c.prepare_cached("DELETE FROM tracks_fts WHERE rowid = ?1")?.execute(params![id])?;
         id
     } else {
         c.prepare_cached(
             "INSERT INTO tracks(source_id, path, mtime, size, title, artist_text, album_id, disc, track_no, year, genre_id, duration_ms,
-             codec, sample_rate, bit_depth, bitrate, unsupported, added_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
+             codec, sample_rate, bit_depth, bitrate, unsupported, added_at, release_type, label, comment, id)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,
+                     COALESCE(?22, (SELECT MAX(v, (SELECT COALESCE(MAX(id), 0) FROM tracks)) + 1 FROM track_id_floor)))",
         )?
-        .execute(params![source_id, path_s, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, now_ms()])?;
+        .execute(params![source_id, path_s, mtime, size, p.title, artist_text, album_id, p.disc, p.track_no, p.year, genre_id, dur, p.codec, p.sample_rate, p.bit_depth, p.bitrate, unsupported, now_ms(), p.release_type, p.label, p.comment, as_id])?;
         c.last_insert_rowid()
     };
+    caches.set_genres(c, id, &p.genres, prev.is_none())?;
     for (pos, a) in p.artists.iter().enumerate() {
         let aid = caches.artist(c, a)?;
         c.prepare_cached("INSERT OR IGNORE INTO track_artists(track_id, artist_id, pos) VALUES (?1, ?2, ?3)")?.execute(params![id, aid, pos as i64])?;
@@ -384,7 +445,7 @@ fn write_track(
         p.album,
         p.album_artist
     ])?;
-    Ok(prev.is_none())
+    Ok((id, prev.is_none()))
 }
 
 /// Source list for the UI (Sources tab, health chip).
@@ -410,7 +471,7 @@ pub fn sources(c: &Connection) -> rusqlite::Result<Vec<SourceInfo>> {
            (SELECT COUNT(*) FROM tracks t WHERE t.source_id = s.id AND t.unsupported = 1),
            (SELECT COUNT(DISTINCT album_id) FROM tracks t WHERE t.source_id = s.id),
            s.last_scan
-         FROM sources s ORDER BY s.id",
+         FROM sources s WHERE s.kind = 'folder' ORDER BY s.id",
     )?;
     let rows = q.query_map([], |r| {
         Ok(SourceInfo { id: r.get(0)?, path: r.get(1)?, status: r.get(2)?, issue: r.get(3)?, tracks: r.get(4)?, missing: r.get(5)?, unsupported: r.get(6)?, albums: r.get(7)?, last_scan: r.get(8)? })
@@ -422,22 +483,17 @@ pub fn source_path(c: &Connection, id: i64) -> rusqlite::Result<Option<String>> 
     c.query_row("SELECT path FROM sources WHERE id = ?1", params![id], |r| r.get(0)).optional()
 }
 
-/// Explicit user action (S-08 "Remove"): the source and its tracks leave the library.
-pub fn remove_source(c: &mut Connection, id: i64) -> rusqlite::Result<()> {
+/// Explicit user action (S-08 "Remove"): the source and its tracks leave the library, its
+/// excluded files too. Returns the removed track ids.
+pub fn remove_source(c: &mut Connection, id: i64) -> rusqlite::Result<Vec<i64>> {
     let tx = c.transaction()?;
-    tx.execute("DELETE FROM tracks_fts WHERE rowid IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
-    tx.execute("DELETE FROM track_artists WHERE track_id IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
-    tx.execute("DELETE FROM favorites WHERE track_id IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
-    tx.execute("DELETE FROM playlist_items WHERE track_id IN (SELECT id FROM tracks WHERE source_id = ?1)", params![id])?;
-    crate::collections::renumber_all(&tx)?;
-    tx.execute("DELETE FROM tracks WHERE source_id = ?1", params![id])?;
+    let ids: Vec<i64> = tx.prepare("SELECT id FROM tracks WHERE source_id = ?1")?.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    crate::remove::remove_tracks(&tx, &ids, false)?;
+    tx.execute("DELETE FROM excluded_slots WHERE track_id IN (SELECT track_id FROM excluded WHERE source_id = ?1)", params![id])?;
+    tx.execute("DELETE FROM excluded WHERE source_id = ?1", params![id])?;
     tx.execute("DELETE FROM sources WHERE id = ?1", params![id])?;
-    tx.execute_batch(
-        "DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks WHERE album_id IS NOT NULL);
-         DELETE FROM artists WHERE id NOT IN (SELECT artist_id FROM track_artists)
-                               AND id NOT IN (SELECT album_artist_id FROM albums WHERE album_artist_id IS NOT NULL);",
-    )?;
-    tx.commit()
+    tx.commit()?;
+    Ok(ids)
 }
 
 /// S-09 / not found "Locate…": the source's folder is now at `new_path`. Track ids (favorites, playlists, plays)
@@ -466,6 +522,11 @@ pub fn relocate_source(c: &mut Connection, id: i64, new_path: &str) -> rusqlite:
             }
         }
     }
+    let excluded: Vec<String> = tx.prepare("SELECT path FROM excluded WHERE source_id = ?1")?.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    for path in excluded.iter().filter(|p| crate::repair::is_within(p, &old)) {
+        let moved = format!("{new_path}{}", path.chars().skip(old_len).collect::<String>());
+        tx.execute("UPDATE OR REPLACE excluded SET path = ?2 WHERE path = ?1", params![path, moved])?;
+    }
     tx.execute("UPDATE albums SET folder = ?1 || substr(folder, length(?2) + 1) WHERE substr(folder, 1, length(?2)) = ?2", params![new_path, old])?;
     // folder-based album keys (cascade step 4 and the folder + album fallback) follow the new path
     tx.execute(
@@ -486,6 +547,7 @@ pub fn relocate_source(c: &mut Connection, id: i64, new_path: &str) -> rusqlite:
         tx.execute("UPDATE sources SET path = ?2, status = 'scanning' WHERE id = ?1", params![id, new_path])?;
         id
     };
+    crate::remove::adopt_loose(&tx, target, new_path)?;
     crate::collections::renumber_all(&tx)?;
     crate::repair::cleanup(&tx)?;
     tx.commit()?;

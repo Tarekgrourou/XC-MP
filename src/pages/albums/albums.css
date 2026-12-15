@@ -11,6 +11,8 @@
   background: var(--surface-raised);
   color: var(--text-muted);
   overflow: hidden;
+  /* missing cover B switches on the tile's own size */
+  container-type: inline-size;
 }
 .xc-art::after {
   /* artwork edge (elev-art): drawn over the image */
@@ -34,6 +36,34 @@
 }
 .xc-art-ph {
   position: relative;
+  display: grid;
+  place-items: center;
+}
+/* missing cover B (v1.1 GRAPHICS.md): note glyph 16 up to 48 px tiles, 24 up to 96; title letter from 96 */
+.xc-art-ph .xc-art-note {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+.xc-art-letter {
+  display: none;
+  font-size: 34cqi;
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--text-muted);
+}
+@container (width > 48px) {
+  .xc-art-ph .xc-art-note {
+    inline-size: var(--icon-xl);
+    block-size: var(--icon-xl);
+  }
+}
+@container (width >= 96px) {
+  .xc-art-ph[data-letter] .xc-art-letter {
+    display: block;
+  }
+  .xc-art-ph[data-letter] .xc-art-note {
+    display: none;
+  }
 }
 
 /* ---------- page ---------- */
@@ -72,9 +102,6 @@
   padding-block-end: var(--space-400);
   align-items: start;
 }
-.al-vrow-preview {
-  display: block;
-}
 .al-empty {
   padding: var(--space-800) 0;
   text-align: center;
@@ -94,24 +121,12 @@
   outline: none;
   cursor: default;
 }
-.al-card:focus-visible .xc-art,
-.al-card[aria-expanded="true"] .xc-art {
-  outline: var(--border-2) solid var(--focus-ring);
-  outline-offset: var(--border-2);
-}
 .al-card[data-offline] {
   opacity: var(--opacity-inactive);
 }
 .al-card-art {
   position: relative;
   margin-block-end: var(--space-100);
-}
-/* mounted only on the hovered / focused card */
-.al-card-play {
-  position: absolute;
-  inset-block-end: var(--space-200);
-  inset-inline-end: var(--space-200);
-  opacity: var(--opacity-overlay);
 }
 .al-card-title,
 .al-card-sub {
@@ -123,6 +138,20 @@
 }
 .al-card-sub {
   color: var(--text-secondary);
+}
+/* artist · year, then the display-only album average (CR-08) that never truncates */
+.al-card-subrow {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  white-space: pre;
+}
+.al-card-subrow .al-card-sub {
+  min-inline-size: 0;
+}
+.al-card-subrow .rt-avg {
+  flex: none;
 }
 .al-card-skel .xc-art {
   background: var(--surface-skeleton);
@@ -154,43 +183,6 @@
   color: var(--text-disabled);
 }
 .al-rail-btn:focus-visible {
-  outline: var(--border-2) solid var(--focus-ring);
-}
-
-/* ---------- XC-AlbumPreview ---------- */
-.al-preview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-300); /* 14 → space-300 (nearest token) */
-  margin-block-end: var(--space-400);
-  padding: var(--space-400) var(--space-500) var(--space-300); /* 18 20 12 → nearest tokens */
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
-  animation: al-pop var(--duration-std) var(--ease-enter);
-}
-@keyframes al-pop {
-  from {
-    opacity: 0;
-    scale: 0.98;
-  }
-}
-.al-preview-skeleton {
-  block-size: var(--album-art-compact);
-}
-.al-open {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-100);
-  block-size: var(--control-sm);
-  padding-inline: var(--space-200);
-  border-radius: var(--radius-md);
-  color: var(--text-link);
-}
-.al-open:hover {
-  background: var(--surface-hover);
-}
-.al-open:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
 }
 
@@ -378,17 +370,21 @@
   inline-size: 100%;
   block-size: 100%;
 }
-.tl-play {
-  position: absolute;
-  opacity: 0;
+/* R7: the number cell is the row's art zone; selected tints the text zone only */
+.tl-lead {
+  align-self: stretch;
 }
-.tl-row:hover .tl-play,
-.tl-row:focus-visible .tl-play {
-  opacity: 1;
+.tl-lead > .box-art {
+  place-self: stretch;
 }
-.tl-row:hover .tl-num,
-.tl-row:focus-visible .tl-num {
-  opacity: 0;
+.tl-row[aria-selected="true"] > .tl-lead {
+  background: var(--surface-panel);
+}
+.tl-line {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
 }
 .tl-title {
   min-inline-size: 0;
@@ -436,4 +432,297 @@
 
 .al-sizer {
   pointer-events: none;
+}
+
+/* ---------- Albums 1.1 (CR-05): views, readout, tip, marks, selection ---------- */
+.al-views {
+  margin-inline-end: var(--space-100);
+}
+.al-views .tm-dens-btn[aria-checked="true"] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-strong);
+}
+/* readout and tip float over the grid, pinned to the visible workspace */
+.al-overlay {
+  /* takes no room in the row (full width, pulled back by the same amount) and sticks to the visible middle */
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 45%;
+  flex: 0 0 100%;
+  margin-inline-end: calc(-100% - var(--space-200));
+  block-size: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+.al-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-300);
+  padding: var(--space-150) var(--space-300);
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--surface-panel);
+  box-shadow: var(--elev-3);
+  animation: menu-in var(--duration-fast) var(--ease-enter);
+}
+.al-readout-steps {
+  display: inline-flex;
+  gap: var(--space-150);
+  opacity: var(--opacity-inactive);
+}
+.al-readout-steps [data-on] {
+  opacity: 1;
+  font-weight: var(--weight-semibold);
+}
+.al-tip-dock {
+  position: fixed;
+  z-index: 4;
+  inset-inline: 0;
+  inset-block-end: calc(var(--playbar-h) + var(--space-300));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.al-tip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-300);
+  padding-block: var(--space-100);
+  padding-inline: var(--space-300) var(--space-100);
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: var(--elev-3);
+  animation: menu-in var(--duration-std) var(--ease-enter);
+}
+.al-tip-ok {
+  block-size: var(--control-xs);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-full);
+  color: var(--text-link);
+}
+.al-tip-ok:hover {
+  background: var(--surface-hover);
+}
+.al-tip-ok:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+.al-card-mark {
+  position: absolute;
+  inset-block-start: var(--space-200);
+  inset-inline-start: var(--space-200);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  padding-inline: var(--space-150);
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: var(--elev-1);
+}
+.al-card-more {
+  position: absolute;
+  inset-block-end: var(--space-200);
+  inset-inline-end: var(--space-200);
+  opacity: var(--opacity-overlay);
+}
+
+/* ---------- List ---------- */
+.al-list {
+  flex: 1;
+  min-inline-size: 0;
+}
+.al-list-body {
+  position: relative;
+  overflow-anchor: none;
+}
+.al-list-row {
+  block-size: var(--row-directory);
+}
+.al-list-cell {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.al-list-album {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  min-inline-size: 0;
+}
+.al-list-art {
+  flex: none;
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+}
+.al-list-q {
+  flex: none;
+  color: var(--text-muted);
+}
+.al-list-row .tm-more {
+  opacity: 0;
+}
+.al-list-row:hover .tm-more,
+.al-list-row[data-focused] .tm-more,
+.al-list-row .tm-more:focus-visible {
+  opacity: 1;
+}
+.al-list-row[data-playing] .t-body-strong {
+  color: var(--state-playing);
+}
+
+/* ---------- Split ---------- */
+.al-split {
+  display: flex;
+  gap: var(--space-400);
+  min-block-size: var(--album-art-compact);
+}
+.al-split-list {
+  position: relative;
+  flex: 0 1 var(--panel-w);
+  min-inline-size: var(--album-card-min);
+  overflow-y: auto;
+  overflow-anchor: none;
+  outline: none;
+  border-inline-end: var(--border-1) solid var(--border-subtle);
+  padding-inline-end: var(--space-200);
+}
+.al-split-list:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.al-split-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0 var(--space-200);
+  contain: layout style;
+  block-size: var(--row-directory);
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  padding-inline: var(--space-150);
+  border-radius: var(--radius-md);
+  cursor: default;
+  user-select: none;
+}
+.al-split-row:hover {
+  background: var(--surface-hover);
+}
+.al-split-row[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+.al-split-list:focus-visible .al-split-row[data-current] {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.al-split-skel {
+  background: var(--surface-skeleton);
+  opacity: var(--opacity-inactive);
+  block-size: calc(var(--row-directory) - var(--space-100));
+}
+.al-split-art {
+  flex: none;
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+}
+.al-split-text {
+  min-inline-size: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.al-split-title,
+.al-split-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-split-meta {
+  color: var(--text-secondary);
+}
+.al-split-row[data-playing] .al-split-title,
+.al-split-mark {
+  color: var(--state-playing);
+}
+.al-split-detail {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+}
+
+/* R7 two zones: card text block, title lines with eq bars; focus ring round the whole box */
+.al-card:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.al-card-text {
+  padding-inline: var(--space-100);
+  margin-inline: calc(var(--space-100) * -1);
+}
+.al-card-line,
+.al-split-line {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
+}
+
+/* ---------- XC-AlbumPreview (R7 exception 3: a click on an album card toggles it) ---------- */
+.al-vrow-preview {
+  display: block;
+}
+.al-card[aria-expanded="true"] .xc-art {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.al-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-300); /* 14 → space-300 (nearest token) */
+  margin-block-end: var(--space-400);
+  padding: var(--space-400) var(--space-500) var(--space-300); /* 18 20 12 → nearest tokens */
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
+  animation: al-pop var(--duration-std) var(--ease-enter);
+}
+@keyframes al-pop {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+.al-preview-skeleton {
+  block-size: var(--album-art-compact);
+}
+.al-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-md);
+  color: var(--text-link);
+}
+.al-open:hover {
+  background: var(--surface-hover);
+}
+.al-open:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+
+/* R2 header band: the artist link and the notice sit in the band's meta flow */
+.dh-meta .al-artist {
+  margin-block-start: 0;
+}
+.dh-text .al-notice {
+  margin: 0;
 }

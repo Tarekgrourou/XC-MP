@@ -8,10 +8,16 @@ export function monogram(name: string) {
   return ch ? ch.toLocaleUpperCase() : "·";
 }
 
-export function ArtistAvatar({ name, size }: { name: string; size: "sm" | "lg" }) {
+/** Up to two initials, from the first two words (artist page header, G4 04: "BI"). */
+export function initials(name: string) {
+  const words = name.trim().split(/\s+/).map((w) => [...w].find((c) => /[\p{L}\p{N}]/u.test(c))).filter((c): c is string => !!c);
+  return words.length ? words.slice(0, 2).join("").toLocaleUpperCase() : "·";
+}
+
+export function ArtistAvatar({ name, size }: { name: string; size: "sm" | "md" | "lg" }) {
   return (
     <span className="ar-avatar" data-size={size} aria-hidden>
-      {monogram(name)}
+      {size === "md" ? initials(name) : monogram(name)}
     </span>
   );
 }

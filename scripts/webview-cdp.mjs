@@ -7,8 +7,8 @@ import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ exe, env = {}, port = 9334 }) {
-  const proc = spawn(exe, [], {
+export async function launch({ exe, env = {}, port = 9334, args = [] }) {
+  const proc = spawn(exe, args, {
     env: { ...process.env, ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
     stdio: "ignore",
   });

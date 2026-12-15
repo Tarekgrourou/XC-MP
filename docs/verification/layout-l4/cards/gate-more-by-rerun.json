@@ -1,0 +1,55 @@
+{
+  "table": [
+    {
+      "context": "Album More by",
+      "action": "art click",
+      "opened": true,
+      "closedAgain": true,
+      "played": false,
+      "navigated": false,
+      "note": ""
+    },
+    {
+      "context": "Album More by",
+      "action": "text click",
+      "opened": true,
+      "closedAgain": true,
+      "played": false,
+      "navigated": false,
+      "note": ""
+    },
+    {
+      "context": "Album More by",
+      "action": "▶ click",
+      "played": true,
+      "preview": false,
+      "navigated": false,
+      "note": ""
+    },
+    {
+      "context": "Album More by",
+      "action": "double-click (0 ms)",
+      "navigated": true,
+      "previewFrames": 0,
+      "previewAfter": false,
+      "note": ""
+    },
+    {
+      "context": "Album More by",
+      "action": "double-click (120 ms)",
+      "navigated": true,
+      "previewFrames": 8,
+      "previewAfter": false,
+      "note": "preview painted 8 frame(s) before the page changed"
+    },
+    {
+      "context": "Album More by",
+      "action": "Enter / Esc / ✕",
+      "enterOpens": true,
+      "escCloses": true,
+      "xCloses": true,
+      "note": ""
+    }
+  ],
+  "problems": []
+}

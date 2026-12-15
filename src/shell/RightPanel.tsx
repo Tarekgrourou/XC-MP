@@ -1,17 +1,22 @@
 // XC-RightPanel: Queue · Info · Lyrics. Docked at ≥ 1440, overlay drawer below.
+import { rateFromKey, setRating, useRating } from "../library/rating";
+import { useFav } from "../library/collections";
+import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
+import { artIdOf } from "../library/albums";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr, num } from "../i18n";
-import { formatBits, formatKbps, formatKhz } from "../i18n/format";
+import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
 import { LyricsTab } from "./LyricsTab";
 import { Icon } from "../ui/Icon";
-import { Button, IconButton, Tabs } from "../ui/controls";
+import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
 import { player, usePlayer, usePosition, useQueue } from "../library/player";
 import type { TrackRow } from "../library/types";
+import { BoxArt, BoxText } from "../ui/box";
 import {
   CONTEXT_NAME,
   FROM_CONTEXT,
@@ -25,17 +30,17 @@ import {
 function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
   return (
     <span className={`art-ph art-ph-${size}`} aria-hidden>
-      <Icon name="disc" size={size === "xs" ? "sm" : "lg"} />
+      <Icon name="note" size={size === "xs" ? "sm" : "md"} />
     </span>
   );
 }
 
-/** A6 / B2: the album's artwork from the user's files; the disc placeholder when the track has no album. */
-function Thumb({ albumId, size }: { albumId?: number; size: "xs" | "sm" }) {
-  if (!albumId) return <ArtPlaceholder size={size} />;
+/** A6 / B2: the album's artwork from the user's files; the note glyph when the track has no album (missing cover B). */
+function Thumb({ artId, size }: { artId?: number; size: "xs" | "sm" }) {
+  if (!artId) return <ArtPlaceholder size={size} />;
   return (
     <span className={`art-ph art-ph-${size} art-thumb`} aria-hidden>
-      <AlbumArtLive id={albumId} px={256} />
+      <AlbumArtLive id={artId} px={256} />
     </span>
   );
 }
@@ -144,7 +149,7 @@ function LiveNowPlaying() {
   }
   return (
     <div className="np-card" aria-live="polite">
-      <Thumb albumId={p.track.albumId} size="sm" />
+      <Thumb artId={artIdOf(p.track)} size="sm" />
       <div className="np-text">
         <span className="t-heading np-title meta" dir="auto">{p.track.title}</span>
         {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{p.track.artist}</span> : null}
@@ -157,19 +162,48 @@ function LiveNowPlaying() {
   );
 }
 
-function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void }) {
+/** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
+    selects; double-click plays. Rows from the context have no jump command yet, so their cover does not play. */
+function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
+  const [hot, setHot] = useState(false);
+  const playable = !!play && !track.missing && !track.unsupported && !track.offline;
   return (
-    <li className="queue-row" aria-label={label} data-q={index} data-drop-index={index} tabIndex={tabIndex} onFocus={onFocus} onContextMenu={onContext} onPointerDown={onPointerDown} aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}>
+    <li
+      className="queue-row"
+      aria-label={label}
+      data-q={index}
+      data-drop-index={index}
+      data-box="track"
+      data-selected={selected || undefined}
+      tabIndex={tabIndex}
+      onFocus={onFocus}
+      onContextMenu={onContext}
+      onPointerDown={onPointerDown}
+      onPointerEnter={() => setHot(true)}
+      onPointerLeave={() => setHot(false)}
+      onDoubleClick={playable ? play : undefined}
+      aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}
+    >
       <Icon name="grip" size="md" className="queue-grip" />
-      <Thumb albumId={track.albumId} size="xs" />
-      <div className="queue-text">
-        <span className="t-body meta" dir="auto">{track.title}</span>
+      <BoxArt shape="cover" className="queue-art" active={hot} playable={playable} play={play} label={tr("row.play", { title: track.title })}>
+        <Thumb artId={artIdOf(track)} size="xs" />
+      </BoxArt>
+      <BoxText className="queue-text" onClick={() => onSelect?.()}>
+        <span className="t-body meta box-title" dir="auto">{track.title}</span>
         {track.artist ? <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span> : null}
-      </div>
+      </BoxText>
       {onRemove ? <IconButton icon="close" label={tr("q.removeItem", { title: track.title })} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} /> : null}
       <span className="t-tech queue-time" dir="ltr">{track.durationSec > 0 ? formatTime(track.durationSec) : ""}</span>
     </li>
   );
+}
+
+/** Play an Up next entry now: move it to the front, then skip to it (no queue jump command yet). */
+async function playUpNext(i: number) {
+  if (!player.available) return;
+  if (i > 0) await player.moveUpNext(i, 0);
+  await player.next();
+  await player.resume();
 }
 
 /** Up next ("Added by you"): ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
@@ -177,6 +211,7 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
 function UpNextList({ tracks }: { tracks: TrackRow[] }) {
   const n = tracks.length;
   const [focus, setFocus] = useState(0);
+  const [sel, setSel] = useState(-1);
   const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement } | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const want = useRef(-1);
@@ -228,8 +263,11 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
       const j = Math.max(0, Math.min(n - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
       want.current = j;
       setFocus(j);
-    } else if (e.key === "Delete" || e.key === "Backspace") remove(i);
-    else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+    } else if (e.key === "Enter") void playUpNext(i);
+    else if (e.key === "Delete" || e.key === "Backspace") remove(i);
+    else if (actions.available && rateFromKey(e, [tracks[i]].filter((x) => x && !x.missing && !x.offline))) {
+      /* 1–5 / 0 (G2 06: queue rows) */
+    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       const el = document.activeElement as HTMLElement;
       setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, i, opener: el });
     } else return;
@@ -252,6 +290,9 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
               setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget as HTMLElement });
             }}
             onRemove={() => remove(i)}
+            selected={sel === i}
+            onSelect={() => setSel(i)}
+            play={() => void playUpNext(i)}
           />
         ))}
       </ol>
@@ -333,10 +374,10 @@ function LiveQueueTab() {
 type Fact = [string, string | null | undefined, ("ltr" | "auto")?];
 
 /** XC-MetaFacts · collapsible group (Info panel, B8): label 104 · value, only fields the library has. */
-function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?: React.ReactNode }) {
+function FactGroup({ title, rows, extra, lead }: { title: string; rows: Fact[]; extra?: React.ReactNode; lead?: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   const shown = rows.filter(([, v]) => v);
-  if (!shown.length && !extra) return null;
+  if (!shown.length && !extra && !lead) return null;
   return (
     <section className="q-section info-group">
       <button type="button" className="q-head q-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -345,6 +386,7 @@ function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?
       </button>
       {open ? (
         <dl className="kv">
+          {lead}
           {shown.map(([k, v, dir]) => (
             <div key={k} className="kv-row">
               <dt className="t-meta kv-key">{k}</dt>
@@ -355,6 +397,37 @@ function FactGroup({ title, rows, extra }: { title: string; rows: Fact[]; extra?
         </dl>
       ) : null}
     </section>
+  );
+}
+
+/** 1.1 (G2 02, 06): "Your library" first: Rating (Clear only when rated), Favorite, Plays, Added. App data only. */
+function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | null }) {
+  const rating = useRating(track.id, track.rating);
+  const fav = useFav("track", track.id, track.favorite);
+  const off = !actions.available || track.missing || !!track.offline;
+  const plays = props ? (props.lastPlayed ? tr("info.playsLast", { n: num(props.plays), when: formatDateTime(props.lastPlayed) }) : num(props.plays)) : null;
+  return (
+    <FactGroup
+      title={tr("info.grp.library")}
+      lead={
+        <div className="kv-row info-rating">
+          <dt className="t-meta kv-key">{tr("rating.label")}</dt>
+          <dd className="kv-val info-rating-val">
+            <RatingStars value={rating} disabled={off} reason={tr("rating.unavailable")} onSet={(v) => void setRating([track.id], v)} />
+            {rating && !off ? (
+              <button type="button" className="t-meta info-rating-clear" onClick={() => void setRating([track.id], 0)}>
+                {tr("rating.clear")}
+              </button>
+            ) : null}
+          </dd>
+        </div>
+      }
+      rows={[
+        [tr("info.favorite"), tr(fav ? "info.yes" : "info.no")],
+        [tr("info.plays"), plays],
+        [tr("info.added"), props ? formatDate(props.addedAt) : null],
+      ]}
+    />
   );
 }
 
@@ -400,6 +473,8 @@ function LiveInfoTab() {
   return (
     <div className="rp-scroll">
       <LiveNowPlaying />
+      {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
+      {t.id >= 0 ? <LibraryGroup track={t} props={f} /> : null}
       <FactGroup
         title={tr("info.grp.track")}
         rows={[
@@ -466,7 +541,7 @@ export function RightPanel({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="rp-head">
-        <Tabs<PanelTab>
+        <PanelTabs<PanelTab>
           label={tr("rp.label")}
           idPrefix="rp"
           value={panelTab}

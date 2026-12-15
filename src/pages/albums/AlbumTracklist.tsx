@@ -1,22 +1,29 @@
 // XC-AlbumTracklist: album order (not sortable), track number first, disc headings when > 1 disc, footer.
 // Artist only on compilations when it differs; format per row only when the album mixes formats.
 // Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
+// Used by the inline preview and the Albums Split pane (L3 decision A); the Album page uses AlbumTracks (R3 TrackList).
+import { rateFromKey } from "../../library/rating";
+import { rateMenuEntries } from "../../library/rate-menu";
 import { beginDrag } from "../../ui/drag";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { isFav, setFavorites } from "../../library/collections";
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
 import type { AlbumDetail, AlbumTrack } from "../../library/albums";
 import { actions } from "../../library/actions";
+import { removeMenuEntries } from "../../library/remove";
 import { player, usePlaying } from "../../library/player";
 import { t } from "../../i18n";
 import { formatTime } from "../../mock/library";
 import { Icon } from "../../ui/Icon";
-import { IconButton } from "../../ui/controls";
 import { Menu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { PropertiesDialog } from "../PropertiesDialog";
 import { navigate } from "../../shell/nav";
 import { lengthParts } from "./AlbumArt";
+import type { GenreRef } from "../../library/browse";
+import { genreEntries, trackGenres } from "../browse/genre-menu";
+import { BoxArt, EqBars } from "../../ui/box";
 
 export const formatLength = (sec: number) => {
   const { h, m } = lengthParts(sec);
@@ -28,7 +35,7 @@ type Block = { kind: "disc"; disc: number; count: number; sec: number } | { kind
 export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDetail; twoColumns?: boolean }) {
   const playing = usePlaying();
   const [sel, setSel] = useState(-1);
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: AlbumTrack; opener: HTMLElement | null } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: AlbumTrack; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [props, setProps] = useState<number | null>(null);
   const list = album.tracksList;
   const ids = list.map((x) => x.id);
@@ -63,29 +70,35 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(rows.length - 1);
     else if (e.key === "Enter" && at >= 0) playAt(Number(rows[at].dataset.tlRow));
-    else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
+    else if (at >= 0 && actions.available && rateFromKey(e, [list[Number(rows[at].dataset.tlRow)]].filter((x) => !x.missing && !x.offline))) {
+      /* 1–5 / 0 */
+    } else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && at >= 0 && actions.available) {
       const tr = list[Number(rows[at].dataset.tlRow)];
       void setFavorites("track", [tr.id], !isFav("track", tr.id, tr.favorite));
     }
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && at >= 0) {
       const i = Number(rows[at].dataset.tlRow);
-      setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, tr: list[i], opener: rows[at] });
+      void trackGenres(list[i].id).then((genres) => setCtx({ ...{ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, tr: list[i], opener: rows[at] }, genres }));
     } else return;
     e.preventDefault();
   };
 
   const isComp = (tr: AlbumTrack) => album.compilation || (album.artist !== undefined && tr.artist !== undefined && tr.artist !== album.artist);
-  const entries = (tr: AlbumTrack): MenuEntry[] => {
+  const entries = (tr: AlbumTrack, genres: GenreRef[]): MenuEntry[] => {
     const live = player.available && !tr.missing && !tr.unsupported && !tr.offline;
     return [
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add([tr.id], true) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add([tr.id], false) },
       playlistMenuEntry(1, [tr.id], tr.offline),
+      ...rateMenuEntries([tr], { disabled: tr.missing || tr.offline }),
       { kind: "separator", id: "s1" },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !tr.artistId, onSelect: () => tr.artistId && navigate("artist", { artistId: tr.artistId }) },
+      ...genreEntries(genres),
       { kind: "separator", id: "s2" },
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || tr.missing, onSelect: () => void actions.reveal(tr.id) },
+      { kind: "separator", id: "s3" },
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !actions.available, onSelect: () => setProps(tr.id) },
+      ...removeMenuEntries([tr.id], tr),
     ];
   };
 
@@ -113,6 +126,7 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
         className="tl-row"
         aria-selected={sel === i}
         data-playing={now}
+        data-box="track"
         data-missing={tr.missing || undefined}
         data-unavailable={tr.unsupported || tr.offline || undefined}
         onClick={() => setSel(i)}
@@ -121,40 +135,21 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
         onContextMenu={(e: MouseEvent) => {
           e.preventDefault();
           setSel(i);
-          setCtx({ at: { x: e.clientX, y: e.clientY }, tr, opener: e.currentTarget as HTMLElement });
+          void trackGenres(tr.id).then((genres) => setCtx({ ...{ at: { x: e.clientX, y: e.clientY }, tr, opener: e.currentTarget as HTMLElement }, genres }));
         }}
       >
         <div role="gridcell" className="tl-lead">
-          {now === "playing" ? (
-            <span className="eq-bars" role="img" aria-label={t("row.playing")}>
-              <span />
-              <span />
-              <span />
-            </span>
-          ) : now === "paused" ? (
-            <Icon name="pause" size="xs" className="tm-paused" label={t("row.paused")} />
-          ) : (
+          <BoxArt shape="row" active playable={playable} play={() => playAt(i)} label={t("row.play", { title: tr.title })}>
             <span className="t-tech tl-num">{tr.trackNo ?? i + 1}</span>
-          )}
-          {playable && now !== "playing" ? (
-            <IconButton
-              icon="play"
-              label={t("row.play", { title: tr.title })}
-              size="xs"
-              look="solid-round"
-              tabIndex={-1}
-              className="tl-play"
-              onClick={(e) => {
-                e.stopPropagation();
-                playAt(i);
-              }}
-            />
-          ) : null}
+          </BoxArt>
         </div>
         <div role="gridcell" className="tl-title">
           {tr.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
           <span className="tl-text">
-            <span className="t-body tl-ellipsis" dir="auto">{tr.title}</span>
+            <span className="tl-line">
+              <span className="t-body tl-ellipsis box-title" dir="auto">{tr.title}</span>
+              {now ? <EqBars paused={now === "paused"} /> : null}
+            </span>
             {isComp(tr) && tr.artist ? <span className="t-meta tl-muted tl-ellipsis" dir="auto">{tr.artist}</span> : null}
           </span>
           {tr.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}
@@ -183,8 +178,66 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
       <p className="t-meta tl-foot">
         {t("album.tracks", { n: list.length })} · {formatLength(total)}
       </p>
-      {ctx ? <Menu entries={entries(ctx.tr)} anchor={ctx.at} label={t("ctx.label", { name: ctx.tr.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx ? <Menu entries={entries(ctx.tr, ctx.genres)} anchor={ctx.at} label={t("ctx.label", { name: ctx.tr.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
+    </>
+  );
+}
+
+/** Album page list (R3 Single): # · title · ♥ · plays · time · ⋯, disc heads above each disc's first track,
+    artist under the title only on compilations, format per row only when the album mixes formats. */
+export function AlbumTracks({ album, footStart, scrollRef }: { album: AlbumDetail; footStart?: ReactNode; scrollRef: RefObject<HTMLElement | null> }) {
+  const list = album.tracksList;
+  const heads = useMemo(() => {
+    const heads: { at: number; node: ReactNode }[] = [];
+    if (album.discs > 1)
+    list.forEach((tr, i) => {
+      const disc = tr.disc ?? 1;
+      if (i > 0 && (list[i - 1].disc ?? 1) === disc) return;
+      const same = list.filter((x) => (x.disc ?? 1) === disc);
+      const sec = same.reduce((s, x) => s + x.durationSec, 0);
+      heads.push({
+        at: i,
+        node: (
+          <>
+            <Icon name="disc" size="sm" />
+            <span className="t-label">{t("album.disc", { n: disc })}</span>
+            <span className="t-meta tl-muted">{t("album.disc.meta", { n: same.length, length: formatLength(sec) })}</span>
+          </>
+        ),
+      });
+    });
+    return heads;
+  }, [album, list]);
+  const isComp = (tr: AlbumTrack) => album.compilation || (album.artist !== undefined && tr.artist !== undefined && tr.artist !== album.artist);
+  const total = list.reduce((s, x) => s + x.durationSec, 0);
+  return (
+    <>
+      <SimpleTrackList
+        id="al-tracks"
+        label={t("album.tracklist.label")}
+        size="single"
+        cols={["fav", "plays", "time"]}
+        tracks={list}
+        context={album.title}
+        scrollRef={scrollRef}
+        numberOf={(r, i) => (r as AlbumTrack).trackNo ?? i + 1}
+        heads={heads}
+        titleExtra={(r) => (
+          <>
+            {isComp(r as AlbumTrack) && r.artist ? <span className="t-meta tm-sub tm-text tk-by" dir="auto">{r.artist}</span> : null}
+            {album.mixedFormats && r.format ? <span className="tm-badge t-badge" dir="ltr">{r.unsupported ? t("row.cantPlayFormat", { format: r.format }) : r.format}</span> : null}
+          </>
+        )}
+        menu={{ noAlbum: true }}
+        dragOut
+      />
+      <div className="t-meta tk-foot">
+        <span dir="auto">{footStart}</span>
+        <span>
+          {t("album.tracks", { n: list.length })} · <span dir="ltr">{formatTime(total)}</span>
+        </span>
+      </div>
     </>
   );
 }

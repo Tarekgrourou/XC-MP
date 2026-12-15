@@ -4,8 +4,12 @@
 export type SortKey =
   | "title" | "artist" | "album" | "year" | "duration" | "format"
   | "genre" | "bitrate" | "sampleRate" | "plays" | "added" | "lastPlayed" | "filename" | "path" | "size"
+  /** 1.1 (CR-08): stars; unrated last in both directions */
+  | "rating"
   /** artist → album → disc → track; no column shows a sort arrow */
-  | "library";
+  | "library"
+  /** Browse › Songs grouped (CR-03): album artist → album → disc → track */
+  | "albumArtist";
 export type SortDir = 1 | -1;
 
 export interface SortSpec {
@@ -21,6 +25,16 @@ export interface ViewQuery {
   hideUnavailable?: boolean;
   /** Favorites → Tracks (5D) */
   scope?: "favorites";
+  /** Browse › Songs (CR-03): album groups; sort key albumArtist, album or year */
+  grouped?: boolean;
+  narrow?: Narrow;
+}
+
+/** Browse narrowing (CR-03). quality: 0 all · 1 lossless · 2 hi-res · 3 lossy. genre 0 = no genre tag; decade -1 = unknown year. */
+export interface Narrow {
+  quality: 0 | 1 | 2 | 3;
+  genre?: number;
+  decade?: number;
 }
 
 /** One row as the UI needs it. Optional fields are absent when the library does not have them. */
@@ -55,6 +69,8 @@ export interface TrackRow {
   unsupported?: boolean;
   /** The track's source is offline (S-09). */
   offline?: boolean;
+  /** 1.1 (CR-08): 1–5 stars, absent when unrated */
+  rating?: number;
 }
 
 export type WorkerRequest =

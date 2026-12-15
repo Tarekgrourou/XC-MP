@@ -7,7 +7,8 @@ import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
 import { FavoriteButton } from "../ui/Favorite";
-import { AlbumArtLive, DiscPlaceholder } from "../pages/albums/AlbumArt";
+import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
+import { artIdOf } from "../library/albums";
 import { LyricsTab } from "../shell/LyricsTab";
 import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/library";
 import { player, usePlayer, usePosition, useQueue, type RepeatMode } from "../library/player";
@@ -18,8 +19,8 @@ import { cssMs } from "../ui/cssTime";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
 
-function Art({ albumId }: { albumId?: number }) {
-  return albumId ? <AlbumArtLive id={albumId} px={600} className="fs-art" /> : <span className="fs-art"><DiscPlaceholder /></span>;
+function Art({ artId, title }: { artId?: number; title?: string }) {
+  return artId ? <AlbumArtLive id={artId} px={600} className="fs-art" title={title} /> : <span className="fs-art"><CoverPlaceholder /></span>;
 }
 
 function QueueSide() {
@@ -31,7 +32,7 @@ function QueueSide() {
       <ol className="fs-queue-list">
         {rows.map((r, i) => (
           <li key={`${r.id}-${i}`} className="fs-queue-row">
-            {r.albumId ? <AlbumArtLive id={r.albumId} px={256} className="fs-queue-art" /> : <span className="fs-queue-art"><DiscPlaceholder /></span>}
+            {artIdOf(r) ? <AlbumArtLive id={artIdOf(r)!} px={256} className="fs-queue-art" /> : <span className="fs-queue-art"><CoverPlaceholder /></span>}
             <span className="fs-queue-text">
               <span className="t-heading fs-ellipsis" dir="auto">{r.title}</span>
               {r.artist ? <span className="t-body fs-muted fs-ellipsis" dir="auto">{r.artist}</span> : null}
@@ -137,7 +138,7 @@ function FullScreen() {
 
       <div className="fs-main">
         <div className="fs-hero">
-          <Art albumId={track.albumId} />
+          <Art artId={artIdOf(track)} title={track.album ?? track.title} />
           <div className="fs-meta">
             <span className="t-label fs-state" data-playing={playing || undefined}>
               <Icon name={playing ? "play" : "pause"} size="xs" />
@@ -183,7 +184,7 @@ function FullScreen() {
                 onClick={() => real && void player.setRepeat(NEXT_REPEAT[repeat])}
               />
               <span className="fs-spacer" />
-              <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="md" disabled={!real} />
+              {track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="md" disabled={!real} /> : null}
             </div>
           </div>
         </div>

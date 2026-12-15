@@ -19,7 +19,8 @@
         "minWidth": 960,
         "minHeight": 600,
         "decorations": false,
-        "center": true
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
@@ -50,7 +51,11 @@
     ],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/nsis/nsis-header.bmp",
+        "sidebarImage": "icons/nsis/nsis-sidebar.bmp",
+        "installerHooks": "nsis/hooks.nsh"
       },
       "webviewInstallMode": {
         "type": "embedBootstrapper",

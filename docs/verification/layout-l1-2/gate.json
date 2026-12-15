@@ -1,0 +1,271 @@
+{
+  "cases": {
+    "light-en-min-queue": [
+      {
+        "where": "sidebar",
+        "width": 184,
+        "tabs": "Artists* · Playlists (icon) · Sources (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 224,
+        "tabs": "Queue* 17 · Info (icon) · Lyrics (icon)"
+      }
+    ],
+    "light-en-min-info": [
+      {
+        "where": "sidebar",
+        "width": 184,
+        "tabs": "Artists* · Playlists (icon) · Sources (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 224,
+        "tabs": "Queue (icon) 17 · Info* · Lyrics (icon)"
+      }
+    ],
+    "light-en-def-queue": [
+      {
+        "where": "sidebar",
+        "width": 232,
+        "tabs": "Artists* · Playlists (icon) · Sources (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 264,
+        "tabs": "Queue* 17 · Info (icon) · Lyrics (icon)"
+      }
+    ],
+    "light-en-def-info": [
+      {
+        "where": "sidebar",
+        "width": 232,
+        "tabs": "Artists* · Playlists (icon) · Sources (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 264,
+        "tabs": "Queue (icon) 17 · Info* · Lyrics (icon)"
+      }
+    ],
+    "light-en-max-queue": [
+      {
+        "where": "sidebar",
+        "width": 344,
+        "tabs": "Artists* · Playlists · Sources"
+      },
+      {
+        "where": "panel",
+        "width": 384,
+        "tabs": "Queue* 17 · Info · Lyrics"
+      }
+    ],
+    "light-en-max-info": [
+      {
+        "where": "sidebar",
+        "width": 344,
+        "tabs": "Artists* · Playlists · Sources"
+      },
+      {
+        "where": "panel",
+        "width": 384,
+        "tabs": "Queue 17 · Info* · Lyrics"
+      }
+    ],
+    "light-ar-min-queue": [
+      {
+        "where": "sidebar",
+        "width": 184,
+        "tabs": "الفنانون* · قوائم التشغيل (icon) · المصادر (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 224,
+        "tabs": "قائمة الانتظار* 17 · المعلومات (icon) · الكلمات (icon)"
+      }
+    ],
+    "light-ar-min-info": [
+      {
+        "where": "sidebar",
+        "width": 184,
+        "tabs": "الفنانون* · قوائم التشغيل (icon) · المصادر (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 224,
+        "tabs": "قائمة الانتظار (icon) 17 · المعلومات* · الكلمات (icon)"
+      }
+    ],
+    "light-ar-def-queue": [
+      {
+        "where": "sidebar",
+        "width": 232,
+        "tabs": "الفنانون* · قوائم التشغيل (icon) · المصادر (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 264,
+        "tabs": "قائمة الانتظار* 17 · المعلومات (icon) · الكلمات (icon)"
+      }
+    ],
+    "light-ar-def-info": [
+      {
+        "where": "sidebar",
+        "width": 232,
+        "tabs": "الفنانون* · قوائم التشغيل (icon) · المصادر (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 264,
+        "tabs": "قائمة الانتظار (icon) 17 · المعلومات* · الكلمات (icon)"
+      }
+    ],
+    "light-ar-max-queue": [
+      {
+        "where": "sidebar",
+        "width": 344,
+        "tabs": "الفنانون* · قوائم التشغيل · المصادر"
+      },
+      {
+        "where": "panel",
+        "width": 384,
+        "tabs": "قائمة الانتظار* 17 · المعلومات · الكلمات"
+      }
+    ],
+    "light-ar-max-info": [
+      {
+        "where": "sidebar",
+        "width": 344,
+        "tabs": "الفنانون* · قوائم التشغيل · المصادر"
+      },
+      {
+        "where": "panel",
+        "width": 384,
+        "tabs": "قائمة الانتظار 17 · المعلومات* · الكلمات"
+      }
+    ],
+    "dark-en-min-queue": [
+      {
+        "where": "sidebar",
+        "width": 184,
+        "tabs": "Artists* · Playlists (icon) · Sources (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 224,
+        "tabs": "Queue* 17 · Info (icon) · Lyrics (icon)"
+      }
+    ],
+    "dark-en-def-queue": [
+      {
+        "where": "sidebar",
+        "width": 232,
+        "tabs": "Artists* · Playlists (icon) · Sources (icon)"
+      },
+      {
+        "where": "panel",
+        "width": 264,
+        "tabs": "Queue* 17 · Info (icon) · Lyrics (icon)"
+      }
+    ],
+    "dark-en-max-queue": [
+      {
+        "where": "sidebar",
+        "width": 344,
+        "tabs": "Artists* · Playlists · Sources"
+      },
+      {
+        "where": "panel",
+        "width": 384,
+        "tabs": "Queue* 17 · Info · Lyrics"
+      }
+    ]
+  },
+  "keyboard": {
+    "en": {
+      "start": {
+        "focus": "Queue",
+        "selected": "Queue"
+      },
+      "right": {
+        "focus": "Info",
+        "selected": "Queue"
+      },
+      "right2": {
+        "focus": "Lyrics",
+        "selected": "Queue"
+      },
+      "left": {
+        "focus": "Info",
+        "selected": "Queue"
+      },
+      "end": {
+        "focus": "Lyrics",
+        "selected": "Queue"
+      },
+      "home": {
+        "focus": "Queue",
+        "selected": "Queue"
+      },
+      "right3": {
+        "focus": "Info",
+        "selected": "Queue"
+      },
+      "enter": {
+        "focus": "Info",
+        "selected": "Info"
+      },
+      "right4": {
+        "focus": "Lyrics",
+        "selected": "Info"
+      },
+      "space": {
+        "focus": "Lyrics",
+        "selected": "Lyrics"
+      }
+    },
+    "ar": {
+      "start": {
+        "focus": "قائمة الانتظار",
+        "selected": "قائمة الانتظار"
+      },
+      "right": {
+        "focus": "الكلمات",
+        "selected": "قائمة الانتظار"
+      },
+      "right2": {
+        "focus": "المعلومات",
+        "selected": "قائمة الانتظار"
+      },
+      "left": {
+        "focus": "الكلمات",
+        "selected": "قائمة الانتظار"
+      },
+      "end": {
+        "focus": "الكلمات",
+        "selected": "قائمة الانتظار"
+      },
+      "home": {
+        "focus": "قائمة الانتظار",
+        "selected": "قائمة الانتظار"
+      },
+      "right3": {
+        "focus": "الكلمات",
+        "selected": "قائمة الانتظار"
+      },
+      "enter": {
+        "focus": "الكلمات",
+        "selected": "الكلمات"
+      },
+      "right4": {
+        "focus": "المعلومات",
+        "selected": "الكلمات"
+      },
+      "space": {
+        "focus": "المعلومات",
+        "selected": "المعلومات"
+      }
+    }
+  },
+  "problems": []
+}

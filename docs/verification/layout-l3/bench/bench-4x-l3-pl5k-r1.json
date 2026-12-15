@@ -1,0 +1,107 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "hardwareConcurrency": 12,
+    "viewport": "960×662",
+    "devicePixelRatio": 1,
+    "density": "balanced",
+    "rowHeight": "36px"
+  },
+  "scroll": [
+    {
+      "name": "steady 1,000 px/s",
+      "frames": {
+        "n": 230,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 50,
+        "mean": 17.39
+      },
+      "over16_7ms": "31.7 %",
+      "longAnimationFrames": 1,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1719
+    },
+    {
+      "name": "steady 3,000 px/s",
+      "frames": {
+        "n": 213,
+        "p50": 16.7,
+        "p95": 33.4,
+        "p99": 49.9,
+        "max": 50.1,
+        "mean": 18.94
+      },
+      "over16_7ms": "48.8 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1719
+    },
+    {
+      "name": "steady 8,000 px/s",
+      "frames": {
+        "n": 151,
+        "p50": 16.7,
+        "p95": 83.4,
+        "p99": 100,
+        "max": 100,
+        "mean": 26.49
+      },
+      "over16_7ms": "53.6 %",
+      "longAnimationFrames": 15,
+      "maxBlockingMs": 22.8,
+      "maxDomNodes": 1583
+    },
+    {
+      "name": "5 flings (15,000 px/s, decaying)",
+      "frames": {
+        "n": 467,
+        "p50": 16.7,
+        "p95": 50,
+        "p99": 66.7,
+        "max": 99.9,
+        "mean": 20.02
+      },
+      "over16_7ms": "55.7 %",
+      "longAnimationFrames": 5,
+      "maxBlockingMs": 14.5,
+      "maxDomNodes": 1723
+    }
+  ],
+  "only": "scroll",
+  "page": "playlist",
+  "openMs": 296.4,
+  "sorts": [
+    {
+      "key": "Title",
+      "clickToPaintMs": 10028.7
+    },
+    {
+      "key": "Artist",
+      "clickToPaintMs": 10032.6
+    },
+    {
+      "key": "Album",
+      "clickToPaintMs": 10017.7
+    },
+    {
+      "key": "Date added",
+      "clickToPaintMs": 10018.3
+    },
+    {
+      "key": "Plays",
+      "clickToPaintMs": 10018.1
+    },
+    {
+      "key": "Time",
+      "clickToPaintMs": 10026
+    },
+    {
+      "key": "Custom order",
+      "clickToPaintMs": 10020
+    }
+  ],
+  "years": [],
+  "cpuThrottle": "4×"
+}

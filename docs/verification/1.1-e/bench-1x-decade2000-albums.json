@@ -1,0 +1,119 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "hardwareConcurrency": 12,
+    "viewport": "1920×1079",
+    "devicePixelRatio": 1,
+    "density": "balanced",
+    "rowHeight": "36px"
+  },
+  "scroll": [
+    {
+      "name": "steady 1,000 px/s",
+      "frames": {
+        "n": 481,
+        "p50": 8.3,
+        "p95": 8.5,
+        "p99": 8.5,
+        "max": 10.1,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1344
+    },
+    {
+      "name": "steady 3,000 px/s",
+      "frames": {
+        "n": 480,
+        "p50": 8.3,
+        "p95": 8.4,
+        "p99": 8.5,
+        "max": 8.6,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1344
+    },
+    {
+      "name": "steady 8,000 px/s",
+      "frames": {
+        "n": 481,
+        "p50": 8.3,
+        "p95": 8.5,
+        "p99": 8.6,
+        "max": 8.6,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1301
+    },
+    {
+      "name": "5 flings (15,000 px/s, decaying)",
+      "frames": {
+        "n": 1116,
+        "p50": 8.3,
+        "p95": 8.5,
+        "p99": 8.5,
+        "max": 8.8,
+        "mean": 8.33
+      },
+      "over16_7ms": "0.0 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1344
+    }
+  ],
+  "only": "scroll",
+  "page": "decade-albums",
+  "openMs": 67.7,
+  "sorts": [],
+  "years": [
+    {
+      "year": "’09",
+      "clickToPaintMs": 26.4
+    },
+    {
+      "year": "’08",
+      "clickToPaintMs": 23.5
+    },
+    {
+      "year": "’07",
+      "clickToPaintMs": 30
+    },
+    {
+      "year": "’06",
+      "clickToPaintMs": 28.4
+    },
+    {
+      "year": "’05",
+      "clickToPaintMs": 31.7
+    },
+    {
+      "year": "’04",
+      "clickToPaintMs": 31.5
+    },
+    {
+      "year": "’03",
+      "clickToPaintMs": 16.1
+    },
+    {
+      "year": "’02",
+      "clickToPaintMs": 18
+    },
+    {
+      "year": "’01",
+      "clickToPaintMs": 21.6
+    },
+    {
+      "year": "’00",
+      "clickToPaintMs": 13.1
+    }
+  ],
+  "cpuThrottle": "1×"
+}

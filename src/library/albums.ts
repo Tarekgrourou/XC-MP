@@ -7,7 +7,9 @@ const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
   import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
 
 export type AlbumSortKey = "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
-export type FormatFilter = "all" | "flac" | "hiRes" | "lossy";
+export type FormatFilter = "all" | "lossless" | "hiRes" | "lossy";
+/** Genre (0 = No genre tag) or decade (-1 = Unknown year) page (CR-10). */
+export type AlbumScope = { kind: "genre"; key: number } | { kind: "decade"; key: number };
 
 export interface AlbumRow {
   id: number;
@@ -21,6 +23,15 @@ export interface AlbumRow {
   offline: boolean;
   /** in Favorites (5D) */
   favorite: boolean;
+  /** List view (CR-05): format as plain text when every track shares it, the shared genre, source, first added (ms), plays */
+  format?: string;
+  genre?: string;
+  sourceId: number;
+  added: number;
+  plays: number;
+  /** 1.1 (CR-08): average of rated tracks, one decimal (display only); absent when none is rated */
+  ratingAvg?: number;
+  rated: number;
 }
 
 export interface RailEntry {
@@ -33,7 +44,7 @@ export interface AlbumView {
   count: number;
   total: number;
   ms: number;
-  railKind: "letters" | "decades" | "none";
+  railKind: "letters" | "decades" | "years" | "none";
   rail: RailEntry[];
   rowsStart: number;
   rows: AlbumRow[];
@@ -47,6 +58,8 @@ export interface AlbumTrack extends TrackRow {
 
 export interface AlbumDetail extends AlbumRow {
   genre?: string;
+  /** that genre's id: links to its page (CR-10) */
+  genreId?: number;
   format?: string;
   mixedFormats: boolean;
   discs: number;
@@ -60,9 +73,11 @@ export const albums = {
   /** `favorites`: Favorites → Albums (no format / source filter). */
   favoritesQuery: (sort: AlbumSortKey, dir: 1 | -1, blockStart: number, n: number, locate?: [number | null, number | null]) =>
     invoke<AlbumView>("favorite_albums_query", { sort, dir, blockStart, n, locate }),
-  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null]) =>
-    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate }),
+  query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null], scope?: AlbumScope) =>
+    invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate, scope }),
   rows: (viewId: number, start: number, n: number) => invoke<AlbumRow[]>("albums_rows", { viewId, start, n }),
+  /** a selection in a view (positions), or every album when positions is null: album ids and their tracks */
+  selection: (viewId: number, positions: number[] | null) => invoke<{ albums: number[]; tracks: number[] }>("albums_selection", { viewId, positions }),
   detail: (id: number) => invoke<AlbumDetail | null>("album_detail", { id }),
 };
 
@@ -76,30 +91,44 @@ export function useArtVersion() {
   return useSyncExternalStore(client.subscribeChanged, client.getChanged);
 }
 
-export const artUrl = (id: number, px: 256 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
+/** The id to ask artwork for: the track's album, or the track itself when it is a file outside the library (Open
+ *  with: negative id). undefined: the track has no album. */
+export const artIdOf = (t?: { id: number; albumId?: number } | null) => t?.albumId ?? (t && t.id < 0 ? t.id : undefined);
 
-// ---------- Home (Stage 5C) ----------
+export const artUrl = (id: number, px: 256 | 512 | 600, version: number) => `${ART_BASE}${id}?s=${px}&v=${version}`;
+
+// ---------- Home (1.1 CR-07) ----------
 export interface Unfinished extends AlbumRow {
   /** 1-based position of the next track */
   at: number;
   nextTitle: string;
   lastPlayed: number;
+  /** distinct tracks played in the last 30 days (approx.) */
+  heard: number;
+  /** length of the tracks not played in the last 30 days */
+  leftSec: number;
 }
+export type HomeRotation = TrackRow & { plays30: number };
 export interface HomeData {
   ms: number;
   now: number;
   tracks: number;
   albums: number;
   artists: number;
+  playsTotal: number;
   plays30: number;
-  cont?: Unfinished;
+  resume?: Unfinished;
   unfinished: Unfinished[];
-  rotation: (AlbumRow & { plays: number })[];
-  favorites: TrackRow[];
-  favoritesTotal: number;
-  artistsBack: { id: number; name: string; plays: number; albums: number }[];
-  added: (AlbumRow & { when: number })[];
+  added: (AlbumRow & { when?: number })[];
   addedTotal: number;
-  rediscover: (AlbumRow & { when: number })[];
+  addedNewest: boolean;
+  addedFileDate: boolean;
+  scannedAt?: number;
+  rediscover: (AlbumRow & { when?: number })[];
+  rediscoverNever: boolean;
+  rotation: HomeRotation[];
+  newestAlbum?: number;
 }
-export const homeData = () => invoke<HomeData>("home_data");
+/** `tzMin`: Date.getTimezoneOffset(), for the local day of Rediscover's daily order. */
+export const homeData = (tzMin: number) => invoke<HomeData>("home_data", { tzMin });
+export const homeRediscoverRefresh = (tzMin: number) => invoke<void>("home_rediscover_refresh", { tzMin });

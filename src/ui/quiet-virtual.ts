@@ -2,7 +2,7 @@
 // TanStack Virtual without useVirtualizer's re-render on every scroll event: the virtualizer reports to a
 // small range store, and only the rows layer re-renders, and only when the rendered range changes.
 import { Virtualizer, elementScroll, observeElementOffset, observeElementRect, type VirtualizerOptions } from "@tanstack/react-virtual";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 export interface Range {
   first: number;
@@ -70,4 +70,41 @@ export function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtuali
     return cleanup;
   });
   return v;
+}
+
+/** Height of a pinned command bar above the list (Browse only: CommandBar sticky); 0 on every other page. */
+export function barPad(list: HTMLElement | null): number {
+  return list?.closest(".page")?.querySelector<HTMLElement>(":scope > .cmdbar-stick")?.offsetHeight ?? 0;
+}
+
+/** scrollToIndex that keeps the row clear of what sticks above the list: a table head, and on Browse the pinned
+    command bar (pass their height, see barPad; grids without either use plain scrollToIndex). */
+export function scrollToIndexUnder(v: Virtualizer<HTMLElement, Element>, index: number, align: "start" | "auto", headHeight: number) {
+  v.setOptions({ ...v.options, scrollPaddingStart: headHeight });
+  v.scrollToIndex(index, { align });
+}
+
+/** A list's top inside its scroll element. offsetTop is not it: it counts only to the nearest positioned ancestor
+    (e.g. .al-body), which put album jumps one header-and-bar too high (Decade year row, A–Z rail). */
+export function offsetIn(el: HTMLElement, scroller: HTMLElement | null): number {
+  if (!scroller) return el.offsetTop;
+  return Math.round(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop);
+}
+
+/** scrollMargin for a virtual list on the workspace scroller, measured again whenever the page above it changes
+    height (a header whose details load late, a bar that steps down). */
+export function useScrollMargin(ref: RefObject<HTMLElement | null>, scrollRef: RefObject<HTMLElement | null>, deps: unknown[]): number {
+  const [m, setM] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setM(offsetIn(el, scrollRef.current));
+    measure();
+    const page = el.closest<HTMLElement>(".page") ?? el.parentElement;
+    if (!page) return;
+    const ro = new ResizeObserver(measure);
+    for (const c of page.children) if (c instanceof HTMLElement && !c.contains(el)) ro.observe(c);
+    return () => ro.disconnect();
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  return m;
 }

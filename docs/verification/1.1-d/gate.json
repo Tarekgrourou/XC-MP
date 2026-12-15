@@ -1,0 +1,123 @@
+{
+  "lang": {
+    "01-album-light": "en",
+    "04-artist-light": "en",
+    "06-playlist-light": "en",
+    "06b-playlist-sorted-title-light": "en",
+    "02-album-queue-light": "en",
+    "05-artist-queue-light": "en",
+    "07-playlist-queue-light": "en",
+    "03-album-1100-light": "en",
+    "04-artist-1100-light": "en",
+    "06-playlist-1100-light": "en",
+    "01-album-dark": "en",
+    "04-artist-dark": "en",
+    "06-playlist-dark": "en",
+    "01-album-rtl": "ar",
+    "04-artist-rtl": "ar",
+    "06-playlist-rtl": "ar"
+  },
+  "ids": {
+    "album": 20,
+    "artist": 10,
+    "playlist": 2
+  },
+  "album": {
+    "cards": [
+      "DETAILS",
+      "IN YOUR PLAYLISTS"
+    ],
+    "cols": [
+      "#",
+      "TITLE",
+      "",
+      "PLAYS",
+      "TIME",
+      ""
+    ],
+    "foot": "Released 2023 · 2hollis\n11 tracks · 33:53",
+    "more": 1,
+    "infoW": 280
+  },
+  "albumSticky": {
+    "before": 60,
+    "after": 44,
+    "scrollerTop": 44,
+    "sticky": 0
+  },
+  "artist": {
+    "meta": "2 albums · 12 tracks · 37 min · 2023 · Electropop",
+    "sections": [
+      "ALBUMS · 2"
+    ],
+    "songs": 0,
+    "side": [
+      "IN YOUR LIBRARY"
+    ],
+    "rows": 12
+  },
+  "artistSortMenu": [
+    "Album",
+    "Title",
+    "Plays",
+    "Date added",
+    "Time"
+  ],
+  "playlist": {
+    "cards": [
+      "TOP ARTISTS",
+      "QUALITY MIX",
+      "YOUR LISTENING"
+    ],
+    "cols": [
+      "#",
+      "TITLE",
+      "ALBUM",
+      "ADDED",
+      "FAVORITE",
+      "PLAYS",
+      "TIME",
+      "MORE"
+    ],
+    "grip": true
+  },
+  "playlistSortMenu": [
+    "Custom order",
+    "Title",
+    "Artist",
+    "Album",
+    "Date added",
+    "Plays",
+    "Time"
+  ],
+  "playlistByTitle": {
+    "grip": false,
+    "titles": [
+      "Aggy",
+      "All I Need",
+      "Dark Mood Woods (Bong'a'Cave Mix V.2)",
+      "Human",
+      "I'm God",
+      "I'm God"
+    ]
+  },
+  "albumQueue": {
+    "narrow": true,
+    "infoW": 200
+  },
+  "artistQueue": {
+    "narrow": true,
+    "songCols": "none"
+  },
+  "playlistQueue": {
+    "narrow": true,
+    "cols": [
+      "#",
+      "TITLE",
+      "FAVORITE",
+      "PLAYS",
+      "TIME",
+      "MORE"
+    ]
+  }
+}

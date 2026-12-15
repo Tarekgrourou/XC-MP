@@ -1,7 +1,8 @@
 // Stage 2 bench (bench builds only). Drives the real All Music page through the DOM and reports:
 // scroll frame times, block fetch latency, jump-to-filled time, sort / filter worker time and input-to-paint.
 import { library } from "../library/client";
-import { navigate } from "../shell/nav";
+import { navigate, type PageId } from "../shell/nav";
+import { setPrefs } from "../prefs/prefs";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
@@ -84,7 +85,8 @@ function setFilter(value: string) {
 }
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
-export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums" | "artists" | "playlist"; playlistId?: number } = {}) {
+/** 1.1: "all-music" is Browse › Songs in its remembered view; songs-flat / songs-grouped pick the view. */
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist" | "artist" | "genre-albums" | "genre-songs" | "decade-albums" | "decade-songs"; playlistId?: number; artistId?: number; genre?: number; decade?: number; across?: number } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -107,17 +109,41 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums"
   };
 
   const ready = await client.ready;
-  navigate(opts.page ?? "all-music", opts.playlistId ? { playlistId: opts.playlistId } : undefined);
-  if (opts.page === "albums") {
+  // 1.1 Albums: always the Grid; `across` picks the cover size (3–7), none = fitted to the width as in 1.0
+  if (opts.page === "albums") setPrefs({ albumsView: "grid", albumsAcross: opts.across ?? null, albumsTipSeen: true });
+  if (opts.page === "songs-flat" || opts.page === "songs-grouped") {
+    const { updateBrowse } = await import("../pages/browse/browse-state");
+    updateBrowse({ tab: "songs", songsGrouped: opts.page === "songs-grouped" });
+    navigate("browse", { tab: "songs" });
+  }
+  // Stage D: time from navigation to the page's first painted rows (album extras, discography, all-tracks order)
+  // Stage E: genre / decade pages, Albums (grid, fitted) or Songs (grouped)
+  const groupPage = opts.page?.startsWith("genre-") || opts.page?.startsWith("decade-");
+  if (groupPage) {
+    const { updateBrowse } = await import("../pages/browse/browse-state");
+    updateBrowse({ groupView: opts.page!.endsWith("-songs") ? "songs" : "albums", songsGrouped: true, genreAlbumsSort: { key: "artist", dir: 1 }, decadeAlbumsSort: { key: "year", dir: 1 } });
+    setPrefs({ albumsAcross: null, albumsTipSeen: true });
+  }
+  const openT0 = performance.now();
+  if (opts.page === "artist") navigate("artist", { artistId: opts.artistId });
+  else if (opts.page?.startsWith("genre-")) navigate("genre", { genre: opts.genre ?? 0 });
+  else if (opts.page?.startsWith("decade-")) navigate("decade", { decade: opts.decade ?? -1 });
+  else if (!(opts.page === "songs-flat" || opts.page === "songs-grouped" || groupPage)) navigate((opts.page ?? "all-music") as PageId, opts.playlistId ? { playlistId: opts.playlistId } : undefined);
+  if (opts.page === "albums" || opts.page === "genre-albums" || opts.page === "decade-albums") {
     await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
     await frame();
   } else if (opts.page === "playlist") {
     await until(() => document.querySelectorAll(".pl-page .tm-row[id^=pl-row-]").length > 8, 20_000);
     await frame();
+  } else if (opts.page === "artist") {
+    // header, discography covers and the all-tracks table mounted (its rows render once scrolled into view)
+    await until(() => !!document.querySelector(".ar-table") && document.querySelectorAll(".ar-disc .al-card").length > 0, 20_000);
+    await frame();
   } else if (opts.page === "artists") {
     await until(() => document.querySelectorAll(".ar-row:not(.ar-row-skel)").length > 8, 20_000);
     await frame();
   } else await painted();
+  const openMs = +(performance.now() - openT0).toFixed(1);
   await sleep(500);
 
   // ---- scroll ----
@@ -128,9 +154,52 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "albums"
     await scrollPhase("steady 8,000 px/s", steady(8000, 4, -1)),
     await scrollPhase("5 flings (15,000 px/s, decaying)", flings(5)),
   ];
+  // Stage D: Sort on the detail pages (playlist / artist): each key, menu click → first rows painted in the new order
+  const sorts: { key: string; clickToPaintMs: number }[] = [];
+  if (opts.page === "playlist" || opts.page === "artist") {
+    const ws = $<HTMLElement>(".workspace")!;
+    ws.scrollTop = 0;
+    if (opts.page === "artist") $<HTMLElement>(".ar-table")!.scrollIntoView({ block: "start" });
+    await sleep(300);
+    const rowSel = opts.page === "playlist" ? ".pl-table .tm-row[id]" : ".ar-table .tm-row[id]";
+    const firstTitle = () => [...document.querySelectorAll<HTMLElement>(rowSel)].find((r) => r.id.endsWith("-row-0"))?.innerText ?? "";
+    const n = opts.page === "playlist" ? 7 : 5;
+    for (let k = 1; k <= n; k++) {
+      const key = k % n; // ends back on the first key (Custom order / Album)
+      $<HTMLElement>(opts.page === "playlist" ? ".pl-sort" : ".ar-sort")!.click();
+      await until(() => document.querySelectorAll(".xc-menu [role^=menuitem]").length >= n);
+      const item = document.querySelectorAll<HTMLElement>(".xc-menu [role^=menuitem]")[key];
+      const label = item.innerText.trim();
+      const before = firstTitle();
+      const t0 = performance.now();
+      item.click();
+      await until(() => firstTitle() !== before && !document.querySelector(`${rowSel.split(" ")[0]} .tm-skeleton`), 10_000).catch(() => {});
+      const t1 = await painted();
+      sorts.push({ key: label, clickToPaintMs: +(t1 - t0).toFixed(1) });
+      await sleep(200);
+    }
+  }
+  // Stage E: decade year jump row: click each year → its first album painted at the top
+  const years: { year: string; clickToPaintMs: number }[] = [];
+  if (opts.page === "decade-albums") {
+    const ws = $<HTMLElement>(".workspace")!;
+    ws.scrollTop = 0;
+    await sleep(300);
+    for (const b of [...document.querySelectorAll<HTMLButtonElement>(".gp-year:not(:disabled)")].reverse()) {
+      const t0 = performance.now();
+      b.click();
+      await until(() => b.getAttribute("aria-current") !== null, 5_000).catch(() => {});
+      // the grid has no table rows: wait for its covers' cards to be filled, then one painted frame
+      await until(() => !document.querySelector(".al-card-skel"), 10_000).catch(() => {});
+      await frame();
+      const t1 = performance.now();
+      years.push({ year: b.innerText, clickToPaintMs: +(t1 - t0).toFixed(1) });
+      await sleep(200);
+    }
+  }
   if (opts.only === "scroll") {
     po.disconnect();
-    const result = { env, scroll, only: "scroll", page: opts.page ?? "all-music" };
+    const result = { env, scroll, only: "scroll", page: opts.page ?? "all-music", openMs, sorts, years };
     (window as unknown as { __xcmpBenchResult: unknown }).__xcmpBenchResult = result;
     return result;
   }

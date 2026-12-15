@@ -9,7 +9,7 @@ import { useHealthText } from "./LibraryStates";
 import { MissingPopover } from "./MissingPopover";
 import { openSearch } from "./SearchPalette";
 import { t } from "../i18n";
-import { useLibraryStatus } from "../library/status";
+import { firstRunOf, useLibraryStatus } from "../library/status";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
 const appWindow = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
@@ -53,7 +53,7 @@ export function TitleBar({ mode, queueOpen, onToggleQueue }: Props) {
   const nav = useNav();
   const health = useHealthText(mode !== "dock");
   const status = useLibraryStatus();
-  const noLibrary = status.loaded && status.sources.length === 0; // S-01: search disabled
+  const noLibrary = firstRunOf(status); // S-01: search disabled
   const missing = status.sources.reduce((n, s) => n + s.missing, 0);
   const chipRef = useRef<HTMLButtonElement>(null);
   const [missingOpen, setMissingOpen] = useState(false);

@@ -4,7 +4,8 @@ import { t, type MessageKey } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
-export type PageId = "home" | "favorites" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "genres" | "history";
+/** "all-music" and "artists" are 1.0 routes: navigate() sends them to Browse › Songs / Artists (CR-02). */
+export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "playlists" | "genre" | "decade" | "genres" | "history";
 
 export interface AlbumGridPosition {
   anchor?: { id: number; index: number; offset: number; preview: boolean };
@@ -19,14 +20,23 @@ export interface NavEntry {
   albumGrid?: AlbumGridPosition;
   /** album page */
   albumId?: number;
+  /** Albums › Split: the album shown in the detail pane */
+  splitId?: number;
   /** artist page */
   artistId?: number;
   /** playlist page */
   playlistId?: number;
   /** playlist page: open with the name field in edit mode (new playlist, Rename) */
   rename?: boolean;
-  /** Favorites: overview | tracks | albums | artists */
+  /** Favorites: overview | loved · Browse: songs | artists | genres | decades */
   tab?: string;
+  /** Favorites › Loved & rated: the filter chip (all | loved | five | fourUp | rated | notRated) */
+  chip?: string;
+  /** genre page (0 = No genre tag) / decade page (-1 = Unknown year), CR-10 */
+  genre?: number;
+  decade?: number;
+  /** genre name as tagged, shown until the page has loaded */
+  narrowName?: string;
 }
 
 /** Pages record their state into their own entry while they are shown (no re-render). */
@@ -39,7 +49,7 @@ interface NavState {
   index: number;
 }
 
-const TOP: readonly PageId[] = ["home", "favorites", "all-music", "albums", "artists"];
+const TOP: readonly PageId[] = ["home", "favorites", "browse", "albums"];
 /** Settings › General › Open on start. */
 function startPage(): PageId {
   const p = getPrefs();
@@ -59,6 +69,8 @@ const emit = () => {
 
 /** `init` opens the page in a given state (e.g. All Music filtered); it always makes a new history entry. */
 export function navigate(page: PageId, init?: Omit<NavEntry, "page" | "scrollTop" | "focus">) {
+  if (page === "all-music") return navigate("browse", { tab: "songs", ...init });
+  if (page === "artists") return navigate("browse", { tab: "artists", ...init });
   if (state.stack[state.index].page === page && !init) return;
   const entry = page === "albums" && !init ? { ...lastAlbums, page } : { page, ...init };
   state = { stack: [...state.stack.slice(0, state.index + 1), entry], index: state.index + 1 };
@@ -112,12 +124,16 @@ export function installHistoryShortcuts() {
 const TITLE_KEYS: Record<PageId, MessageKey> = {
   home: "nav.home",
   favorites: "nav.favorites",
+  browse: "nav.browse",
   "all-music": "nav.allMusic",
   albums: "nav.albums",
   album: "nav.album",
   artists: "nav.artists",
   artist: "nav.artist",
+  genre: "group.genre",
+  decade: "group.decade",
   playlist: "nav.playlist",
+  playlists: "playlists.title",
   genres: "nav.genres",
   history: "nav.history",
 };

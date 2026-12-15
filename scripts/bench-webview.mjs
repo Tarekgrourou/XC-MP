@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 
 const PORT = 9333;
-// Options: --rates 1,4 (default) · --only scroll · --tag name (output bench-<rate>x[-tag].json)
+// Options: --rates 1,4 (default) · --only scroll · --across 3..7 (Albums grid) · --page playlist --playlist id · --page artist --artist id · --page genre-albums|genre-songs --genre id · --page decade-albums|decade-songs --decade year · --tag name (output bench-<rate>x[-tag].json)
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;
@@ -26,7 +26,12 @@ const outDir = resolve(root, arg("out", "docs/verification/stage-2"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const app = spawn(exe, [], {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
+  // its own WebView2 profile: with the installed XC-MP open, a shared profile ignores the debug port
+  env: {
+    ...process.env,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+    WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? resolve(process.env.XCMP_DB ? dirname(process.env.XCMP_DB) : outDir, "wv2-bench"),
+  },
   stdio: "ignore",
 });
 
@@ -91,7 +96,7 @@ try {
     }
     await cdp("Emulation.setCPUThrottlingRate", { rate });
     console.log(`bench ${rate}× …`);
-    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}), ...(arg("playlist", "") ? { playlistId: Number(arg("playlist", "")) } : {}) };
+    const opts = { ...(ONLY ? { only: ONLY } : {}), ...(PAGE ? { page: PAGE } : {}), ...(arg("playlist", "") ? { playlistId: Number(arg("playlist", "")) } : {}), ...(arg("artist", "") ? { artistId: Number(arg("artist", "")) } : {}), ...(arg("genre", "") ? { genre: Number(arg("genre", "")) } : {}), ...(arg("decade", "") ? { decade: Number(arg("decade", "")) } : {}), ...(arg("across", "") ? { across: Number(arg("across", "")) } : {}) };
     const result = await evaluate(`window.__xcmpRunBench(${JSON.stringify(opts)})`);
     result.cpuThrottle = `${rate}×`;
     const name = `bench-${rate}x${TAG ? `-${TAG}` : ""}.json`;

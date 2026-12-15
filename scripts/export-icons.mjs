@@ -1,33 +1,30 @@
-// Exports the 24×24 icon sprite from docs/design/ds-sprite.js into the app's icon system:
+// Exports the 1.1 icon sprite (docs/design/v1.1/icons/xcmp-icons-1.1.svg) into the app's icon system:
 //   src/assets/icons.svg   symbol sprite, injected once at startup
 //   src/ui/icon-names.ts   typed IconName union
-// REFINEMENT.md A-16: every stroked symbol is normalized to stroke-width 1.7 at the 24 viewBox.
-// Filled shapes (play, pause, prev, next, heartf, more, warn, grip) keep their fills.
+// 1.1: strokes stay as drawn (1.5 at the 24 grid). i-refresh was renamed i-rescan; the v1.0 alias is not exported.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const src = readFileSync(resolve(root, "docs/design/ds-sprite.js"), "utf8");
-const literal = src.match(/innerHTML = ("(?:[^"\\]|\\.)*");/);
-if (!literal) throw new Error("export-icons: sprite string not found in ds-sprite.js");
-const sprite = JSON.parse(literal[1]);
+const sprite = readFileSync(resolve(root, "docs/design/v1.1/icons/xcmp-icons-1.1.svg"), "utf8");
 
-const STROKE = "1.7";
+const STROKE = "1.5";
+const DROPPED = new Set(["i-refresh"]);
 const symbols = [...sprite.matchAll(/<symbol id="([^"]+)" viewBox="0 0 24 24">([\s\S]*?)<\/symbol>/g)];
 if (symbols.length === 0) throw new Error("export-icons: no symbols");
 
 const names = [];
-const out = symbols.map(([, id, body]) => {
+const out = [];
+for (const [, id, body] of symbols) {
+  if (DROPPED.has(id)) continue;
   const name = id.replace(/^i-/, "");
+  if (names.includes(name)) throw new Error(`export-icons: duplicate ${name}`);
   names.push(name);
-  const stroked = /stroke="currentColor"/.test(body);
-  const attrs = stroked ? ` stroke-width="${STROKE}"` : "";
-  return `<symbol id="xc-${name}" viewBox="0 0 24 24"${attrs}>${body.replace(/\s+stroke-width="[^"]*"/g, "")}</symbol>`;
-});
+  out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24">${body.trim()}</symbol>`);
+}
 
-// Addendum (5A, pending Tarek's confirmation): the All Music density segment draws three line glyphs inline
-// in the prototype (dmp50-workspace.js `dens`); they are not in ds-sprite. Same paths, sprite stroke rules.
+// Addendum (5A, kept in 1.1): the density segment draws three line glyphs that are not in the sprite.
 const ADDENDUM = [
   ["dens-compact", "M5 6h14M5 10h14M5 14h14M5 18h14"],
   ["dens-balanced", "M5 6.5h14M5 12h14M5 17.5h14"],
@@ -35,7 +32,7 @@ const ADDENDUM = [
 ];
 for (const [name, d] of ADDENDUM) {
   names.push(name);
-  out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24" stroke-width="${STROKE}"><path d="${d}" fill="none" stroke="currentColor" stroke-linecap="round"/></symbol>`);
+  out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${STROKE}" stroke-linecap="round"/></symbol>`);
 }
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="xc-sprite" aria-hidden="true"><defs>\n${out.join("\n")}\n</defs></svg>\n`;

@@ -1,0 +1,32 @@
+/* R4 Shelf (Shelf.tsx): stretching columns, flush end edge, "+N more" in the last column */
+.shelf-row {
+  display: grid;
+  column-gap: var(--space-300);
+  align-items: start;
+}
+.shelf-row > * {
+  min-inline-size: 0;
+}
+.shelf-more {
+  aspect-ratio: 1;
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+}
+.shelf-more .t-heading {
+  color: var(--text-primary);
+}
+.shelf-more:not(:disabled):hover {
+  background: var(--surface-hover-raised);
+}
+.shelf-more:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}

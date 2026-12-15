@@ -1,0 +1,60 @@
+{
+  "when": "2026-12-15T11:24:26.062Z",
+  "table": [
+    {
+      "check": "Track menu",
+      "where": "Album",
+      "ok": true,
+      "detail": "\"Remove from library…\" in a 10-item menu"
+    },
+    {
+      "check": "Track menu",
+      "where": "Playlist",
+      "ok": true,
+      "detail": "\"Remove from library…\" in a 12-item menu"
+    },
+    {
+      "check": "Track menu",
+      "where": "Artist",
+      "ok": true,
+      "detail": "\"Remove from library…\" in a 10-item menu"
+    },
+    {
+      "check": "Track menu",
+      "where": "Loved & rated",
+      "ok": true,
+      "detail": "\"Remove from library…\" in a 10-item menu"
+    },
+    {
+      "check": "Album-card menu",
+      "where": "Albums grid",
+      "ok": true,
+      "detail": "\"Remove album from library…\" in a 9-item menu"
+    },
+    {
+      "check": "Album-card menu",
+      "where": "Album More by",
+      "ok": true,
+      "detail": "\"Remove album from library…\" in a 9-item menu"
+    },
+    {
+      "check": "Album-card menu",
+      "where": "Artist discography",
+      "ok": true,
+      "detail": "\"Remove album from library…\" in a 9-item menu"
+    },
+    {
+      "check": "Playlist rename",
+      "where": "band name button",
+      "ok": true,
+      "detail": "field \"Playlist name\", title \"L2 rename check\", saved \"L2 rename check\""
+    },
+    {
+      "check": "Playlist description",
+      "where": "band ⋯ → Edit description",
+      "ok": true,
+      "detail": "field \"Playlist description\", shown \"Night drives, check\", saved \"Night drives, check\""
+    }
+  ],
+  "problems": []
+}

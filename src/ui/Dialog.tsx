@@ -30,6 +30,7 @@ export function Dialog({ title, onClose, children, actions, size = "sm" }: Props
       e.stopPropagation();
       onClose();
     } else if (e.key === "Tab") {
+      e.stopPropagation(); // a dialog opened from a dialog keeps its own focus trap
       const f = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
       if (!f.length) return;
       const i = f.indexOf(document.activeElement as HTMLElement);

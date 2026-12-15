@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import type { IconName } from "./icon-names";
 import "./menu.css";
+import "./rating.css";
 import { cssMs } from "./cssTime";
 
 export type MenuItem = {
@@ -29,7 +30,11 @@ export type MenuEntry =
   | MenuItem
   | { kind: "separator"; id: string }
   | { kind: "heading"; id: string; label: string }
-  | { kind: "note"; id: string; label: string };
+  | { kind: "note"; id: string; label: string }
+  | RateEntry;
+
+/** 1.1 CR-08 (G2 06): the inline Rate row. Hover a star and click; arrows move between stars, Enter sets, 1–5 / 0. */
+export type RateEntry = { kind: "rating"; id: string; label: string; value: number; mixed?: boolean; disabled?: boolean; onRate: (value: number) => void };
 
 export type MenuAnchor = { x: number; y: number } | { rect: DOMRect; align?: "start" | "end" };
 
@@ -73,7 +78,8 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
   const [active, setActive] = useState(-1);
   const [sub, setSub] = useState<{ index: number; rect: DOMRect } | null>(null);
   const [closing, setClosing] = useState(false);
-  const items = entries.map((e, i) => ({ e, i })).filter(({ e }) => (e.kind ?? "item") === "item" && !(e as { disabled?: boolean }).disabled);
+  const [rate, setRate] = useState<number | null>(null);
+  const items = entries.map((e, i) => ({ e, i })).filter(({ e }) => ((e.kind ?? "item") === "item" || e.kind === "rating") && !(e as { disabled?: boolean }).disabled);
 
   const close = useCallback(() => {
     setClosing(true);
@@ -107,8 +113,18 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
     };
   }, [close]);
 
+  const rateWith = (e: RateEntry, n: number) => {
+    if (e.disabled) return;
+    close();
+    e.onRate(n);
+  };
+
   const choose = (i: number) => {
     const e = entries[i];
+    if (e.kind === "rating") {
+      if (rate !== null) rateWith(e, rate);
+      return;
+    }
     if ((e.kind ?? "item") !== "item") return;
     const it = e as MenuItem;
     if (it.disabled) return;
@@ -126,11 +142,28 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
     const move = (d: number) => {
       if (!items.length) return;
       const next = items[(pos + d + items.length) % items.length].i;
+      setRate(null);
       setActive(next);
       ref.current?.querySelector<HTMLElement>(`[data-index="${next}"]`)?.focus();
     };
     const into = isRtl() ? "ArrowLeft" : "ArrowRight";
     const out = isRtl() ? "ArrowRight" : "ArrowLeft";
+    const rateRow = active >= 0 && entries[active].kind === "rating" ? (entries[active] as RateEntry) : null;
+    if (rateRow) {
+      // stars stay left-to-right (G2 06): → is up in both directions
+      const base = rate ?? (rateRow.mixed ? 0 : rateRow.value);
+      let handled = true;
+      if (ev.key === "ArrowRight") setRate(Math.min(5, base + 1));
+      else if (ev.key === "ArrowLeft") setRate(Math.max(1, base - 1));
+      else if ((ev.key === "Enter" || ev.key === " ") && rate !== null) rateWith(rateRow, rate);
+      else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key.length === 1 && "012345".includes(ev.key)) rateWith(rateRow, Number(ev.key));
+      else handled = false;
+      if (handled) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+    }
     if (ev.key === "ArrowDown") move(pos < 0 ? 1 : 1);
     else if (ev.key === "ArrowUp") move(pos < 0 ? 0 : -1);
     else if (ev.key === "Home") move(-pos);
@@ -160,6 +193,44 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
         if (kind === "separator") return <div key={e.id} className="xc-menu-sep" role="separator" />;
         if (kind === "heading") return <div key={e.id} className="xc-menu-heading t-caption">{(e as { label: string }).label}</div>;
         if (kind === "note") return <div key={e.id} className="xc-menu-note t-meta">{(e as { label: string }).label}</div>;
+        if (kind === "rating") {
+          const r = e as RateEntry;
+          const here = active === i;
+          const shown = here && rate !== null ? rate : r.mixed ? 0 : r.value;
+          return (
+            <div
+              key={r.id}
+              data-index={i}
+              role="menuitem"
+              aria-label={r.label}
+              aria-disabled={r.disabled || undefined}
+              tabIndex={-1}
+              className="xc-menu-item xc-menu-rate t-body"
+              data-active={here || undefined}
+              onMouseEnter={() => setActive(i)}
+              onMouseLeave={() => setRate(null)}
+              onFocus={() => setActive(i)}
+              onBlur={() => setRate(null)}
+            >
+              <span className="xc-menu-icon" />
+              <span className="xc-menu-label" dir="auto">{r.label}</span>
+              <span className="rt" data-preview={(here && rate !== null) || undefined} data-disabled={r.disabled || undefined} dir="ltr">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span
+                    key={n}
+                    className="rt-star"
+                    data-on={n <= shown || undefined}
+                    onMouseEnter={() => !r.disabled && setRate(n)}
+                    onClick={() => rateWith(r, n === r.value && !r.mixed ? 0 : n)}
+                  >
+                    <Icon name={n <= shown ? "star-f" : "star"} size="md" />
+                  </span>
+                ))}
+              </span>
+              <span className="xc-menu-shortcut t-meta" dir="ltr">1–5</span>
+            </div>
+          );
+        }
         const it = e as MenuItem;
         const role = it.checked !== undefined ? "menuitemcheckbox" : "menuitem";
         return (
@@ -177,7 +248,10 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
             data-sub={it.sub ? true : undefined}
             data-destructive={it.destructive || undefined}
             data-active={active === i || undefined}
-            onMouseEnter={() => setActive(i)}
+            onMouseEnter={() => {
+              setActive(i);
+              setRate(null);
+            }}
             onClick={() => choose(i)}
           >
             <span className="xc-menu-icon">{it.checked ? <Icon name="check" size="md" /> : it.icon ? <Icon name={it.icon} size="md" /> : null}</span>

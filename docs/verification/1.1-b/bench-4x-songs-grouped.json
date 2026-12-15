@@ -1,0 +1,352 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "hardwareConcurrency": 12,
+    "viewport": "1920×1079",
+    "devicePixelRatio": 1,
+    "density": "balanced",
+    "rowHeight": "36px"
+  },
+  "generation": {
+    "rows": 99946,
+    "generateMs": null,
+    "indexMs": null
+  },
+  "scroll": [
+    {
+      "name": "steady 1,000 px/s",
+      "frames": {
+        "n": 545,
+        "p50": 5.6,
+        "p95": 16.7,
+        "p99": 33.2,
+        "max": 50,
+        "mean": 7.34
+      },
+      "over16_7ms": "4.6 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1804
+    },
+    {
+      "name": "steady 3,000 px/s",
+      "frames": {
+        "n": 395,
+        "p50": 5.6,
+        "p95": 27.9,
+        "p99": 44.5,
+        "max": 77.9,
+        "mean": 10.14
+      },
+      "over16_7ms": "12.9 %",
+      "longAnimationFrames": 1,
+      "maxBlockingMs": 11,
+      "maxDomNodes": 1804
+    },
+    {
+      "name": "steady 8,000 px/s",
+      "frames": {
+        "n": 460,
+        "p50": 5.6,
+        "p95": 33.3,
+        "p99": 39,
+        "max": 50.1,
+        "mean": 8.7
+      },
+      "over16_7ms": "10.7 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1792
+    },
+    {
+      "name": "5 flings (15,000 px/s, decaying)",
+      "frames": {
+        "n": 1328,
+        "p50": 5.6,
+        "p95": 16.6,
+        "p99": 38.9,
+        "max": 77.9,
+        "mean": 7.01
+      },
+      "over16_7ms": "4.4 %",
+      "longAnimationFrames": 1,
+      "maxBlockingMs": 9.4,
+      "maxDomNodes": 1804
+    }
+  ],
+  "jumps": {
+    "count": 50,
+    "jumpToFilledMs": {
+      "n": 50,
+      "p50": 195.4,
+      "p95": 237.2,
+      "p99": 255.2,
+      "max": 255.2,
+      "mean": 193
+    },
+    "longAnimationFrames": 59
+  },
+  "fetch": {
+    "blocks": 87,
+    "roundTripMs": {
+      "n": 87,
+      "p50": 76.4,
+      "p95": 189.2,
+      "p99": 315.6,
+      "max": 315.6,
+      "mean": 107.56
+    },
+    "workerMs": {
+      "n": 87,
+      "p50": 76.4,
+      "p95": 189.2,
+      "p99": 315.6,
+      "max": 315.6,
+      "mean": 107.5
+    }
+  },
+  "sort": [
+    {
+      "column": "Title",
+      "pass": "asc (cold)",
+      "workerSortMs": 15.32,
+      "cached": false,
+      "clickToPaintMs": 179.6
+    },
+    {
+      "column": "Title",
+      "pass": "desc (cold)",
+      "workerSortMs": 11.96,
+      "cached": false,
+      "clickToPaintMs": 131.3
+    },
+    {
+      "column": "Title",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 105
+    },
+    {
+      "column": "Title",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 143.8
+    },
+    {
+      "column": "Artist",
+      "pass": "asc (cold)",
+      "workerSortMs": 12.83,
+      "cached": false,
+      "clickToPaintMs": 122.2
+    },
+    {
+      "column": "Artist",
+      "pass": "desc (cold)",
+      "workerSortMs": 14.28,
+      "cached": false,
+      "clickToPaintMs": 119.5
+    },
+    {
+      "column": "Artist",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 136.6
+    },
+    {
+      "column": "Artist",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 107.2
+    },
+    {
+      "column": "Album",
+      "pass": "asc (cold)",
+      "workerSortMs": 12.64,
+      "cached": false,
+      "clickToPaintMs": 119.1
+    },
+    {
+      "column": "Album",
+      "pass": "desc (cold)",
+      "workerSortMs": 12.63,
+      "cached": false,
+      "clickToPaintMs": 121.6
+    },
+    {
+      "column": "Album",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 125.7
+    },
+    {
+      "column": "Album",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 87.1
+    },
+    {
+      "column": "Year",
+      "pass": "asc (cold)",
+      "workerSortMs": 15,
+      "cached": false,
+      "clickToPaintMs": 109.5
+    },
+    {
+      "column": "Year",
+      "pass": "desc (cold)",
+      "workerSortMs": 14.4,
+      "cached": false,
+      "clickToPaintMs": 126.7
+    },
+    {
+      "column": "Year",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 126.4
+    },
+    {
+      "column": "Year",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 106.8
+    },
+    {
+      "column": "Format",
+      "pass": "asc (cold)",
+      "workerSortMs": 13.07,
+      "cached": false,
+      "clickToPaintMs": 125.7
+    },
+    {
+      "column": "Format",
+      "pass": "desc (cold)",
+      "workerSortMs": 16.49,
+      "cached": false,
+      "clickToPaintMs": 142.4
+    },
+    {
+      "column": "Format",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 114.8
+    },
+    {
+      "column": "Format",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 128.6
+    },
+    {
+      "column": "Time",
+      "pass": "asc (cold)",
+      "workerSortMs": 10.74,
+      "cached": false,
+      "clickToPaintMs": 142.8
+    },
+    {
+      "column": "Time",
+      "pass": "desc (cold)",
+      "workerSortMs": 14.72,
+      "cached": false,
+      "clickToPaintMs": 135.5
+    },
+    {
+      "column": "Time",
+      "pass": "asc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 126.9
+    },
+    {
+      "column": "Time",
+      "pass": "desc (cached)",
+      "workerSortMs": 0,
+      "cached": true,
+      "clickToPaintMs": 116.8
+    }
+  ],
+  "filter": [
+    {
+      "chars": 1,
+      "query": "l",
+      "matches": 88343,
+      "workerFilterMs": 2.66,
+      "keyToPaintMs": 98.3
+    },
+    {
+      "chars": 2,
+      "query": "la",
+      "matches": 26366,
+      "workerFilterMs": 1.31,
+      "keyToPaintMs": 46.3
+    },
+    {
+      "chars": 3,
+      "query": "lan",
+      "matches": 12951,
+      "workerFilterMs": 2.83,
+      "keyToPaintMs": 92.8
+    },
+    {
+      "chars": 4,
+      "query": "lant",
+      "matches": 6678,
+      "workerFilterMs": 2.16,
+      "keyToPaintMs": 66.9
+    },
+    {
+      "chars": 5,
+      "query": "lante",
+      "matches": 6678,
+      "workerFilterMs": 5.6,
+      "keyToPaintMs": 39.9
+    },
+    {
+      "chars": 6,
+      "query": "lanter",
+      "matches": 6678,
+      "workerFilterMs": 5.27,
+      "keyToPaintMs": 73.4
+    },
+    {
+      "chars": 7,
+      "query": "lantern",
+      "matches": 6678,
+      "workerFilterMs": 8.45,
+      "keyToPaintMs": 34.9
+    },
+    {
+      "chars": 8,
+      "query": "lantern ",
+      "matches": 6678,
+      "workerFilterMs": 6.81,
+      "keyToPaintMs": 39.2
+    },
+    {
+      "chars": 9,
+      "query": "lantern w",
+      "matches": 2716,
+      "workerFilterMs": 7.62,
+      "keyToPaintMs": 61.9
+    },
+    {
+      "chars": 10,
+      "query": "lantern we",
+      "matches": 560,
+      "workerFilterMs": 6.66,
+      "keyToPaintMs": 72.3
+    }
+  ],
+  "mainHeapMB": 10.7,
+  "cpuThrottle": "4×"
+}

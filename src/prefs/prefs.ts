@@ -11,8 +11,8 @@ export type Density = (typeof TOKENS.densities)[number];
 export type ArtRadius = (typeof TOKENS.artRadius)[number];
 export type Lang = "en" | "ar";
 export type PanelTab = "queue" | "info" | "lyrics";
-export type StartPage = "home" | "last" | "all-music";
-export type TopPage = "home" | "favorites" | "all-music" | "albums" | "artists";
+export type StartPage = "home" | "last" | "browse";
+export type TopPage = "home" | "favorites" | "browse" | "albums";
 export type ReplayGain = "off" | "track" | "album";
 export type QueueEnd = "stop" | "repeat";
 export type DirMode = "auto" | "ltr" | "rtl";
@@ -36,11 +36,25 @@ export interface Prefs {
   outputId: string | null;
   /** All Music columns, widths, sort and saved views; validated by pages/all-music-view.ts. */
   allMusic: unknown;
-  /** Albums page: sort, direction, format and source filters */
+  /** Browse (1.1): last tab, each tab's view and sort (browse-state.ts validates it) */
+  browse: unknown;
+  /** Albums page: sort, direction, Quality (CR-03 classes) and source filters */
   albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
   albumsDir: 1 | -1;
-  albumsFormat: "all" | "flac" | "hiRes" | "lossy";
+  albumsFormat: "all" | "lossless" | "hiRes" | "lossy";
   albumsSource: number | null;
+  /** Albums (CR-05): Grid · List · Split; covers across in Grid (3–7, null = fit the width); the Ctrl + scroll tip
+   * was seen; List's optional columns */
+  albumsView: "grid" | "list" | "split";
+  albumsAcross: number | null;
+  albumsTipSeen: boolean;
+  /** 1.1 (CR-08): the first rating ever showed the "Show Rating column" toast */
+  ratingTipSeen: boolean;
+  /** Favorites › Play favorites › From (CR-17): remembered */
+  favFrom: "loved" | "lovedFourUp" | "five";
+  albumsListCols: ("plays" | "added" | "genre" | "source")[];
+  /** Playlists page (CR-06) */
+  playlistsSort: "lastPlayed" | "name" | "created";
   /** Artists page: sort and direction */
   artistsSort: "name" | "plays" | "recent" | "added";
   artistsDir: 1 | -1;
@@ -63,7 +77,19 @@ export interface Prefs {
   lmArtLast: boolean;
   /** Mini player window: always on top. */
   miniTop: boolean;
+  /** Settings › General (CR-14): Close button, tray icon, taskbar thumbnail buttons, launch at sign-in (Start
+   *  minimized = that launch opens to the tray), sleep timer default length (min) and fade at the end. */
+  closeButton: "tray" | "quit";
+  trayIcon: boolean;
+  thumbButtons: boolean;
+  signIn: boolean;
+  startMinimized: boolean;
+  sleepMin: number;
+  sleepFade: boolean;
 }
+
+/** Sleep timer lengths, minutes (tray menu and Settings › General › Default length). */
+export const SLEEP_LENGTHS = [15, 30, 45, 60, 90, 120];
 
 const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced", artRadius: "6", lang: "en",
   sidebarW: PANEL_LIMITS.sidebar.def,
@@ -74,10 +100,18 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   muted: false,
   outputId: null,
   allMusic: null,
+  browse: null,
   albumsSort: "artist",
   albumsDir: 1,
   albumsFormat: "all",
   albumsSource: null,
+  albumsView: "grid",
+  albumsAcross: null,
+  albumsTipSeen: false,
+  ratingTipSeen: false,
+  favFrom: "loved",
+  albumsListCols: [],
+  playlistsSort: "lastPlayed",
   artistsSort: "name",
   artistsDir: 1,
   openOn: "home",
@@ -92,6 +126,13 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   lmLast: "fs",
   lmArtLast: true,
   miniTop: true,
+  closeButton: "tray",
+  trayIcon: true,
+  thumbButtons: true,
+  signIn: false,
+  startMinimized: false,
+  sleepMin: 30,
+  sleepFade: true,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -126,14 +167,24 @@ function sanitize(p: Partial<Prefs>): Prefs {
     muted: typeof p.muted === "boolean" ? p.muted : DEFAULTS.muted,
     outputId: typeof p.outputId === "string" ? p.outputId : null,
     allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
+    browse: p.browse && typeof p.browse === "object" ? p.browse : null,
     albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
     albumsDir: p.albumsDir === -1 ? -1 : 1,
-    albumsFormat: pick(p.albumsFormat, ["all", "flac", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
+    // 1.0 "flac" is Lossless now (CR-03 classes)
+    albumsFormat: pick((p.albumsFormat as string) === "flac" ? "lossless" : p.albumsFormat, ["all", "lossless", "hiRes", "lossy"] as const, DEFAULTS.albumsFormat),
     albumsSource: typeof p.albumsSource === "number" ? p.albumsSource : null,
+    albumsView: pick(p.albumsView, ["grid", "list", "split"] as const, DEFAULTS.albumsView),
+    albumsAcross: typeof p.albumsAcross === "number" && p.albumsAcross >= 3 && p.albumsAcross <= 7 ? Math.round(p.albumsAcross) : null,
+    albumsTipSeen: p.albumsTipSeen === true,
+    ratingTipSeen: p.ratingTipSeen === true,
+    favFrom: p.favFrom === "lovedFourUp" || p.favFrom === "five" ? p.favFrom : "loved",
+    albumsListCols: Array.isArray(p.albumsListCols) ? (["plays", "added", "genre", "source"] as const).filter((c) => (p.albumsListCols as unknown[]).includes(c)) : [],
+    playlistsSort: pick(p.playlistsSort, ["lastPlayed", "name", "created"] as const, DEFAULTS.playlistsSort),
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
     artistsDir: p.artistsDir === -1 ? -1 : 1,
-    openOn: pick(p.openOn, ["home", "last", "all-music"] as const, DEFAULTS.openOn),
-    lastPage: pick(p.lastPage, ["home", "favorites", "all-music", "albums", "artists"] as const, DEFAULTS.lastPage),
+    // 1.0 "all-music" / "artists" pages live in Browse now
+    openOn: pick((p.openOn as string) === "all-music" ? "browse" : p.openOn, ["home", "last", "browse"] as const, DEFAULTS.openOn),
+    lastPage: pick(["all-music", "artists"].includes(p.lastPage as string) ? "browse" : p.lastPage, ["home", "favorites", "browse", "albums"] as const, DEFAULTS.lastPage),
     replayGain: pick(p.replayGain, ["off", "track", "album"] as const, DEFAULTS.replayGain),
     queueEnd: pick(p.queueEnd, ["stop", "repeat"] as const, DEFAULTS.queueEnd),
     hideUnavailable: typeof p.hideUnavailable === "boolean" ? p.hideUnavailable : DEFAULTS.hideUnavailable,
@@ -144,6 +195,13 @@ function sanitize(p: Partial<Prefs>): Prefs {
     lmLast: pick(p.lmLast, ["fs", "mini"] as const, DEFAULTS.lmLast),
     lmArtLast: typeof p.lmArtLast === "boolean" ? p.lmArtLast : DEFAULTS.lmArtLast,
     miniTop: typeof p.miniTop === "boolean" ? p.miniTop : DEFAULTS.miniTop,
+    closeButton: pick(p.closeButton, ["tray", "quit"] as const, DEFAULTS.closeButton),
+    trayIcon: typeof p.trayIcon === "boolean" ? p.trayIcon : DEFAULTS.trayIcon,
+    thumbButtons: typeof p.thumbButtons === "boolean" ? p.thumbButtons : DEFAULTS.thumbButtons,
+    signIn: typeof p.signIn === "boolean" ? p.signIn : DEFAULTS.signIn,
+    startMinimized: typeof p.startMinimized === "boolean" ? p.startMinimized : DEFAULTS.startMinimized,
+    sleepMin: SLEEP_LENGTHS.includes(p.sleepMin as number) ? (p.sleepMin as number) : DEFAULTS.sleepMin,
+    sleepFade: typeof p.sleepFade === "boolean" ? p.sleepFade : DEFAULTS.sleepFade,
   };
 }
 

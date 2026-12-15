@@ -1,69 +1,122 @@
-/* Screen 08 Favorites. Collection header (INTERACTION-PATTERNS § Headers): mosaic 160 (2 × 2), caption eyebrow,
-   title-1, one meta line, actions under the meta. Bottom-aligned like the album and artist headers (2026-12-02). */
-.fv-head {
+/* Favorites (1.1 CR-17, G6 01–04). The R2 header band (detail.css) + the R1 command bar; Overview: Top rated full
+   width, Recently loved tiles, Loved artists; Loved & rated: 56 px table. */
+/* ---------- Overview ---------- */
+.fv-overview {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-600);
+  flex-direction: column;
+  gap: var(--gap-section);
 }
+
 .fv-mosaic {
-  flex: none;
-  inline-size: var(--mosaic-art);
-  block-size: var(--mosaic-art);
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   border-radius: var(--art-radius);
   overflow: hidden;
-  background: var(--surface-raised);
+  background: var(--surface-panel);
 }
 .fv-mosaic .xc-art {
   border-radius: 0;
-}
-.fv-head-text {
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-100);
 }
 .fv-eyebrow {
   color: var(--text-muted);
   letter-spacing: var(--type-caption-tracking);
   text-transform: var(--type-caption-transform);
 }
-.fv-title {
+.fv-from .xc-btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+}
+.fv-from-k {
+  color: var(--text-muted);
+}
+.fv-chev {
+  margin-inline-start: var(--space-050);
+}
+
+/* Top rated: 48 px rows */
+.fv-toprated {
+  min-inline-size: 0;
+}
+/* Recently loved: one row of cover tiles */
+.fv-tiles {
   margin: 0;
-}
-.fv-meta {
-  margin: 0 0 var(--space-200);
-  color: var(--text-secondary);
-}
-
-.fv-tabs {
-  margin-block: var(--space-500) var(--space-400);
-}
-
-/* The library pages inside a tab: no second page padding or entry fade. */
-.fv-panel > .page {
   padding: 0;
-  animation: none;
+  list-style: none;
 }
-
-.fv-overview {
+.fv-tile {
+  inline-size: 100%;
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-600);
+  align-items: stretch;
+  gap: var(--space-050);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: default;
 }
+.fv-tile-art {
+  margin-block-end: var(--space-150);
+}
+.fv-tile:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+  border-radius: var(--radius-md);
+}
+.fv-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Loved artists: monograms, "n loved" */
 .fv-artists {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--home-rot-min), 1fr));
-  gap: var(--space-100) var(--space-400);
+  grid-template-columns: repeat(auto-fill, minmax(var(--art-md), 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  overflow: hidden;
+  gap: 0 var(--space-400);
+}
+.fv-artist {
+  inline-size: 100%;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-100);
+  padding: var(--space-100);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  cursor: default;
+}
+.fv-artist-text {
+  max-inline-size: 100%;
+  align-items: center;
+}
+.fv-artist .ar-avatar {
+  inline-size: var(--art-sm);
+  block-size: var(--art-sm);
+  margin-block-end: var(--space-100);
+  font-size: var(--type-heading-size);
+}
+.fv-artist:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}.fv-nomatch {
+  padding-block: var(--space-600);
 }
 
-/* Scoped empty state: heading, one sentence, one action. */
+/* Nothing loved or rated: heart glyph, heading, one sentence, one action. */
 .fv-empty {
   display: flex;
   flex-direction: column;
@@ -73,4 +126,206 @@
 }
 .fv-empty p {
   margin: 0;
+}
+.fv-empty-glyph {
+  color: var(--text-muted);
+}
+
+/* ---------- Habits (G6 05–06) ---------- */
+.hb-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+}
+.hb-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-400);
+}
+.hb-bar .xc-seg {
+  flex: none;
+}
+.hb-range {
+  margin-inline-start: auto;
+}
+.hb-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+}
+.hb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-400);
+}
+.hb-page[data-narrow] .hb-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hb-stat,
+.hb-card {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  padding: var(--space-400);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
+}
+.hb-value {
+  margin-block: var(--space-050);
+}
+.hb-card {
+  gap: var(--space-300);
+}
+.hb-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  min-block-size: var(--control-sm);
+}
+.hb-card-head h2 {
+  margin: 0;
+}
+.hb-actions {
+  display: flex;
+  gap: var(--space-200);
+  margin-inline-start: auto;
+}
+.hb-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-400);
+}
+.hb-page[data-narrow] .hb-when {
+  grid-column: 1 / -1;
+}
+/* G6 06: Top artists beside Top genres, then Top albums */
+.hb-page[data-narrow] .hb-genres-card {
+  order: 2;
+}
+.hb-page[data-narrow] .hb-albums-card {
+  order: 3;
+}
+
+/* When you listen: 7 × 24, ink opacity by plays; empty hours in a raised tint */
+.hb-heat {
+  max-inline-size: calc(var(--home-group-min) + var(--space-1000) * 4);
+  display: grid;
+  /* one grid for all rows: the day column fits the longest weekday name (Arabic names are longer) */
+  grid-template-columns: max-content repeat(24, minmax(0, 1fr));
+  gap: var(--space-050);
+  align-items: center;
+}
+.hb-heat-row {
+  display: contents;
+}
+.hb-day {
+  white-space: nowrap;
+}
+.hb-cell {
+  aspect-ratio: 1;
+  border-radius: var(--radius-xs);
+  background: var(--text-primary);
+  opacity: calc(0.12 + var(--hb-o) * 0.88);
+}
+.hb-cell[data-zero] {
+  background: var(--surface-raised);
+  opacity: 1;
+}
+.hb-hour {
+  overflow: visible;
+  white-space: nowrap;
+}
+.hb-note {
+  margin: 0;
+}
+
+/* Top artists / genres: name · bar · plays */
+.hb-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hb-bar-row {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) var(--col-added-w);
+  align-items: center;
+  gap: var(--space-300);
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-100);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+.hb-bar-row:hover {
+  background: var(--surface-hover);
+}
+.hb-bar-row:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.hb-bar-row .ar-avatar {
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+  font-size: var(--type-caption-size);
+}
+.hb-tag {
+  color: var(--text-muted);
+}
+.hb-track {
+  block-size: var(--space-100);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+.hb-track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+}
+.hb-n {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Top albums: covers */
+.hb-albums {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-300);
+}
+
+/* Loved, not played in 90 days */
+.hb-forgotten {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--home-group-min) * 0.6), 1fr));
+  gap: var(--space-300) var(--space-400);
+}
+.hb-f-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  min-inline-size: 0;
+}
+.hb-foot {
+  margin: 0;
+}
+
+/* R7 title lines with eq bars */
+.fv-line {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
 }
