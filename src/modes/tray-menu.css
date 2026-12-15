@@ -1,0 +1,215 @@
+/* 1.2 CR-20 · M3 Controls menu (E8 screens 4–6). Its own transparent window: the panels sit inside a margin that
+   holds their shadow (desktop.rs MENU_MARGIN = space-800). Menu 288 wide (tray-menu-w), padding 8, radius 10
+   (radius-xl), rows 28 (control-sm) with radius 6, icons 16 (transport: control icons), surface.overlay, elev-3.
+   11 px text in the spec maps to type.meta (12, nearest role). Follows the app theme (D-07). */
+:root[data-tray],
+:root[data-tray] body {
+  background: transparent;
+  overflow: hidden;
+}
+.trm-root {
+  position: fixed;
+  inset: 0;
+  user-select: none;
+}
+.trm-panel {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-200);
+  border-radius: var(--radius-xl);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: var(--elev-3);
+}
+.trm-menu {
+  inline-size: var(--tray-menu-w);
+}
+.trm-sub {
+  min-inline-size: var(--menu-w-min);
+}
+
+/* header: cover 56 · title / artist · album · ♥ ; 10 between header blocks */
+.trm-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-250);
+}
+.trm-cover {
+  flex: none;
+  inline-size: calc(var(--art-sm) + var(--space-100));
+  block-size: calc(var(--art-sm) + var(--space-100));
+  padding: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.trm-cover .xc-art {
+  block-size: 100%;
+  border-radius: var(--radius-md);
+}
+.trm-nothing-art {
+  color: var(--text-muted);
+}
+.trm-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-050);
+}
+.trm-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.trm-sub-line {
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-align: start;
+}
+.trm-warn {
+  color: var(--status-warning);
+}
+.trm-love {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* elapsed · 3 px bar (track: space-100) · −remaining; tabular numbers */
+.trm-progress,
+.trm-volume {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-200);
+  margin-block-start: var(--space-250);
+}
+.trm-time,
+.trm-vol-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trm-vol-value {
+  min-inline-size: var(--control-md);
+  text-align: end;
+}
+/* paused: the bar is grey; can't play: amber */
+.trm-progress[data-paused] .xc-slider-fill {
+  background: var(--text-muted);
+}
+.trm-progress[data-warn] .xc-slider-fill {
+  background: var(--status-warning);
+}
+
+/* transport: Shuffle · Previous · Play (40 ink circle) · Next · Repeat; on = accent + dot (IconButton pressed) */
+.trm-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--space-200);
+  margin-block-start: var(--space-250);
+}
+
+.trm-sep {
+  block-size: var(--border-1);
+  margin-block: var(--space-100);
+  background: var(--divider);
+  flex: none;
+}
+.trm-progress + .trm-transport + .trm-volume + .trm-sep {
+  margin-block-start: var(--space-250);
+}
+
+/* rows: 28 tall, radius 6, icon 16; hover raised-like fill, pressed darker, disabled muted */
+.trm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-250);
+  block-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+  flex: none;
+}
+.trm-row:hover:not(:disabled),
+.trm-row[data-open] {
+  background: var(--surface-hover);
+}
+.trm-row:active:not(:disabled) {
+  background: var(--surface-pressed);
+}
+.trm-row:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+.trm-row > .icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+.trm-row-label {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trm-row-value {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 50%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+.trm-chev {
+  flex: none;
+  color: var(--text-muted);
+}
+
+/* sleep submenu: the running timer, then a radio list (dot = accent) */
+.trm-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-250);
+  padding: var(--space-150) var(--space-200);
+}
+.trm-timer-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
+  border-radius: var(--radius-full);
+  background: var(--surface-selected);
+  color: var(--accent);
+}
+.trm-timer-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.trm-muted {
+  color: var(--text-secondary);
+}
+.trm-dot {
+  flex: none;
+  inline-size: var(--icon-md);
+  display: grid;
+  place-items: center;
+}
+.trm-radio[aria-checked="true"] .trm-dot::before {
+  content: "";
+  inline-size: var(--space-150);
+  block-size: var(--space-150);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}

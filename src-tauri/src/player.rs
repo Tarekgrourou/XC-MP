@@ -57,6 +57,9 @@ pub struct QueueView {
 /// UI events (the Tauri layer emits them).
 pub enum UiEvent {
     State(PlayerState),
+    /// Sleep timer "End of track / album / queue" stopped playback (1.2 CR-20). `resume_next`: the next track is
+    /// still there (track / album): the player loads it paused.
+    StopReached { resume_next: bool },
     QueueChanged,
     OutputLost(String),
     OutputRestored(String),
@@ -182,8 +185,21 @@ fn read_rg_tags(path: &Path, mode: ReplayGainMode) -> Option<RgTags> {
     })
 }
 
+/// Sleep timer "End of track / album / queue" (1.2 CR-20): where playback stops.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum StopAfter {
+    #[default]
+    None,
+    Track,
+    Album,
+    Queue,
+}
+
 struct Shared {
     queue: Mutex<Queue>,
+    stop_after: Mutex<StopAfter>,
+    /// the look-ahead was refused because of `stop_after`: the engine ends after the current track
+    stop_fired: Mutex<bool>,
     resolver: Resolver,
     lib: Arc<Library>,
     db_path: PathBuf,
@@ -192,6 +208,31 @@ struct Shared {
     shown_formats: Mutex<HashSet<String>>,
     session_dirty: Mutex<bool>,
     ui: Box<dyn Fn(UiEvent) + Send + Sync>,
+}
+
+/// Does playback stop after play instance `seq` (sleep timer end-of modes)?
+fn stops_after(s: &Shared, q: &mut Queue, seq: u64) -> bool {
+    let playable = |id| s.resolver.playable(id);
+    match *s.stop_after.lock().unwrap() {
+        StopAfter::None => false,
+        StopAfter::Track => true,
+        StopAfter::Album => {
+            let (Some(cur), Some(next)) = (q.track_of(seq), q.peek_after(seq, &playable)) else { return true };
+            let rows = s.rows(&[cur, next]);
+            let album = |id: i64| rows.iter().find(|r| r.id == id).and_then(|r| r.album_id);
+            album(cur).is_none() || album(cur) != album(next)
+        }
+        // the queue's own end: repeat and "Repeat queue" do not carry on past it
+        StopAfter::Queue => {
+            let (r, w) = (q.repeat, q.wrap_at_end);
+            q.repeat = Repeat::Off;
+            q.wrap_at_end = false;
+            let next = q.peek_after(seq, &playable);
+            q.repeat = r;
+            q.wrap_at_end = w;
+            next.is_none()
+        }
+    }
 }
 
 impl Shared {
@@ -213,6 +254,11 @@ impl Feed for QueueFeed {
     fn next_after(&self, seq: u64) -> Option<PlayItem> {
         let s = &self.0;
         let mut q = s.queue.lock().unwrap();
+        let stop = stops_after(s, &mut q, seq);
+        *s.stop_fired.lock().unwrap() = stop;
+        if stop {
+            return None;
+        }
         let prev = q.track_of(seq);
         let (new_seq, id) = q.next_after(seq, &|id| s.resolver.playable(id))?;
         let following = q.peek_after(new_seq, &|id| s.resolver.playable(id));
@@ -244,6 +290,8 @@ impl Player {
         let conn = db::open_reader(&db_path)?;
         let s = Arc::new(Shared {
             queue: Mutex::new(Queue::new()),
+            stop_after: Mutex::new(StopAfter::None),
+            stop_fired: Mutex::new(false),
             resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()) },
             lib,
             db_path,
@@ -428,6 +476,37 @@ impl Player {
         let reload = self.s.queue.lock().unwrap().set_repeat(r);
         self.changed(reload);
     }
+    /// Sleep timer end-of modes (1.2 CR-20). The engine asks for its look-ahead again.
+    pub fn set_stop_after(&self, m: StopAfter) {
+        *self.s.stop_after.lock().unwrap() = m;
+        *self.s.stop_fired.lock().unwrap() = false;
+        self.engine.reload();
+    }
+    pub fn stop_after(&self) -> StopAfter {
+        *self.s.stop_after.lock().unwrap()
+    }
+    /// The playing track is the last one before the stop point (the sleep fade starts in it).
+    pub fn ends_with_current(&self) -> bool {
+        let mut q = self.s.queue.lock().unwrap();
+        let Some(seq) = q.now.map(|n| n.seq) else { return false };
+        stops_after(&self.s, &mut q, seq)
+    }
+    /// Position and length of the playing track (ms), while playing.
+    pub fn playing_times(&self) -> Option<(u64, u64)> {
+        self.s.last_status.lock().unwrap().as_ref().filter(|st| st.state == State::Playing).map(|st| (st.position_ms, st.duration_ms))
+    }
+    /// After a track / album stop: the next track waits, paused at its start (Play carries on from there).
+    pub fn resume_after_stop(&self) {
+        let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
+        match now {
+            Some(n) => self.start_now(n, 0, true),
+            None => {
+                self.s.queue.lock().unwrap().ended();
+                self.engine.stop();
+            }
+        }
+        self.changed(false);
+    }
     pub fn set_queue_end_wrap(&self, on: bool) {
         let reload = self.s.queue.lock().unwrap().set_wrap_at_end(on);
         self.changed(reload);
@@ -601,6 +680,16 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
             }
         }
         Event::Ended => {
+            let fired = std::mem::take(&mut *s.stop_fired.lock().unwrap());
+            if fired {
+                let mode = std::mem::take(&mut *s.stop_after.lock().unwrap());
+                // track / album: the queue keeps its place; Player::resume_after_stop loads the next one paused
+                if matches!(mode, StopAfter::Track | StopAfter::Album) {
+                    (s.ui)(UiEvent::StopReached { resume_next: true });
+                    return;
+                }
+                (s.ui)(UiEvent::StopReached { resume_next: false });
+            }
             s.queue.lock().unwrap().ended();
             *s.session_dirty.lock().unwrap() = true;
             (s.ui)(UiEvent::QueueChanged);
