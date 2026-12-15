@@ -86,6 +86,8 @@ export interface Prefs {
   startMinimized: boolean;
   sleepMin: number;
   sleepFade: boolean;
+  /** Sidebar Pinned grid (CR-19): header ⋯ Show all (true) / Show two rows (false). */
+  pinsAll: boolean;
 }
 
 /** Sleep timer lengths, minutes (tray menu and Settings › General › Default length). */
@@ -133,6 +135,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   startMinimized: false,
   sleepMin: 30,
   sleepFade: true,
+  pinsAll: false,
 };
 const CACHE_KEY = "xcmp.prefs";
 const STORE_FILE = "prefs.json";
@@ -202,6 +205,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     startMinimized: typeof p.startMinimized === "boolean" ? p.startMinimized : DEFAULTS.startMinimized,
     sleepMin: SLEEP_LENGTHS.includes(p.sleepMin as number) ? (p.sleepMin as number) : DEFAULTS.sleepMin,
     sleepFade: typeof p.sleepFade === "boolean" ? p.sleepFade : DEFAULTS.sleepFade,
+    pinsAll: p.pinsAll === true,
   };
 }
 
