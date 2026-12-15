@@ -238,7 +238,7 @@ export function HabitsTab() {
             <ul className="hb-forgotten">
               {h.forgotten.map((r) => (
                 <li key={r.id} className="hb-f-row">
-                  <span className="fv-top-art">{r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}</span>
+                  <span className="hb-f-art">{r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : <CoverPlaceholder />}</span>
                   <span className="ho-line-text">
                     <span className="t-body-strong ho-ellipsis" dir="auto">
                       {r.title}

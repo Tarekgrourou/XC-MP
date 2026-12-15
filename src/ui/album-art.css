@@ -1,0 +1,66 @@
+/* Album artwork (AlbumArt, used on every page and in the shell) and missing cover B. Moved out of albums.css in L5:
+   the cover thresholds are container-query sizes from v1.1 GRAPHICS.md, and a var() can't sit in a query. */
+.xc-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  inline-size: 100%;
+  border-radius: var(--art-radius);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  overflow: hidden;
+  /* missing cover B switches on the tile's own size */
+  container-type: inline-size;
+}
+.xc-art::after {
+  /* artwork edge (elev-art): drawn over the image */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--elev-art);
+  pointer-events: none;
+}
+.xc-art img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  /* the user's art is shown whole: non-square covers sit on surface.raised, never cropped */
+  object-fit: contain;
+}
+.xc-art[data-state="loading"] img {
+  opacity: 0;
+}
+.xc-art-ph {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+/* missing cover B (v1.1 GRAPHICS.md): note glyph 16 up to 48 px tiles, 24 up to 96; title letter from 96 */
+.xc-art-ph .xc-art-note {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+.xc-art-letter {
+  display: none;
+  font-size: 34cqi;
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--text-muted);
+}
+@container (width > 48px) {
+  .xc-art-ph .xc-art-note {
+    inline-size: var(--icon-xl);
+    block-size: var(--icon-xl);
+  }
+}
+@container (width >= 96px) {
+  .xc-art-ph[data-letter] .xc-art-letter {
+    display: block;
+  }
+  .xc-art-ph[data-letter] .xc-art-note {
+    display: none;
+  }
+}

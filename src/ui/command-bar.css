@@ -2,7 +2,8 @@
    place: header → bar --gap-header-bar, bar → content --gap-bar-content. It scrolls away with the page
    (not sticky, Tarek 2026-12-11); table heads and letter rails stick at the workspace top instead. */
 
-.ph {
+/* the page header's own margin (shell.css) would collapse with the bar's and win: 16 instead of --gap-header-bar */
+.page-header.ph {
   margin-block-end: 0;
 }
 

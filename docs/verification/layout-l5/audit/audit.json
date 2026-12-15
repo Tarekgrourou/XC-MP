@@ -1,0 +1,4626 @@
+[
+  {
+    "page": "home",
+    "variant": "1920q",
+    "file": "home-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header",
+      "h": 44
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "page-header",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "ho-hero",
+        "top": 84,
+        "h": 207
+      },
+      {
+        "el": "ho-section",
+        "top": 323,
+        "h": 274
+      },
+      {
+        "el": "ho-section",
+        "top": 629,
+        "h": 274
+      },
+      {
+        "el": "ho-section",
+        "top": 935,
+        "h": 256
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header → ho-hero",
+        "px": 24
+      },
+      {
+        "between": "ho-hero → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "New in library",
+        "px": 12
+      },
+      {
+        "title": "Rediscover",
+        "px": 12
+      },
+      {
+        "title": "Heavy rotation",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-songs",
+    "variant": "1920q",
+    "file": "browse-songs-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "tm-table",
+        "top": 144,
+        "h": 225660
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → tm-table",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-artists",
+    "variant": "1920q",
+    "file": "browse-artists-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 60604
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-genres",
+    "variant": "1920q",
+    "target": "S1",
+    "file": "browse-genres-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 59087
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-decades",
+    "variant": "1920q",
+    "target": "S2",
+    "file": "browse-decades-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 2360
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-grid",
+    "variant": "1920q",
+    "file": "albums-grid-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 15232
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-list",
+    "variant": "1920q",
+    "file": "albums-list-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 20932
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-split",
+    "variant": "1920q",
+    "file": "albums-split-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-split",
+        "top": 144,
+        "h": 792
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-split",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "He Has Left Us Alone, but Sh",
+        "px": 4
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlists",
+    "variant": "1920q",
+    "file": "playlists-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "pls-grid",
+        "top": 144,
+        "h": 248
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → pls-grid",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "album",
+    "variant": "1920q",
+    "target": "S3",
+    "file": "album-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 514
+      },
+      {
+        "el": "section",
+        "top": 754,
+        "h": 258
+      },
+      {
+        "el": "dh-about",
+        "top": 1044,
+        "h": 246
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "More by The Beach Boys",
+        "px": 0
+      },
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "Details",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "artist",
+    "variant": "1920q",
+    "target": "S4",
+    "file": "artist-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "section",
+        "top": 208,
+        "h": 304
+      },
+      {
+        "el": "section",
+        "top": 544,
+        "h": 762
+      },
+      {
+        "el": "section",
+        "top": 1338,
+        "h": 7956
+      },
+      {
+        "el": "dh-about",
+        "top": 9326,
+        "h": 244
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "Top tracks",
+        "px": 0
+      },
+      {
+        "title": "Discography",
+        "px": 0
+      },
+      {
+        "title": "All tracks · 219",
+        "px": 0
+      },
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "In your library",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlist",
+    "variant": "1920q",
+    "target": "S5",
+    "file": "playlist-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 730
+      },
+      {
+        "el": "dh-about",
+        "top": 970,
+        "h": 278
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "Top artists",
+        "px": 10
+      },
+      {
+        "title": "Quality mix",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "genre",
+    "variant": "1920q",
+    "target": "S6",
+    "file": "genre-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 1792
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "decade",
+    "variant": "1920q",
+    "file": "decade-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 5472
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-overview",
+    "variant": "1920q",
+    "target": "S7",
+    "file": "favorites-overview-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 776
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "Top rated",
+        "px": 12
+      },
+      {
+        "title": "Recently loved",
+        "px": 12
+      },
+      {
+        "title": "Loved artists",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-loved",
+    "variant": "1920q",
+    "file": "favorites-loved-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-loved",
+        "top": 260,
+        "h": 1450
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-loved",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-habits",
+    "variant": "1920q",
+    "file": "favorites-habits-1920q.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 840
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "Loved, not played in 90 days",
+        "px": -21
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "home",
+    "variant": "1440",
+    "file": "home-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header",
+      "h": 44
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "page-header",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "ho-hero",
+        "top": 84,
+        "h": 207
+      },
+      {
+        "el": "ho-section",
+        "top": 323,
+        "h": 279
+      },
+      {
+        "el": "ho-section",
+        "top": 634,
+        "h": 279
+      },
+      {
+        "el": "ho-section",
+        "top": 946,
+        "h": 256
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header → ho-hero",
+        "px": 24
+      },
+      {
+        "between": "ho-hero → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "New in library",
+        "px": 12
+      },
+      {
+        "title": "Rediscover",
+        "px": 12
+      },
+      {
+        "title": "Heavy rotation",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-songs",
+    "variant": "1440",
+    "file": "browse-songs-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "tm-table",
+        "top": 144,
+        "h": 225660
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → tm-table",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-artists",
+    "variant": "1440",
+    "file": "browse-artists-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 61556
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-genres",
+    "variant": "1440",
+    "target": "S1",
+    "file": "browse-genres-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 60148
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-decades",
+    "variant": "1440",
+    "target": "S2",
+    "file": "browse-decades-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 2403
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-grid",
+    "variant": "1440",
+    "file": "albums-grid-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 18293
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-list",
+    "variant": "1440",
+    "file": "albums-list-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 20932
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-split",
+    "variant": "1440",
+    "file": "albums-split-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-split",
+        "top": 144,
+        "h": 612
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-split",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "He Has Left Us Alone, but Sh",
+        "px": 4
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlists",
+    "variant": "1440",
+    "file": "playlists-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "pls-grid",
+        "top": 144,
+        "h": 226
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → pls-grid",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "album",
+    "variant": "1440",
+    "target": "S3",
+    "file": "album-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 514
+      },
+      {
+        "el": "section",
+        "top": 754,
+        "h": 263
+      },
+      {
+        "el": "dh-about",
+        "top": 1049,
+        "h": 246
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "More by The Beach Boys",
+        "px": 0
+      },
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "Details",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "artist",
+    "variant": "1440",
+    "target": "S4",
+    "file": "artist-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "section",
+        "top": 208,
+        "h": 304
+      },
+      {
+        "el": "section",
+        "top": 544,
+        "h": 778
+      },
+      {
+        "el": "section",
+        "top": 1354,
+        "h": 7956
+      },
+      {
+        "el": "dh-about",
+        "top": 9342,
+        "h": 244
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "Top tracks",
+        "px": 0
+      },
+      {
+        "title": "Discography",
+        "px": 0
+      },
+      {
+        "title": "All tracks · 219",
+        "px": 0
+      },
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "In your library",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlist",
+    "variant": "1440",
+    "target": "S5",
+    "file": "playlist-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 730
+      },
+      {
+        "el": "dh-about",
+        "top": 970,
+        "h": 278
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "Top artists",
+        "px": 10
+      },
+      {
+        "title": "Quality mix",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "genre",
+    "variant": "1440",
+    "target": "S6",
+    "file": "genre-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 2287
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "decade",
+    "variant": "1440",
+    "file": "decade-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 6533
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-overview",
+    "variant": "1440",
+    "target": "S7",
+    "file": "favorites-overview-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 781
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "Top rated",
+        "px": 12
+      },
+      {
+        "title": "Recently loved",
+        "px": 12
+      },
+      {
+        "title": "Loved artists",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-loved",
+    "variant": "1440",
+    "file": "favorites-loved-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-loved",
+        "top": 260,
+        "h": 1450
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-loved",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-habits",
+    "variant": "1440",
+    "file": "favorites-habits-1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 840
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "Loved, not played in 90 days",
+        "px": -21
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "home",
+    "variant": "1100",
+    "file": "home-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header",
+      "h": 44
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "page-header",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "ho-hero",
+        "top": 84,
+        "h": 216
+      },
+      {
+        "el": "ho-section",
+        "top": 332,
+        "h": 289
+      },
+      {
+        "el": "ho-section",
+        "top": 653,
+        "h": 289
+      },
+      {
+        "el": "ho-section",
+        "top": 974,
+        "h": 256
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header → ho-hero",
+        "px": 24
+      },
+      {
+        "between": "ho-hero → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "New in library",
+        "px": 12
+      },
+      {
+        "title": "Rediscover",
+        "px": 12
+      },
+      {
+        "title": "Heavy rotation",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-songs",
+    "variant": "1100",
+    "file": "browse-songs-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "tm-table",
+        "top": 144,
+        "h": 225660
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → tm-table",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-artists",
+    "variant": "1100",
+    "file": "browse-artists-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 63052
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-genres",
+    "variant": "1100",
+    "target": "S1",
+    "file": "browse-genres-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 62072
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-decades",
+    "variant": "1100",
+    "target": "S2",
+    "file": "browse-decades-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 2480
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-grid",
+    "variant": "1100",
+    "file": "albums-grid-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 28084
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-list",
+    "variant": "1100",
+    "file": "albums-list-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 20932
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-split",
+    "variant": "1100",
+    "file": "albums-split-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-split",
+        "top": 144,
+        "h": 512
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-split",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "He Has Left Us Alone, but Sh",
+        "px": 4
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlists",
+    "variant": "1100",
+    "file": "playlists-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "pls-grid",
+        "top": 144,
+        "h": 264
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → pls-grid",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "album",
+    "variant": "1100",
+    "target": "S3",
+    "file": "album-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 514
+      },
+      {
+        "el": "section",
+        "top": 754,
+        "h": 273
+      },
+      {
+        "el": "dh-about",
+        "top": 1059,
+        "h": 246
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "More by The Beach Boys",
+        "px": 0
+      },
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "Details",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "artist",
+    "variant": "1100",
+    "target": "S4",
+    "file": "artist-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "section",
+        "top": 208,
+        "h": 304
+      },
+      {
+        "el": "section",
+        "top": 544,
+        "h": 1048
+      },
+      {
+        "el": "section",
+        "top": 1624,
+        "h": 7956
+      },
+      {
+        "el": "dh-about",
+        "top": 9612,
+        "h": 244
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "Top tracks",
+        "px": 0
+      },
+      {
+        "title": "Discography",
+        "px": 0
+      },
+      {
+        "title": "All tracks · 219",
+        "px": 0
+      },
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "In your library",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlist",
+    "variant": "1100",
+    "target": "S5",
+    "file": "playlist-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 730
+      },
+      {
+        "el": "dh-about",
+        "top": 970,
+        "h": 400
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "About",
+        "px": 12
+      },
+      {
+        "title": "Top artists",
+        "px": 10
+      },
+      {
+        "title": "Quality mix",
+        "px": 10
+      },
+      {
+        "title": "Your listening",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "genre",
+    "variant": "1100",
+    "target": "S6",
+    "file": "genre-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 3304
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "decade",
+    "variant": "1100",
+    "file": "decade-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 10206
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-overview",
+    "variant": "1100",
+    "target": "S7",
+    "file": "favorites-overview-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 791
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "Top rated",
+        "px": 12
+      },
+      {
+        "title": "Recently loved",
+        "px": 12
+      },
+      {
+        "title": "Loved artists",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-loved",
+    "variant": "1100",
+    "file": "favorites-loved-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-loved",
+        "top": 260,
+        "h": 1450
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-loved",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-habits",
+    "variant": "1100",
+    "file": "favorites-habits-1100.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 1031
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "Loved, not played in 90 days",
+        "px": -21
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "home",
+    "variant": "ar1440",
+    "file": "home-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header",
+      "h": 44
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "page-header",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "ho-hero",
+        "top": 84,
+        "h": 207
+      },
+      {
+        "el": "ho-section",
+        "top": 323,
+        "h": 279
+      },
+      {
+        "el": "ho-section",
+        "top": 634,
+        "h": 279
+      },
+      {
+        "el": "ho-section",
+        "top": 946,
+        "h": 256
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header → ho-hero",
+        "px": 24
+      },
+      {
+        "between": "ho-hero → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      },
+      {
+        "between": "ho-section → ho-section",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "جديد في مكتبتك",
+        "px": 12
+      },
+      {
+        "title": "أعد الاكتشاف",
+        "px": 12
+      },
+      {
+        "title": "الأكثر تكرارًا",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-songs",
+    "variant": "ar1440",
+    "file": "browse-songs-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "tm-table",
+        "top": 144,
+        "h": 225660
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → tm-table",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-artists",
+    "variant": "ar1440",
+    "file": "browse-artists-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 61556
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-genres",
+    "variant": "ar1440",
+    "target": "S1",
+    "file": "browse-genres-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 60148
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "browse-decades",
+    "variant": "ar1440",
+    "target": "S2",
+    "file": "browse-decades-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar-sentinel",
+      "h": 0,
+      "bg": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "lines": 0,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar-stick",
+        "top": 64,
+        "h": 64
+      },
+      {
+        "el": "bz-body",
+        "top": 144,
+        "h": 2403
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar-stick",
+        "px": 4
+      },
+      {
+        "between": "cmdbar-stick → bz-body",
+        "px": 16
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-grid",
+    "variant": "ar1440",
+    "file": "albums-grid-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 18293
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-list",
+    "variant": "ar1440",
+    "file": "albums-list-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 144,
+        "h": 20932
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "albums-split",
+    "variant": "ar1440",
+    "file": "albums-split-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "al-split",
+        "top": 144,
+        "h": 612
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-split",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "He Has Left Us Alone, but Sh",
+        "px": 4
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlists",
+    "variant": "ar1440",
+    "file": "playlists-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 0,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "page-header.ph",
+      "h": 44
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "page-header.ph",
+        "top": 16,
+        "h": 44
+      },
+      {
+        "el": "cmdbar",
+        "top": 72,
+        "h": 48
+      },
+      {
+        "el": "pls-grid",
+        "top": 144,
+        "h": 226
+      }
+    ],
+    "gaps": [
+      {
+        "between": "page-header.ph → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → pls-grid",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "album",
+    "variant": "ar1440",
+    "target": "S3",
+    "file": "album-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 514
+      },
+      {
+        "el": "section",
+        "top": 754,
+        "h": 263
+      },
+      {
+        "el": "dh-about",
+        "top": 1049,
+        "h": 246
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "المزيد من The Beach Boys",
+        "px": 0
+      },
+      {
+        "title": "حول",
+        "px": 12
+      },
+      {
+        "title": "التفاصيل",
+        "px": 10
+      },
+      {
+        "title": "استماعك",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "artist",
+    "variant": "ar1440",
+    "target": "S4",
+    "file": "artist-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "section",
+        "top": 208,
+        "h": 304
+      },
+      {
+        "el": "section",
+        "top": 544,
+        "h": 778
+      },
+      {
+        "el": "section",
+        "top": 1354,
+        "h": 7956
+      },
+      {
+        "el": "dh-about",
+        "top": 9342,
+        "h": 244
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → section",
+        "px": 32
+      },
+      {
+        "between": "section → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "أبرز الأغاني",
+        "px": 0
+      },
+      {
+        "title": "الأعمال",
+        "px": 0
+      },
+      {
+        "title": "كل الأغاني · 219",
+        "px": 0
+      },
+      {
+        "title": "حول",
+        "px": 12
+      },
+      {
+        "title": "في مكتبتك",
+        "px": 10
+      },
+      {
+        "title": "استماعك",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "playlist",
+    "variant": "ar1440",
+    "target": "S5",
+    "file": "playlist-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": null,
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "div",
+        "top": 208,
+        "h": 730
+      },
+      {
+        "el": "dh-about",
+        "top": 970,
+        "h": 278
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → div",
+        "px": 32
+      },
+      {
+        "between": "div → dh-about",
+        "px": 32
+      }
+    ],
+    "titles": [
+      {
+        "title": "حول",
+        "px": 12
+      },
+      {
+        "title": "أبرز الفنانين",
+        "px": 10
+      },
+      {
+        "title": "مزيج الجودة",
+        "px": 10
+      },
+      {
+        "title": "استماعك",
+        "px": 10
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "genre",
+    "variant": "ar1440",
+    "target": "S6",
+    "file": "genre-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 2287
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "decade",
+    "variant": "ar1440",
+    "file": "decade-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "al-body",
+        "top": 260,
+        "h": 6533
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → al-body",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-overview",
+    "variant": "ar1440",
+    "target": "S7",
+    "file": "favorites-overview-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 781
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "الأعلى تقييمًا",
+        "px": 12
+      },
+      {
+        "title": "أُعجبت بها مؤخرًا",
+        "px": 12
+      },
+      {
+        "title": "فنانون محبوبون",
+        "px": 12
+      }
+    ],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-loved",
+    "variant": "ar1440",
+    "file": "favorites-loved-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 2,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-loved",
+        "top": 260,
+        "h": 1450
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-loved",
+        "px": 24
+      }
+    ],
+    "titles": [],
+    "hOverflow": false
+  },
+  {
+    "page": "favorites-habits",
+    "variant": "ar1440",
+    "file": "favorites-habits-ar1440.png",
+    "tokens": {
+      "page": 16,
+      "headerBar": 12,
+      "barContent": 24,
+      "section": 32,
+      "sectionTitle": 12,
+      "titlebar": 44
+    },
+    "pad": {
+      "start": 12,
+      "top": 0,
+      "padStart": "16px",
+      "padTop": "16px",
+      "padEnd": "16px"
+    },
+    "header": {
+      "el": "dh",
+      "h": 160
+    },
+    "bar": {
+      "el": "cmdbar",
+      "h": 48,
+      "bg": "rgb(246, 246, 248)",
+      "radius": "8px",
+      "lines": 1,
+      "overflow": false
+    },
+    "blocks": [
+      {
+        "el": "dh",
+        "top": 16,
+        "h": 160
+      },
+      {
+        "el": "cmdbar",
+        "top": 188,
+        "h": 48
+      },
+      {
+        "el": "fv-panel",
+        "top": 260,
+        "h": 837
+      }
+    ],
+    "gaps": [
+      {
+        "between": "dh → cmdbar",
+        "px": 12
+      },
+      {
+        "between": "cmdbar → fv-panel",
+        "px": 24
+      }
+    ],
+    "titles": [
+      {
+        "title": "محبوبة، لم تُشغَّل منذ 90 يو",
+        "px": -21
+      }
+    ],
+    "hOverflow": false
+  }
+]

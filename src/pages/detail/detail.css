@@ -192,7 +192,8 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-250);
-  padding-block: var(--space-500) var(--space-250);
+  /* R5: the page gap spaces sections (--gap-section); the head only adds the title → content gap */
+  padding-block: 0 var(--gap-section-title);
 }
 .dt-section-head h2 {
   margin: 0;

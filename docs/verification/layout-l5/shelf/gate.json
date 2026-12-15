@@ -1,0 +1,129 @@
+{
+  "align": [
+    {
+      "where": "Browse decades · 1920 queue open",
+      "shelves": 3,
+      "full": 3,
+      "cols": 7,
+      "cardW": 172,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Browse genres · 1920 queue open",
+      "shelves": 3,
+      "full": 3,
+      "cols": 7,
+      "cardW": 172,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Browse decades · 1440",
+      "shelves": 2,
+      "full": 2,
+      "cols": 6,
+      "cardW": 177.3,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Browse genres · 1440",
+      "shelves": 2,
+      "full": 2,
+      "cols": 6,
+      "cardW": 177.3,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Browse decades · 1100",
+      "shelves": 2,
+      "full": 2,
+      "cols": 4,
+      "cardW": 187,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Browse genres · 1100",
+      "shelves": 2,
+      "full": 2,
+      "cols": 4,
+      "cardW": 187,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Album More by (many) · 1440",
+      "shelves": 1,
+      "full": 1,
+      "cols": 6,
+      "cardW": 177.3,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Artist Discography · 1440",
+      "shelves": 1,
+      "full": 1,
+      "cols": 6,
+      "cardW": 177.3,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Home rows · 1440",
+      "shelves": 2,
+      "full": 2,
+      "cols": 6,
+      "cardW": 177.3,
+      "worst": 0,
+      "ok": true
+    },
+    {
+      "where": "Favorites Recently loved · 1440",
+      "shelves": 1,
+      "full": 1,
+      "cols": 6,
+      "cardW": 177.3,
+      "worst": 0,
+      "ok": true
+    }
+  ],
+  "moreBy4": {
+    "artist": "The West Coast Pop Art Experimental Band",
+    "cards": 4,
+    "cols": 6,
+    "cardW": 177.3,
+    "expected": 177.3,
+    "ok": true
+  },
+  "clicks": [
+    {
+      "type": "Browse strip tile (Decades)",
+      "▶": "plays",
+      "text": "opens",
+      "double": "opens",
+      "menu": "Remove album from library…",
+      "ok": true
+    },
+    {
+      "type": "Album card (More by)",
+      "▶": "plays",
+      "text": "preview",
+      "double": "opens",
+      "menu": "Remove album from library…",
+      "ok": true
+    },
+    {
+      "type": "Recently loved tile",
+      "▶": "plays",
+      "text": "selects",
+      "double": "plays",
+      "menu": "Remove from library…",
+      "ok": true
+    }
+  ],
+  "problems": []
+}

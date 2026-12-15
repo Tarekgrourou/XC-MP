@@ -6,6 +6,7 @@
 import { useRef, useState } from "react";
 import { albums, artUrl, useArtVersion } from "../../library/albums";
 import { Icon } from "../../ui/Icon";
+import "../../ui/album-art.css";
 
 interface Props {
   id: number;
