@@ -450,3 +450,5 @@ Generated 2026-12-07 from branch `1.1` against `main`: 350 new keys and 11 keys 
 | `drop.exists` | { one: "{n} already in library", other: "{n} already in library" } | p(tracks, "موجود في المكتبة: {x}") |
 | `drop.none` | "No music files found" | "لم يُعثر على ملفات موسيقى" |
 | `drop.failed` | "Couldn’t add the dropped files" | "تعذّرت إضافة الملفات" |
+| `src.dropped` | "Dropped files" | "الملفات المُفلَتة" |
+| `src.dropped.note` | "Added by drag and drop, outside your library folders" | "أُضيفت بالسحب والإفلات، خارج مجلدات مكتبتك" |

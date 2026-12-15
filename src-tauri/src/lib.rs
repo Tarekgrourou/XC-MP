@@ -149,6 +149,8 @@ struct Status {
     paused: bool,
     /// playable tracks that lie in no library folder (dropped files)
     loose: i64,
+    /// rc2-3: the dropped-files source as a Sources row (Rescan, Remove), while it holds tracks
+    dropped: Option<SourceInfo>,
 }
 
 #[derive(serde::Serialize)]
@@ -167,6 +169,7 @@ fn library_status(st: State<AppState>) -> Res<Status> {
         total: st.lib.total(),
         loose: remove::loose_count(&c).map_err(err)?,
         sources: scan::sources(&c).map_err(err)?,
+        dropped: scan::dropped(&c).map_err(err)?,
         scanning: st.progress.lock().unwrap().clone(),
         paused: st.paused.load(Ordering::Relaxed),
     })
@@ -936,7 +939,9 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                 }
                 continue;
             }
-            if matches!(job, ScanJob::All { .. }) {
+            // rc2-3: Rescan on the Dropped files row checks its files one by one (there is no folder to walk)
+            let loose_only = matches!(job, ScanJob::Source { id, .. } if remove::find_loose(&c).ok().flatten() == Some(id));
+            if matches!(job, ScanJob::All { .. }) || loose_only {
                 match remove::scan_loose(&mut c) {
                     Ok(true) => {
                         let _ = lib.rebuild();
@@ -944,6 +949,9 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                     }
                     Ok(false) => {}
                     Err(e) => log::error!("rescan of single files failed: {e}"),
+                }
+                if loose_only {
+                    continue;
                 }
             }
             let targets: Vec<(i64, String, bool)> = match job {

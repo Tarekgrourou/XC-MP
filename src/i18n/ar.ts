@@ -530,6 +530,8 @@ export const ar: Catalogue = {
   "src.removeFiles": "لا تُمسّ الملفات على القرص.",
   "src.more": "إجراءات المصدر: {name}",
   "src.rescan": "إعادة الفحص",
+  "src.dropped": "الملفات المُفلَتة",
+  "src.dropped.note": "أُضيفت بالسحب والإفلات، خارج مجلدات مكتبتك",
   "src.changeLocation": "تغيير الموقع…",
   "src.removeMenu": "إزالة…",
 

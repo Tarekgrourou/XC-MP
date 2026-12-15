@@ -464,15 +464,24 @@ pub struct SourceInfo {
 }
 
 pub fn sources(c: &Connection) -> rusqlite::Result<Vec<SourceInfo>> {
-    let mut q = c.prepare(
+    source_rows(c, "s.kind = 'folder'")
+}
+
+/// rc2-3: the hidden source of dropped files (`kind = 'files'`) as a Sources row, while it holds tracks.
+pub fn dropped(c: &Connection) -> rusqlite::Result<Option<SourceInfo>> {
+    Ok(source_rows(c, "s.kind = 'files'")?.into_iter().find(|s| s.tracks + s.missing + s.unsupported > 0))
+}
+
+fn source_rows(c: &Connection, filter: &str) -> rusqlite::Result<Vec<SourceInfo>> {
+    let mut q = c.prepare(&format!(
         "SELECT s.id, s.path, s.status, s.issue,
            (SELECT COUNT(*) FROM tracks t WHERE t.source_id = s.id AND t.unsupported = 0),
            (SELECT COUNT(*) FROM tracks t WHERE t.source_id = s.id AND t.missing = 1),
            (SELECT COUNT(*) FROM tracks t WHERE t.source_id = s.id AND t.unsupported = 1),
            (SELECT COUNT(DISTINCT album_id) FROM tracks t WHERE t.source_id = s.id),
            s.last_scan
-         FROM sources s WHERE s.kind = 'folder' ORDER BY s.id",
-    )?;
+         FROM sources s WHERE {filter} ORDER BY s.id"
+    ))?;
     let rows = q.query_map([], |r| {
         Ok(SourceInfo { id: r.get(0)?, path: r.get(1)?, status: r.get(2)?, issue: r.get(3)?, tracks: r.get(4)?, missing: r.get(5)?, unsupported: r.get(6)?, albums: r.get(7)?, last_scan: r.get(8)? })
     })?;

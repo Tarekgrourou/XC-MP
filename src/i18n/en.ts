@@ -510,6 +510,8 @@ export const en = {
   "src.removeFiles": "Files on disk are not touched.",
   "src.more": "Source actions: {name}",
   "src.rescan": "Rescan",
+  "src.dropped": "Dropped files",
+  "src.dropped.note": "Added by drag and drop, outside your library folders",
   "src.changeLocation": "Change location…",
   "src.removeMenu": "Remove…",
 
