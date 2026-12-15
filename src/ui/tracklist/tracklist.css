@@ -72,3 +72,34 @@
   flex: 0 1 auto;
   margin-inline-start: var(--space-200);
 }
+
+/* 1.2 CR-18 · L1 Compact (density "compact" only): one 32 px line per row (--row-track), no dividers, rounded rows,
+   the list capped at --tracklist-max, a 24 px cover in mixed lists, the footer on the title column. Row states are
+   the engine's (R3). Balanced and Comfortable are untouched. */
+.tk[data-compact] {
+  max-inline-size: var(--tracklist-max);
+}
+.tk[data-compact] .tm-row,
+.tk[data-compact][data-size="double"] .tm-row {
+  block-size: var(--row-track);
+  border-block-end: none;
+  border-radius: var(--radius-md);
+}
+.tk[data-compact] .tm-index {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+.tk[data-compact] .tk-cover {
+  inline-size: var(--control-xs);
+  block-size: var(--control-xs);
+  border-radius: var(--radius-xs);
+}
+.tk[data-compact] + .tk-foot {
+  max-inline-size: var(--tracklist-max);
+  box-sizing: border-box;
+  /* row padding + # column + gap: the text starts under the titles */
+  padding-inline-start: calc(var(--space-250) + var(--control-xs) + var(--space-300));
+}
+.tk[data-compact][data-size="double"] + .tk-foot {
+  padding-inline-start: calc(var(--space-250) + var(--control-xs) * 2 + var(--space-300) * 2);
+}
