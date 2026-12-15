@@ -416,6 +416,11 @@
       "$value": "var(--col-rate-w)",
       "$source": "R1 shrink order step 2 (sort value ~90 with ellipsis, Tarek 2026-12-11); alias of an existing 92 token, no new value"
     },
+    "tray-menu-w": {
+      "$type": "dimension",
+      "$value": "288px",
+      "$source": "v1.2 CR-20 / E8 M3 Controls menu: fixed 288 px wide (design freeze 2026-12-15)"
+    },
     "art-hover-dim": {
       "$type": "color",
       "$value": "color-mix(in srgb, var(--text-on-overlay) 40%, transparent)",

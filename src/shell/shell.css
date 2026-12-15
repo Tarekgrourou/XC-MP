@@ -293,25 +293,113 @@
   text-overflow: ellipsis;
   font-weight: inherit;
 }
-.pin-monogram {
-  inline-size: var(--icon-lg);
-  block-size: var(--icon-lg);
-  margin-inline: calc((var(--icon-md) - var(--icon-lg)) / 2);
+/* Pinned grid (1.2 CR-19 · P2): one CSS rule sizes the tiles. min 60 = art-sm 52 + space-200 8; tiles grow with
+   the sidebar until a new column fits (≈ 60–84 px over the resizer's 200–360), so they never reach the spec's
+   "4 px radius under 56 px" case: radius-md always. */
+.pin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--art-sm) + var(--space-200)), 1fr));
+  gap: var(--space-200);
+  padding-inline: var(--space-200);
+}
+.pin-tile {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  min-inline-size: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.pin-tile[data-kind="artist"] {
+  border-radius: var(--radius-full);
+}
+.pin-face {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+.pin-tile .pin-face:not([data-shape="circle"]) {
+  border-radius: var(--radius-md);
+}
+.pin-face .xc-art {
+  border-radius: inherit;
+}
+.pin-mosaic {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.pin-mosaic .xc-art {
+  border-radius: 0;
+}
+.pin-mosaic .xc-art::after {
+  box-shadow: none;
+}
+/* artist monogram (as 1.1), decade mark, genre glyph: on the raised surface */
+.pin-mark {
+  inline-size: 100%;
+  block-size: 100%;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-full);
+  border-radius: inherit;
   background: var(--surface-raised);
   box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
   color: var(--text-secondary);
-  flex: none;
 }
-.pin-art {
-  inline-size: var(--icon-md);
-  block-size: var(--icon-md);
-  border-radius: var(--radius-xs);
+/* playing: accent badge with live bars inside the tile, inline end; a 2 px ring in the panel colour, none on the tile */
+.pin-badge {
+  position: absolute;
+  inset-block-end: var(--space-100);
+  inset-inline-end: var(--space-100);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: var(--icon-lg);
+  block-size: var(--icon-lg);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: 0 0 0 var(--border-2) var(--surface-panel);
+  pointer-events: none;
+}
+.pin-badge .eq-bars {
+  block-size: var(--space-250);
+}
+.pin-badge .eq-bars span {
+  background: var(--text-on-accent);
+}
+/* more pins than two rows: the last cell */
+.pin-more {
+  place-items: center;
   background: var(--surface-raised);
-  box-shadow: var(--elev-art);
-  flex: none;
+  color: var(--text-secondary);
+}
+.pin-more:hover {
+  background: var(--surface-hover);
+}
+/* no pins: one dashed tile and the hint */
+.pin-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: var(--border-1) dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+.pin-hint {
+  grid-column: 2 / -1;
+  align-self: center;
+  margin: 0;
+  color: var(--text-muted);
+}
+/* the lifted copy while dragging (ui/drag.ts preview) */
+.pin-lifted {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.pin-lifted .pin-face {
+  box-shadow: var(--elev-2);
 }
 
 .lib-pane {

@@ -40,3 +40,18 @@
   box-shadow: var(--elev-2);
   white-space: nowrap;
 }
+/* grids (the Pinned grid): the line stands between two tiles */
+.drag-line[data-axis="x"] {
+  inline-size: var(--border-2);
+  block-size: auto;
+  margin-block-start: 0;
+  margin-left: calc(var(--border-2) / -2);
+}
+/* the lifted Pinned tile (CR-19): a copy of the tile under the pointer, raised; size and place come from the
+   tile itself (inline style), physical like .drag-chip */
+.drag-lift {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: grid;
+}

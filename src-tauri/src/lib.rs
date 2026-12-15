@@ -814,6 +814,7 @@ fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
             desktop::on_player(app, &s);
             let _ = app.emit("player-state", s);
         }
+        player::UiEvent::StopReached { resume_next } => desktop::on_stop_reached(app, resume_next),
         player::UiEvent::QueueChanged => {
             let _ = app.emit("queue-changed", ());
         }
@@ -1170,7 +1171,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            prefs_file, desktop::desktop_config, taskbar::taskbar_icons,
+            prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons,
             player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,

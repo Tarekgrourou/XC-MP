@@ -1,14 +1,17 @@
 // Sidebar (XC-NavItem groups + library pane with Artists / Playlists / Sources) and the 56 px icon rail.
-import { decadeMark, groupName } from "../pages/group/group-name";
+import { groupName } from "../pages/group/group-name";
 import { openSettings } from "../settings/SettingsDialog";
 import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { pins, type PinInfo } from "../library/collections";
-import { movePin, usePins } from "../library/pins";
+import type { PinInfo } from "../library/collections";
+import { movePin, pinToTop, playPin, reorderPins, unpin, usePins, usePlayingPins } from "../library/pins";
+import { player } from "../library/player";
+import type { GroupMode } from "../library/actions";
+import { setPrefs, usePrefs } from "../prefs/prefs";
+import { BoxArt } from "../ui/box";
+import { PinFace, PinTile } from "./PinTile";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t, type MessageKey, num } from "../i18n";
-import { AlbumArtLive } from "../pages/albums/AlbumArt";
-import { monogram } from "../pages/artists/ArtistAvatar";
 import { isUnavailable, pickAndAddFolder, regrantSource, removeSource, rescanSource, sourceName, useLibraryStatus, type SourceInfo } from "../library/status";
 import { usingRealLibrary } from "../library/client";
 import { Button } from "../ui/controls";
@@ -49,20 +52,39 @@ function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   );
 }
 
-/** Pinned (XC-NavItem pinned variant): album art · artist monogram · playlist icon. Hidden while empty.
-    ↑ ↓ move focus, Alt ↑ / Alt ↓ reorder, menu key / right-click: Move up · Move down · Unpin. */
+/** Pinned grid (1.2 CR-19 · P2): one fluid grid of tiles, no titles (name + kind in the tooltip and aria-label).
+    Two rows unless Show all (header ⋯, remembered); more pins than fit make the last cell "+N", which expands in
+    place. Arrows move (by row ↑ ↓), Home / End, Enter opens, Space plays, Alt + arrow reorders, menu key or
+    right-click: Play · Play next · Add to queue · Move to top · Unpin. Drag reorders (2 px accent bar). */
 function Pinned() {
   const list = usePins();
   const { current } = useNav();
+  const { pinsAll } = usePrefs();
+  const playlists = usePlaylists();
+  const playing = usePlayingPins();
   const [open, setOpen] = useState(true);
+  const [focus, setFocus] = useState(0);
+  const [hot, setHot] = useState(-1);
+  const [cols, setCols] = useState(3);
   const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement } | null>(null);
-  const groupRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState<{ at: MenuAnchor; opener: HTMLElement } | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const want = useRef(-1);
   useEffect(() => {
     if (want.current < 0) return;
-    groupRef.current?.querySelectorAll<HTMLElement>("[data-pin]")[want.current]?.focus();
+    gridRef.current?.querySelectorAll<HTMLElement>("[data-pin]")[want.current]?.focus();
     want.current = -1;
   });
+  // columns as the grid lays them out (auto-fill), for "two rows" and ↑ ↓
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const count = () => setCols(Math.max(1, getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length));
+    count();
+    const ro = new ResizeObserver(count);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, list.length > 0]);
   const listRef = useRef(list);
   listRef.current = list;
   useEffect(
@@ -74,11 +96,11 @@ function Pinned() {
         const next = l.slice();
         const [moved] = next.splice(from, 1);
         next.splice(hit.index > from ? hit.index - 1 : hit.index, 0, moved);
-        void pins.reorder(next.map((x) => [x.kind, x.id] as [PinInfo["kind"], number]));
+        void reorderPins(next);
       }),
     [],
   );
-  if (!list.length) return null;
+  const mosaics = new Map(playlists.map((pl) => [pl.id, pl.mosaic]));
   const openPin = (p: PinInfo) =>
     p.kind === "album"
       ? navigate("album", { albumId: p.id })
@@ -89,41 +111,118 @@ function Pinned() {
           : p.kind === "decade"
             ? navigate("decade", { decade: p.id })
             : navigate("playlist", { playlistId: p.id });
-  const label = (p: PinInfo) => (p.kind === "genre" || p.kind === "decade" ? groupName(p.kind, p.id, p.name) : p.name);
+  const name = (p: PinInfo) => (p.kind === "genre" || p.kind === "decade" ? groupName(p.kind, p.id, p.name) : p.name);
+  const label = (p: PinInfo) => `${name(p)} · ${t(`pin.kind.${p.kind}` as MessageKey)}`;
   const here = (p: PinInfo) =>
     (p.kind === "album" && current.page === "album" && current.albumId === p.id) ||
     (p.kind === "artist" && current.page === "artist" && current.artistId === p.id) ||
     (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id) ||
     (p.kind === "genre" && current.page === "genre" && (current.genre ?? 0) === p.id) ||
     (p.kind === "decade" && current.page === "decade" && (current.decade ?? -1) === p.id);
+  const isPlaying = (p: PinInfo) =>
+    (p.kind === "album" && playing.album === p.id) || (p.kind === "artist" && playing.artist === p.id) || playing.ctx === `${p.kind}:${p.id}`
+      ? playing.paused
+        ? ("paused" as const)
+        : ("playing" as const)
+      : null;
+  const play = (p: PinInfo, mode: GroupMode = "play") => void playPin(p, name(p), mode).catch(() => undefined);
+
+  // two rows: the last visible cell becomes "+N" when more pins than that exist
+  const cap = cols * 2;
+  const folded = !pinsAll && list.length > cap;
+  const shown = folded ? list.slice(0, cap - 1) : list;
+  const cells = shown.length + (folded ? 1 : 0);
+  const fi = Math.min(focus, Math.max(0, cells - 1));
+  const showAll = (on: boolean) => setPrefs({ pinsAll: on });
+
   const move = (i: number, dir: -1 | 1) => {
     want.current = i + dir;
+    setFocus(i + dir);
     void movePin(list, i, dir);
   };
-  const entries = (i: number): MenuEntry[] => [
-    { id: "up", label: t("queue.moveUp"), shortcut: "Alt ↑", disabled: i === 0, onSelect: () => move(i, -1) },
-    { id: "down", label: t("queue.moveDown"), shortcut: "Alt ↓", disabled: i === list.length - 1, onSelect: () => move(i, 1) },
-    { kind: "separator", id: "s" },
-    { id: "unpin", label: t("pin.off"), icon: "pin", onSelect: () => void pins.set(list[i].kind, list[i].id, false) },
-  ];
+  const entries = (i: number): MenuEntry[] => {
+    const off = !player.available;
+    return [
+      { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => play(list[i]) },
+      { id: "next", label: t("album.playNext"), icon: "pnext", disabled: off, onSelect: () => play(list[i], "next") },
+      { id: "queue", label: t("album.addToQueue"), icon: "addq", disabled: off, onSelect: () => play(list[i], "queue") },
+      { kind: "separator", id: "s" },
+      { id: "top", label: t("pin.toTop"), disabled: i === 0, onSelect: () => ((want.current = 0), setFocus(0), void pinToTop(list, i)) },
+      {
+        id: "unpin",
+        label: t("pin.unpin"),
+        icon: "pin",
+        // focus stays in the grid: the tile that takes this one's place, or the new last one
+        onSelect: () => {
+          const k = Math.min(i, list.length - 2);
+          want.current = k;
+          setFocus(Math.max(0, k));
+          void unpin(list, i);
+        },
+      },
+    ];
+  };
+  const go = (j: number) => {
+    const k = Math.max(0, Math.min(cells - 1, j));
+    setFocus(k);
+    gridRef.current?.querySelectorAll<HTMLElement>("[data-pin]")[k]?.focus();
+  };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = Number((document.activeElement as HTMLElement | null)?.dataset.pin ?? -1);
+    const i = Number((e.currentTarget as HTMLElement).dataset.pin ?? -1);
     if (i < 0) return;
-    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) move(i, e.key === "ArrowUp" ? -1 : 1);
-    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      const j = Math.max(0, Math.min(list.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
-      groupRef.current?.querySelectorAll<HTMLElement>("[data-pin]")[j]?.focus();
-    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
-      const el = document.activeElement as HTMLElement;
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const fwd = rtl ? "ArrowLeft" : "ArrowRight";
+    const back = rtl ? "ArrowRight" : "ArrowLeft";
+    const isMore = i >= shown.length;
+    if (e.altKey && !isMore && (e.key === fwd || e.key === "ArrowDown")) {
+      if (i < list.length - 1) move(i, 1);
+    } else if (e.altKey && !isMore && (e.key === back || e.key === "ArrowUp")) {
+      if (i > 0) move(i, -1);
+    } else if (e.key === fwd) go(i + 1);
+    else if (e.key === back) go(i - 1);
+    else if (e.key === "ArrowDown") go(i + cols < cells ? i + cols : i);
+    else if (e.key === "ArrowUp") go(i - cols >= 0 ? i - cols : i);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(cells - 1);
+    else if (e.key === "Enter" || (isMore && e.key === " ")) {
+      if (isMore) showAll(true);
+      else openPin(list[i]);
+    } else if (e.key === " ") play(list[i]);
+    else if (!isMore && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+      const el = e.currentTarget as HTMLElement;
       setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, i, opener: el });
     } else return;
     e.preventDefault();
   };
+  const lift = (p: PinInfo, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return {
+      width: r.width,
+      height: r.height,
+      node: (
+        <span className="pin-tile pin-lifted" data-kind={p.kind}>
+          <BoxArt shape={p.kind === "artist" ? "circle" : "tile"} className="pin-face" active={false} label="">
+            <PinFace pin={p} mosaic={mosaics.get(p.id)} />
+          </BoxArt>
+        </span>
+      ),
+    };
+  };
+
   return (
-    <div className="nav-group" ref={groupRef} onKeyDown={onKey} data-drop-list="pins">
+    <div className="nav-group">
       <div className="nav-group-head">
         <h2 className="nav-caption t-caption">{t("pin.section")}</h2>
-        <span className="nav-group-count t-tech">{num(list.length)}</span>
+        {list.length ? <span className="nav-group-count t-tech">{num(list.length)}</span> : null}
+        {list.length && open ? (
+          <IconButton
+            icon="more"
+            label={t("pin.more")}
+            size="xs"
+            aria-haspopup="menu"
+            onClick={(e) => setMore({ at: { rect: e.currentTarget.getBoundingClientRect(), align: "end" }, opener: e.currentTarget })}
+          />
+        ) : null}
         <IconButton
           icon={open ? "down" : "chev"}
           mirror={!open}
@@ -133,42 +232,73 @@ function Pinned() {
           onClick={() => setOpen(!open)}
         />
       </div>
-      {open
-        ? list.map((p, i) => (
-            <button
+      {!open ? null : list.length === 0 ? (
+        <div className="pin-grid">
+          <span className="pin-empty" aria-hidden>
+            <Icon name="plus" size="md" />
+          </span>
+          <p className="pin-hint t-meta">{t("pin.emptyHint")}</p>
+        </div>
+      ) : (
+        <div className="pin-grid" ref={gridRef} role="group" aria-label={t("pin.section")} data-drop-list="pins" data-drop-axis="x">
+          {shown.map((p, i) => (
+            <PinTile
               key={`${p.kind}-${p.id}`}
-              type="button"
-              className="nav-item"
-              data-pin={i}
-              data-drop-index={i}
-              onPointerDown={(e) => beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: label(p) }))}
-              data-drop={p.kind === "playlist" ? `playlist:${p.id}` : undefined}
-              aria-current={here(p) ? "page" : undefined}
-              aria-label={`${label(p)} · ${t(`pin.kind.${p.kind}` as MessageKey)}`}
-              onClick={() => openPin(p)}
-              onContextMenu={(e) => {
+              pin={p}
+              index={i}
+              name={name(p)}
+              label={label(p)}
+              mosaic={p.kind === "playlist" ? mosaics.get(p.id) : undefined}
+              playing={isPlaying(p)}
+              current={here(p)}
+              focusable={i === fi}
+              hot={hot === i}
+              onHot={(on) => setHot((h) => (on ? i : h === i ? -1 : h))}
+              onOpen={() => openPin(p)}
+              onPlay={() => play(p)}
+              onKey={onKey}
+              onFocusIn={() => setFocus(i)}
+              onContext={(e) => {
                 e.preventDefault();
+                setFocus(i);
                 setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget });
               }}
+              onPointerDown={(e) => {
+                const el = e.currentTarget;
+                beginDrag(e, () => ({ kind: "rows", list: "pins", positions: [i], label: name(p), preview: lift(p, el) }));
+              }}
+            />
+          ))}
+          {folded ? (
+            <div
+              className="pin-tile pin-more t-body-strong"
+              role="button"
+              data-pin={shown.length}
+              tabIndex={fi === shown.length ? 0 : -1}
+              aria-label={t("pin.showMore", { n: list.length - shown.length })}
+              title={t("pin.showMore", { n: list.length - shown.length })}
+              onKeyDown={onKey}
+              onFocus={() => setFocus(shown.length)}
+              onClick={() => showAll(true)}
             >
-              {p.kind === "artist" ? (
-                <span className="pin-monogram t-badge" aria-hidden>{monogram(p.name)}</span>
-              ) : p.kind === "album" ? (
-                <span className="pin-art" aria-hidden>
-                  <AlbumArtLive id={p.id} px={256} />
-                </span>
-              ) : p.kind === "genre" ? (
-                <Icon name="tag" size="md" />
-              ) : p.kind === "decade" ? (
-                <span className="pin-monogram t-badge" aria-hidden>{decadeMark(p.id)}</span>
-              ) : (
-                <Icon name="playlists" size="md" />
-              )}
-              <span className="nav-label t-body meta" dir="auto">{label(p)}</span>
-            </button>
-          ))
-        : null}
-      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={label(list[ctx.i])} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+              +{num(list.length - shown.length)}
+            </div>
+          ) : null}
+        </div>
+      )}
+      {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={name(list[ctx.i])} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {more ? (
+        <Menu
+          entries={[
+            { id: "all", label: t("pin.showAll"), checked: pinsAll, onSelect: () => showAll(true) },
+            { id: "two", label: t("pin.showTwoRows"), checked: !pinsAll, onSelect: () => showAll(false) },
+          ]}
+          anchor={more.at}
+          label={t("pin.more")}
+          onClose={() => setMore(null)}
+          returnFocus={more.opener}
+        />
+      ) : null}
     </div>
   );
 }
