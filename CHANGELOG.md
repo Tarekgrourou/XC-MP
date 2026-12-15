@@ -18,6 +18,17 @@
 ### Change requests (open)
 - **CR-01 App icon (logged 2026-12-03).** The frozen v1.0 package has no app icon, so the Windows installer, taskbar and Start menu use a plain placeholder: `src-tauri/icons/placeholder.svg`, the disc from the sprite on a flat square, ink on the light surface. Tarek is making the real icon. To swap it in, save a 1024 × 1024 PNG as `src-tauri/icons/source.png` and run `npm run icons`, which regenerates every size. The design package should add the icon in v1.1.
 
+## 1.1.0-rc.2 · 2026-12-15
+
+Fixes from rc.1 testing ([#5](https://github.com/Tarekgrourou/XC-MP/pull/5)). Manual checks: `docs/verification/1.1-g/checklist.md`, section "rc.2 fixes".
+
+**Fixed**
+- Selected track rows: the number cell showed a white box next to the selected fill. The fill now runs across the whole row on every track list, album inline expand included. `LAYOUT-RULES.md` R7 updated.
+- Favorites › Habits: Top albums had no hover or play, and "Loved, not played in 90 days" rows had no hover, play or menu. Top albums now behave like the other album tiles (▶ plays; title, double-click and Enter open the album; album menu). The list is the shared track list, with Last played as a column.
+- Dropped files were added to the library but never shown in Sources. They now appear as a "Dropped files" row in Sidebar › Sources and Settings › Library sources, with Rescan and Remove… (count confirm). Adding their folder as a library folder still moves them there, with no duplicates.
+
+**Strings:** two new Arabic drafts (`src.dropped`, `src.dropped.note`), listed for review in `docs/i18n/ar-1.1-review.md`.
+
 ## 1.1.0-rc.1 · 2026-12-07
 
 Built from Design freeze 1.1 (2026-12-04; CR-02 to CR-17) on branch `1.1`. Gates are in `docs/verification/1.1-a` to `1.1-h`.
