@@ -304,15 +304,12 @@
   inline-size: 100%;
   block-size: 100%;
 }
-/* R7: the number cell is the row's art zone; selected tints the text zone only */
+/* R7: the number cell is the row's art zone; selected tints the whole row (rc2) */
 .tl-lead {
   align-self: stretch;
 }
 .tl-lead > .box-art {
   place-self: stretch;
-}
-.tl-row[aria-selected="true"] > .tl-lead {
-  background: var(--surface-panel);
 }
 .tl-line {
   min-inline-size: 0;
