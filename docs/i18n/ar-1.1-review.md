@@ -450,5 +450,11 @@ Generated 2026-12-07 from branch `1.1` against `main`: 350 new keys and 11 keys 
 | `drop.exists` | { one: "{n} already in library", other: "{n} already in library" } | p(tracks, "موجود في المكتبة: {x}") |
 | `drop.none` | "No music files found" | "لم يُعثر على ملفات موسيقى" |
 | `drop.failed` | "Couldn’t add the dropped files" | "تعذّرت إضافة الملفات" |
+
+## rc.2 fixes (1.1.0-rc.2)
+Two new keys, for the Dropped files row in Sources (rc2-3). The other two rc.2 fixes (rc2-1 selected row, rc2-2 Habits) reuse existing strings: `col.lastPlayed` and `hb.never` in the Habits list.
+
+| Key | English | Arabic (draft) |
+|---|---|---|
 | `src.dropped` | "Dropped files" | "الملفات المُفلَتة" |
 | `src.dropped.note` | "Added by drag and drop, outside your library folders" | "أُضيفت بالسحب والإفلات، خارج مجلدات مكتبتك" |

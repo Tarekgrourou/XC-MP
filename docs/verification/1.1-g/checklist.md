@@ -66,6 +66,11 @@ Built 2026-12-07 on branch `1.1` (G1–G7). The gate is a manual run on Tarek's 
 - [ ] An M3U/M3U8 plays its listed files in order.
 - [ ] Uninstall removes XC-MP from Open with.
 
+**rc.2 fixes (1.1.0-rc.2)** — on the installed rc.2, light and dark, English and Arabic
+- [ ] rc2-1 · Select a track row, then hover another row: the selected row is one continuous fill, number cell included (Favorites › Top rated, Album, Playlist, Browse › Songs, album inline expand).
+- [ ] rc2-2 · Favorites › Habits: Top albums show the ▶ on hover and play the album; title click, double-click and Enter open it. "Loved, not played" rows have hover, ▶ on the cover, ⋯ menu, and double-click or Enter plays.
+- [ ] rc2-3 · Drop a file from outside your library folders: a "Dropped files" row appears in Sidebar › Sources and Settings › Library sources with the right count; Rescan keeps it; Remove… asks with the count. Adding the file's folder as a library folder moves it there (no duplicate).
+
 ## Known limits
 - Temporary entries are gone after a restart: the restored queue skips them.
 - Selecting several files in Explorer and choosing Open starts one hand-off per file, so the last file wins.
