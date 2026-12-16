@@ -1,192 +1,52 @@
-# XC-MP · build status
+# XC-MP · Status
 
-## 1.1 (branch `1.1`)
-Updated 2026-12-07: all stages A–H built; **1.1.0-rc.1** installer ready, install and manual checks waiting for Tarek. Plan and gates: `docs/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+**The one page to open first.** Updated 2026-12-16. Keep it to one screen: update it at the end of any task that changes what's below.
 
-| Stage | What | State |
+## Now
+| | |
+|---|---|
+| **Current version** | **1.2.0-rc.1**, in [PR #12](https://github.com/Tarekgrourou/XC-MP/pull/12) (branch `1.2/final`). `main` is at 1.2.0-beta.0 and lacks L1 Compact density and T2 taskbar card until #12 merges. |
+| **Last tag** | `v1.1.0` (on the 1.1.0-rc.2 commit `e691d8d`). 1.0 was never tagged. |
+| **In progress** | Releasing 1.2. |
+| **Building next** | Not decided. Candidates in `docs/ROADMAP.md` › Next. |
+
+## Next actions, in order
+| # | What | Who |
 |---|---|---|
-| A | Foundation: sprite, brand, missing cover B, DB v6, rail / artist fallback / quality in Rust | Built, gate in `docs/verification/1.1-a/numbers.md` |
-| B | Sidebar + Browse hub (Songs · Artists · Genres · Decades), quality chips, Go to genre, three states | Built, gate in `docs/verification/1.1-b/numbers.md` |
-| C | Albums Grid / List / Split (CR-05), Ctrl + scroll 7→3, 512 px thumbnails, CR-12 grid menu, CR-13 empty state, Playlists page (CR-06) | Built, gate in `docs/verification/1.1-c/numbers.md` |
-| D | Album, Artist and Playlist pages (CR-09): info column, cards, Plays, sorts, narrow layout | Built, gate in `docs/verification/1.1-d/numbers.md` |
-| E | Genre and Decade pages (CR-10): header, Albums / Songs, letter rail, year jump row, genre and decade pins | Built, gate in `docs/verification/1.1-e/numbers.md` |
-| F | Home per CR-07 + first run, Rating (CR-08), Favorites Overview · Loved & rated · Habits (CR-17) | Built, gate in `docs/verification/1.1-f/numbers.md` |
-| G | Settings › General, tray, close-to-tray, launch at sign-in, sleep timer, media keys + SMTC, taskbar buttons, Open with (CR-14, CR-15) | Built, manual checklist in `docs/verification/1.1-g/checklist.md` |
-| H | Strings (CR-16 drafts listed for review), RTL pass on every new screen, CHANGELOG, version 1.1.0-rc.1, installer | Built, gate in `docs/verification/1.1-h/numbers.md` |
+| 1 | Merge PR #12 into `main` | Tek |
+| 2 | Install 1.2.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first) and run `docs/verification/1.2/checklist.md` (27 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
+| 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
+| 4 | Bump to 1.2.0, CHANGELOG, tag `v1.2.0`, delete `1.2/l1`, `1.2/t2`, `dev-1.2`, `1.2/final` | Claude Code |
+| 5 | Pick what 1.3 is from the Idea Bank and `docs/ROADMAP.md` › Next | Tek |
 
-Decisions (Tarek, 2026-12-04): scope FULL; Favorites page = CR-17 (G6) in Stage F; media keys + SMTC in Stage G; Edit tags and Duplicates out.
+## Can wait
+- Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
+- Layout follow-ups that need new Rust queries (per-quality counts, Genre / Decade About row): `docs/ROADMAP.md` › Next.
 
-Stage A build notes (for B onwards):
-- **DB v6** (`db.rs`): `tracks.rating` (0–5, app DB only), `tracks.release_type / label / comment` (as tagged), `track_genres(track_id, genre_id, pos)` with genre names exactly as tagged (`genres.name` unique; `tracks.genre_id` = first genre, kept for 1.0 queries), `albums.artist_id` (CR-04 fallback, NULL = Unknown artist; refreshed in `repair::cleanup`).
-- **One-time tag re-read** (`retag.rs`): job `ScanJob::Retag` after the boot scan, flag `session.retag_v6` (resumable). Silent (no S-02 progress). Real library: 5,423 tracks in 59 s, mostly file reads (R-04 cold reads); at 100k expect minutes in the background.
-- **Rules in Rust** (`classify.rs`): `rail_label` / `rail_cmp` (A–Z folded, `#` after Z in Unicode order, `?` last), `quality` + `QUALITY_SQL` (Lossless / Hi-Res / Lossy / none). WavPack and APE get no class (CR-03 names only FLAC, ALAC, WAV, AIFF). Albums and Artists name sorts use `rail_ranks`; All Music sorts are unchanged (Browse › Songs decides in B).
-- **Icons:** 1.1 sprite exported as drawn (stroke 1.5); `refresh` → `rescan`. **Missing cover B** in `AlbumArt.tsx` (container query: letter ≥ 96 px, note glyph below); `DiscPlaceholder` is now `CoverPlaceholder`.
-- **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). `Square*Logo.png` and `icon.icns` are still the old placeholder (Store / macOS, unused).
-
-Stage B build notes (for C onwards):
-- **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`). `AllMusic.tsx` and `ArtistsPage.tsx` stay only for the 1.0 Favorites page until Stage F.
-- **Backend** (`browse.rs`, `library.rs`): per-track album, album artist (CR-04 key), quality class and genre list (CSR) in the index; grouped sorts (Album artist / Album / Year → album → disc → track) cached like other sorts; `Narrow { quality, genre, decade }` applied before the text filter; group starts returned with the view. Groups (artists, genres, decades) are aggregated in memory per (kind, quality) and cached until the next rebuild. Commands: `browse_query`, `browse_summary`, `browse_groups`, `album_heads`, `track_genres`; `player_play_group` / `group_track_ids` take `albumArtist` · `genre` · `decade` plus the chip.
-- **Songs** reuses the 1.0 table (`AllMusic.tsx`, `songs` prop): album headers are extra height on the first track of each album in the same virtual list (track indices unchanged, so selection, keys, queue and row fetch are the 1.0 code).
-- **Until Stage E:** genre and decade names, "+N more" and Go to genre open Browse › Songs narrowed to that genre / decade, with a removable pill in the toolbar.
-- **Build values (no 1.1 tokens):** album header cover `art.sm` (52, G3 draws 48) with `space.150` above and below; strip covers `art.md` (112, G3 104); artist / genre / decade marks `control.lg`; table rows `row.directory`.
-- **Mock backend** (browser preview) has no Browse data: groups are empty and Songs is flat.
-
-Stage C build notes (for D onwards):
-- **DB v7:** `playlists.played_at`, set when playback starts from a playlist (Play, Shuffle, a row on its page). `playlists_list` returns `mosaic` (first 4 different albums) for every playlist.
-- **Albums** (`AlbumsPage.tsx` holds the data, selection and menus; `AlbumList.tsx`, `AlbumSplit.tsx`): one Rust album view feeds all three views. `albums_selection(view_id, positions | null)` returns album and track ids in view order. Prefs: `albumsView`, `albumsAcross` (null = fitted to the width as in 1.0), `albumsTipSeen`, `albumsListCols`; `albumsFormat` is now `all · lossless · hiRes · lossy` (1.0 `"flac"` maps to Lossless). Nav entry `splitId` keeps the Split's current album.
-- **Inline preview:** back on the Albums grid since 2026-12-07 (Tarek): a click opens it under the card's row, a double click or Enter opens the album page, and Ctrl / Shift + click selects. Genre and Decade album grids share this. Small grids (Home, Artist) use `AlbumGrid` + `AlbumPreview`.
-- **Thumbnails:** 256 · 512 · 600. 512 is made only when a tile is wider than 256 device px.
-- **Playlists page:** route `playlists`, "All playlists" row first in the sidebar Playlists tab, pref `playlistsSort`.
-- **Build values (no 1.1 tokens):** List / Split covers `art.xs` (32, G3 draws 40); List Time column `col.format-min` (fits "1 h 19 min"); Split list `panel-w` wide, narrow below `panel-w-min`; readout pill in ink (primary-button colours).
-- **Known:** right click while a menu is open only closes it (shared Menu behaviour, as in 1.0). 4× scroll at 7 across on a 1920 window is heavy, as it was before C (see numbers).
-
-Stage D build notes (for E onwards):
-- **Backend** (`details.rs`, `src/library/details.ts`): `album_extra`, `artist_extra` (discography split Albums / EPs & Singles / Appears on from `release_type`, no tag = Albums), `artist_tracks` (sorted ids), `playlist_extra` (top artists, quality mix), `playlist_order` (sorted positions). Plays come from `play_events`.
-- **Shared parts** (`src/pages/detail/DetailParts.tsx`, `detail.css`): `DetailLayout` (info column narrows when the main column would drop below `workspace-w-min`), `DetailCard`, `Facts` (drops empty values), `whenPlayed`, `ordinal`, `RatingValue` (shown only when a track is rated).
-- **Playlist:** Sort defaults to Custom order; drag, drop and Alt-move only in Custom order. Remove works on positions, so it is right under any sort.
-- **Build values (no 1.1 tokens):** info column `panel-w-min` (G4 300), narrow `art-xl` (232), artist monogram `art-md` (96), song-card cover `art-sm` (48), rows `row-track`. ReplayGain left out.
-- **Known:** 4× CPU scroll on the Artist page is paint-bound (tall page with covers); 1× is smooth (see numbers). The 1.0 Favorites page is untouched; Album and Playlist pages opened from it use the new layout.
-
-Stage E build notes (for F onwards):
-- **Routes:** `genre` (`entry.genre`, 0 = No genre tag; `narrowName` = name as tagged until loaded) and `decade` (`entry.decade`, first year, -1 = Unknown year). Browse groups, "+N more", Go to genre and the Album page genre (new `genreId` on album detail) open them. The Stage B narrowed-Songs pill is gone.
-- **Backend:** `AlbumScope` (all · favorites · genre · decade) on `albums_query` (`scope`); membership = the Browse groups' album lists. Year sort on a decade page returns rail kind `years` (drawn as the year row, not a rail). `browse_group(kind, key)` for the header (tracks, share, albums, artists, year span).
-- **Pages** (`src/pages/group/`): Albums is `AlbumsPage` with `GroupGridHooks` (sort, top, view, jump, top-row index); Songs is the Browse › Songs table with `scopeTotal` (counts of the page, no "Filtered"). Memory in Browse prefs: `groupView`, `genreAlbumsSort`, `decadeAlbumsSort`.
-- **Pins:** kinds `genre` (ref = folded name, "0" = No genre tag) and `decade` (ref = first year); names come from the UI (`group-name.ts`).
-- **Build values (no 1.1 tokens):** header tile `art-md` (G4 96). No heart (approved). Year row stays LTR in RTL.
-
-Stage F build notes (for G onwards):
-- **DB v8:** `tracks.rated_at` (ratings from before v8 have none and sort last). Rating stays in the app DB only.
-- **Backend:** `home.rs` (`home_data`, Rediscover shuffle per day), `favorites.rs` (`favorites_summary`, `favorites_loved` with chips and `withDates`, `favorites_play_ids`), `habits.rs` (`habits(period, tzMin)`, `habits_forgotten_ids`). Habits counts plays per track first (`PC`), then joins. `home_data`, `habits*`, `favorites_summary` and `favorites_loved` are async commands (off the UI thread).
-- **Pages:** `src/pages/favorites/` (`FavoritesPage` Overview, `LovedTab`, `HabitsTab`; Ctrl 1–3). The 1.0 Favorites page is gone; `AllMusic.tsx` / `ArtistsPage.tsx` stay for Browse. Prefs: `favFrom`.
-- **Crash fix:** Browse genre / rail sorts were not total orders; a panic in a sync command aborts the app through WebView2. Every comparator must be a total order (`browse.rs` test `real_db` runs all sorts on a real-library copy when `XCMP_TEST_DB` is set).
-- **Numbers in strings:** digits in Arabic strings are `{n}` placeholders so they follow the Digits setting.
-
-Stage G build notes (for H):
-- **Rust:** `desktop.rs` (prefs read at start, tray + menu, Close behaviour, sign-in via autostart, sleep timer), `media.rs` (souvlaki SMTC), `taskbar.rs` (ITaskbarList3 thumb bar, raw vtable), `open.rs` (Open with, M3U). The UI sends prefs and labels with `desktop_config` and the button icons with `taskbar_icons`.
-- **Window** starts hidden (`visible: false`). Setup shows it unless Start minimized applies. Window-state does not save visibility.
-- **Single instance** is off when `XCMP_DB` is set, so bench and gate apps can run beside the installed app. Those apps also never touch the Run key.
-- **Temporary entries:** negative track ids live in the player's memory. They count no plays and take no rating or heart, and the UI hides those controls for `id < 0`.
-- **Installer:** `nsis/hooks.nsh` writes only OpenWithProgids and `Applications\xcmp.exe` (HKCU), and uninstall removes them. Its "Audio file" / "Playlist" names are English (H).
-
-## Layout 1.1.1 (branches `layout` → `remove` → `layout-l2`)
-Branch chain: `1.1` → `layout` (L1–L1.3) → `remove` (Stage R, drag-drop) → `layout-l2` (L2–L5); `layout-l2` holds all of it. In `main` up to L4 (PR #3, 2026-12-15); L5 and later go in with the next PR.
-Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layout-target/`.
-
-| Stage | What | State |
+## Where things live
+| Place | Its job | Source of truth for |
 |---|---|---|
-| L1 | R5 rhythm tokens, PageHeader + CommandBar (R1) on Browse, Albums, Playlists, Favorites, Genre, Decade | Done (gate 2026-12-11, `docs/verification/layout-l1/`) |
-| L1 fixes | Command bar scrolls away (not sticky); jumps and rails measure the list's real top | Done (2026-12-11) |
-| L1.4 | Command bar pinned on Browse only (`sticky`), heads, rails and jumps under it | Done (2026-12-11) |
-| L1.2 | PanelTabs (R6, P2) in the sidebar and right panel | Done (gate accepted 2026-12-11) |
-| L1.3 | Box interaction (R7, C4 · Two zones): BoxArt / BoxText + useBox on every clickable box | Done (gate accepted 2026-12-12) |
-| L1.3 fix 2 | R7 exception 3: album-card click toggles the inline preview (no delay), ▶ plays, double-click opens | Done |
-| R1 | Remove from library (tracks and albums), restore in Settings (branch `remove`, `docs/BUILD-PROMPT-REMOVE.md`) | Done (2026-12-14, `docs/verification/remove/`) |
-| R2 | Delete file (tracks and albums) to the Windows Recycle Bin, confirm with item count | Done (2026-12-14) |
-| Drop | Files and folders dropped on the window join the library and play | Done (2026-12-15, `docs/verification/drop/`) |
-| L2 | R2 detail template: DetailHeader band + AboutRow on Album, Playlist, Artist, Genre, Decade, Favorites (branch `layout-l2`, from `remove`) | Done (gate accepted 2026-12-15). Loved & rated shows 8 rows at 1440 (needs 10): left for L3 (48 px rows fit 10) |
-| L3 | R3 One TrackList (`src/ui/tracklist/`): Single 36 / Double 48 on the .tm engine, fixed column order, one header and divider style; Album, Artist all tracks + Top tracks (top 5), Playlist, Favorites Top rated, Loved & rated moved; CompactTracks, .fv-top-row, the 56 px Loved table, the artist song cards and the Album page .tl mode retired (preview and Split pane keep compact .tl, decision A) | Done (gate accepted 2026-12-15). Loved & rated shows 10 rows at 1440 |
-| L4 | R4 Shelf (`src/ui/Shelf.tsx`): stretching 152 px columns, last column flush with the section action, "+N more" last, short shelves keep card width; Browse groups, More by, Discography, Home rows, Recently loved. Home and Recently loved use 152 (were 140), Recently loved is one row + "+N more" → Loved & rated, Discography wraps (Tarek, 2026-12-15). Browse tiles and Recently loved gain the right-click menu; Recently loved tiles gain double-click | Done (gate accepted 2026-12-15) |
-| L5 | Sweep: 17 pages × 1920 queue / 1440 / 1100 / Arabic checked; R5 gaps fixed (header → bar 12, Browse bar, detail sections 32 / 12, Home and Favorites sections); Browse groups no longer overlap after a width change (`useRemeasure`); Genre / Decade count is the scope's; Habits art size restored; zero raw px in page CSS (artwork rules → `src/ui/album-art.css`). Kept: Favorites header without ♥ pin ⋯ (Tarek, 2026-12-15). After shots in `docs/layout-after/` | Done (gate accepted 2026-12-15) |
+| **GitHub repo** `Tarekgrourou/XC-MP` (local `D:\Projects\XC-MP`) | Code and these docs | Everything built, tested, planned. If it isn't in the repo, it isn't decided. |
+| **Claude Code sessions** | Building, one task per session | Nothing. A session ends in a commit or PR; archive it once merged. |
+| **Claude Design** | Exploring UI; the **XC-MP · Idea Bank** board | Ideas (Idea Bank only). Explorations become real only as a frozen package in `docs/design/v1.x/`. |
+| **Claude project "XC-MP"** (threads + project folder) | Planning, research, prompts; handoff inbox | Nothing. Decisions go into the repo. The folder is a drop zone: once a package is in `docs/design/`, its folder copy can go. |
 
-L1 notes:
-- **L1.3 ▶ sizes:** R7's 36 / 30 px play circles map to `control-md` 32 (cards), `control-sm` 28 (tiles, avatars) and `control-xs` 24 (rows, 32 px covers). New token `art-hover-dim` (R7). Album-card inline preview restored in fix 2 (R7 exception 3); Split view keeps "text click shows the album in the pane". Playlist tiles have no playing mark (no signal for it yet).
-- **New layout tokens (Tarek, 2026-12-11):** `cmdbar-h` 48 and `cmdbar-filter-w` 200 (R1 sizes with no token). R5 gaps `gap-page`, `gap-header-bar`, `gap-bar-content`, `gap-section`, `gap-section-title` point at space tokens; page CSS uses only these for vertical rhythm.
-- **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated and the Genre / Decade pages (and a quality filter for Loved & rated, see below). L1 lists the names without counts there; Browse keeps its counts. Playlists has no Quality slot (nothing to filter by yet).
-- Loved & rated has no Quality slot in L1: `favorites_loved` takes no quality argument, so a dropdown there would do nothing. Its Show dropdown + filter + sort are in the bar.
-- Shrink order (Tarek 2026-12-11): Columns icon → sort value truncates (92) → filter 200 → 140 → tab labels (Browse: together, measured against Songs) → count → Quality / Sort words. `cmdbar-filter-min` and `cmdbar-sort-max` are aliases of existing tokens (`home-card-min` 140, `col-rate-w` 92), no new values.
-- **L2 deviation from S6 (Tarek, 2026-12-15):** Genre and Decade pages get the header band but **no About row**. S6 draws In your library / Your listening cards there, but those pages have no such cards or data yet (new queries = a change request).
-- **L2 Favorites band:** the header band sits above the tabs on all three tabs (Tarek, 2026-12-15; R2 names only Overview). On Loved & rated its actions are that tab's Play n · Add to queue (current filter) and the From menu is hidden; Overview and Habits show Play favorites · Shuffle · Play next · Add to queue + From. Nothing loved or rated keeps the plain page header.
-- **PanelTabs fit width: 300 px literal** in `src/ui/panel-tabs.css` (`@container pt-strip (width < 300px)`): container queries can't read a token. At default widths both strips are below it (sidebar 248 → strip 232, panel 320 → strip 264), so only the active tab shows its label; full labels from sidebar 316 / panel 332. R6's 3 px pad / 30 px tab mapped to `space-050` / `control-sm`.
-- **L5 deviation from S7 (Tarek, 2026-12-15):** the Favorites header has no "| ♥ pin ⋯" after the actions (nothing to love or pin) and its button reads "Play favorites".
-- **F-FilterBar target superseded** by R1 / T4: Quality is a dropdown (no chips) and the bar pins on Browse only. It has no after shot in `docs/layout-after/`.
-- **Open items (layout):**
-  - Per-quality counts in the Quality dropdown on Albums, Loved & rated, Genre and Decade, and a quality filter for Loved & rated: need Rust queries.
-  - Genre / Decade About row (S6): needs data and queries, so a change request.
-  - Recently loved "+N more" counts loved tracks not shown (approximate); Browse Artists keeps "+N more" at column 6 (CR-03 cap).
-  - L5 not in `main` yet (next PR from `layout-l2`).
-  - Tarek: 1.1.0-rc.1 install and manual checks; open risks R-01, R-03, R-04 and R-07 below.
+**Flow for an idea:** Idea Bank board → picked for a version → `docs/ROADMAP.md` › Next → if it changes UI: Claude Design → frozen package in `docs/design/v1.x/` → Claude Code builds it in gated stages → `CHANGELOG.md` + tag.
 
-## 1.0 (branch `main`)
-`main` now also holds 1.1 and layout L1–L4 (PR #3, 2026-12-15).
-Updated 2026-12-03: Stage 6 (packaging) built. Installer `XC-MP_1.0.0-rc.1_x64-setup.exe` (6.8 MiB). The clean-machine check is waiting for Tarek (Windows Sandbox is not enabled here). Start here in a fresh session.
+## Docs map
+| File | Holds |
+|---|---|
+| `docs/STATUS.md` | This page: now, next, where things live |
+| `docs/ROADMAP.md` | Versions: shipped, next, later, cut |
+| `docs/TESTING.md` | What's tested, what's waiting, open bugs and risks |
+| `CHANGELOG.md` | What changed in each release |
+| `docs/BUILD-NOTES.md` | Engineering notes per stage, commands, test hooks (for Claude Code) |
+| `docs/DECISIONS.md`, `docs/LAYOUT-RULES.md` | Build decisions; layout rules R1–R7 |
+| `docs/design/` | Frozen design packages: v1.0 (root), `v1.1/`, `v1.2/` |
+| `docs/verification/` | Gate results per stage |
+| `docs/research/` | R1–R6 reports |
+| `docs/archive/` | Finished plans, prompts, the 1.0 bug list, roadmap rev 3, risk detail. Read only for history. |
 
-## Read first
-1. `CLAUDE.md`: rules, stack, design authority, v1 scope, build order.
-2. This file.
-3. `docs/RISKS.md` and `docs/DECISIONS.md`.
-4. `CHANGELOG.md` (token gaps, build values, icon addendum) and `docs/design/CHANGELOG.md` (§ Build corrections).
-5. The latest gate: `docs/verification/stage-6/numbers.md`.
-6. For the screen you are building: `docs/design/README.md`, then `docs/design/design-system/COMPONENT-REGISTRY.md` (the component sections). Read prototype JS only for values the registry lacks, and never copy its code.
-
-## Stages
-| Stage | What | State |
-|---|---|---|
-| 0 | Scaffold, token build, fonts, icon sprite, theme / accent / density | Done |
-| 1 | App shell with mock data, breakpoints, resizable panels | Done |
-| 2 | All Music table, virtualized, 100k rows | Done |
-| 3 | Rust library: SQLite + FTS5, scanner, states S-01 to S-10 | Done |
-| 4 | Playback engine (Symphonia + cpal) and queue | Accepted, pending Tarek's physical unplug test (R-07) |
-| 5A | All Music finished (columns, views, sort, selection bar, context menu, Properties, history restore, S-06 Locate) + global search (Ctrl K) | Done, gate accepted 2026-12-01 |
-| 5B | Albums grid, expanded preview, Album detail, artwork thumbnails | Done, gate accepted 2026-12-02 |
-| 5C | Artists + Artist detail, Home, sidebar Artists tab, Lyrics | Done, gate accepted 2026-12-02 |
-| 5D | Favorites, Playlists, Pins, queue moves, drag and drop | Done, gate accepted 2026-12-03 |
-| 5E | Settings, full RTL + Arabic pass, Clear artwork cache, Customize Home | Done, gate accepted 2026-12-03. Customize Home cut (needs the v1.1 Settings › Home design) |
-| LM | Listening modes: PB-06 menu, full-screen player (PB-05), mini player window 248 × 348 (PB-04) | Done 2026-12-03; R-08 decided and mitigated. No tinted background |
-| 6 | Packaging: NSIS installer, app icon, WebView2, logs, crash handling, About, clean-machine check | Built 2026-12-03 (plan approved). Clean-machine check pending (Tarek). Placeholder icon until CR-01 |
-
-Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers in `docs/verification/stage-5x/`.
-
-## Open risks (details in `docs/RISKS.md`)
-| ID | Risk | State |
-|---|---|---|
-| R-01 | Scroll under 4× CPU throttle | Open, small: Albums +2 points at 8k from the sidebar tree (5C). 5D playlist table (binary rows) matches All Music in like runs; a fully idle-machine run of both is still owed (see stage-5d/numbers.md) |
-| R-02 | Moved or renamed files lose favorites in v1 | Accepted for v1 |
-| R-03 | Row fetch under scroll load p95 11 ms (prefetch hides it) | Open; re-open if skeleton rows appear in normal scrolling |
-| R-04 | First-open file reads: cold-cache scan of 100k files took 720 s (target 45 s); warm 3.8 s | Open. Don't change the scanner; Tarek is checking drive type and a Defender exclusion |
-| R-05 | AAC gapless (Symphonia ignores iTunSMPB) | Accepted for v1 |
-| R-06 | Opus is "Can't play" in v1 | Accepted; re-open if a user library has `.opus` |
-| R-07 | Physical device loss unverified | Open until Tarek's unplug checklist (`verification/stage-4/numbers.md`) |
-| R-08 | Now-playing equalizer bars cost GPU time (whole-window composite at 120 Hz) | Mitigated: bars pause when unfocused or minimized and step at about 13 fps; GPU 7.8 % while playing (was 24 %) |
-
-## Decisions made during the build
-- Design (in `CLAUDE.md`): D-01 ink primary, D-03, D-04, D-07, 13 type roles, no high-contrast theme.
-- B-01 to B-03 (`docs/DECISIONS.md`): no-album-artist albums group by folder + album + year; undecodable tags read as properties only; missing files are flagged, never deleted.
-- Build corrections (`docs/design/CHANGELOG.md`): play bar on `surface.panel` with top border; seek fill always accent; Listening view sorts by last played, newest first; lyrics empty-state copy without the `.lrc` hint.
-- Registry wins over the prototype when they conflict: context menu in README order (no Edit tags, no Remove from library); search keys Enter opens / Ctrl Enter plays; selection bar replaces the toolbar.
-- Build values with no design source: search palette 640, dialog 520, title-bar search 200, volume slider 120.
-- Artwork: folder image first, then embedded cover of the first readable track; shown whole (contain), never cropped (approved 2026-12-02). Albums: Grid only, List / Split hidden; Format filter All · FLAC · Hi-Res · Lossy.
-- Listening modes: mini player is a separate always-on-top window, 248 × 348 (prototype card, approved over the registry's 420). M mutes in full screen (registry), so the mini player is Ctrl M. Playback position updates 10 times a second.
-- Icon addendum: three density glyphs from the prototype, to merge into the sprite in v1.1.
-- Search, "Go to album" and "Go to artist" open the album and artist pages (5B / 5C). Favorites, playlists and pins live in the app database only (5D). Delete playlist = toast with Undo (10 s). Alt ↑ / ↓ move rows in playlists, Up next and Pinned (build value). Drag and drop is pointer-based (WebView2 hands HTML5 drags to the native file-drop handler). Customize Home comes with Settings in 5E.
-- From 5A on, every user-facing string goes through `src/i18n` (`t()`); Arabic arrives in 5E.
-- Opus not playable in v1 (R-06). `image` crate approved for 5B thumbnails.
-
-## Left before v1 ships
-- Clean-machine install check (`verification/stage-6/numbers.md` checklist).
-- App icon: Tarek's 1024 × 1024 PNG → `src-tauri/icons/source.png`, then `npm run icons` (CR-01).
-- **Unsigned installer:** Windows shows an "unknown publisher" (SmartScreen) warning. Revisit code signing if XC-MP is distributed.
-- Open risks above: R-01 idle-machine run, R-04 cold scan, R-07 unplug test.
-- Arabic strings: native review of all drafts (including `mini.*`, `fs.*`, `lm.*`).
-- Customize Home: waits for the v1.1 Settings › Home design.
-
-## Tarek runs himself
-- Real-sample scan (`D:\XCMP-RealSample`, read-only) and a cold-cache scan.
-- Physical device unplug test (R-07).
-- Drive type / Defender exclusion check (R-04).
-
-## Test hooks
-Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBench`, `__xcmpNavigate` and `__xcmpSetPrefs` for the gate scripts. **Checked 2026-12-02: none of them, and no bench chunk, is in the normal build** (`npm run build` → `dist/`, which `tauri build` embeds); the same search finds them in a bench-mode build. Re-check with: `npm run build` then search `dist/assets` for `__xcmp`.
-
-## Useful commands
-- Dev UI with mock data: `npm run dev` (port 1420; no backend, so actions are disabled).
-- Release app for benches and gates: `npx tauri build --no-bundle --config src-tauri/tauri.bench.conf.json`.
-- Build the bench tools first (they are not in the installer): `cargo build --release --features dev-tools --bin scanbench` (in `src-tauri`).
-- Installer: `npx tauri build` → `src-tauri/target/release/bundle/nsis/`. Bench and gate builds use `tauri.bench.conf.json` and must not ship.
-- Backend bench: `src-tauri/target/release/scanbench.exe cold|incremental|search <lib> <db>` (test library `D:\XCMP-TestLib`, throwaway db in a scratch folder; never the user's database).
-- WebView bench: `XCMP_DB=<db> node scripts/bench-webview.mjs --only scroll --rates 1,4 --tag <name> --out <dir>`.
-- Cover art for files outside the library: temporary entries ask `xcart` by their negative id (`art.rs` `add_loose`, UI `artIdOf`); same source rule and thumbnail files as albums, nothing in the database. Gate: `XCMP_WORK=<dir> node scripts/open-art-gate.mjs`.
-- Remove from library (DB v9): `remove.rs` (`remove_tracks`, `add_path` / `add_paths`, `restore`). A removed track keeps its id, rating, favorite and playlist slots in `excluded` / `excluded_slots`; plays stay; track ids are never reused. Files outside every library folder belong to one hidden source (`sources.kind = 'files'`). Gate: `XCMP_WORK=<dir with a COPY of library.db + prefs> node scripts/remove-gate.mjs`.
-- Drop adds to library: `dropped.rs` + `remove::add_paths` (files outside library folders go to the hidden source, kept by `scan_loose` on rescans), `src/shell/FileDrop.tsx` (drop plays; on the queue panel it goes to Up next; first run keeps S-01: folders become library folders). Gate: `XCMP_WORK=<scratch dir> node scripts/drop-gate.mjs`; numbers in `docs/verification/drop/numbers.md`.
-- Delete file: `trash.rs` (Recycle Bin only; drive type, bin settings and file size are checked first, read-only files are skipped), `remove.rs` `delete_files`. Gate: `XCMP_WORK=<scratch dir> node scripts/delete-gate.mjs` (makes and removes its own copies in `D:\XCMP-TestLib\delete-gate`).
-- Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).
-- Guards: `node scripts/check-styles.mjs`, `npx tsc --noEmit`.
+## Git rules
+- `main` is the release branch. Work happens on one short-lived branch per task, merged by PR, then deleted.
+- Every release gets a tag: `v<version>` (rc builds don't need one).

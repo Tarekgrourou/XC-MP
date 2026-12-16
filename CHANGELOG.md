@@ -89,7 +89,7 @@ Built from Design freeze 1.1 (2026-12-04; CR-02 to CR-17) on branch `1.1`. Gates
 
 ## 1.0.0-rc.2 · 2026-12-04
 
-Fixes from rc.1 real-library testing (`docs/ISSUES.md`): A bugs, B design mismatches, C1 approved for v1. No new features, no design changes.
+Fixes from rc.1 real-library testing (`docs/archive/ISSUES-1.0-rc1.md`): A bugs, B design mismatches, C1 approved for v1. No new features, no design changes.
 
 - A1, A3, A4, A9: Sources re-link renamed or moved folders, merge nested sources and show "folder not found".
 - A2: Rescan, Change location and Remove on every source; the remove confirm shows the item count.

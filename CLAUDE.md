@@ -16,8 +16,11 @@ When two goals conflict, the higher one wins.
 - Fully custom window surface (no Mica or Acrylic)
 - Audio decode, file scanning and tag reading live in Rust. The frontend only renders state and sends commands.
 
+## Start here
+Read `docs/STATUS.md` first: current version, next actions, where everything lives. Then `docs/BUILD-NOTES.md` for engineering detail. Update STATUS at the end of any task that changes it.
+
 ## Design source of truth
-**We are building 1.1** (branch `1.1`; `main` keeps 1.0 fixes). The 1.1 package is **Design freeze 1.1 · 2026-12-04** in `docs/design/v1.1/`. It is a **delta** on the v1.0 freeze in `docs/design/`: everything 1.1 doesn't name stays as v1.0 specifies it. Start with `docs/design/v1.1/README.md`.
+**Current release: 1.2** (`main`; one short-lived branch per task). Design packages stack as deltas: **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
 
 1.1 order of authority:
 1. `docs/design/v1.1/CHANGE-REQUESTS.md` (CR-02 to CR-16)
@@ -59,13 +62,13 @@ Rules:
 Anything else that needs a design change is a **change request**. Don't improvise. Stop, describe the change in one paragraph, and ask Tarek. New designs are explored outside this repo and arrive as a new frozen package (v1.1).
 
 ## 1.1 scope (decided by Tarek, 2026-12-04)
-- Scope: **FULL** (all stages A–H in `docs/PLAN-1.1.md`, no cuts).
+- Scope: **FULL** (all stages A–H in `docs/archive/PLAN-1.1.md`, no cuts).
 - **Favorites page** (CR-17, G6: Overview · Loved & rated · Habits): approved 2026-12-04, built in Stage F. Until then leave the 1.0 Favorites page untouched.
 - **Media keys + Windows media overlay** (SMTC): in, Stage G.
 - **Edit tags** stays out of every context menu (even though CR-12 lists it). **Duplicates** stays out of the sidebar (CR-02).
 - Out for 1.1: History page, playlist folders, tag editor, visualizer, mobile (`v1.1/PARKED-1.2.md`).
 - Rating (CR-08) lives in the app database only (`tracks.rating`), never in file tags. Like favorites, it is lost when a file moves (R-02).
-- New dependencies still need asking (stage G list in `docs/PLAN-1.1.md`).
+- New dependencies still need asking (stage G list in `docs/archive/PLAN-1.1.md`).
 
 ## v1 scope
 Build only what the frozen design shows and the v1 roadmap allows. **Do not build:**
@@ -128,7 +131,7 @@ Work in stages. Finish and verify each before the next. Stop at each gate and re
 | 4 | Playback engine and queue | Gapless test, seek test, device-lost test |
 | 5 | Remaining screens: Home, Albums, Album detail, Artists, Favorites, Playlists, Search + Ctrl K, Settings, RTL and Arabic | All 16 review screens and states match the registry |
 
-Stages 0–6 are done (1.0). **1.1 build order** (details, CRs and gates in `docs/PLAN-1.1.md`; prompts in `docs/BUILD-PROMPTS-1.1.md`):
+Stages 0–6 are done (1.0). 1.1 and 1.2 are built (`docs/ROADMAP.md`). **1.1 build order, kept for reference** (details, CRs and gates in `docs/archive/PLAN-1.1.md`; prompts in `docs/archive/BUILD-PROMPTS-1.1.md`):
 
 | Stage | Build | Gate |
 |---|---|---|
