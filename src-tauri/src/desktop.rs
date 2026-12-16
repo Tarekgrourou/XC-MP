@@ -56,12 +56,15 @@ pub struct Labels {
     pub previous: String,
     pub playing: String,
     pub paused: String,
+    pub love: String,
+    pub unlove: String,
+    pub cant_play: String,
 }
 
 impl Default for Labels {
     fn default() -> Self {
         let s = |x: &str| x.to_string();
-        Labels { play: s("Play"), pause: s("Pause"), next: s("Next"), previous: s("Previous"), playing: s("Playing"), paused: s("Paused") }
+        Labels { play: s("Play"), pause: s("Pause"), next: s("Next"), previous: s("Previous"), playing: s("Playing"), paused: s("Paused"), love: s("Love"), unlove: s("Remove from loved"), cant_play: s("Can't play") }
     }
 }
 
@@ -491,7 +494,7 @@ pub fn desktop_config(app: AppHandle, cfg: Config, labels: Labels) {
         let _ = t.set_visible(cfg.tray_icon);
     }
     let l = with(|d| d.labels.clone()).unwrap_or_default();
-    crate::taskbar::configure(cfg.thumb_buttons, &l.previous, &l.play, &l.pause, &l.next);
+    crate::taskbar::configure(cfg.thumb_buttons, [l.previous, l.play, l.pause, l.next, l.love, l.unlove, l.paused, l.cant_play]);
     if old.as_ref().map(|o| o.sign_in) != Some(cfg.sign_in) || old.is_none() {
         set_sign_in(&app, cfg.sign_in);
     }
