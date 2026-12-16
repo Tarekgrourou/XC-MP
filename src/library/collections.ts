@@ -70,6 +70,9 @@ export function useFav(kind: FavKind, id: number, base: boolean): boolean {
   return isFav(kind, id, base);
 }
 
+/** Any favorite change, outside React (the taskbar's ♥ button). */
+export const subscribeFavorites = (l: () => void) => subscribe(l);
+
 /** Re-renders on any favorite change (lists that read `isFav` per row). */
 export const useFavVersion = () => useSyncExternalStore(subscribe, () => favVersion);
 

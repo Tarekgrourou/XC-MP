@@ -97,7 +97,7 @@ const opts = <T extends string>(values: readonly T[], key: (v: T) => MessageKey)
 
 // ---------- groups ----------
 /** A switch row bound to one boolean pref. */
-function ToggleRow({ k, label, help, helpN, disabled, sub }: { k: "trayIcon" | "thumbButtons" | "signIn" | "startMinimized" | "sleepFade"; label: MessageKey; help?: MessageKey; helpN?: number; disabled?: boolean; sub?: boolean }) {
+function ToggleRow({ k, label, help, helpN, disabled, sub }: { k: "trayIcon" | "thumbButtons" | "trackInTitle" | "signIn" | "startMinimized" | "sleepFade"; label: MessageKey; help?: MessageKey; helpN?: number; disabled?: boolean; sub?: boolean }) {
   const prefs = usePrefs();
   return (
     <Row label={t(label)} help={help ? t(help, { n: helpN ?? 0 }) : undefined} modified={prefs[k] !== PREF_DEFAULTS[k]} sub={sub}>
@@ -133,6 +133,7 @@ function General() {
         <SegRow k="closeButton" label="set.closeBtn" help="set.closeBtn.help" options={opts(["tray", "quit"] as const, (v) => `set.closeBtn.${v}`)} />
         <ToggleRow k="trayIcon" label="set.tray" help="set.tray.help" />
         <ToggleRow k="thumbButtons" label="set.thumb" help="set.thumb.help" />
+        <ToggleRow k="trackInTitle" label="set.trackTitle" help="set.trackTitle.help" />
       </Group>
       <Group title={t("set.grp.startup")}>
         <SegRow k="openOn" label="set.openOn" help="set.openOn.help" options={[

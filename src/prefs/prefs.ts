@@ -82,6 +82,8 @@ export interface Prefs {
   closeButton: "tray" | "quit";
   trayIcon: boolean;
   thumbButtons: boolean;
+  /** 1.2 CR-21: window title "Title · Artist" while a track is loaded (taskbar, Alt+Tab). */
+  trackInTitle: boolean;
   signIn: boolean;
   startMinimized: boolean;
   sleepMin: number;
@@ -131,6 +133,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   closeButton: "tray",
   trayIcon: true,
   thumbButtons: true,
+  trackInTitle: true,
   signIn: false,
   startMinimized: false,
   sleepMin: 30,
@@ -201,6 +204,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     closeButton: pick(p.closeButton, ["tray", "quit"] as const, DEFAULTS.closeButton),
     trayIcon: typeof p.trayIcon === "boolean" ? p.trayIcon : DEFAULTS.trayIcon,
     thumbButtons: typeof p.thumbButtons === "boolean" ? p.thumbButtons : DEFAULTS.thumbButtons,
+    trackInTitle: typeof p.trackInTitle === "boolean" ? p.trackInTitle : DEFAULTS.trackInTitle,
     signIn: typeof p.signIn === "boolean" ? p.signIn : DEFAULTS.signIn,
     startMinimized: typeof p.startMinimized === "boolean" ? p.startMinimized : DEFAULTS.startMinimized,
     sleepMin: SLEEP_LENGTHS.includes(p.sleepMin as number) ? (p.sleepMin as number) : DEFAULTS.sleepMin,
