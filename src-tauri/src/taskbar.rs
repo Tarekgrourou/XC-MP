@@ -285,9 +285,13 @@ unsafe extern "system" fn subclass(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
             static LAST: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             if LAST.swap((w << 16) | h, std::sync::atomic::Ordering::Relaxed) != (w << 16) | h {
                 log::info!("taskbar thumbnail requested at {w}x{h}");
+                #[cfg(debug_assertions)]
+                eprintln!("taskbar thumbnail requested at {w}x{h}");
             }
             if let Some(app) = APP.get() {
-                let _ = app.emit_to("main", "taskbar-thumb", ThumbRequest { width: w, height: h, light: taskbar_light() });
+                // dev builds: XCMP_THUMB_TEST=1 draws 1 px stripes instead of the card, to see whether Windows rescales it
+                let test = cfg!(debug_assertions) && std::env::var_os("XCMP_THUMB_TEST").is_some();
+                let _ = app.emit_to("main", "taskbar-thumb", ThumbRequest { width: w, height: h, light: taskbar_light(), test });
             }
             return 0;
         }
@@ -317,6 +321,8 @@ struct ThumbRequest {
     height: u32,
     /// the Windows taskbar is light (the picture follows it, not the app theme)
     light: bool,
+    /// dev only: a 1 px stripe test picture
+    test: bool,
 }
 
 /// HKCU …\Themes\Personalize SystemUsesLightTheme: 1 = light taskbar. Missing (older Windows) = dark, the default.

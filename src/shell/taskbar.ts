@@ -130,6 +130,17 @@ export async function renderThumb(width: number, height: number, light: boolean)
   return Array.from(ctx.getImageData(0, 0, width, height).data);
 }
 
+/** Dev test picture: 1 px black / white columns (left half) and rows (right half). Rescaling turns them grey. */
+function stripes(width: number, height: number) {
+  const out: number[] = new Array(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const v = (x < width / 2 ? x : y) % 2 ? 255 : 0;
+      out.splice((y * width + x) * 4, 4, v, v, v, 255);
+    }
+  return out;
+}
+
 export function startTaskbarSync() {
   void sendIcons().catch(() => {});
   // again on a new DPI (another monitor) and when the taskbar turns light / dark
@@ -146,12 +157,16 @@ export function startTaskbarSync() {
   subscribePlayer(sendState);
   subscribeFavorites(sendState);
   subscribePrefs(sendState);
-  void listen<{ width: number; height: number; light: boolean }>("taskbar-thumb", async (e) => {
-    const { width, height, light } = e.payload;
+  void listen<{ width: number; height: number; light: boolean; test?: boolean }>("taskbar-thumb", async (e) => {
+    const { width, height, light, test } = e.payload;
     if (!width || !height) return;
-    const rgba = await renderThumb(width, height, light).catch(() => null);
+    // Windows asks for "at most" this size but its frame shows a little less (measured: 200 × 113 asked, ~195 × 110
+    // shown at 100 %) and shrinks a full-size picture to fit, which blurs every edge. A picture that fits is shown
+    // 1 : 1, so the card is drawn at the shown size.
+    const [fw, fh] = [Math.floor(Math.min(width - 5, width * 0.97)), Math.floor(Math.min(height - 3, height * 0.97))];
+    const rgba = test ? stripes(fw, fh) : await renderThumb(fw, fh, light).catch(() => null);
     // no picture: Rust gives up after a while and Windows' own preview returns
-    if (rgba) await invoke("taskbar_thumb", { width, height, rgba }).catch(() => {});
+    if (rgba) await invoke("taskbar_thumb", { width: fw, height: fh, rgba }).catch(() => {});
   });
   void listen("taskbar-love", () => {
     const tr = getPlayerState().track;
