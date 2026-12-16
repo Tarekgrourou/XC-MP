@@ -360,6 +360,14 @@
   padding-inline: var(--space-100);
   color: var(--text-muted);
 }
+/* 1.2 CR-18 · L1 Compact: the inline expand's rows are 32 (--row-track) with no line above; the footer starts on
+   the title column (row padding + # column + gap). */
+[data-density="compact"] .tl {
+  border-block-start: none;
+}
+[data-density="compact"] .tl-foot {
+  padding-inline-start: calc(var(--space-100) + var(--control-sm) + var(--space-300));
+}
 
 .al-sizer {
   pointer-events: none;

@@ -416,6 +416,11 @@
       "$value": "var(--col-rate-w)",
       "$source": "R1 shrink order step 2 (sort value ~90 with ellipsis, Tarek 2026-12-11); alias of an existing 92 token, no new value"
     },
+    "tracklist-max": {
+      "$type": "dimension",
+      "$value": "var(--palette-w)",
+      "$source": "v1.2 CR-18 / E7 L1: Compact track lists cap at 640 px so the right columns stay near the title; alias of an existing 640 token, no new value"
+    },
     "tray-menu-w": {
       "$type": "dimension",
       "$value": "288px",

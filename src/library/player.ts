@@ -202,3 +202,7 @@ export function usePlayingAlbum(): number {
 
 /** Current player state outside React (keyboard shortcuts). */
 export const getPlayerState = (): PlayerState => state;
+/** Outside React (the taskbar picture): the queue, the position now, and player changes. */
+export const getQueue = (): QueueView | null => queue;
+export const getPosition = (): number => Math.min(state.durationMs || Infinity, state.positionMs + (state.state === "playing" ? performance.now() - stateAt : 0));
+export const subscribePlayer = (l: () => void) => subscribe(l);

@@ -18,6 +18,25 @@
 ### Change requests (open)
 - **CR-01 App icon (logged 2026-12-03).** The frozen v1.0 package has no app icon, so the Windows installer, taskbar and Start menu use a plain placeholder: `src-tauri/icons/placeholder.svg`, the disc from the sprite on a flat square, ink on the light surface. Tarek is making the real icon. To swap it in, save a 1024 × 1024 PNG as `src-tauri/icons/source.png` and run `npm run icons`, which regenerates every size. The design package should add the icon in v1.1.
 
+## 1.2.0-rc.1 · 2026-12-16
+
+Design freeze 1.2 (`docs/design/v1.2/`, CR-18 to CR-21). Merged into `dev-1.2` as [#7](https://github.com/Tarekgrourou/XC-MP/pull/7), [#8](https://github.com/Tarekgrourou/XC-MP/pull/8), [#9](https://github.com/Tarekgrourou/XC-MP/pull/9) and [#11](https://github.com/Tarekgrourou/XC-MP/pull/11). Manual checks: `docs/verification/1.2/checklist.md`.
+
+**New**
+- **Pinned grid (CR-19, P2).** The sidebar Pinned list is a grid of cover tiles with no titles: the name and type are in the tooltip. Two rows show, "+N" expands in place, and the header ⋯ switches between Show all and Show two rows (remembered). Albums are square, playlists a 2 × 2 mosaic, artists a round monogram. Drag to reorder; right-click for Play, Play next, Add to queue, Move to top and Unpin. Arrows move, Enter opens, Space plays.
+- **Tray Controls menu (CR-20, M3).** Right-clicking the tray icon opens a 288 px menu built like the app: cover, title and artist, love, a seekable progress bar, Shuffle / Previous / Play / Next / Repeat, app volume, Up next, Sleep timer (time left, Add 15 min, Cancel, presets, End of track / album / queue), Show XC-MP and Quit. Playback clicks keep it open. It opens toward the screen for every taskbar position, DPI and monitor. Left-click still shows or hides the window.
+- **Compact density (CR-18, L1).** Settings › Appearance › Row density › Compact makes album pages, mixed lists and the inline expand 32 px rows with fixed columns, at most 640 px wide. Under 480 px Plays drops first, then the artist column.
+- **Taskbar Now playing card (CR-21, T2).** The taskbar preview shows a card with cover, state, title, artist, progress and times, in light or dark to match the Windows taskbar. It is drawn at the size Windows shows it, so it stays sharp. The buttons are Previous, Play/Pause, Next and Love; they follow the taskbar theme. A badge shows on the taskbar icon only when paused or when a track can't play. The window title is "Title · Artist" (Settings › General › Show track in window title, on by default).
+
+**Not in 1.2**
+- The card's "Loading next" state is drawn but never shown: the player has no loading state yet.
+
+**Design-token gaps** (in `src/styles/layout.tokens.json`; no new values)
+- `tray-menu-w` 288 px: the CR-20 menu width.
+- `tracklist-max`: alias of `palette-w` (640 px), the CR-18 list maximum.
+
+**Strings:** 28 new keys and 1 changed. The Arabic drafts are listed for native review in `docs/i18n/ar-1.2-review.md`.
+
 ## 1.1.0-rc.2 · 2026-12-15
 
 Fixes from rc.1 testing ([#5](https://github.com/Tarekgrourou/XC-MP/pull/5)). Manual checks: `docs/verification/1.1-g/checklist.md`, section "rc.2 fixes".
@@ -70,7 +89,7 @@ Built from Design freeze 1.1 (2026-12-04; CR-02 to CR-17) on branch `1.1`. Gates
 
 ## 1.0.0-rc.2 · 2026-12-04
 
-Fixes from rc.1 real-library testing (`docs/ISSUES.md`): A bugs, B design mismatches, C1 approved for v1. No new features, no design changes.
+Fixes from rc.1 real-library testing (`docs/archive/ISSUES-1.0-rc1.md`): A bugs, B design mismatches, C1 approved for v1. No new features, no design changes.
 
 - A1, A3, A4, A9: Sources re-link renamed or moved folders, merge nested sources and show "folder not found".
 - A2: Rescan, Change location and Remove on every source; the remove confirm shows the item count.
