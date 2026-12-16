@@ -112,20 +112,23 @@ function metaLine(ctx: CanvasRenderingContext2D, text: string, max: number, x: n
 /** Draws the card on `ctx` (w × h device px). Pure: the caller owns loading the cover and glyphs. */
 export function drawThumb(ctx: CanvasRenderingContext2D, w: number, h: number, m: ThumbModel, col: ThumbColors, glyphs: ThumbGlyphs) {
   const s = h / REF_H;
-  const pad = 0.1 * h;
-  const cover = 0.66 * h;
+  // whole pixels everywhere: half-pixel edges and glyph baselines are what make a small picture look soft
+  const pad = Math.round(0.1 * h);
+  const cover = Math.round(0.66 * h);
   const mirror = (x: number, width: number) => (m.rtl ? w - x - width : x);
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = col.bg;
   ctx.fillRect(0, 0, w, h);
 
   // cover (or the mark when nothing plays, or the letter tile)
-  const cy = (h - cover) / 2;
+  const cy = Math.round((h - cover) / 2);
   const cx = mirror(pad, cover);
   ctx.save();
   roundRect(ctx, cx, cy, cover, cover, 0.03 * h);
   ctx.clip();
   if (m.state !== "none" && m.cover) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(m.cover, cx, cy, cover, cover);
   } else {
     ctx.fillStyle = col.raised;
@@ -153,15 +156,16 @@ export function drawThumb(ctx: CanvasRenderingContext2D, w: number, h: number, m
   ctx.textAlign = "start";
   ctx.textBaseline = "alphabetic";
 
-  const stateSize = TYPE.state * s;
-  const titleSize = TYPE.title * s;
-  const artistSize = TYPE.artist * s;
-  const timeSize = TYPE.time * s;
-  const bar = Math.max(1, 3 * s);
-  const gapS = 3 * s;
-  const gapL = 6 * s;
-  const lines = m.state === "none" ? stateSize * 1.3 + titleSize * 1.3 + artistSize * 1.3 : stateSize * 1.3 + titleSize * 1.3 + artistSize * 1.3 + gapL + bar + gapS + timeSize * 1.3;
-  let y = (h - lines) / 2;
+  const stateSize = Math.round(TYPE.state * s);
+  const titleSize = Math.round(TYPE.title * s);
+  const artistSize = Math.round(TYPE.artist * s);
+  const timeSize = Math.round(TYPE.time * s);
+  const bar = Math.max(2, Math.round(3 * s));
+  const gapS = Math.round(3 * s);
+  const gapL = Math.round(6 * s);
+  const lh = (size: number) => Math.round(size * 1.3);
+  const lines = m.state === "none" ? lh(stateSize) + lh(titleSize) + lh(artistSize) : lh(stateSize) + lh(titleSize) + lh(artistSize) + gapL + bar + gapS + lh(timeSize);
+  let y = Math.round((h - lines) / 2);
 
   // state line
   const stateText = { playing: m.labels.playing, paused: m.labels.paused, loading: m.labels.loading, error: m.labels.error, none: "" }[m.state];
@@ -183,19 +187,19 @@ export function drawThumb(ctx: CanvasRenderingContext2D, w: number, h: number, m
     ctx.fillText(fit(ctx, caps, tw - Math.abs(sx - start)), sx, y + stateSize);
     ctx.letterSpacing = "0px";
   }
-  y += stateSize * 1.3;
+  y += lh(stateSize);
 
   // title, artist (· album)
   const title = m.state === "none" ? m.labels.nothing : (m.title ?? "");
   ctx.fillStyle = m.state === "error" ? col.muted : col.ink;
   ctx.font = `600 ${titleSize}px ${col.font}`;
   metaLine(ctx, title, tw, start, y + titleSize, m.rtl);
-  y += titleSize * 1.3;
+  y += lh(titleSize);
   const sub = m.state === "none" ? (m.last ?? "") : [m.artist, w > 1.9 * h ? m.album : undefined].filter(Boolean).join(" · ");
   ctx.fillStyle = col.sec;
   ctx.font = `400 ${artistSize}px ${col.font}`;
   metaLine(ctx, sub, tw, start, y + artistSize, m.rtl);
-  y += artistSize * 1.3;
+  y += lh(artistSize);
   if (m.state === "none") return;
 
   // progress (never mirrors)

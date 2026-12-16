@@ -1,5 +1,5 @@
 // Taskbar (1.1 Stage G CR-15; 1.2 CR-21 · T2): what Rust's taskbar.rs needs from the UI.
-// - Icons: the sprite's prev / play / pause / next / ♥ (white), ♥ loved (state.favorite) and the two overlay badges
+// - Icons: the sprite's prev / play / pause / next / ♥ (white, ink on a light taskbar), ♥ loved (state.favorite) and the two overlay badges
 //   (paused, can't play), at the small-icon size for the window's DPI, as RGBA. Sent again when the DPI changes.
 // - State: ♥ of the current track, the badge (paused / can't play / none) and the window title, on every change.
 // - Picture: when the taskbar asks for the thumbnail ("taskbar-thumb", only while it is open) the Now playing card is
@@ -43,7 +43,9 @@ async function sendIcons() {
   const size = Math.round(16 * window.devicePixelRatio);
   const cs = getComputedStyle(document.documentElement);
   const v = (n: string) => cs.getPropertyValue(n).trim();
-  const white = v("--text-on-accent");
+  // glyphs follow the Windows taskbar: ink on a light taskbar, white on a dark one
+  const light = await invoke<boolean>("taskbar_theme").catch(() => false);
+  const white = light ? thumbColors(true, getPrefs().accent).ink : v("--text-on-accent");
   const [prev, play, pause, next, love, loved, badgePaused, badgeWarn] = await Promise.all([
     iconPixels("prev", size, white),
     iconPixels("play", size, white),
@@ -55,7 +57,6 @@ async function sendIcons() {
     iconPixels("warn", size, white, v("--status-warning")),
   ]);
   await invoke("taskbar_icons", { size, prev, play, pause, next, love, loved, badgePaused, badgeWarn }).catch(() => {});
-  matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener("change", () => void sendIcons(), { once: true });
 }
 
 let lastState = "";
@@ -78,19 +79,20 @@ function sendState() {
 
 // ---------- the picture ----------
 const covers = new Map<number, Promise<HTMLImageElement | null>>();
-function cover(id: number | undefined): Promise<HTMLImageElement | null> {
+function cover(id: number | undefined, px: 256 | 512): Promise<HTMLImageElement | null> {
   if (id === undefined) return Promise.resolve(null);
-  let p = covers.get(id);
+  const key = id * 2 + (px === 512 ? 1 : 0);
+  let p = covers.get(key);
   if (!p) {
     const img = new Image();
     img.crossOrigin = "anonymous"; // xcart sends Access-Control-Allow-Origin: the canvas stays readable
-    img.src = artUrl(id, 256, 0);
+    img.src = artUrl(id, px, 0);
     p = img.decode().then(
       () => img,
       () => null,
     );
     if (covers.size > 8) covers.clear();
-    covers.set(id, p);
+    covers.set(key, p);
   }
   return p;
 }
@@ -110,11 +112,15 @@ export async function renderThumb(width: number, height: number, light: boolean)
     album: tr?.album,
     posMs: getPosition(),
     durMs: s.durationMs || (tr?.durationSec ?? 0) * 1000,
-    cover: await cover(artIdOf(tr)),
+    // the cover is 0.66h: 512 px source above a 128 px cover (150 % and up), so it is only ever scaled down a little
+    cover: await cover(artIdOf(tr), height * 0.66 > 128 ? 512 : 256),
     last: last ? t("tb.last", { title: [last.title, last.artist].filter(Boolean).join(" · ") }) : undefined,
     rtl: document.documentElement.dir === "rtl",
     labels: { playing: t("tray.playing"), paused: t("tray.paused"), loading: t("tb.loading"), error: t("tb.cantPlay"), nothing: t("pb.nothing") },
   };
+  // canvas text only uses Plex once its faces are loaded (fallback glyphs look thin and blurry)
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--font-sans").trim();
+  await Promise.all([document.fonts.load(`600 12px ${font}`), document.fonts.load(`400 12px ${font}`)]).catch(() => {});
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -126,6 +132,16 @@ export async function renderThumb(width: number, height: number, light: boolean)
 
 export function startTaskbarSync() {
   void sendIcons().catch(() => {});
+  // again on a new DPI (another monitor) and when the taskbar turns light / dark
+  const watchDpi = () => matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener("change", () => (void sendIcons().catch(() => {}), watchDpi()), { once: true });
+  watchDpi();
+  let themeAt = 0;
+  void listen<boolean>("taskbar-theme", () => {
+    // WM_SETTINGCHANGE comes in bursts: once is enough
+    if (performance.now() - themeAt < 1000) return;
+    themeAt = performance.now();
+    void sendIcons().catch(() => {});
+  });
   sendState();
   subscribePlayer(sendState);
   subscribeFavorites(sendState);

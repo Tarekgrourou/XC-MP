@@ -17,13 +17,13 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use windows_sys::core::{GUID, HRESULT, PCWSTR};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows_sys::Win32::Graphics::Dwm::{DwmInvalidateIconicBitmaps, DwmSetIconicThumbnail, DwmSetWindowAttribute, DWMWA_HAS_ICONIC_BITMAP};
+use windows_sys::Win32::Graphics::Dwm::{DwmInvalidateIconicBitmaps, DwmSetIconicThumbnail, DwmSetWindowAttribute, DWMWA_FORCE_ICONIC_REPRESENTATION, DWMWA_HAS_ICONIC_BITMAP};
 use windows_sys::Win32::Graphics::Gdi::{CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS};
 use windows_sys::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass, THUMBBUTTON, THBF_DISABLED, THBF_ENABLED, THBF_HIDDEN, THBN_CLICKED, THB_FLAGS, THB_ICON, THB_TOOLTIP};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateIconIndirect, DestroyIcon, KillTimer, RegisterWindowMessageW, SetTimer, HICON, ICONINFO, WM_COMMAND, WM_DWMSENDICONICTHUMBNAIL, WM_TIMER,
+    CreateIconIndirect, DestroyIcon, KillTimer, RegisterWindowMessageW, SetTimer, HICON, ICONINFO, WM_COMMAND, WM_DWMSENDICONICTHUMBNAIL, WM_SETTINGCHANGE, WM_TIMER,
 };
 
 const CLSID_TASKBAR_LIST: GUID = GUID::from_u128(0x56fdf344_fd6d_11d0_958a_006097c9a090);
@@ -176,9 +176,12 @@ fn with_bar<R>(f: impl FnOnce(&mut Bar) -> R) -> Option<R> {
     BAR.with(|b| b.try_borrow_mut().ok().as_deref_mut().and_then(Option::as_mut).map(f))
 }
 
+/// Claim (or give back) the thumbnail. Both attributes: without FORCE, Windows keeps showing the live window while it
+/// is not minimised and never asks for the picture.
 fn set_iconic(hwnd: HWND, on: bool) -> bool {
     let v: i32 = on as i32;
-    unsafe { DwmSetWindowAttribute(hwnd, DWMWA_HAS_ICONIC_BITMAP as u32, &v as *const i32 as *const c_void, 4) >= 0 }
+    let p = &v as *const i32 as *const c_void;
+    unsafe { DwmSetWindowAttribute(hwnd, DWMWA_FORCE_ICONIC_REPRESENTATION as u32, p, 4) >= 0 && DwmSetWindowAttribute(hwnd, DWMWA_HAS_ICONIC_BITMAP as u32, p, 4) >= 0 }
 }
 
 /// Main thread, before the main window first shows.
@@ -278,10 +281,20 @@ unsafe extern "system" fn subclass(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
             true
         });
         if ask == Some(true) {
+            // once per size (the request repeats every second while open)
+            static LAST: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            if LAST.swap((w << 16) | h, std::sync::atomic::Ordering::Relaxed) != (w << 16) | h {
+                log::info!("taskbar thumbnail requested at {w}x{h}");
+            }
             if let Some(app) = APP.get() {
                 let _ = app.emit_to("main", "taskbar-thumb", ThumbRequest { width: w, height: h, light: taskbar_light() });
             }
             return 0;
+        }
+    } else if msg == WM_SETTINGCHANGE {
+        // light / dark taskbar switched ("ImmersiveColorSet"): the UI redraws the button icons for it
+        if let Some(app) = APP.get() {
+            let _ = app.emit_to("main", "taskbar-theme", taskbar_light());
         }
     } else if msg == WM_TIMER && wp == TIMER {
         with_bar(|bar| {
@@ -307,7 +320,7 @@ struct ThumbRequest {
 }
 
 /// HKCU …\Themes\Personalize SystemUsesLightTheme: 1 = light taskbar. Missing (older Windows) = dark, the default.
-fn taskbar_light() -> bool {
+pub fn taskbar_light() -> bool {
     let key: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize\0".encode_utf16().collect();
     let name: Vec<u16> = "SystemUsesLightTheme\0".encode_utf16().collect();
     let mut v: u32 = 0;
@@ -428,6 +441,12 @@ pub fn taskbar_state(app: AppHandle, loved: bool, badge: String, show_title: boo
         });
         sync();
     });
+}
+
+/// The Windows taskbar is light (the button icons are drawn dark on it).
+#[tauri::command]
+pub fn taskbar_theme() -> bool {
+    taskbar_light()
 }
 
 /// The thumbnail picture from the UI: straight-alpha RGBA, `width` × `height` (at most what was asked).
