@@ -56,7 +56,7 @@ export interface ArtistExtra {
   formats: FormatCount[];
   firstAdded?: number;
   folder?: string;
-  /** top 6 tracks by plays (empty with no play history) */
+  /** top 10 tracks by plays (empty with no play history) */
   top: TrackRow[];
 }
 
