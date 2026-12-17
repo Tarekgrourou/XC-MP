@@ -385,6 +385,8 @@ export const ar: Catalogue = {
   "home.added": "جديد في مكتبتك",
   "home.added.seeAll": "عرض الكل",
   "home.rediscover": "أعد الاكتشاف",
+  "cell.added": "أُضيف {when}",
+  "cell.played": "شُغّل {when}",
   "rel.today": "اليوم",
   "rel.yesterday": "أمس",
   "rel.days": { zero: "اليوم", one: "أمس", two: "قبل يومين", few: "قبل {n} أيام", many: "قبل {n} يومًا", other: "قبل {n} يوم" },

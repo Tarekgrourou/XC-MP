@@ -237,7 +237,7 @@ function TopRated({ sum, onAll5, scrollRef }: { sum: FavSummary; onAll5: () => v
       }
     >
       {list.length ? (
-        <SimpleTrackList id="fv-top" label={t("fv.top")} size="double" cols={["rating", "plays", "time"]} tracks={list} context={t("fv.top")} scrollRef={scrollRef} dragOut short />
+        <SimpleTrackList id="fv-top" label={t("fv.top")} pattern="artwork" cols={["rating", "fav", "plays", "time"]} tracks={list} context={t("fv.top")} scrollRef={scrollRef} dragOut short />
       ) : (
         <p className="t-meta ho-muted">{t("fv.top.none")}</p>
       )}

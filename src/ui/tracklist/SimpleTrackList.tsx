@@ -12,12 +12,12 @@ import { trackGenres } from "../../pages/browse/genre-menu";
 import { beginDrag } from "../drag";
 import { Menu, type MenuAnchor } from "../Menu";
 import { trackMenu, type TrackMenuOpts } from "./track-menu";
-import { TrackList, type TLCol, type TLSize } from "./TrackList";
+import { TrackList, type TLCol, type TLPattern } from "./TrackList";
 
 export function SimpleTrackList(p: {
   id: string;
   label: string;
-  size: TLSize;
+  pattern: TLPattern;
   cols: TLCol[];
   tracks: TrackRow[];
   /** the queue's source name */
@@ -51,7 +51,7 @@ export function SimpleTrackList(p: {
       <TrackList
         id={p.id}
         label={p.label}
-        size={p.size}
+        pattern={p.pattern}
         cols={p.cols}
         count={list.length}
         getRow={(i) => list[i]}

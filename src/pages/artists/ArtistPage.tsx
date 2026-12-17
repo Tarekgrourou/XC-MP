@@ -166,7 +166,7 @@ function TopTracks({ tracks, name, scrollRef }: { tracks: TrackRow[]; name: stri
         </h2>
         <span className="t-meta dt-section-note">{t("artist.byPlays")}</span>
       </div>
-      <SimpleTrackList id="ar-top" label={t("artist.top")} size="double" cols={["rating", "plays", "time"]} tracks={tracks.slice(0, 5)} context={name} scrollRef={scrollRef} menu={{ noArtist: true }} dragOut short />
+      <SimpleTrackList id="ar-top" label={t("artist.top")} pattern="artwork" cols={["fav", "plays", "time"]} tracks={tracks.slice(0, 5)} context={name} scrollRef={scrollRef} menu={{ noArtist: true }} dragOut short />
     </section>
   );
 }

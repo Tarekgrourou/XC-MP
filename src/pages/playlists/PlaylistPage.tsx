@@ -275,7 +275,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
                 <TrackList
                   id="pl"
                   label={t("pl.table")}
-                  size="double"
+                  pattern="artwork"
                   cols={["album", "added", "fav", "plays", "time"]}
                   count={count}
                   getRow={getRow}

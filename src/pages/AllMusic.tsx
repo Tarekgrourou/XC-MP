@@ -673,7 +673,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
                 >
                   <button
                     type="button"
-                    className="tm-sort t-caption"
+                    className="tm-sort t-label"
                     data-head={h.col}
                     title={h.col ? `${t("columns.hint.mouse")} · ${t("columns.hint.keyboard")}` : undefined}
                     draggable={!!h.col}
@@ -696,7 +696,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
                   ) : null}
                 </div>
               ) : (
-                <div key={h.label} role="columnheader" className={`tm-hcell t-caption ${h.cls}`}>
+                <div key={h.label} role="columnheader" className={`tm-hcell t-label ${h.cls}`}>
                   {h.cls === "tm-sr" ? <span className="tm-sr-only">{h.label}</span> : h.label}
                 </div>
               ),
