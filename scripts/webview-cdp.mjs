@@ -16,7 +16,7 @@ export async function launch({ exe, env = {}, port = 9334, args = [] }) {
   for (let i = 0; i < 80 && !wsUrl; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-      wsUrl = list.find((t) => t.type === "page")?.webSocketDebuggerUrl;
+      wsUrl = list.find((t) => t.type === "page" && !t.url.includes("?"))?.webSocketDebuggerUrl; // main window, not the tray menu
     } catch {
       /* not up yet */
     }
