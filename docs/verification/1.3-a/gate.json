@@ -1,0 +1,185 @@
+{
+  "table": [
+    {
+      "page": "setup",
+      "check": "albums found",
+      "ok": true,
+      "detail": "scanned 10; versions: 458 \"Pet Sounds\" (1); problems: 468 (24); plain: 426"
+    },
+    {
+      "page": "Versions",
+      "check": "order Tracks → Other versions → About → More by → Files",
+      "ok": true,
+      "detail": "al-tracks-h → al-versions → al-about → al-more → al-files"
+    },
+    {
+      "page": "Versions",
+      "check": "headings 15/600",
+      "ok": true,
+      "detail": "15px/600 15px/600 15px/600 15px/600 15px/600"
+    },
+    {
+      "page": "Versions",
+      "check": "heading meta = count",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "page": "Versions",
+      "check": "one card per version",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "page": "Versions",
+      "check": "cover --art-sm (52)",
+      "ok": true,
+      "detail": "52x52"
+    },
+    {
+      "page": "Versions",
+      "check": "label + year · tracks · length",
+      "ok": true,
+      "detail": "[{\"art\":\"52x52\",\"label\":\"50th Anniversary Edition\",\"meta\":\"2016 · 24 tracks · 1 h 10 min\",\"badge\":\"FLAC 16/44.1\"}]"
+    },
+    {
+      "page": "Versions",
+      "check": "card opens that album",
+      "ok": true,
+      "detail": "Pet Sounds (50th Anniversary Edition) (want Pet Sounds (50th Anniversary Edition))"
+    },
+    {
+      "page": "Versions",
+      "check": "the version lists the first album back",
+      "ok": true,
+      "detail": "458"
+    },
+    {
+      "page": "Files",
+      "check": "no Other versions section when none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Files",
+      "check": "header # · Title · Format · Bitrate · Size · File · Tags",
+      "ok": true,
+      "detail": "#|Title|Format|Bitrate|Size|File|Tags"
+    },
+    {
+      "page": "Files",
+      "check": "one row per track (aria-rowcount)",
+      "ok": true,
+      "detail": "12 / 12"
+    },
+    {
+      "page": "Files",
+      "check": "rows at --row-track, body = n × row",
+      "ok": true,
+      "detail": "{\"h\":[36],\"rowH\":36,\"body\":432}"
+    },
+    {
+      "page": "Files",
+      "check": "all OK, no note row",
+      "ok": true,
+      "detail": "{\"bad\":0,\"ok\":12,\"note\":null}"
+    },
+    {
+      "page": "Files",
+      "check": "path ltr, whole path in title",
+      "ok": true,
+      "detail": "E:\\v31\\1964 - Shut Down, Volume 2\\01 - Fun, Fun, Fun.flac"
+    },
+    {
+      "page": "Files",
+      "check": "meta: N · size",
+      "ok": true,
+      "detail": "12 · 593.2 MB"
+    },
+    {
+      "page": "Files",
+      "check": "meta: N · size · k need attention",
+      "ok": true,
+      "detail": "24 · 1 GB · 24 need attention"
+    },
+    {
+      "page": "Files",
+      "check": "warning badge on each problem row (rendered)",
+      "ok": true,
+      "detail": "{\"bad\":24,\"badges\":24,\"rendered\":24}"
+    },
+    {
+      "page": "Files",
+      "check": "note row: count + Show in Explorer",
+      "ok": true,
+      "detail": "{\"note\":\"24 files need attentionShow in Explorer opens the first one in its folder.Show in Explorer\",\"reveal\":[{\"text\":\"Show in Explorer\",\"disabled\":false}]}"
+    },
+    {
+      "page": "Files",
+      "check": "no Fix tags anywhere",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Files",
+      "check": "problem kinds seen",
+      "ok": true,
+      "detail": "noAlbumArtist"
+    },
+    {
+      "page": "Files",
+      "check": "no sideways page scroll at 1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Files",
+      "check": "W1 narrow: Bitrate and Size step out",
+      "ok": true,
+      "detail": "#|Title|Format|File|Tags"
+    },
+    {
+      "page": "Files",
+      "check": "no sideways page scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Files",
+      "check": "table width with the panel open",
+      "ok": true,
+      "detail": "784"
+    },
+    {
+      "page": "Files",
+      "check": "density compact: rows follow --row-track",
+      "ok": true,
+      "detail": "{\"h\":[32],\"rowH\":32}"
+    },
+    {
+      "page": "Files",
+      "check": "density comfortable: rows follow --row-track",
+      "ok": true,
+      "detail": "{\"h\":[40],\"rowH\":40}"
+    },
+    {
+      "page": "RTL",
+      "check": "version card mirrors (cover on the right)",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"artRight\":true}"
+    },
+    {
+      "page": "RTL",
+      "check": "Files table mirrors, paths stay ltr",
+      "ok": true,
+      "detail": "{\"numRight\":true,\"pathDir\":\"ltr\"}"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}
