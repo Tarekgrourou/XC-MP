@@ -1,0 +1,238 @@
+{
+  "table": [
+    {
+      "page": "setup",
+      "check": "artist with > 5 top tracks",
+      "ok": true,
+      "detail": "artist 257 (9 top), album 446, biggest artist 257 (?)"
+    },
+    {
+      "page": "Album",
+      "check": "band art 160",
+      "ok": true,
+      "detail": "160x160"
+    },
+    {
+      "page": "Album",
+      "check": "type label 11/600 caps",
+      "ok": true,
+      "detail": "11px/600 uppercase"
+    },
+    {
+      "page": "Album",
+      "check": "title 28/600",
+      "ok": true,
+      "detail": "28px/600"
+    },
+    {
+      "page": "Album",
+      "check": "byline (artist)",
+      "ok": true,
+      "detail": "The Beach Boys"
+    },
+    {
+      "page": "Album",
+      "check": "action row as built (7)",
+      "ok": true,
+      "detail": "Play | Shuffle | Play next | Add to queue | Favorite: Feel Flows: The Sunflower & Surf’s Up Sessions – 1969–1971 | Pin to sidebar | More actions"
+    },
+    {
+      "page": "Album",
+      "check": "section order Tracks → About → More by",
+      "ok": true,
+      "detail": "Tracks → About → More by The Beach Boys"
+    },
+    {
+      "page": "Album",
+      "check": "headings 15/600",
+      "ok": true,
+      "detail": "15px/600 15px/600 15px/600"
+    },
+    {
+      "page": "Album",
+      "check": "Sort + Columns on Tracks only",
+      "ok": true,
+      "detail": "[[\"Sort: Track order\",\"Choose columns\"],[],[\"Open artist\"]]"
+    },
+    {
+      "page": "Album",
+      "check": "About tiles (≤ 4: Released · Label · Size · Plays)",
+      "ok": true,
+      "detail": "Released, Label, Size"
+    },
+    {
+      "page": "Album",
+      "check": "Sort Title orders rows",
+      "ok": true,
+      "detail": "’Til I Die · A Day in the Life of a Tree · A Day in the Life of a Tree (backing vocals excerpt) · Add Some Music to Your Day"
+    },
+    {
+      "page": "Album",
+      "check": "no disc heads outside Track order",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Album",
+      "check": "back to Track order",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Album",
+      "check": "Columns › Rating hides the column",
+      "ok": true,
+      "detail": "tk-lead tk-title tk-rating tm-text tm-fav tm-end tm-end tm-more → tk-lead tk-title tm-text tm-fav tm-end tm-end tm-more; saved [\"rating\"]"
+    },
+    {
+      "page": "Album",
+      "check": "click + ↓ selects row 2",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "page": "Album",
+      "check": "Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Album",
+      "check": "compact bar hidden at top",
+      "ok": true,
+      "detail": "{\"shown\":false,\"h\":56,\"top\":8,\"inert\":true,\"title\":\"Feel Flows: The Sunflower & Surf’s Up Sessions – 1969–1971\"}"
+    },
+    {
+      "page": "Album",
+      "check": "compact bar pins once band is out (56, top 0)",
+      "ok": true,
+      "detail": "{\"shown\":true,\"h\":56,\"top\":0,\"inert\":false,\"title\":\"Feel Flows: The Sunflower & Surf’s Up Sessions – 1969–1971\"}"
+    },
+    {
+      "page": "Album",
+      "check": "compact bar Play plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Album",
+      "check": "compact bar hides again at top",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Artist",
+      "check": "band art 160, circle",
+      "ok": true,
+      "detail": "160x160 r=9999px"
+    },
+    {
+      "page": "Artist",
+      "check": "no byline",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Artist",
+      "check": "action row as built (7)",
+      "ok": true,
+      "detail": "Play | Shuffle | Play next | Add to queue | Favorite: The Beach Boys | Pin to sidebar | More actions"
+    },
+    {
+      "page": "Artist",
+      "check": "order Top tracks → Albums → All songs → About",
+      "ok": true,
+      "detail": "Top tracks → Albums → All songs → About"
+    },
+    {
+      "page": "Artist",
+      "check": "headings 15/600",
+      "ok": true,
+      "detail": "15px/600 15px/600 15px/600 15px/600"
+    },
+    {
+      "page": "Artist",
+      "check": "About tiles (Active years · Genres · Total time · Plays)",
+      "ok": true,
+      "detail": "Active years, Genres, Total time, Plays"
+    },
+    {
+      "page": "Artist",
+      "check": "Top tracks: 5 rows",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "page": "Artist",
+      "check": "Show 9 opens the rest",
+      "ok": true,
+      "detail": "9"
+    },
+    {
+      "page": "Artist",
+      "check": "Albums sort changes the order",
+      "ok": true,
+      "detail": "Feel Flows: The Sunflower & Surf’s Up Sessions – 1969–1971 · Wake the World: The Friends Sessions · Pet Sounds (50th Anniversary Edition) → Shut Down, Volume 2 · Today! (2015 AP Hybrid SACD) · Pet Sounds"
+    },
+    {
+      "page": "Artist",
+      "check": "All songs: album group rows (56 tall)",
+      "ok": true,
+      "detail": "{\"n\":1,\"h\":56,\"first\":\"Feel Flows: The Sunflower & Surf’s Up Sessions – 1969–1971 2021 · 45 tracks · 2 h 4 min MP3 320\"}"
+    },
+    {
+      "page": "Artist",
+      "check": "group ▶ shows on hover",
+      "ok": true,
+      "detail": "0 → 1"
+    },
+    {
+      "page": "Artist",
+      "check": "Filter narrows All songs",
+      "ok": true,
+      "detail": "219 → 219"
+    },
+    {
+      "page": "Artist",
+      "check": "no group rows outside Album order",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Artist",
+      "check": "compact bar pins (round art)",
+      "ok": true,
+      "detail": "{\"shown\":true,\"h\":56,\"top\":0,\"inert\":false,\"title\":\"The Beach Boys\"}"
+    },
+    {
+      "page": "Perf",
+      "check": "biggest artist: group rows ready, scroll p95 ≤ 2 frames",
+      "ok": true,
+      "detail": "{\"groupsReadyMs\":261,\"rows\":219,\"scroll\":{\"frames\":71,\"p50\":16.7,\"p95\":16.8,\"max\":16.8,\"dom\":2954}}"
+    },
+    {
+      "page": "RTL",
+      "check": "Album band mirrors (art on the right)",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"artRight\":true}"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "perf": {
+    "groupsReadyMs": 261,
+    "rows": 219,
+    "scroll": {
+      "frames": 71,
+      "p50": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "dom": 2954
+    }
+  },
+  "problems": []
+}
