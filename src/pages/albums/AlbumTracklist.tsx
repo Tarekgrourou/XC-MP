@@ -216,7 +216,7 @@ export function AlbumTracks({ album, footStart, scrollRef }: { album: AlbumDetai
       <SimpleTrackList
         id="al-tracks"
         label={t("album.tracklist.label")}
-        size="single"
+        pattern="tracklist"
         cols={["fav", "plays", "time"]}
         tracks={list}
         context={album.title}

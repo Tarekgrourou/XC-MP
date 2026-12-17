@@ -62,7 +62,18 @@ export interface SavedView {
   cfg: ViewConfig;
 }
 
-const DEFAULT_CFG: ViewConfig = { cols: ["artist", "album", "year", "format"], widths: {}, sort: { key: "artist", dir: 1 }, density: null };
+/** 1.3 CR-22 N11: # · Title · Artist · Album · Format · Plays · Time (Title, Time, ♥ and ⋯ are fixed). */
+const DEFAULT_CFG: ViewConfig = { cols: ["artist", "album", "format", "plays"], widths: {}, sort: { key: "artist", dir: 1 }, density: null };
+/** the default before 1.3: a saved set still equal to it moves to the new default, any other set is the user's */
+const OLD_DEFAULT_COLS = ["artist", "album", "year", "format"];
+/** prefs.allMusic.v: 2 once the N11 migration ran */
+const VERSION = 2;
+
+/** N11: the current columns move to the new default only if they still equal the old default (pure, for checks). */
+export function migrateCols(cols: ColId[], v: unknown): ColId[] {
+  if (v === VERSION) return cols;
+  return cols.join() === OLD_DEFAULT_COLS.join() ? [...DEFAULT_CFG.cols] : cols;
+}
 export const BUILTIN: SavedView[] = [
   { id: "default", name: "default", builtin: "view.default", cfg: DEFAULT_CFG },
   // dmp50-v2.js tv.views v2 / v3 (Rating dropped: no data in v1). Listening: newest first (build correction, design CHANGELOG)
@@ -74,6 +85,8 @@ export interface AllMusicState {
   active: string;
   current: ViewConfig;
   saved: SavedView[];
+  /** prefs schema version (N11 migration) */
+  v?: number;
 }
 
 const SORT_KEYS: SortKey[] = ["title", "artist", "album", "year", "duration", "format", "genre", "bitrate", "sampleRate", "plays", "added", "lastPlayed", "filename", "path", "size", "rating", "library"];
@@ -101,7 +114,8 @@ function load(): AllMusicState {
     : [];
   const all = [...BUILTIN, ...saved];
   const active = typeof raw?.active === "string" && all.some((v) => v.id === raw.active) ? raw.active : "default";
-  return { active, current: cleanCfg(raw?.current) ?? DEFAULT_CFG, saved };
+  const current = cleanCfg(raw?.current) ?? DEFAULT_CFG;
+  return { active, current: { ...current, cols: migrateCols(current.cols, raw?.v) }, saved, v: VERSION };
 }
 
 let state: AllMusicState | null = null;
@@ -109,8 +123,8 @@ const listeners = new Set<() => void>();
 const get = () => (state ??= load());
 
 function commit(next: AllMusicState) {
-  state = next;
-  setPrefs({ allMusic: next });
+  state = { ...next, v: VERSION };
+  setPrefs({ allMusic: state });
   listeners.forEach((l) => l());
 }
 

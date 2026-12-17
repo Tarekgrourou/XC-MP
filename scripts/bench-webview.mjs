@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 
 const PORT = 9333;
-// Options: --rates 1,4 (default) · --only scroll · --across 3..7 (Albums grid) · --page playlist --playlist id · --page artist --artist id · --page genre-albums|genre-songs --genre id · --page decade-albums|decade-songs --decade year · --tag name (output bench-<rate>x[-tag].json)
+// Options: --rates 1,4 (default) · --size 1920x1079 · --only scroll · --across 3..7 (Albums grid) · --page playlist --playlist id · --page artist --artist id · --page genre-albums|genre-songs --genre id · --page decade-albums|decade-songs --decade year · --tag name (output bench-<rate>x[-tag].json)
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;
@@ -39,7 +39,8 @@ async function target() {
   for (let i = 0; i < 60; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      const page = list.find((t) => t.type === "page");
+      // the main window, not the tray menu or other ?-pages (1.2 tray Controls menu is its own WebView)
+      const page = list.find((t) => t.type === "page" && !t.url.includes("?"));
       if (page) return page.webSocketDebuggerUrl;
     } catch {
       /* not up yet */
@@ -80,6 +81,13 @@ try {
     await sleep(1500);
     for (let i = 0; i < 40 && !(await evaluate("typeof window.__xcmpRunBench === 'function'").catch(() => false)); i++) await sleep(250);
     await sleep(Number(arg("settle", "3000"))); // let the boot index build / incremental scan settle before measuring (--settle ms)
+    // --size 1920x1079: a fixed viewport over CDP (the window may be off screen or occluded and stop painting)
+    if (arg("size", "")) {
+      const [w, h] = arg("size", "").split("x").map(Number);
+      await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
+      await sleep(500);
+    }
     // diagnostic: --sidebar-tab playlists|sources (the library pane opens on Artists, which mounts the tree)
     if (arg("sidebar-tab", "")) {
       await evaluate(`[...document.querySelectorAll('.lib-tabs [role=tab]')].find((b) => b.id === 'lib-tab-${arg("sidebar-tab", "")}' || b.textContent.trim().toLowerCase() === '${arg("sidebar-tab", "")}')?.click()`);

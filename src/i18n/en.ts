@@ -372,6 +372,8 @@ export const en = {
   "home.added": "New in library",
   "home.added.seeAll": "See all",
   "home.rediscover": "Rediscover",
+  "cell.added": "added {when}",
+  "cell.played": "played {when}",
   "rel.today": "today",
   "rel.yesterday": "yesterday",
   "rel.days": "{n} days ago",

@@ -91,7 +91,7 @@ export function ArtistTracks({ artistId, name, total, scrollRef, changed }: { ar
       <TrackList
         id="ar"
         label={t("artist.allTracks", { n: total })}
-        size="single"
+        pattern="tracklist"
         cols={["album", "fav", "plays", "time"]}
         count={count}
         getRow={getRow}

@@ -260,8 +260,8 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
         <TrackList
           id="fv"
           label={t("fv.table")}
-          size="double"
-          cols={["album", "added", "rating", "fav", "plays", "time"]}
+          pattern="table"
+          cols={["artist", "album", "added", "rating", "fav", "plays", "time"]}
           count={count}
           getRow={getRow}
           version={`${view?.viewId}·${ver}·${dates.size}`}

@@ -25,7 +25,7 @@ Boards: `XC-MP 1.3 - E14 List System.dc.html` (19 screens, file names `ref/E14-*
   - P2 adds Rating and Last played at ≥ 760 px.
   - P3 adds Album at ≥ 760 and Added or Last played at ≥ 1,100.
   - P1 drops columns from the right when narrow.
-- **Browse defaults (N11):** # · Title · Artist · Album · Format · Plays · Time. Sample rate, Bitrate and Size move to Columns. Migrate only users whose saved set equals the old default.
+- **Browse defaults (N11):** # · Title · Artist · Album · Format · Plays · Time. Corrected against the code: the old default is Artist · Album · Year · Format, so Year moves to Columns and Plays joins. Migrate only users whose saved set equals the old default.
 - **Bug fixed by this CR:** Compact density built as `[data-compact]` overrides (radius, dividers, 640 cap). Remove them: density = height only.
 
 ## CR-23 · D1 detail template on every detail page (N13)

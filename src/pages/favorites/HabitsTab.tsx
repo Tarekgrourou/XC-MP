@@ -100,6 +100,8 @@ export function HabitsTab({ scrollRef }: { scrollRef: RefObject<HTMLElement | nu
   }, []);
 
   const days = useMemo(weekdays, []);
+  /** Forgotten rows carry their own last play: the list's Last played column reads lastPlayed */
+  const forgotten = useMemo(() => (h?.forgotten ?? []).map((r) => ({ ...r, lastPlayed: r.last ?? r.lastPlayed })), [h]);
   const periodLabel = t(`hb.p.${period}` as MessageKey, { n: PERIOD_N[period] });
   const delta = () => {
     if (!h || !h.prev) return h?.from ? t("hb.since", { date: formatDate(h.from) }) : "";
@@ -227,20 +229,15 @@ export function HabitsTab({ scrollRef }: { scrollRef: RefObject<HTMLElement | nu
               </span>
             }
           >
-            {/* rc2-2: the shared TrackList row (hover, ▶ on the cover, ⋯ menu, double-click plays); Last played in the date column */}
+            {/* 1.3 CR-22 P3: the shared artwork list; Last played self-labelled from 1,100 px */}
             <SimpleTrackList
               id="hb-forgotten"
               label={t("hb.forgotten", { d: 90 })}
-              size="double"
-              cols={["added", "time"]}
-              tracks={h.forgotten}
+              pattern="artwork"
+              cols={["last", "fav", "plays", "time"]}
+              tracks={forgotten}
               context={t("hb.forgotten", { d: 90 })}
               scrollRef={scrollRef}
-              addedLabel={t("col.lastPlayed")}
-              addedOf={(r) => {
-                const last = (r as Habits["forgotten"][number]).last;
-                return last ? formatDate(last) : t("hb.never");
-              }}
               dragOut
               short
             />

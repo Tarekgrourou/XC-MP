@@ -167,7 +167,7 @@ export function AlbumList(p: ViewProps) {
             return (
               <div
                 key={c.key}
-                className={`tm-hcell t-caption${c.align === "end" ? " tm-end" : ""}`}
+                className={`tm-hcell t-label${c.align === "end" ? " tm-end" : ""}`}
                 aria-sort={sorted ? (prefs.albumsDir === 1 ? "ascending" : "descending") : undefined}
               >
                 {c.sort ? (

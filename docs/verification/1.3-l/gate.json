@@ -1,0 +1,1001 @@
+{
+  "dens": {
+    "al-tracks": [
+      {
+        "d": "compact",
+        "header": null,
+        "rowH": 32,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 8,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": null,
+        "rowH": 36,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 8,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": null,
+        "rowH": 40,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 8,
+        "maxWidth": "none"
+      }
+    ],
+    "ar-top": [
+      {
+        "d": "compact",
+        "header": null,
+        "rowH": 44,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 8,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": null,
+        "rowH": 48,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 8,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": null,
+        "rowH": 52,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 8,
+        "maxWidth": "none"
+      }
+    ],
+    "ar": [
+      {
+        "d": "compact",
+        "header": null,
+        "rowH": 32,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": null,
+        "rowH": 36,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": null,
+        "rowH": 40,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      }
+    ],
+    "pl": [
+      {
+        "d": "compact",
+        "header": null,
+        "rowH": 44,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": null,
+        "rowH": 48,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": null,
+        "rowH": 52,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      }
+    ],
+    "fv-top": [
+      {
+        "d": "compact",
+        "header": null,
+        "rowH": 44,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": null,
+        "rowH": 48,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": null,
+        "rowH": 52,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      }
+    ],
+    "fv": [
+      {
+        "d": "compact",
+        "header": {
+          "h": 36,
+          "line": "1px",
+          "type": "12px/500 none",
+          "sticky": "sticky"
+        },
+        "rowH": 32,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 10,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": {
+          "h": 36,
+          "line": "1px",
+          "type": "12px/500 none",
+          "sticky": "sticky"
+        },
+        "rowH": 36,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 10,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": {
+          "h": 36,
+          "line": "1px",
+          "type": "12px/500 none",
+          "sticky": "sticky"
+        },
+        "rowH": 40,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 10,
+        "maxWidth": "none"
+      }
+    ],
+    "tm": [
+      {
+        "d": "compact",
+        "header": {
+          "h": 36,
+          "line": "1px",
+          "type": "12px/500 none",
+          "sticky": "sticky"
+        },
+        "rowH": 32,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "balanced",
+        "header": {
+          "h": 36,
+          "line": "1px",
+          "type": "12px/500 none",
+          "sticky": "sticky"
+        },
+        "rowH": 36,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      },
+      {
+        "d": "comfortable",
+        "header": {
+          "h": 36,
+          "line": "1px",
+          "type": "12px/500 none",
+          "sticky": "sticky"
+        },
+        "rowH": 40,
+        "inset": 8,
+        "divider": "0px",
+        "radius": "6px",
+        "cells": 9,
+        "maxWidth": "none"
+      }
+    ]
+  },
+  "w1": {
+    "al-tracks": {
+      "820": {
+        "listW": 732,
+        "cells": 6,
+        "text": [
+          "1",
+          "Fun, Fun, Fun",
+          "2:06"
+        ]
+      },
+      "1440": {
+        "listW": 1124,
+        "cells": 8,
+        "text": [
+          "1",
+          "Fun, Fun, Fun",
+          "2:06"
+        ]
+      }
+    },
+    "pl": {
+      "1000": {
+        "listW": 912,
+        "cells": 8,
+        "text": [
+          "Sensitive RecollectionsJohn Maus",
+          "Screen Memories",
+          "67",
+          "2:47"
+        ]
+      },
+      "1440": {
+        "listW": 1124,
+        "cells": 9,
+        "text": [
+          "Screen Memories",
+          "added 4 Dec 2026",
+          "67",
+          "2:47"
+        ]
+      }
+    }
+  },
+  "table": [
+    {
+      "list": "Album (P2)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "32 (want 32)"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "36 (want 36)"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "40 (want 40)"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":8,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":8,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":8,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "no header row",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "44 (want 44)"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "48 (want 48)"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "52 (want 52)"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":8,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":8,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":8,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "no header row",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "32 (want 32)"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "36 (want 36)"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "40 (want 40)"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "no header row",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "44 (want 44)"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "48 (want 48)"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "52 (want 52)"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "no header row",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "44 (want 44)"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "48 (want 48)"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "52 (want 52)"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "no header row",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "32 (want 32)"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "36 (want 36)"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "40 (want 40)"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":10,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":10,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":10,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "H1 header",
+      "ok": true,
+      "detail": "{\"h\":36,\"line\":\"1px\",\"type\":\"12px/500 none\",\"sticky\":\"sticky\"}"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "row height compact",
+      "ok": true,
+      "detail": "32 (want 32)"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "row height balanced",
+      "ok": true,
+      "detail": "36 (want 36)"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "row height comfortable",
+      "ok": true,
+      "detail": "40 (want 40)"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "same row at every density except height",
+      "ok": true,
+      "detail": "[{\"d\":\"compact\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"balanced\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"},{\"d\":\"comfortable\",\"inset\":8,\"radius\":\"6px\",\"divider\":\"0px\",\"cells\":9,\"maxWidth\":\"none\"}]"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "inset 8 · radius 6 · no divider",
+      "ok": true,
+      "detail": "8 · 6px · 0px"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "H1 header",
+      "ok": true,
+      "detail": "{\"h\":36,\"line\":\"1px\",\"type\":\"12px/500 none\",\"sticky\":\"sticky\"}"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "W1: fewer columns on a narrow list",
+      "ok": true,
+      "detail": "{\"820\":{\"listW\":732,\"cells\":6,\"text\":[\"1\",\"Fun, Fun, Fun\",\"2:06\"]},\"1440\":{\"listW\":1124,\"cells\":8,\"text\":[\"1\",\"Fun, Fun, Fun\",\"2:06\"]}}"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "W1: fewer columns on a narrow list",
+      "ok": true,
+      "detail": "{\"1000\":{\"listW\":912,\"cells\":8,\"text\":[\"Sensitive RecollectionsJohn Maus\",\"Screen Memories\",\"67\",\"2:47\"]},\"1440\":{\"listW\":1124,\"cells\":9,\"text\":[\"Screen Memories\",\"added 4 Dec 2026\",\"67\",\"2:47\"]}}"
+    },
+    {
+      "list": "All Music",
+      "check": "N11 default columns",
+      "ok": true,
+      "detail": "[\"#\",\"Title\",\"Artist\",\"Album\",\"Format\",\"Plays\",\"Favorite\",\"Time\",\"More\"]"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "al-tracks-row-0 → al-tracks-row-1"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album (P2)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "9 items"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Album (P2)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album (P2)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album (P2)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Album (P2)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "ar-top-row-0 → ar-top-row-1"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "9 items"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · Top tracks (P3)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "ar-row-0 → ar-row-1"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "9 items"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Artist · All tracks (P2)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "pl-row-0 → pl-row-1"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "11 items"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "11 items"
+    },
+    {
+      "list": "Playlist (P3, Custom order)",
+      "check": "drag row 1 below row 3",
+      "ok": true,
+      "detail": "[2816,3762,4074,2503] → [3762,4074,2816,2503]"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "fv-top-row-0 → fv-top-row-1"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Top rated (P3)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "fv-row-0 → fv-row-1"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "Favorites · Loved & rated (P1)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "key ↓",
+      "ok": true,
+      "detail": "tm-row-0 → tm-row-1"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "key Shift ↓",
+      "ok": true,
+      "detail": "selected [1,2]"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "key Enter plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "key Menu",
+      "ok": true,
+      "detail": "10 items"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "click text selects",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "Ctrl-click adds",
+      "ok": true,
+      "detail": "[1,2]"
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "text click does not play",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "number / art zone plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "double-click plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "list": "All Music (P1)",
+      "check": "right-click: Remove from library…",
+      "ok": true,
+      "detail": "10 items"
+    }
+  ],
+  "problems": []
+}
