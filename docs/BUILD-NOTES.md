@@ -192,3 +192,34 @@ Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBen
 - Delete file: `trash.rs` (Recycle Bin only; drive type, bin settings and file size are checked first, read-only files are skipped), `remove.rs` `delete_files`. Gate: `XCMP_WORK=<scratch dir> node scripts/delete-gate.mjs` (makes and removes its own copies in `D:\XCMP-TestLib\delete-gate`).
 - Gate driver: `node scripts/stage5a-gate.mjs <db>` (pattern for later gates; uses CDP via `scripts/webview-cdp.mjs`).
 - Guards: `node scripts/check-styles.mjs`, `npx tsc --noEmit`.
+
+## 1.3 list system (Stage 1.3-L, CR-22)
+One row family on the `.tm` engine (`src/pages/all-music.css`): rows 8 px inset, `--radius-md`, no dividers, hover / selected / playing fills, ♥ · plays · time · ⋯ in fixed trailing slots. Density changes height only. Row heights (no new tokens; aliases in `tracklist.css` point at existing tokens with the same values):
+
+| Pattern | Height C / B / Cf | Source |
+|---|---|---|
+| P1 table, P2 tracklist | 32 / 36 / 40 | `--row-track` |
+| P3 artwork list | 44 / 48 / 52 | `--row-settings-min` (`--tl-h-p3`) |
+| P4 entity list | 40 / 44 / 48 | `--row-queue` (`--tl-h-p4`) |
+| P5 ranked list | 48 fixed | `--control-lg` + `--space-200` (`--tl-h-p5`) |
+| H1 header (P1, P4 tables) | 36 fixed | `--control-md` + `--space-100` |
+
+Host inventory (today → target). **This stage** moves the TrackList hosts and the `.tm` tables; the rest move in the stage named.
+
+| Host | Today | Target | Stage |
+|---|---|---|---|
+| All Music / Browse › Songs | own engine, `.tm-row` | P1 + H1 (engine kept) | 1.3-L |
+| Albums › List | `.tm-row.al-list-row` | P4 table + H1 | 1.3-L (row style), 1.3-Q |
+| Album tracklist (`AlbumTracklist`) | SimpleTrackList single | P2 | 1.3-L |
+| Artist › All songs (`ArtistTracks`) | TrackList single | P2 | 1.3-L |
+| Artist › Top tracks (`ArtistPage`) | SimpleTrackList double | P3 | 1.3-L |
+| Playlist (`PlaylistPage`) | TrackList double | P3 | 1.3-L |
+| Favorites › Loved & rated (`LovedTab`) | TrackList double | P1 + H1 | 1.3-L |
+| Favorites › Overview top rated (`FavoritesPage`) | SimpleTrackList double | P3 | 1.3-L |
+| Favorites › Habits recent (`HabitsTab`) | SimpleTrackList double | P3 | 1.3-L |
+| Habits top artists / genres (`fv-line`) | own row | P5 | 1.3-F |
+| Home rows (`ho-line`) | own row | P3 / P5 | 1.3-H |
+| Album peek, Split (`AlbumPreview`, `AlbumSplit`) | `.tl-row` | P2 / P4 | 1.3-Q |
+| Queue (`RightPanel` `queue-row`) | own row | P3 | 1.3-Q |
+| Browse Artists / Genres / Decades, All playlists (`ar-row`, `pls-row`, `GroupsTab`) | own rows | P4 | 1.3-Q |
+| Search (`SearchPalette`) | own rows | P3 / P4 | 1.3-Q |
