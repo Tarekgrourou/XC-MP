@@ -1,5 +1,5 @@
 // Album page (1.3 D1, CR-23/24): band (art 160, type label, title, artist byline, year · tracks · length · genre ·
-// badge, actions) → Tracks (P2, Sort + Columns) → [Other versions, 1.3-A] → About tiles → More by → [Files, 1.3-A].
+// badge, actions) → Tracks (P2, Sort + Columns) → Other versions → About tiles → More by → Files (1.3-A).
 // Compact bar once the band scrolls out. Only what the library has: empty facts and tiles are left out.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
@@ -23,6 +23,7 @@ import { relative } from "../../i18n/relative";
 import { AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
 import { AlbumGrid } from "./AlbumGrid";
+import { AlbumFiles, AlbumVersions } from "./AlbumFiles";
 import { AlbumTracks, formatLength } from "./AlbumTracklist";
 import "./albums.css";
 
@@ -80,7 +81,7 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
       <CompactBar band={bandRef} scrollRef={scrollRef} art={<AlbumArtLive id={album.id} px={256} title={album.title} />} title={album.title} playLabel={t("album.play")} disabled={off} onPlay={() => playAlbum(album, "play")} />
       <AlbumHeader album={album} extra={extra} bandRef={bandRef} />
       <AlbumTracks album={album} scrollRef={scrollRef} />
-      {/* Other versions (CR-24 N2): Stage 1.3-A */}
+      {extra ? <AlbumVersions versions={extra.versions} /> : null}
       {extra ? <AlbumAbout album={album} extra={extra} /> : null}
       {more.length && album.artist ? (
         <DetailSection
@@ -98,7 +99,7 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
           <AlbumGrid albums={more.slice(0, 6)} label={t("album.moreBy", { artist: album.artist })} oneRow more={album.artistId ? { unit: (n) => t("browse.more.albums", { n }), onOpen: () => navigate("artist", { artistId: album.artistId }) } : undefined} />
         </DetailSection>
       ) : null}
-      {/* Files (CR-24 N3): Stage 1.3-A */}
+      <AlbumFiles album={album} scrollRef={scrollRef} />
     </div>
   );
 }
