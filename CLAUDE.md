@@ -20,7 +20,13 @@ When two goals conflict, the higher one wins.
 Read `docs/STATUS.md` first: current version, next actions, where everything lives. Then `docs/BUILD-NOTES.md` for engineering detail. Update STATUS at the end of any task that changes it.
 
 ## Design source of truth
-**Current release: 1.2** (`main`; one short-lived branch per task). Design packages stack as deltas: **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
+**Current release: 1.2** (`main`; one short-lived branch per task). **Building: 1.3** (list system + detail pages, `1.3.0-beta.0`). Design packages stack as deltas: **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
+
+1.3 order of authority (read `docs/design/v1.3/FEATURES.md` before planning; build in the gated stages of `v1.3/prompts/BUILD-PROMPTS-1.3.md`):
+1. `docs/design/v1.3/CHANGE-REQUESTS.md` (CR-22 to CR-32)
+2. `XC-MP 1.3 - E17 D1 Detail Pages.dc.html` (detail pages, Favorites redesign)
+3. `XC-MP 1.3 - E14 List System.dc.html` (list rules and the other pages; its Favorites, Genre and detail pages are superseded by E17)
+4. The 1.2, 1.1 and v1.0 packages, for everything 1.3 doesn't touch. No new tokens in 1.3: tokens win over any colour on a board. Open decisions are listed in `v1.3/README.md`; don't build those items until Tarek decides.
 
 1.1 order of authority:
 1. `docs/design/v1.1/CHANGE-REQUESTS.md` (CR-02 to CR-16)
