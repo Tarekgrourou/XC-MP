@@ -1,6 +1,40 @@
 # XC-MP
 
-Desktop music player and library manager for **local music collections**, built for Windows first.
+XC-MP is a Windows desktop music player and library manager for large local collections. Add your music folders, find tracks with fast library search, and listen to FLAC albums with gapless playback.
+
+![XC-MP in dark mode showing the album grid, playback queue, and player controls](docs/verification/1.1-c/10-albums-grid-dark.png)
+
+## Features
+
+- Browse by song, album, artist, genre, or decade. Switch between grid, list, and split views for albums.
+- Build playlists, pin collections, rate tracks, and revisit favorites and see your listening habits.
+- Use Windows media keys, taskbar playback controls, and the system tray.
+- Choose a light or dark theme. English and Arabic interfaces support left-to-right and right-to-left layouts.
+
+## Run from source on Windows
+
+Install Git, Node.js 22.12 or newer, and the Windows build tools for Tauri. The [Tauri prerequisites guide](https://v2.tauri.app/start/prerequisites/#windows) covers Rust, Microsoft C++ Build Tools, and WebView2.
+
+```powershell
+git clone https://github.com/Tarekgrourou/XC-MP.git
+cd XC-MP
+npm ci
+npm run tauri dev
+```
+
+To build a Windows installer, run `npm run tauri build`. With the default build settings, the NSIS installer is written to `src-tauri/target/release/bundle/nsis/`.
+
+## Project information
+
+XC-MP uses Tauri 2, Rust, React, and TypeScript. SQLite FTS5 indexes the library, while Symphonia and CPAL handle audio decoding and output.
+
+- [Changelog](CHANGELOG.md) and [version tags](https://github.com/Tarekgrourou/XC-MP/tags)
+- [Roadmap](docs/ROADMAP.md) and [testing notes](docs/TESTING.md)
+- [Design handoff](docs/design/README.md) and [engineering guide](CLAUDE.md)
+- [Issue tracker](https://github.com/Tarekgrourou/XC-MP/issues)
+
+<details>
+<summary>Original v1 design and implementation notes</summary>
 
 ## Priorities
 
@@ -42,7 +76,7 @@ Use these references in order of authority:
 - Generate CSS variables from `tokens.json` at build time. Use token-backed `var()` references without fallbacks. Avoid raw hex, off-scale pixel values, and new shadows.
 - Take measurements from the registry and tokens. When the prototype and tokens disagree, the tokens win.
 - Bundle IBM Plex Sans and IBM Plex Sans Arabic locally.
-- Export the 24×24 SVG sprite from the 1.1 icon set [`xcmp-icons-1.1.svg`](docs/design/v1.1/icons/xcmp-icons-1.1.svg) (`npm run icons`) into the app’s icon system. Use that icon family throughout.
+- Export the 24×24 SVG sprite from the 1.1 icon set [`xcmp-icons-1.1.svg`](docs/design/v1.1/icons/xcmp-icons-1.1.svg) (`npm run gen`) into the app’s icon system. Use that icon family throughout.
 - Use artwork from the user’s files. When an album has no artwork, show missing cover B: the title letter on larger tiles, a note glyph below that. Rules in [`GRAPHICS.md`](docs/design/v1.1/graphics/GRAPHICS.md).
 
 ### Final v1.0 decisions
@@ -131,3 +165,5 @@ Finish and verify each stage before starting the next. Stop at each gate and rep
 - Ask before adding a dependency.
 - End each task with two or three lines covering what works, what was verified, and what remains.
 - Keep documentation, research, and design under [`docs/`](docs/). The R1–R6 reports live in [`docs/research/`](docs/research/). Open them when the task calls for them.
+
+</details>
