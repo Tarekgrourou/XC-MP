@@ -31,6 +31,32 @@ export interface AlbumExtra {
   playlists: PlaylistRef[];
   /** other albums by the album artist, then albums the artist appears on */
   more: AlbumRow[];
+  /** 1.3 (N2): other versions of this release, oldest first */
+  versions: AlbumVersion[];
+  /** 1.3 (N3): files with at least one problem */
+  problemsCount: number;
+}
+
+/** 1.3 (N2): an album row plus its edition label ("Deluxe Edition"); no label → format · year in the UI. */
+export interface AlbumVersion extends AlbumRow {
+  label?: string;
+  /** the album's folder names a vinyl rip */
+  vinyl: boolean;
+}
+
+export type FileProblem = "noGenre" | "noTrackNo" | "noYear" | "noAlbumArtist" | "missingArtwork" | "unsupported" | "missing";
+
+/** 1.3 (N3): one Album › Files row (read-only). */
+export interface AlbumFile {
+  trackId: number;
+  path: string;
+  codec?: string;
+  sampleRate?: number;
+  bitDepth?: number;
+  /** kbps */
+  bitrate?: number;
+  size: number;
+  problems: FileProblem[];
 }
 
 export interface FormatCount {
@@ -78,6 +104,8 @@ export type TrackSort = "album" | "title" | "artist" | "albumTitle" | "added" | 
 
 export const details = {
   album: (id: number) => invoke<AlbumExtra | null>("album_extra", { id }),
+  /** 1.3 (N3): Album › Files rows, disc and track order */
+  albumFiles: (id: number) => invoke<AlbumFile[]>("album_files", { id }),
   artist: (id: number) => invoke<ArtistExtra | null>("artist_extra", { id }),
   /** every credited track id of the artist in the asked order */
   artistTracks: (id: number, sort: TrackSort, dir: 1 | -1) => invoke<number[]>("artist_tracks_sorted", { id, sort, dir }),

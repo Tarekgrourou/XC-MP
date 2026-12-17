@@ -665,3 +665,171 @@
 .dh-text .al-notice {
   margin: 0;
 }
+
+/* 1.3-A Other versions (CR-24 N2): compact cards, cover (--art-sm: the token nearest the board's 48) */
+.al-versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--panel-w-min), 1fr));
+  gap: var(--space-300);
+}
+.al-version {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  inline-size: 100%;
+  padding: var(--space-150);
+  padding-inline-end: var(--space-300);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+.al-version:hover {
+  background: var(--surface-hover-raised);
+}
+.al-version:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+}
+.al-version-art {
+  flex: none;
+  inline-size: var(--art-sm);
+  block-size: var(--art-sm);
+}
+.al-version-art > * {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--radius-sm);
+}
+.al-version-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.al-version-label,
+.al-version-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-version-meta {
+  color: var(--text-muted);
+}
+
+/* 1.3-A Files (CR-24 N3): read-only table, H1 hairline header, rows at the density row height */
+.af {
+  --af-cols: var(--control-md) minmax(var(--col-title-min), 2fr) var(--col-format-w) var(--col-bitrate-w) var(--col-size-w) minmax(var(--col-path-min), 3fr) minmax(var(--col-added-w), 1fr);
+}
+.af[data-narrow] {
+  --af-cols: var(--control-md) minmax(var(--col-artist-min), 2fr) var(--col-format-w) minmax(var(--col-path-min), 2fr) minmax(var(--col-path-min), 1fr);
+}
+.af-row {
+  display: grid;
+  grid-template-columns: var(--af-cols);
+  align-items: center;
+  column-gap: var(--space-300);
+  padding-inline: var(--space-200);
+}
+.af-head {
+  block-size: var(--tl-h-head);
+  border-block-end: var(--border-1) solid var(--border-default);
+  color: var(--text-secondary);
+}
+.af-body {
+  position: relative;
+}
+.af-body > .af-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
+.af-num {
+  text-align: end;
+  color: var(--text-muted);
+}
+.af-end {
+  text-align: end;
+}
+.af-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-file {
+  min-inline-size: 0;
+  color: var(--text-secondary);
+}
+.af-path {
+  display: flex;
+  min-inline-size: 0;
+}
+.af-path-dir {
+  flex: 0 100 auto; /* the folder gives way long before the file name */
+  min-inline-size: var(--control-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-path-file {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-row > [role="cell"] {
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.af-tags .tm-badge {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  text-transform: none; /* the board writes problems in sentence case ("No genre") */
+}
+.af-badge-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* paths are written ltr but sit on the interface's start edge (RTL: the right) */
+[dir="rtl"] .af-path {
+  justify-content: flex-end;
+}
+.af-ok,
+.af-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.af-ok {
+  color: var(--text-muted);
+}
+.af-tags .tm-badge {
+  gap: var(--space-100);
+}
+.af-more {
+  color: var(--status-warning);
+}
+.af-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-200) var(--space-250);
+  margin-block-start: var(--space-300);
+  padding: var(--space-250) var(--space-300);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.af-note-icon {
+  color: var(--status-warning);
+}
+.af-note-hint {
+  flex: 1;
+  color: var(--text-muted);
+}

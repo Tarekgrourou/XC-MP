@@ -47,6 +47,22 @@ pub struct AlbumExtra {
     pub playlists: Vec<PlaylistRef>,
     /// other albums by the album artist, then albums the artist appears on (More by)
     pub more: Vec<AlbumRow>,
+    /// 1.3 (N2): other versions of this release (same album artist, same title without edition suffixes), oldest first
+    pub versions: Vec<AlbumVersion>,
+    /// 1.3 (N3): files with at least one tag or file problem ("Files 3 !")
+    pub problems_count: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlbumVersion {
+    #[serde(flatten)]
+    pub album: AlbumRow,
+    /// the stripped edition suffix as written ("Deluxe Edition"); absent → the UI shows format · year
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// the album's folder names a vinyl rip
+    pub vinyl: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -246,7 +262,27 @@ impl Library {
             more.truncate(12);
             e.more = more;
         }
+        // Other versions: the album artist's albums whose title folds to the same key (compilations have none)
+        if let (Some(artist), false) = (album.artist_id, album.compilation) {
+            let key = crate::versions::version_key(&album.title).key;
+            let mut st = c.prepare_cached("SELECT id, folder FROM albums WHERE artist_id = ?1 AND id <> ?2 AND compilation = 0")?;
+            let cands: Vec<(i64, String)> = st.query_map(params![artist, id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<R<_>>()?;
+            for (vid, folder) in cands {
+                let Some(row) = idx.get(vid, &favs) else { continue };
+                let v = crate::versions::version_key(&row.title);
+                if v.key == key {
+                    e.versions.push(AlbumVersion { album: row, label: v.label, vinyl: crate::versions::folder_is_vinyl(&folder) });
+                }
+            }
+            e.versions.sort_by(|a, b| a.album.year.unwrap_or(9999).cmp(&b.album.year.unwrap_or(9999)).then(a.album.title.cmp(&b.album.title)));
+        }
+        e.problems_count = crate::versions::album_files(&c, id)?.iter().filter(|f| !f.problems.is_empty()).count() as u32;
         Ok(Some(e))
+    }
+
+    /// 1.3 (N3): Album › Files rows.
+    pub fn album_files(&self, id: i64) -> R<Vec<crate::versions::AlbumFile>> {
+        crate::versions::album_files(&self.reader(), id)
     }
 
     pub fn artist_extra(&self, id: i64) -> R<Option<ArtistExtra>> {
@@ -512,5 +548,101 @@ mod tests {
         assert_eq!(lib.playlist_order(7, TrackSort::Title, -1).unwrap(), vec![2, 0, 1]);
         assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, 1).unwrap(), vec![1, 2, 3, 4]);
         assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, -1).unwrap()[..2], [3, 4], "newest year first, then title");
+    }
+
+    /// 1.3 N2 + N3 timing on a real library copy (never the live one): `XCMP_BENCH_DB=<copy> cargo test --release
+    /// --lib album_page_timing -- --ignored --nocapture`. Worst cases: every album of the artist with the most albums,
+    /// and the album with the most tracks.
+    #[test]
+    #[ignore]
+    fn album_page_timing() {
+        let Ok(db) = std::env::var("XCMP_BENCH_DB") else { return };
+        let lib = Library::open(std::path::Path::new(&db)).unwrap();
+        lib.rebuild().unwrap();
+        let (artist, ids, big): (i64, Vec<i64>, i64) = {
+            let c = lib.reader();
+            let artist: i64 = c.query_row("SELECT artist_id FROM albums WHERE artist_id IS NOT NULL AND compilation = 0 GROUP BY artist_id ORDER BY COUNT(*) DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+            let ids = c.prepare("SELECT id FROM albums WHERE artist_id = ?1").unwrap().query_map([artist], |r| r.get(0)).unwrap().collect::<R<_>>().unwrap();
+            let big: i64 = c.query_row("SELECT album_id FROM tracks WHERE album_id IS NOT NULL GROUP BY album_id ORDER BY COUNT(*) DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+            (artist, ids, big)
+        };
+        let mut worst = (0f64, 0i64, 0usize);
+        let mut total = 0f64;
+        for id in &ids {
+            let t = std::time::Instant::now();
+            let e = lib.album_extra(*id).unwrap().unwrap();
+            let ms = t.elapsed().as_secs_f64() * 1e3;
+            total += ms;
+            if ms > worst.0 {
+                worst = (ms, *id, e.versions.len());
+            }
+        }
+        let t = std::time::Instant::now();
+        let f = lib.album_files(big).unwrap();
+        let files_ms = t.elapsed().as_secs_f64() * 1e3;
+        let t = std::time::Instant::now();
+        let e = lib.album_extra(big).unwrap().unwrap();
+        let big_ms = t.elapsed().as_secs_f64() * 1e3;
+        println!(
+            "artist {artist}: {} albums, album_extra mean {:.2} ms, max {:.2} ms (album {}, {} versions); biggest album {big}: {} files, album_files {files_ms:.2} ms, album_extra {big_ms:.2} ms ({} problems)",
+            ids.len(), total / ids.len() as f64, worst.0, worst.1, worst.2, f.len(), e.problems_count
+        );
+    }
+
+    /// 1.3 N2 + N3 on a fixture: versions by the same artist only, labels and the vinyl folder; file problems.
+    #[test]
+    fn versions_and_files() {
+        let dir = std::env::temp_dir().join(format!("xcmp-versions-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("library.db");
+        let c = crate::db::open(&db).unwrap();
+        c.execute_batch(
+            "INSERT INTO sources(id, path, status) VALUES (1, 'M:/', 'ok'), (2, 'N:/', 'offline');
+             INSERT INTO artists(id, name, fold) VALUES (1, 'Fleetwood', 'fleetwood'), (2, 'Other', 'other');
+             INSERT INTO genres(id, name, fold) VALUES (1, 'Rock', 'rock');
+             INSERT INTO albums(id, gkey, folder, title, artist_id, album_artist_id, year) VALUES
+               (20, 'a', 'M:/F/Rumours', 'Rumours', 1, 1, 1977),
+               (21, 'b', 'M:/F/Rumours (2004)', 'Rumours (Deluxe Edition)', 1, 1, 2004),
+               (22, 'c', 'M:/F/Rumours [Vinyl]', 'Rumours', 1, 1, 1977),
+               (23, 'd', 'M:/O/Rumours', 'Rumours', 2, 2, 1990),
+               (24, 'e', 'M:/F/Tusk', 'Tusk', 1, NULL, 1979);
+             INSERT INTO album_art(album_id, kind) VALUES (20, 'embedded'), (24, 'none');",
+        )
+        .unwrap();
+        // (id, album, track_no, year, genre, unsupported, missing, source)
+        for (id, album, no, year, genre, uns, miss, src) in [
+            (1, 20, Some(1), Some(1977), true, 0, 0, 1),
+            (2, 20, None, None, false, 1, 0, 1),
+            (3, 21, Some(1), Some(2004), true, 0, 0, 1),
+            (4, 22, Some(1), Some(1977), true, 0, 0, 2),
+            (5, 23, Some(1), Some(1990), true, 0, 1, 1),
+            (6, 24, Some(1), Some(1979), true, 0, 0, 1),
+        ] {
+            c.execute(
+                "INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at, album_id, track_no, year, codec, unsupported, missing)
+                 VALUES (?1, ?8, ?2, 0, 100, ?3, 60000, ?1, ?4, ?5, ?6, 'FLAC', ?7, ?9)",
+                params![id, format!("M:/{id}.flac"), format!("t{id}"), album, no, year, uns, src, miss],
+            )
+            .unwrap();
+            if genre {
+                c.execute("INSERT INTO track_genres(track_id, genre_id, pos) VALUES (?1, 1, 0)", params![id]).unwrap();
+            }
+        }
+        drop(c);
+        let lib = Library::open(&db).unwrap();
+        lib.rebuild().unwrap();
+
+        let e = lib.album_extra(20).unwrap().unwrap();
+        let v: Vec<(i64, Option<&str>, bool)> = e.versions.iter().map(|v| (v.album.id, v.label.as_deref(), v.vinyl)).collect();
+        assert_eq!(v, vec![(22, None, true), (21, Some("Deluxe Edition"), false)], "same artist only, oldest first");
+        assert_eq!(e.problems_count, 1);
+        assert!(lib.album_extra(24).unwrap().unwrap().versions.is_empty());
+
+        use crate::versions::Problem::*;
+        let f = lib.album_files(20).unwrap();
+        assert_eq!(f.iter().map(|x| (x.track_id, x.problems.clone())).collect::<Vec<_>>(), vec![(1, vec![]), (2, vec![NoGenre, NoTrackNo, NoYear, Unsupported])]);
+        assert_eq!(lib.album_files(22).unwrap()[0].problems, vec![Missing], "offline source");
+        assert_eq!(lib.album_files(23).unwrap()[0].problems, vec![Missing], "missing file");
+        assert_eq!(lib.album_files(24).unwrap()[0].problems, vec![NoAlbumArtist, MissingArtwork]);
     }
 }
