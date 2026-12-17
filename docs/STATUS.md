@@ -1,23 +1,22 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-16. Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-16 (PRs 12–14 merged, only `main` left on GitHub). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.2.0-rc.1**, in [PR #12](https://github.com/Tarekgrourou/XC-MP/pull/12) (branch `1.2/final`). `main` is at 1.2.0-beta.0 and lacks L1 Compact density and T2 taskbar card until #12 merges. |
-| **Last tag** | `v1.1.0` (on the 1.1.0-rc.2 commit `e691d8d`). 1.0 was never tagged. |
+| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. |
+| **Last tag** | `v1.1.0`, on the 1.1.0-rc.2 commit `e691d8d`: 1.1 shipped as rc.2, no final 1.1.0 installer was built. 1.0 was never tagged (last build 1.0.0-rc.2). |
 | **In progress** | Releasing 1.2. |
-| **Building next** | Not decided. Candidates in `docs/ROADMAP.md` › Next. |
+| **Building next** | 1.3 list system (`docs/design/v1.3`), branch `1.3/lists`. |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Merge PR #12 into `main` | Tek |
-| 2 | Install 1.2.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first) and run `docs/verification/1.2/checklist.md` (27 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
-| 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
-| 4 | Bump to 1.2.0, CHANGELOG, tag `v1.2.0`, delete `1.2/l1`, `1.2/t2`, `dev-1.2`, `1.2/final` | Claude Code |
-| 5 | Pick what 1.3 is from the Idea Bank and `docs/ROADMAP.md` › Next | Tek |
+| 1 | Install 1.2.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first) and run `docs/verification/1.2/checklist.md` (27 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
+| 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
+| 3 | Bump to 1.2.0, CHANGELOG, build the installer, tag `v1.2.0` | Claude Code |
+| 4 | Pick what 1.3 is from the Idea Bank and `docs/ROADMAP.md` › Next | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

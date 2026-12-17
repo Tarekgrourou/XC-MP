@@ -6,8 +6,8 @@ Updated 2026-12-16. Versions only. Unscheduled ideas live in the Claude Design b
 | Version | What | State |
 |---|---|---|
 | **1.0** | Player core: library (SQLite + FTS5, 100k), gapless playback, all v5.0 screens, Arabic / RTL, mini and full-screen player, installer | 1.0.0-rc.2 (2026-12-04). Never tagged as final; superseded by 1.1 |
-| **1.1** | Design freeze 1.1 (CR-02–CR-17): sidebar + Browse hub, Albums Grid / List / Split, detail pages, Genre / Decade, Home, rating, Favorites (Overview · Loved & rated · Habits), tray, media keys + SMTC, taskbar buttons, sleep timer, Open with. Then layout L1–L5, Remove from library, Delete file, drop files on the window | Tag `v1.1.0` (on 1.1.0-rc.2, 2026-12-15) |
-| **1.2** | Design freeze 1.2 (CR-18–CR-21): Compact density, sidebar Pinned grid, tray Controls menu, taskbar Now playing card | **1.2.0-rc.1** (2026-12-16), waiting on Tek's checks. See `docs/STATUS.md` |
+| **1.1** | Design freeze 1.1 (CR-02–CR-17): sidebar + Browse hub, Albums Grid / List / Split, detail pages, Genre / Decade, Home, rating, Favorites (Overview · Loved & rated · Habits), tray, media keys + SMTC, taskbar buttons, sleep timer, Open with. Then layout L1–L5, Remove from library, Delete file, drop files on the window | Shipped as 1.1.0-rc.2 (2026-12-15), tag `v1.1.0`; no final 1.1.0 build |
+| **1.2** | Design freeze 1.2 (CR-18–CR-21): Compact density, sidebar Pinned grid, tray Controls menu, taskbar Now playing card | **1.2.0-rc.1** on `main` (2026-12-16), waiting on Tek's checks. See `docs/STATUS.md` |
 
 ## Next (1.3, not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
