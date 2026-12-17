@@ -204,6 +204,8 @@ One row family on the `.tm` engine (`src/pages/all-music.css`): rows 8 px inset,
 | P5 ranked list | 48 fixed | `--control-lg` + `--space-200` (`--tl-h-p5`) |
 | H1 header (P1, P4 tables) | 36 fixed | `--control-md` + `--space-100` |
 
+Built 2026-12-17 (gate `docs/verification/1.3-l/`). No new queries in 1.3-L. Bench: `bench-webview.mjs --settle 8000 --size 1920x1079`; the CDP helpers skip the tray menu page (`?tray`).
+
 Host inventory (today → target). **This stage** moves the TrackList hosts and the `.tm` tables; the rest move in the stage named.
 
 | Host | Today | Target | Stage |
