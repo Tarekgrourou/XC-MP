@@ -1,14 +1,14 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-17 (1.3-L built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-17 (1.3-D built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at 1.3.0-beta.0 (1.3 docs). Branch `1.3/lists` is at **1.3.0-beta.1** (Stage 1.3-L). |
+| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at 1.3.0-beta.0 (1.3 docs). Branch `1.3/lists` is at **1.3.0-beta.1** (Stage 1.3-L, PR #18); `1.3/detail` (on top of it) is at **1.3.0-beta.2** (Stage 1.3-D). |
 | **Last tag** | `v1.1.0`, on the 1.1.0-rc.2 commit `e691d8d`: 1.1 shipped as rc.2, no final 1.1.0 installer was built. 1.0 was never tagged (last build 1.0.0-rc.2). |
-| **In progress** | Releasing 1.2. Stage 1.3-L (one list system) built on `1.3/lists`, gate 116/116, 100k scroll level with `main` (`docs/verification/1.3-l/`); waiting for review and merge. |
-| **Building next** | **1.3 = list system + detail pages** (Design freeze 1.3 · 2026-12-17, CR-22–CR-32, `docs/design/v1.3/`). Stages in `docs/design/v1.3/prompts/BUILD-PROMPTS-1.3.md`; next is 1.3-D (D1 detail template) after 1.3-L merges. |
+| **In progress** | Releasing 1.2. Stage 1.3-L (one list system) on `1.3/lists` (PR #18, open). Stage 1.3-D (D1 band, sections, compact bar; Album and Artist pages) built on `1.3/detail`, gate in `docs/verification/1.3-d/`; waiting for review. |
+| **Building next** | **1.3 = list system + detail pages** (Design freeze 1.3 · 2026-12-17, CR-22–CR-32, `docs/design/v1.3/`). Stages in `docs/design/v1.3/prompts/BUILD-PROMPTS-1.3.md`; next is 1.3-A (album versions + Files) after 1.3-L and 1.3-D merge. |
 
 ## Next actions, in order
 | # | What | Who |
@@ -17,7 +17,7 @@
 | 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
 | 3 | Bump to 1.2.0, CHANGELOG, build the installer, tag `v1.2.0` | Claude Code |
 | 4 | Answer the six open decisions in `docs/design/v1.3/README.md` (Recycle Bin A/B, Fix tags, Smart playlists, Folder page, compact bar, Most played entry) | Tek |
-| 5 | Review and merge `1.3/lists` (1.3-L), then say "go" on Stage 1.3-D | Tek |
+| 5 | Merge PR #18 (`1.3/lists`), review `1.3/detail` (1.3-D), then say "go" on Stage 1.3-A | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

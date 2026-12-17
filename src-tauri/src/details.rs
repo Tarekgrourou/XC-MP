@@ -84,7 +84,7 @@ pub struct ArtistExtra {
     pub first_added: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
-    /// top 6 credited tracks by plays (empty with no play history)
+    /// top 10 credited tracks by plays (the page shows 5, "Show 10" the rest) (empty with no play history)
     pub top: Vec<crate::library::Row>,
 }
 
@@ -332,7 +332,7 @@ impl Library {
         let top: Vec<i64> = c
             .prepare_cached(
                 "SELECT ta.track_id FROM track_artists ta JOIN play_events p ON p.track_id = ta.track_id
-                 WHERE ta.artist_id = ?1 GROUP BY ta.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 6",
+                 WHERE ta.artist_id = ?1 GROUP BY ta.track_id ORDER BY COUNT(*) DESC, MAX(p.played_at) DESC LIMIT 10",
             )?
             .query_map(params![id], |r| r.get(0))?
             .collect::<R<_>>()?;

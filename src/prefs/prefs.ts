@@ -38,6 +38,8 @@ export interface Prefs {
   allMusic: unknown;
   /** Browse (1.1): last tab, each tab's view and sort (browse-state.ts validates it) */
   browse: unknown;
+  /** 1.3 Album page Tracks › Columns: the optional columns turned off (CR-23) */
+  albumHide: ("rating" | "last")[];
   /** Albums page: sort, direction, Quality (CR-03 classes) and source filters */
   albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
   albumsDir: 1 | -1;
@@ -105,6 +107,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   outputId: null,
   allMusic: null,
   browse: null,
+  albumHide: [],
   albumsSort: "artist",
   albumsDir: 1,
   albumsFormat: "all",
@@ -174,6 +177,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     outputId: typeof p.outputId === "string" ? p.outputId : null,
     allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
     browse: p.browse && typeof p.browse === "object" ? p.browse : null,
+    albumHide: Array.isArray(p.albumHide) ? [...new Set(p.albumHide.filter((x): x is "rating" | "last" => x === "rating" || x === "last"))] : [],
     albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
     albumsDir: p.albumsDir === -1 ? -1 : 1,
     // 1.0 "flac" is Lossless now (CR-03 classes)

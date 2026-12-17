@@ -225,3 +225,12 @@ Host inventory (today → target). **This stage** moves the TrackList hosts and 
 | Queue (`RightPanel` `queue-row`) | own row | P3 | 1.3-Q |
 | Browse Artists / Genres / Decades, All playlists (`ar-row`, `pls-row`, `GroupsTab`) | own rows | P4 | 1.3-Q |
 | Search (`SearchPalette`) | own rows | P3 / P4 | 1.3-Q |
+
+## 1.3 detail template (Stage 1.3-D, CR-23 / 24 / 25)
+Built 2026-12-17 (gate `scripts/detail-13d-gate.mjs`, results `docs/verification/1.3-d/`). Decided by Tek: compact bar built (README open decision 5); Artist Top tracks returns 10 (`details.rs` LIMIT 6 → 10, the only backend change).
+- `pages/detail/DetailParts.tsx`: `DetailHeader` gains `byline` (album artist, `t-body-strong`: no 14/500 role, nearest token) and `bandRef`; new `DetailSection` (15/600 heading, muted meta, controls on the end side), `AboutTiles` (label over value, empty tiles dropped), `CompactBar` (zero-height sticky holder at the top of the page; IntersectionObserver on the band inside the page scroll; 56 = `--control-lg` + `--space-400`; `inert` while hidden). `AboutRow` / `DetailCard` stay for Playlist, Genre, Decade, Favorites until their stages.
+- Album: Tracks (P2) → [Other versions, 1.3-A] → About tiles → More by (≤ 6) → [Files, 1.3-A]. Sort runs in the page (all rows are loaded): Track order (disc heads only here), Title, Plays, Rating, Last played. Columns turns Rating / Last played off (`prefs.albumHide`). `TLCol` gains `format`, shown only when the album mixes formats.
+- W1: on P2 the 760 px gate adds Rating and Last played only where the host lists them (it used to add them everywhere). `ORDER` puts Rating before Last played (E17).
+- Artist: Top tracks (P3, 5, Show 10) → Albums (albums + EPs and singles in one grid; Newest / Oldest / Title; Appears on below) → All songs → About tiles. All songs in Album order, or while filtering, loads every block of 200 up front and draws album group rows (`TrackList groupHeads`, 56 tall); other sorts load as they scroll.
+- `TrackList` no longer returns `onRange`'s value from an effect (a `false` there crashed React's cleanup).
+- Dropped by the CRs (About tiles replace the cards): Album › In your playlists, average rating, listening progress, date added, folder, comment, footer line; Artist › formats, first added, folder, most-played album, favorites count.
