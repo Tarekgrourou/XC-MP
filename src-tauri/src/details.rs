@@ -550,6 +550,45 @@ mod tests {
         assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, -1).unwrap()[..2], [3, 4], "newest year first, then title");
     }
 
+    /// 1.3 N2 + N3 timing on a real library copy (never the live one): `XCMP_BENCH_DB=<copy> cargo test --release
+    /// --lib album_page_timing -- --ignored --nocapture`. Worst cases: every album of the artist with the most albums,
+    /// and the album with the most tracks.
+    #[test]
+    #[ignore]
+    fn album_page_timing() {
+        let Ok(db) = std::env::var("XCMP_BENCH_DB") else { return };
+        let lib = Library::open(std::path::Path::new(&db)).unwrap();
+        lib.rebuild().unwrap();
+        let (artist, ids, big): (i64, Vec<i64>, i64) = {
+            let c = lib.reader();
+            let artist: i64 = c.query_row("SELECT artist_id FROM albums WHERE artist_id IS NOT NULL AND compilation = 0 GROUP BY artist_id ORDER BY COUNT(*) DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+            let ids = c.prepare("SELECT id FROM albums WHERE artist_id = ?1").unwrap().query_map([artist], |r| r.get(0)).unwrap().collect::<R<_>>().unwrap();
+            let big: i64 = c.query_row("SELECT album_id FROM tracks WHERE album_id IS NOT NULL GROUP BY album_id ORDER BY COUNT(*) DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+            (artist, ids, big)
+        };
+        let mut worst = (0f64, 0i64, 0usize);
+        let mut total = 0f64;
+        for id in &ids {
+            let t = std::time::Instant::now();
+            let e = lib.album_extra(*id).unwrap().unwrap();
+            let ms = t.elapsed().as_secs_f64() * 1e3;
+            total += ms;
+            if ms > worst.0 {
+                worst = (ms, *id, e.versions.len());
+            }
+        }
+        let t = std::time::Instant::now();
+        let f = lib.album_files(big).unwrap();
+        let files_ms = t.elapsed().as_secs_f64() * 1e3;
+        let t = std::time::Instant::now();
+        let e = lib.album_extra(big).unwrap().unwrap();
+        let big_ms = t.elapsed().as_secs_f64() * 1e3;
+        println!(
+            "artist {artist}: {} albums, album_extra mean {:.2} ms, max {:.2} ms (album {}, {} versions); biggest album {big}: {} files, album_files {files_ms:.2} ms, album_extra {big_ms:.2} ms ({} problems)",
+            ids.len(), total / ids.len() as f64, worst.0, worst.1, worst.2, f.len(), e.problems_count
+        );
+    }
+
     /// 1.3 N2 + N3 on a fixture: versions by the same artist only, labels and the vinyl folder; file problems.
     #[test]
     fn versions_and_files() {
