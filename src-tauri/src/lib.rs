@@ -463,8 +463,8 @@ fn playlist_extra(st: State<AppState>, id: i64) -> Res<details::PlaylistExtra> {
 }
 
 #[tauri::command]
-fn playlist_order(st: State<AppState>, id: i64, sort: details::TrackSort, dir: i8) -> Res<Vec<u32>> {
-    st.lib.playlist_order(id, sort, dir).map_err(err)
+fn playlist_order(st: State<AppState>, id: i64, sort: Option<details::TrackSort>, dir: i8, filter: Option<String>) -> Res<Vec<u32>> {
+    st.lib.playlist_order(id, sort, dir, filter.as_deref().unwrap_or("")).map_err(err)
 }
 
 #[tauri::command]

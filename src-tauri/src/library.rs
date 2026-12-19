@@ -666,6 +666,20 @@ impl Library {
         Ok((Arc::new(out), path))
     }
 
+    /// 1.3 CR-26: does each track match the filter text (every word in its title, artists or album, folded)? For
+    /// small sets such as a playlist: plain `contains` on the in-memory index, no FTS. Unknown ids never match.
+    pub fn text_matches(&self, ids: &[i64], text: &str) -> Vec<bool> {
+        let tokens: Vec<String> = fold(text).split_whitespace().map(str::to_string).collect();
+        if tokens.is_empty() {
+            return vec![true; ids.len()];
+        }
+        let guard = self.index.read().unwrap();
+        let Some(idx) = guard.as_ref() else { return vec![false; ids.len()] };
+        ids.iter()
+            .map(|id| idx.pos_of.get(id).is_some_and(|p| tokens.iter().all(|t| idx.all_fold[*p as usize].contains(t.as_str()))))
+            .collect()
+    }
+
     /// Rows for a view window as compact binary (little-endian), decoded in the UI; skips the JSON cost on the
     /// scroll path. Per row: u32 id · u32 duration_ms · u16 year (0 = none) · u8 flags · strings
     /// (u16 byte length + UTF-8): title, then artist / album / format when their flag is set.
