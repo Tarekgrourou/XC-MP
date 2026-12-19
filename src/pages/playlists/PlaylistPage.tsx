@@ -1,7 +1,8 @@
-// Playlist page (R2): header band (mosaic, editable name and description, counts, Created · Updated, actions, Sort)
-// → playlist table → About (Top artists · Quality mix · Your listening).
-// Rows load in 200-row blocks and render virtualized. Custom order (default) is the user's: Alt ↑ / Alt ↓ move rows,
-// drag the handle. Other sorts come from Rust as a position order; drag and move are off there. Delete removes with
+// Playlist page (1.3 CR-26 · E17): band (mosaic, editable name and description, "Made by you · n tracks · length ·
+// edited …", Play · Shuffle · Play next · Add to queue, pin, ⋯) → Tracks (Sort · Columns · Filter on the heading)
+// → Stats tiles (Most played here · Top artist · Quality · Created). Empty: glyph tile, only ⋯, A5 empty state.
+// Rows load in 200-row blocks and render virtualized. Playlist order (default) is the user's: Alt ↑ / Alt ↓ move rows,
+// drag the handle. Other sorts and the filter come from Rust as a position order; drag and move are off there. Delete removes with
 // Undo. Columns: handle + # · cover + Title (artist below) · Album · Added · ♥ · Plays · Time · ⋯; when the table is
 // narrower than the workspace minimum the rows go two-line (artist · album below the title) and Album and Added drop.
 import { rateMenuEntries } from "../../library/rate-menu";
@@ -13,8 +14,7 @@ import { cssMs } from "../../ui/cssTime";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { details, type PlaylistExtra, type TrackSort } from "../../library/details";
 import { formatDate } from "../../i18n/format";
-import { AboutRow, DetailCard, DetailHeader, Facts, whenPlayed } from "../detail/DetailParts";
-import { ArtistAvatar } from "../artists/ArtistAvatar";
+import { AboutTiles, DetailHeader, DetailSection } from "../detail/DetailParts";
 import { actions, locateTrack } from "../../library/actions";
 import { removeMenuEntries } from "../../library/remove";
 import { player, pushInfoToast } from "../../library/player";
@@ -22,11 +22,14 @@ import { playlists, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistI
 import { deletePlaylist, playlistMenuEntry } from "../../library/playlist-menu";
 import { library } from "../../library/client";
 import { num, t, type MessageKey } from "../../i18n";
-import { formatTime } from "../../mock/library";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
-import { TrackList, type TrackListApi } from "../../ui/tracklist/TrackList";
+import { TrackList, type TLCol, type TrackListApi } from "../../ui/tracklist/TrackList";
+import { BarFilter } from "../../ui/CommandBar";
+import { ToolButton } from "../TableControls";
+import { formatLength } from "../albums/AlbumTracklist";
+import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { PropertiesDialog } from "../PropertiesDialog";
@@ -65,6 +68,19 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const [order, setOrder] = useState<number[] | null>(null);
   const [extra, setExtra] = useState<PlaylistExtra | null>(null);
   const custom = sort === "custom";
+  // CR-26 filter on the Tracks heading (title, artists, album); debounced into the order query
+  const [filter, setFilter] = useState(entry.filter ?? "");
+  const [q, setQ] = useState(filter.trim());
+  useEffect(() => {
+    const h = setTimeout(() => setQ(filter.trim()), 120);
+    saveEntry(entry, { filter: filter || undefined });
+    return () => clearTimeout(h);
+  }, [filter, entry]);
+  /** drag reorder, Alt ↑↓ and drop-to-insert need the whole list in Playlist order */
+  const reorder = custom && !q;
+  const hide = usePrefs().playlistHide;
+  const sortMenu = useMenu();
+  const colMenu = useMenu();
 
   // header facts: on any playlist change; rows: when this playlist's items change (or the library does)
   useEffect(() => {
@@ -84,12 +100,12 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       setOrder(o);
       bump((x) => x + 1);
     };
-    if (sort === "custom") reset(null);
-    else void details.playlistOrder(id, sort, sortDir).then(reset);
+    if (sort === "custom" && !q) reset(null);
+    else void details.playlistOrder(id, sort === "custom" ? null : sort, sortDir, q).then(reset);
     return () => {
       live = false;
     };
-  }, [id, changed, itemsKey, sort, sortDir]);
+  }, [id, changed, itemsKey, sort, sortDir, q]);
   useEffect(() => {
     let live = true;
     void client.ready
@@ -149,7 +165,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   };
   /** Alt ↑ / Alt ↓: the focused row (or the selected rows) one step. */
   const step = async (dir: -1 | 1, from: number[]) => {
-    if (!custom || from[0] + dir < 0 || from[from.length - 1] + dir >= count) return;
+    if (!reorder || from[0] + dir < 0 || from[from.length - 1] + dir >= count) return;
     const to = dir < 0 ? from[0] - 1 : from[from.length - 1] + 2;
     const first = await playlists.move(id, from, to);
     const moved = new Set(from.map((_, k) => first + k));
@@ -162,7 +178,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   // ---------- drag and drop: reorder rows, or insert tracks dragged from elsewhere ----------
   const dropRef = useRef((_p: DragPayload, _h: DropHit) => {});
   dropRef.current = (p, hit) => {
-    if (hit.index === undefined || !info || !custom) return;
+    if (hit.index === undefined || !info || !reorder) return;
     if (p.kind === "rows" && p.positions?.length) {
       const first = p.positions[0];
       if (p.positions.length === 1 && (hit.index === first || hit.index === first + 1)) return;
@@ -181,8 +197,8 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const startRowDrag = (e: React.PointerEvent, positions: number[], i: number) => {
     if (!actions.available) return;
     const row = getRow(i);
-    if (!custom) {
-      // sorted: the rows go out as tracks (to another playlist in the sidebar)
+    if (!reorder) {
+      // sorted or filtered: the rows go out as tracks (to another playlist in the sidebar)
       const ids = positions.map((p) => getRow(p)?.id).filter((x): x is number => x !== undefined);
       return beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (row?.title ?? ""), ids: () => ids }));
     }
@@ -254,65 +270,86 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       </div>
     );
   }
+  const sortLabel = t(SORTS.find((x) => x.key === sort)?.label ?? "pl.sort.custom");
   const sortEntries: MenuEntry[] = SORTS.map((x) => ({ id: x.key, checked: x.key === sort, label: t(x.label), onSelect: () => setSort(x.key) }));
+  const cols = (["album", "added", "fav", "plays", "time"] as const).filter((c) => !hide.includes(c as "album" | "added" | "plays")) as TLCol[];
+  const toggle = (c: "album" | "added" | "plays") => setPrefs({ playlistHide: hide.includes(c) ? hide.filter((x) => x !== c) : [...hide, c] });
+  const colEntries: MenuEntry[] = (["album", "added", "plays"] as const).map((c) => ({ id: c, checked: !hide.includes(c), label: t(c === "album" ? "col.album" : c === "added" ? "pl.col.added" : "col.plays"), onSelect: () => toggle(c) }));
+  const empty = !!info && info.tracks === 0;
   return (
     <div className="page tm-page pl-page dh-page">
-      {info ? (
-        <PlaylistHeader info={info} startRename={!!entry.rename} onRenamed={() => saveEntry(entry, { rename: false })} sortLabel={t(SORTS.find((x) => x.key === sort)?.label ?? "pl.sort.custom")} sortEntries={sortEntries} />
-      ) : null}
-      <div>
-            {info && count === 0 ? (
-              <div className="fv-empty">
-                <p className="t-heading">{t("pl.empty.title")}</p>
-                <p className="t-body ho-muted">{t("pl.empty.body")}</p>
-                <Button variant="secondary" onClick={() => navigate("all-music")}>
-                  {t("pl.empty.action")}
-                </Button>
-              </div>
-            ) : null}
-            {count > 0 ? (
+      {info ? <PlaylistHeader info={info} startRename={!!entry.rename} onRenamed={() => saveEntry(entry, { rename: false })} /> : null}
+      {empty ? (
+        <div className="pl-empty" data-drop={`playlist:${id}`}>
+          <Icon name="playlist-new" size="lg" className="pl-empty-glyph" />
+          <p className="t-heading">{t("pl.empty.title")}</p>
+          <p className="t-body ho-muted">{t("pl.empty.body")}</p>
+          <Button variant="secondary" icon="browse" onClick={() => navigate("browse", { tab: "songs" })}>
+            {t("pl.empty.action")}
+          </Button>
+        </div>
+      ) : info ? (
+        <DetailSection
+          id="pl-tracks-h"
+          title={t("pl.sec.tracks")}
+          meta={
+            q ? (
+              t("allMusic.count.filtered", { shown: count, total: info.tracks })
+            ) : (
               <>
-                <TrackList
-                  id="pl"
-                  label={t("pl.table")}
-                  pattern="artwork"
-                  cols={["album", "added", "fav", "plays", "time"]}
-                  count={count}
-                  getRow={getRow}
-                  version={rowsVersion}
-                  scrollRef={scrollRef}
-                  onRange={onRange}
-                  onPlay={playAt}
-                  onMenu={openCtx}
-                  addedLabel={t("pl.col.added")}
-                  addedOf={(r) => (r.addedAt ? formatDate(r.addedAt) : "")}
-                  onDragStart={startRowDrag}
-                  grip={custom}
-                  dropList={custom ? "pl" : undefined}
-                  dropAccept={custom ? "tracks" : undefined}
-                  onKeyExtra={onKeyExtra}
-                  initialFocus={entry.focus ?? -1}
-                  onFocusChange={setFocus}
-                  apiRef={api}
-                />
-                {info ? (
-                  <div className="t-meta tk-foot">
-                    <span />
-                    <span>
-                      {t("pl.count", { n: info.tracks })} · <span dir="ltr">{formatTime(info.durationSec)}</span>
-                    </span>
-                  </div>
-                ) : null}
+                {num(info.tracks)} · <span dir="ltr">{formatLength(info.durationSec)}</span>
               </>
-            ) : null}
-      </div>
-      {info ? <PlaylistAbout info={info} extra={extra} /> : null}
+            )
+          }
+          controls={
+            <>
+              <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state} label={t("artist.sortBy", { key: sortLabel })}>
+                <span className="tm-tbtn-val">{t("artist.sortBy", { key: sortLabel })}</span>
+              </ToolButton>
+              {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("pl.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
+              <IconButton icon="columns" size="md" label={t("columns.tip")} aria-haspopup="menu" aria-expanded={!!colMenu.state} onClick={(e) => colMenu.openFromButton(e.currentTarget, "end")} />
+              {colMenu.state ? <Menu entries={colEntries} anchor={colMenu.state.anchor} label={t("columns.button")} onClose={colMenu.close} returnFocus={colMenu.state.opener} /> : null}
+              <span className="pl-filter">
+                <BarFilter value={filter} onChange={setFilter} placeholder={t("pl.filter")} />
+              </span>
+            </>
+          }
+        >
+          {count === 0 && q ? (
+            <p className="t-body ho-muted pl-nomatch">{t("pl.noMatch")}</p>
+          ) : count > 0 ? (
+            <TrackList
+              id="pl"
+              label={t("pl.table")}
+              pattern="artwork"
+              cols={cols}
+              count={count}
+              getRow={getRow}
+              version={rowsVersion}
+              scrollRef={scrollRef}
+              onRange={onRange}
+              onPlay={playAt}
+              onMenu={openCtx}
+              addedLabel={t("pl.col.added")}
+              addedOf={(r) => (r.addedAt ? dayLabel(r.addedAt) : "")}
+              onDragStart={startRowDrag}
+              grip={reorder}
+              dropList={reorder ? "pl" : undefined}
+              dropAccept={reorder ? "tracks" : undefined}
+              onKeyExtra={onKeyExtra}
+              initialFocus={entry.focus ?? -1}
+              onFocusChange={setFocus}
+              apiRef={api}
+            />
+          ) : null}
+        </DetailSection>
+      ) : null}
+      {info && !empty ? <PlaylistStats info={info} extra={extra} /> : null}
       {ctx ? <Menu entries={ctxEntries(ctx)} anchor={ctx.at} label={t("ctx.label", { name: ctx.row.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {propsId !== null ? <PropertiesDialog id={propsId} onClose={() => setPropsId(null)} /> : null}
     </div>
   );
 }
-
 const dayLabel = (ms: number) => {
   const day = (x: number) => Math.floor((x - new Date(x).getTimezoneOffset() * 60_000) / 86_400_000);
   const d = day(Date.now()) - day(ms);
@@ -321,11 +358,10 @@ const dayLabel = (ms: number) => {
 
 /** Header band: mosaic · "Playlist" eyebrow · name (editable) · description (editable) · counts · Created · Updated ·
  *  actions | pin · more, then Sort on the second row. */
-function PlaylistHeader({ info, startRename, onRenamed, sortLabel, sortEntries }: { info: PlaylistInfo; startRename: boolean; onRenamed: () => void; sortLabel: string; sortEntries: MenuEntry[] }) {
+function PlaylistHeader({ info, startRename, onRenamed }: { info: PlaylistInfo; startRename: boolean; onRenamed: () => void }) {
   const [editing, setEditing] = useState<"name" | "description" | null>(startRename ? "name" : null);
   const [draft, setDraft] = useState("");
   const menu = useMenu();
-  const sortMenu = useMenu();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!editing) return;
@@ -345,10 +381,14 @@ function PlaylistHeader({ info, startRename, onRenamed, sortLabel, sortEntries }
   const off = !player.available || info.tracks === 0;
   const play = (mode: "play" | "shuffle" | "next" | "queue") => void actions.playGroup("playlist", info.id, info.name, mode);
   const { h, m } = lengthParts(info.durationSec);
+  const empty = info.tracks === 0;
+  // CR-26: "Made by you · 16 tracks · 1 h 26 min · edited today"; empty: "Made by you · no tracks · created today"
   const facts = [
-    t("pl.count", { n: info.tracks }),
+    t("pl.madeByYou"),
+    empty ? t("pl.noTracks") : t("pl.count", { n: info.tracks }),
     ...(info.tracks ? [h ? t("length.hmin", { h, m }) : t("length.min", { m })] : []),
     ...(info.missing ? [t("pl.missing", { n: info.missing })] : []),
+    empty ? t("pl.createdWhen", { when: dayLabel(info.createdAt) }) : t("pl.editedWhen", { when: dayLabel(info.updatedAt) }),
   ].join(" · ");
   const cells = [0, 1, 2, 3].map((i) => info.mosaic?.[i]);
   const more: MenuEntry[] = [
@@ -381,9 +421,15 @@ function PlaylistHeader({ info, startRename, onRenamed, sortLabel, sortEntries }
   return (
     <DetailHeader
       art={
-        <div className="fv-mosaic pl-mosaic" aria-hidden>
-          {cells.map((a, i) => (a ? <AlbumArtLive key={`${i}-${a}`} id={a} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
-        </div>
+        empty ? (
+          <div className="pl-glyph-tile" aria-hidden>
+            <Icon name="playlist-new" size="lg" />
+          </div>
+        ) : (
+          <div className="fv-mosaic pl-mosaic" aria-hidden>
+            {cells.map((a, i) => (a ? <AlbumArtLive key={`${i}-${a}`} id={a} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
+          </div>
+        )
       }
       eyebrow={t("pl.eyebrow")}
       heading={
@@ -397,10 +443,11 @@ function PlaylistHeader({ info, startRename, onRenamed, sortLabel, sortEntries }
           </h1>
         )
       }
-      meta={[<span>{facts}</span>, <span>{t("pl.createdUpdated", { created: formatDate(info.createdAt), updated: dayLabel(info.updatedAt) })}</span>]}
+      meta={[<span>{facts}</span>]}
       below={editing === "description" ? field(t("pl.descriptionLabel"), t("pl.descriptionPlaceholder"), "t-meta") : info.description ? <p className="t-meta dh-desc pl-desc" dir="auto">{info.description}</p> : null}
       actionsLabel={t("pl.actions")}
       actions={
+        empty ? null : (
         <>
           <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
             {t("album.play")}
@@ -415,87 +462,72 @@ function PlaylistHeader({ info, startRename, onRenamed, sortLabel, sortEntries }
             {t("album.addToQueue")}
           </Button>
         </>
+        )
       }
       icons={
         <>
-          <PinButton kind="playlist" id={info.id} size="md" />
+          {empty ? null : <PinButton kind="playlist" id={info.id} size="md" />}
           <IconButton icon="more" size="md" label={t("pl.more")} aria-haspopup="menu" onClick={(e) => menu.openFromButton(e.currentTarget)} />
           {menu.state ? <Menu entries={more} anchor={menu.state.anchor} label={t("pl.more")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-        </>
-      }
-      extra={
-        <>
-          <Button variant="secondary" size="sm" className="pl-sort" aria-haspopup="menu" onClick={(e) => sortMenu.openFromButton(e.currentTarget)}>
-            <span className="pl-sort-k">{t("pl.sort")}</span>
-            <span className="pl-sort-v">{sortLabel}</span>
-            <Icon name="down" size="xs" />
-          </Button>
-          {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("pl.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
         </>
       }
     />
   );
 }
 
-/** About row: Top artists · Quality mix · Your listening. */
-function PlaylistAbout({ info, extra }: { info: PlaylistInfo; extra: PlaylistExtra | null }) {
-  const q = extra ? extra.hires + extra.lossless + extra.lossy + extra.other : 0;
+/** CR-26 Stats: Most played here · Top artist · Quality · Created, as label-over-value tiles (no tile without a value). */
+function PlaylistStats({ info, extra }: { info: PlaylistInfo; extra: PlaylistExtra | null }) {
+  const mp = extra?.mostPlayed;
+  const top = extra?.topArtists[0];
+  const quality = extra
+    ? [
+        extra.lossless ? t("pl.q.lossless", { n: num(extra.lossless) }) : "",
+        extra.hires ? t("pl.q.hires", { n: num(extra.hires) }) : "",
+        extra.lossy ? t("pl.q.lossy", { n: num(extra.lossy) }) : "",
+        extra.other ? t("pl.q.other", { n: num(extra.other) }) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   return (
-    <AboutRow id="pl-about">
-      {extra?.topArtists.length ? (
-        <DetailCard title={t("pl.topArtists")}>
-          <ul className="pl-artists">
-            {extra.topArtists.map((a) => (
-              <li key={a.id ?? a.name}>
-                <button type="button" className="pl-artist" disabled={!a.id} onClick={() => a.id && navigate("artist", { artistId: a.id })}>
-                  <ArtistAvatar name={a.name} size="sm" />
-                  <span className="t-meta pl-artist-name" dir="auto">
-                    {a.name}
-                  </span>
-                  <span className="t-meta pl-artist-n">{num(a.tracks)}</span>
+    <AboutTiles
+      id="pl-stats"
+      title={t("pl.sec.stats")}
+      tiles={[
+        [
+          t("pl.stat.mostPlayed"),
+          mp ? (
+            <span className="pl-stat-track">
+              {mp.albumId ? <AlbumArtLive id={mp.albumId} px={256} /> : <CoverPlaceholder />}
+              <span className="pl-stat-text">
+                <span className="fv-ellipsis" dir="auto">
+                  {mp.title}
+                </span>
+                <span className="t-meta ho-muted">{t("cell.plays", { n: mp.plays })}</span>
+              </span>
+            </span>
+          ) : undefined,
+        ],
+        [
+          t("pl.stat.topArtist"),
+          top ? (
+            <span className="pl-stat-text">
+              {top.id ? (
+                <button type="button" className="pl-stat-link fv-ellipsis" dir="auto" onClick={() => navigate("artist", { artistId: top.id! })}>
+                  {top.name}
                 </button>
-              </li>
-            ))}
-          </ul>
-        </DetailCard>
-      ) : null}
-      {extra && q > 0 ? (
-        <DetailCard title={t("pl.qualityMix")}>
-          <div className="pl-qbar" aria-hidden>
-            {extra.hires ? <span data-q="hires" style={{ flexGrow: extra.hires }} /> : null}
-            {extra.lossless ? <span data-q="lossless" style={{ flexGrow: extra.lossless }} /> : null}
-            {extra.lossy ? <span data-q="lossy" style={{ flexGrow: extra.lossy }} /> : null}
-            {extra.other ? <span data-q="other" style={{ flexGrow: extra.other }} /> : null}
-          </div>
-          <Facts
-            rows={[
-              [t("albums.format.hiRes"), extra.hires ? <QualityKey q="hires" n={extra.hires} /> : undefined],
-              [t("albums.format.lossless"), extra.lossless ? <QualityKey q="lossless" n={extra.lossless} /> : undefined],
-              [t("albums.format.lossy"), extra.lossy ? <QualityKey q="lossy" n={extra.lossy} /> : undefined],
-              [t("pl.quality.other"), extra.other ? <QualityKey q="other" n={extra.other} /> : undefined],
-            ]}
-          />
-        </DetailCard>
-      ) : null}
-      <DetailCard title={t("detail.listening")}>
-        <Facts
-          rows={[
-            [t("detail.lastPlayed"), info.playedAt ? whenPlayed(info.playedAt) : undefined],
-            [t("pl.createdLabel"), formatDate(info.createdAt)],
-            [t("pl.updated"), dayLabel(info.updatedAt)],
-          ]}
-        />
-      </DetailCard>
-    </AboutRow>
-  );
-}
-
-/** Count with the bar's key swatch (shape + label: the color is not the only cue). */
-function QualityKey({ q, n }: { q: string; n: number }) {
-  return (
-    <span className="pl-qkey">
-      <span className="pl-qswatch" data-q={q} aria-hidden />
-      {t("pl.count", { n })}
-    </span>
+              ) : (
+                <span className="fv-ellipsis" dir="auto">
+                  {top.name}
+                </span>
+              )}
+              <span className="t-meta ho-muted">{t("pl.count", { n: top.tracks })}</span>
+            </span>
+          ) : undefined,
+        ],
+        [t("pl.stat.quality"), quality || undefined],
+        [t("pl.createdLabel"), formatDate(info.createdAt)],
+      ]}
+    />
   );
 }
