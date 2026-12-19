@@ -1,0 +1,149 @@
+{
+  "table": [
+    {
+      "page": "setup",
+      "check": "playlist 1 has tracks and a most played track",
+      "ok": true,
+      "detail": "most played Sensitive Recollections · 87"
+    },
+    {
+      "page": "Band",
+      "check": "meta \"Made by you · n tracks · length · edited …\"",
+      "ok": true,
+      "detail": "Made by you · 14 tracks · 57 min · edited 4 Dec 2026"
+    },
+    {
+      "page": "Band",
+      "check": "Play · Shuffle · Play next · Add to queue, pin, ⋯",
+      "ok": true,
+      "detail": "Play | Shuffle | Play next | Add to queue | Pin to sidebar | More playlist actions"
+    },
+    {
+      "page": "Band",
+      "check": "mosaic, no Sort in the band",
+      "ok": true,
+      "detail": "mosaic true sort false"
+    },
+    {
+      "page": "Tracks",
+      "check": "heading \"Tracks\" with \"n · length\"",
+      "ok": true,
+      "detail": "Tracks · 14 · 57 min"
+    },
+    {
+      "page": "Tracks",
+      "check": "Sort (Playlist order) · Columns · Filter on the heading",
+      "ok": true,
+      "detail": "Sort: Playlist order | Choose columns | input:Filter this playlist"
+    },
+    {
+      "page": "Tracks",
+      "check": "artwork rows with \"added …\" (once) and an Album cell",
+      "ok": true,
+      "detail": " |  | Sensitive RecollectionsJohn Maus | Screen Memories | added 4 Dec 2026 |  | 87 | 2:47 | "
+    },
+    {
+      "page": "Tracks",
+      "check": "grip in Playlist order",
+      "ok": true,
+      "detail": "14"
+    },
+    {
+      "page": "Stats",
+      "check": "heading \"Stats\", four tiles, plays on Most played",
+      "ok": true,
+      "detail": "Most played here=Sensitive Recollections87 plays | Top artist=John Maus4 tracks | Quality=10 lossless · 4 Hi-Res | Created=4 Dec 2026"
+    },
+    {
+      "page": "Stats",
+      "check": "no About row",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Filter",
+      "check": "narrows rows; note says filtered; no grip",
+      "ok": true,
+      "detail": "\"Sensitive\": 1 rows · Filtered · 1 of 14 · grips 0"
+    },
+    {
+      "page": "Filter",
+      "check": "no match: a line, no rows",
+      "ok": true,
+      "detail": "No tracks in this playlist match the filter."
+    },
+    {
+      "page": "Filter",
+      "check": "cleared: all rows and the grip back",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Sort",
+      "check": "Title: the button says so; no grip",
+      "ok": true,
+      "detail": "Sort: Title · grips 0"
+    },
+    {
+      "page": "Columns",
+      "check": "Album off: no Album cell (the album folds under the title)",
+      "ok": true,
+      "detail": " |  | Sensitive RecollectionsJohn Maus · Screen Memories | added 4 Dec 2026 |  | 87 | 2:47 | "
+    },
+    {
+      "page": "Columns",
+      "check": "Album back on",
+      "ok": true,
+      "detail": " |  | Sensitive RecollectionsJohn Maus | Screen Memories | added 4 Dec 2026 |  | 87 | 2:47 | "
+    },
+    {
+      "page": "Narrow",
+      "check": "1100 + panel: no sideways scroll, tools present",
+      "ok": true,
+      "detail": "{\"sideways\":false,\"tools\":3}"
+    },
+    {
+      "page": "Empty",
+      "check": "glyph tile, no mosaic",
+      "ok": true,
+      "detail": "glyph true mosaic false"
+    },
+    {
+      "page": "Empty",
+      "check": "only ⋯ in the action row, no divider",
+      "ok": true,
+      "detail": "More playlist actions"
+    },
+    {
+      "page": "Empty",
+      "check": "meta \"Made by you · no tracks · created …\"",
+      "ok": true,
+      "detail": "Made by you · no tracks · created today"
+    },
+    {
+      "page": "Empty",
+      "check": "A5: No tracks yet, body, Browse songs, drop target",
+      "ok": true,
+      "detail": "{\"text\":\"No tracks yetDrag songs here, or use Add to playlist from any track menu.Browse songs\",\"drop\":\"playlist:2\",\"btn\":\"Browse songs\"}"
+    },
+    {
+      "page": "Empty",
+      "check": "no Tracks or Stats sections",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "RTL",
+      "check": "Tracks heading on the right, tools on the left",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"headingRight\":true}"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}
