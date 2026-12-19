@@ -146,8 +146,9 @@ export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead:
     pattern === "tracklist" ? [[W1_MID, "rating"], [W1_MID, "last"]] : pattern === "artwork" ? [[W1_MID, "album"], [W1_WIDE, dateCol]] : [];
   const gatedIds = gated.map((g) => g[1]);
   const on = new Set<TLCol>(cols.filter((c) => !gatedIds.includes(c)));
-  // P2 shows Rating and Last played only where the host lists them (Album › Columns can turn them off)
-  for (const [at, c] of gated) if (width >= at && (pattern !== "tracklist" || cols.includes(c))) on.add(c);
+  // gated columns show only where the host lists them (Album › Columns can turn them off; Favorites › Top rated has
+  // no date column, CR-28)
+  for (const [at, c] of gated) if (width >= at && cols.includes(c)) on.add(c);
   let shown = ORDER.filter((c) => on.has(c));
   const fixed = (k: string) => FIXED[k].reduce((a, v) => a + px(v), 0) + (pattern !== "table" && SELF.includes(k as TLCol) ? px("--space-600") : 0);
   const need = (cs: string[]) => {
@@ -199,7 +200,7 @@ export function TrackList(p: TrackListProps) {
   const cols = useMemo(() => (shownKey ? (shownKey.split(",") as TLCol[]) : []), [shownKey]);
   /** artwork rows say "artist · album" under the title once the Album column is gone */
   const narrow = art && !cols.includes("album");
-  const template = [...lead.map((k) => WIDTH[k as keyof typeof WIDTH]), WIDTH.title, ...cols.map((c) => (!header && SELF.includes(c) ? SELF_W(c) : WIDTH[c])), WIDTH.more].join(" ");
+  const template = [...lead.map((k) => WIDTH[k as keyof typeof WIDTH]), WIDTH.title, ...cols.map((c) => ((art || !header) && SELF.includes(c) ? SELF_W(c) : WIDTH[c])), WIDTH.more].join(" ");
 
   // group heads: rows move down by one head height per head above them
   const heads = p.heads ?? NO_HEADS;

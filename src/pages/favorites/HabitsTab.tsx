@@ -1,9 +1,9 @@
-// Favorites › Habits (1.1 CR-17, G6 05–06): all listening, not only favorites. Period 7 days · 30 days (default) ·
-// 12 months · All time with the date range on the end side. Totals: Listening time (change vs the period before),
-// Plays, Different tracks (n new), From favorites (hidden when narrow). When you listen: 7 × 24 grid, ink opacity
-// by plays, one sentence. Top artists, Top albums, Top genres; Loved, not played in 90 days (Play all / Add to
+// Favorites › Habits (1.1 CR-17, G6 05–06; 1.3 CR-28): all listening, not only favorites. Period 7 days · 30 days
+// (default) · 12 months · All time with the date range, in the command bar's end slot. Totals: Listening time (change vs the period before),
+// Plays, Different tracks (n new), From favorites (hidden when narrow). When you listen: 7 × 24 square cells in 5
+// grey steps with a less / more key, one sentence. Top artists and Top genres as P5 ranked rows, Top albums 6 covers; Loved, not played in 90 days (Play all / Add to
 // queue). Totals only (History is 1.2). Everything is computed on this PC.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { favorites, useFavVersion, type Habits, type HabitsPeriod } from "../../library/collections";
 import { library } from "../../library/client";
 import { player, usePlayingAlbum } from "../../library/player";
@@ -16,6 +16,7 @@ import { Button, Segmented } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { BoxArt, BoxText, EqBars, enterIsPrimary } from "../../ui/box";
 import { Menu } from "../../ui/Menu";
+import { CommandBar } from "../../ui/CommandBar";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
 import { AlbumArtLive, lengthParts } from "../albums/AlbumArt";
 import { albumMenu } from "../albums/AlbumGrid";
@@ -23,6 +24,9 @@ import { ArtistAvatar } from "../artists/ArtistAvatar";
 
 const PERIODS: HabitsPeriod[] = ["days7", "days30", "months12", "all"];
 const PERIOD_N: Record<HabitsPeriod, number> = { days7: 7, days30: 30, months12: 12, all: 0 };
+/** CR-28: five ranked artists and genres, six album covers (Rust returns six of each) */
+const TOP_N = 5;
+const ALBUMS_N = 6;
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 /** whole numbers from 10 a day, one decimal below (0.4 a day reads better than 0) */
@@ -74,7 +78,9 @@ function whenSentence(grid: number[][]): string | null {
   });
 }
 
-export function HabitsTab({ scrollRef }: { scrollRef: RefObject<HTMLElement | null> }) {
+/** 1.3 CR-28: like Loved & rated, Habits draws the page header and its own command bar, so the period switch and the
+ *  date range sit in the bar's end slot (no loose row under it). */
+export function HabitsTab({ scrollRef, header, tabs, fitKey }: { scrollRef: RefObject<HTMLElement | null>; header: () => ReactNode; tabs: ReactNode; fitKey: string }) {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const favVersion = useFavVersion();
@@ -93,7 +99,7 @@ export function HabitsTab({ scrollRef }: { scrollRef: RefObject<HTMLElement | nu
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // G6 06: at 1100 From favorites drops and the grid takes the full width
+    // G6 06: at 1100 From favorites drops and the sections stack
     const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < cssPx("--home-group-min") * 2 + cssPx("--space-1000") * 6));
     ro.observe(el);
     return () => ro.disconnect();
@@ -110,145 +116,180 @@ export function HabitsTab({ scrollRef }: { scrollRef: RefObject<HTMLElement | nu
     return pct === 0 ? t("hb.same", { period: periodLabel }) : t(pct > 0 ? "hb.up" : "hb.down", { n: num(Math.abs(pct)), period: periodLabel });
   };
   const max = h ? Math.max(1, ...h.grid.flat()) : 1;
+  /** 5 greyscale steps: 0 no plays, then quarters of the busiest hour */
+  const step = (n: number) => (n ? Math.min(4, Math.ceil((n / max) * 4)) : 0);
   const sentence = h ? whenSentence(h.grid) : null;
-  const maxArtist = Math.max(1, ...(h?.topArtists.map((a) => a.playsIn) ?? []));
-  const maxGenre = Math.max(1, ...(h?.topGenres.map((g) => g.playsIn) ?? []));
   const playForgotten = (queue: boolean) =>
     void favorites.forgottenIds().then((ids) => {
       if (!ids.length) return;
       if (queue) void player.add(ids, false);
       else void player.playIds(ids, 0, t("hb.forgotten", { d: 90 }));
     });
+  const artists: RankRow[] = (h?.topArtists ?? []).slice(0, TOP_N).map((a) => ({
+    key: a.id,
+    name: a.name,
+    sub: t("hb.albums", { n: a.albums }),
+    n: a.playsIn,
+    art: <ArtistAvatar name={a.name} size="md" />,
+    open: () => navigate("artist", { artistId: a.id }),
+  }));
+  const genres: RankRow[] = (h?.topGenres ?? []).slice(0, TOP_N).map((g) => ({
+    key: g.id,
+    name: g.name,
+    sub: t("hb.albums", { n: g.albums }),
+    n: g.playsIn,
+    art: (
+      <span className="hb-glyph">
+        <Icon name="tag" size="sm" />
+      </span>
+    ),
+    open: () => navigate("genre", { genre: g.id }),
+  }));
 
   return (
-    <div ref={ref} className="hb-page" data-narrow={narrow || undefined}>
-      <div className="hb-bar">
-        <span id="hb-period" className="tm-sr-only">
-          {t("hb.period")}
-        </span>
-        <Segmented<HabitsPeriod> labelledBy="hb-period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p, label: t(`hb.p.${p}` as MessageKey, { n: PERIOD_N[p] }) }))} />
-        {h?.from ? (
-          <span className="t-meta ho-muted hb-range" dir="auto">
-            {t("hb.range", { from: formatDate(h.from), to: formatDate(h.to) })}
-          </span>
-        ) : null}
-      </div>
-      <div className="hb-body">
-        <div className="hb-stats">
-          <Stat label={t("hb.listen")} value={h ? length(h.now.listenMs) : ""} note={delta()} />
-          <Stat label={t("hb.plays")} value={h ? num(h.now.plays) : ""} note={h ? t("hb.perDay", { n: num(perDay(h.now.plays / h.days)) }) : ""} />
-          <Stat label={t("hb.tracks")} value={h ? num(h.now.tracks) : ""} note={h ? t("hb.newTracks", { n: num(h.newTracks) }) : ""} />
-          {narrow ? null : <Stat label={t("hb.fromFav")} value={h ? `${num(h.now.plays ? Math.round((h.lovedPlays / h.now.plays) * 100) : 0)} %` : ""} note={t("hb.fromFav.note")} />}
-        </div>
-        <div className="hb-grid2">
-          <Card title={t("hb.when")} className="hb-when">
-            <div className="hb-heat" dir="ltr" role="img" aria-label={sentence ?? t("hb.when.none")}>
-              {days.map((d, di) => (
-                <div key={d} className="hb-heat-row">
-                  <span className="t-caption ho-muted hb-day">{d}</span>
-                  {Array.from({ length: 24 }, (_, hr) => {
-                    const n = h?.grid[di]?.[hr] ?? 0;
-                    return <span key={hr} className="hb-cell" data-zero={n ? undefined : true} style={{ "--hb-o": n / max } as CSSProperties} title={`${d} ${hh(hr)}:${hh(0)} · ${t("home.rotation.plays", { n })}`} />;
-                  })}
-                </div>
-              ))}
-              <div className="hb-heat-row hb-hours" aria-hidden>
-                <span className="hb-day" />
-                {Array.from({ length: 24 }, (_, hr) => (
-                  <span key={hr} className="t-caption ho-muted hb-hour">
-                    {hr % 6 === 0 ? hh(hr) : ""}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <p className="t-meta ho-muted hb-note">{sentence ?? t("hb.when.none")}</p>
-          </Card>
-          <Card title={t("hb.topArtists")}>
-            {h?.topArtists.length ? (
-              <ul className="hb-bars">
-                {h.topArtists.map((a) => (
-                  <li key={a.id}>
-                    <button type="button" className="hb-bar-row" onClick={() => navigate("artist", { artistId: a.id })}>
-                      <ArtistAvatar name={a.name} size="md" />
-                      <span className="t-body fv-ellipsis hb-name" dir="auto">
-                        {a.name}
-                      </span>
-                      <span className="hb-track" aria-hidden>
-                        <span style={{ inlineSize: `${(a.playsIn / maxArtist) * 100}%` }} />
-                      </span>
-                      <span className="t-meta ho-muted hb-n">{t("home.rotation.plays", { n: a.playsIn })}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="t-meta ho-muted">{t("hb.none")}</p>
-            )}
-          </Card>
-          <Card title={t("hb.topAlbums")} className="hb-albums-card">
-            {h?.topAlbums.length ? (
-              <TopAlbums albums={h.topAlbums} />
-            ) : (
-              <p className="t-meta ho-muted">{t("hb.none")}</p>
-            )}
-          </Card>
-          <Card title={t("hb.topGenres")} className="hb-genres-card">
-            {h?.topGenres.length ? (
-              <ul className="hb-bars">
-                {h.topGenres.map((g) => (
-                  <li key={g.id}>
-                    <button type="button" className="hb-bar-row" onClick={() => navigate("genre", { genre: g.id })}>
-                      <Icon name="tag" size="sm" className="hb-tag" />
-                      <span className="t-body fv-ellipsis hb-name" dir="auto">
-                        {g.name}
-                      </span>
-                      <span className="hb-track" aria-hidden>
-                        <span style={{ inlineSize: `${(g.playsIn / maxGenre) * 100}%` }} />
-                      </span>
-                      <span className="t-meta ho-muted hb-n">{t("home.rotation.plays", { n: g.playsIn })}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="t-meta ho-muted">{t("hb.none")}</p>
-            )}
-          </Card>
-        </div>
-        {h?.forgottenTotal ? (
-          <Card
-            title={`${t("hb.forgotten", { d: 90 })} · ${num(h.forgottenTotal)}`}
-            action={
-              <span className="hb-actions">
-                <Button variant="secondary" size="sm" icon="play" disabled={!player.available} onClick={() => playForgotten(false)}>
-                  {t("hb.playAll", { n: num(h.forgottenTotal) })}
-                </Button>
-                <Button variant="secondary" size="sm" disabled={!player.available} onClick={() => playForgotten(true)}>
-                  {t("album.addToQueue")}
-                </Button>
+    <>
+      {header()}
+      <CommandBar
+        label={t("fv.tabs")}
+        fitKey={fitKey}
+        tabs={tabs}
+        view={
+          <span className="hb-period">
+            <span id="hb-period" className="tm-sr-only">
+              {t("hb.period")}
+            </span>
+            <Segmented<HabitsPeriod> labelledBy="hb-period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p, label: t(`hb.p.${p}` as MessageKey, { n: PERIOD_N[p] }) }))} />
+            {h?.from ? (
+              <span className="t-meta ho-muted hb-range" dir="auto">
+                {t("hb.range", { from: formatDate(h.from), to: formatDate(h.to) })}
               </span>
-            }
-          >
-            {/* 1.3 CR-22 P3: the shared artwork list; Last played self-labelled from 1,100 px */}
-            <SimpleTrackList
+            ) : null}
+          </span>
+        }
+      />
+      <div id="fv-panel" role="tabpanel" aria-labelledby="fv-tab-habits" className="fv-panel">
+        <div ref={ref} className="hb-page" data-narrow={narrow || undefined}>
+          <div className="hb-stats">
+            <Stat label={t("hb.listen")} value={h ? length(h.now.listenMs) : ""} note={delta()} />
+            <Stat label={t("hb.plays")} value={h ? num(h.now.plays) : ""} note={h ? t("hb.perDay", { n: num(perDay(h.now.plays / h.days)) }) : ""} />
+            <Stat label={t("hb.tracks")} value={h ? num(h.now.tracks) : ""} note={h ? t("hb.newTracks", { n: num(h.newTracks) }) : ""} />
+            {narrow ? null : <Stat label={t("hb.fromFav")} value={h ? `${num(h.now.plays ? Math.round((h.lovedPlays / h.now.plays) * 100) : 0)} %` : ""} note={t("hb.fromFav.note")} />}
+          </div>
+          <div className="hb-grid2">
+            <Sec id="hb-when" title={t("hb.when")} note={t("hb.when.note")} className="hb-when">
+              <div className="hb-heat" dir="ltr" role="img" aria-label={sentence ?? t("hb.when.none")}>
+                {days.map((d, di) => (
+                  <div key={d} className="hb-heat-row">
+                    <span className="t-caption ho-muted hb-day">{d}</span>
+                    {Array.from({ length: 24 }, (_, hr) => {
+                      const n = h?.grid[di]?.[hr] ?? 0;
+                      return <span key={hr} className="hb-cell" data-step={step(n)} title={`${d} ${hh(hr)}:${hh(0)} · ${t("home.rotation.plays", { n })}`} />;
+                    })}
+                  </div>
+                ))}
+                <div className="hb-heat-row hb-hours" aria-hidden>
+                  <span className="hb-day" />
+                  {Array.from({ length: 24 }, (_, hr) => (
+                    <span key={hr} className="t-caption ho-muted hb-hour">
+                      {hr % 6 === 0 ? `${hh(hr)}:${hh(0)}` : ""}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="hb-when-foot">
+                <p className="t-meta hb-note">{sentence ?? t("hb.when.none")}</p>
+                <span className="hb-key" aria-hidden>
+                  <span className="t-meta ho-muted">{t("hb.less")}</span>
+                  {[0, 1, 2, 3, 4].map((k) => (
+                    <span key={k} className="hb-key-cell" data-step={k} />
+                  ))}
+                  <span className="t-meta ho-muted">{t("hb.more")}</span>
+                </span>
+              </div>
+            </Sec>
+            <Sec id="hb-artists" title={t("hb.topArtists")} className="hb-artists-sec">
+              {artists.length ? <Ranked rows={artists} label={t("hb.topArtists")} /> : <p className="t-meta ho-muted">{t("hb.none")}</p>}
+            </Sec>
+            <Sec id="hb-albums" title={t("hb.topAlbums")} className="hb-albums-sec">
+              {h?.topAlbums.length ? <TopAlbums albums={h.topAlbums.slice(0, ALBUMS_N)} /> : <p className="t-meta ho-muted">{t("hb.none")}</p>}
+            </Sec>
+            <Sec id="hb-genres" title={t("hb.topGenres")} className="hb-genres-sec">
+              {genres.length ? <Ranked rows={genres} label={t("hb.topGenres")} /> : <p className="t-meta ho-muted">{t("hb.none")}</p>}
+            </Sec>
+          </div>
+          {h?.forgottenTotal ? (
+            <Sec
               id="hb-forgotten"
-              label={t("hb.forgotten", { d: 90 })}
-              pattern="artwork"
-              cols={["last", "fav", "plays", "time"]}
-              tracks={forgotten}
-              context={t("hb.forgotten", { d: 90 })}
-              scrollRef={scrollRef}
-              dragOut
-              short
-            />
-          </Card>
-        ) : null}
-        <p className="t-meta ho-muted hb-foot">{t("hb.foot", { p: 50, m: 4 })}</p>
+              title={t("hb.forgotten", { d: 90 })}
+              note={num(h.forgottenTotal)}
+              action={
+                <span className="hb-actions">
+                  <Button variant="secondary" size="sm" icon="play" disabled={!player.available} onClick={() => playForgotten(false)}>
+                    {t("hb.playAll", { n: num(h.forgottenTotal) })}
+                  </Button>
+                  <Button variant="secondary" size="sm" disabled={!player.available} onClick={() => playForgotten(true)}>
+                    {t("album.addToQueue")}
+                  </Button>
+                </span>
+              }
+            >
+              {/* 1.3 CR-22 P3: the shared artwork list; Last played self-labelled from 1,100 px */}
+              <SimpleTrackList
+                id="hb-forgotten"
+                label={t("hb.forgotten", { d: 90 })}
+                pattern="artwork"
+                cols={["last", "fav", "plays", "time"]}
+                tracks={forgotten}
+                context={t("hb.forgotten", { d: 90 })}
+                scrollRef={scrollRef}
+                dragOut
+                short
+              />
+            </Sec>
+          ) : null}
+          <p className="t-meta ho-muted hb-foot">{t("hb.foot", { p: 50, m: 4 })}</p>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
+interface RankRow {
+  key: number;
+  name: string;
+  sub: string;
+  n: number;
+  art: ReactNode;
+  open: () => void;
+}
+
+/** P5 ranked rows (--tl-h-p5): rank · art · name / "n albums" · bar · plays. The leader's bar is ink, the rest grey;
+ *  only the leader says "76 plays", the others give the number (CR-28, greyscale only). */
+function Ranked({ rows, label }: { rows: RankRow[]; label: string }) {
+  const top = Math.max(1, ...rows.map((r) => r.n));
+  return (
+    <ol className="hb-ranked" aria-label={label}>
+      {rows.map((r, i) => (
+        <li key={r.key}>
+          <button type="button" className="hb-rank-row" onClick={r.open} aria-label={`${r.name} · ${t("home.rotation.plays", { n: r.n })}`}>
+            <span className="t-tech ho-muted hb-rank">{num(i + 1)}</span>
+            {r.art}
+            <span className="hb-rank-text">
+              <span className="t-body fv-ellipsis" dir="auto">
+                {r.name}
+              </span>
+              <span className="t-meta fv-ellipsis hb-rank-sub">{r.sub}</span>
+            </span>
+            <span className="hb-track" data-lead={i === 0 || undefined} aria-hidden>
+              <span style={{ inlineSize: `${(r.n / top) * 100}%` }} />
+            </span>
+            <span className="t-tech hb-n">{i === 0 ? t("home.rotation.plays", { n: r.n }) : num(r.n)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
 /** rc2-2: Top albums as the Favorites album tile (Recently loved): the cover plays the album (▶ on hover or keyboard
     focus), the title opens it, double-click and Enter open it, right-click is the album menu. Caption: plays in the period. */
 function TopAlbums({ albums }: { albums: (AlbumRow & { playsIn: number })[] }) {
@@ -307,8 +348,8 @@ function TopAlbums({ albums }: { albums: (AlbumRow & { playsIn: number })[] }) {
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     <div className="hb-stat">
-      <span className="t-caption fv-eyebrow">{label}</span>
-      <span className="t-title-2 hb-value" dir="auto">
+      <span className="t-meta hb-stat-label">{label}</span>
+      <span className="t-title-1 hb-value" dir="auto">
         {value}
       </span>
       <span className="t-meta ho-muted">{note}</span>
@@ -316,11 +357,15 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
   );
 }
 
-function Card({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/** A Habits section: 15/600 sentence-case heading, an optional meta note, actions on the end side. No card. */
+function Sec({ id, title, note, action, children, className }: { id: string; title: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`hb-card ${className ?? ""}`}>
-      <div className="hb-card-head">
-        <h2 className="t-caption fv-eyebrow">{title}</h2>
+    <section className={`hb-sec ${className ?? ""}`} aria-labelledby={`${id}-h`}>
+      <div className="hb-sec-head">
+        <h2 id={`${id}-h`} className="t-heading">
+          {title}
+        </h2>
+        {note ? <span className="t-meta ho-muted">{note}</span> : null}
         {action}
       </div>
       {children}

@@ -517,7 +517,7 @@ fn library_ready(st: State<AppState>) -> Option<usize> {
 /// Async (with Home and Favorites below): these read the whole play history, so they run off the UI thread.
 #[tauri::command]
 async fn habits(st: State<'_, AppState>, period: habits::Period, tz_min: i32) -> Res<habits::Habits> {
-    st.lib.habits(period, tz_min, 5, 4).map_err(err)
+    st.lib.habits(period, tz_min, 6, 4).map_err(err)
 }
 
 #[tauri::command]

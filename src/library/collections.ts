@@ -189,7 +189,8 @@ export interface Habits {
   grid: number[][];
   topArtists: (ArtistRow & { playsIn: number })[];
   topAlbums: (AlbumRow & { playsIn: number })[];
-  topGenres: { id: number; name: string; playsIn: number }[];
+  /** albums: albums in the library with a track of the genre (1.3 N12) */
+  topGenres: { id: number; name: string; playsIn: number; albums: number }[];
   forgotten: (TrackRow & { last?: number })[];
   forgottenTotal: number;
 }
