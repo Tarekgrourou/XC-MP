@@ -63,7 +63,7 @@ export function DetailHeader(p: {
           {p.actions}
           {p.icons ? (
             <>
-              <span className="dh-div" aria-hidden />
+              {p.actions ? <span className="dh-div" aria-hidden /> : null}
               {p.icons}
             </>
           ) : null}
