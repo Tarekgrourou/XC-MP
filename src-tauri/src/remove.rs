@@ -911,11 +911,13 @@ mod tests {
         assert_eq!(h.top_artists.iter().map(|a| (a.artist.name.clone(), a.plays_in)).collect::<Vec<_>>(), vec![("Ann".to_string(), 6), ("Bob".to_string(), 3)]);
         assert_eq!(h.top_albums.iter().map(|a| a.plays_in).collect::<Vec<_>>(), vec![6, 3]);
         assert_eq!(h.top_genres[0].plays_in, 9);
+        assert_eq!((before.top_genres[0].albums, h.top_genres[0].albums), (2, 2), "N12: albums with a track of the genre");
         // the whole album and artist gone: the lists skip them, the totals stay
         let a3 = t.id("a3");
         t.remove(&[a2, a3]);
         let h = read();
         assert_eq!((h.now.plays, h.now.listen_ms), (9, before.now.listen_ms));
+        assert_eq!(h.top_genres[0].albums, 1, "N12: an album with no tracks left in the library no longer counts");
         assert_eq!((h.top_artists.len(), h.top_albums.len()), (1, 1));
         // back again: exactly as before
         restore(&mut t.c, None).unwrap();
