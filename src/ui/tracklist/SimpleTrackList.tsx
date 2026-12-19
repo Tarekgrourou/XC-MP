@@ -33,6 +33,8 @@ export function SimpleTrackList(p: {
   rate?: (rows: TrackRow[], n: number) => void;
   dragOut?: boolean;
   short?: boolean;
+  /** "70 plays" in the plays cell (Favorites › Top rated, CR-28) */
+  playsWord?: boolean;
 }) {
   const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [props, setProps] = useState<number | null>(null);
@@ -69,6 +71,7 @@ export function SimpleTrackList(p: {
         titleExtra={p.titleExtra}
         rate={p.rate}
         short={p.short}
+      playsWord={p.playsWord}
         onDragStart={
           p.dragOut
             ? (e, ts) => {

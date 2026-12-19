@@ -89,6 +89,10 @@ export interface TrackListProps {
   apiRef?: MutableRefObject<TrackListApi | null>;
   /** no virtualisation needed and no head stickiness (a short list such as Top tracks) */
   short?: boolean;
+  /** 1.3 CR-28: the H1 hairline header on artwork rows (Favorites › Loved & rated); tables always have it */
+  header?: boolean;
+  /** "70 plays" in the plays cell (headerless lists only; Favorites › Top rated, CR-28) */
+  playsWord?: boolean;
 }
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -162,7 +166,7 @@ const NO_HEADS: { at: number; node: ReactNode }[] = [];
 export function TrackList(p: TrackListProps) {
   const prefs = usePrefs();
   const art = p.pattern === "artwork";
-  const header = p.pattern === "table";
+  const header = p.pattern === "table" || !!p.header;
   /** P3 rows: --tl-h-p3 (alias of --row-settings-min); P1 / P2: --row-track. Both follow density, nothing else does. */
   const rowH = useMemo(() => cssPx(art ? "--row-settings-min" : "--row-track"), [art, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
   const headH = useMemo(() => (p.groupHeads ? cssPx("--control-lg") + cssPx("--space-400") : cssPx("--disc-heading-h")), [p.groupHeads]);
@@ -182,7 +186,7 @@ export function TrackList(p: TrackListProps) {
   };
 
   // columns follow the list's own width (W1); only a change of the shown set renders again
-  const lead = useMemo(() => [...(p.grip ? ["grip"] : art ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art]);
+  const lead = useMemo(() => [...(p.grip ? ["grip"] : art && !header ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art, header]);
   const colsKey = p.cols.join();
   const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, p.cols, 0, lead, cssPx).join());
   useLayoutEffect(() => {
@@ -366,8 +370,9 @@ export function TrackList(p: TrackListProps) {
       addedOf: p.addedOf ? (r) => fns.current.addedOf?.(r) : undefined,
       titleExtra: p.titleExtra ? (r) => fns.current.titleExtra?.(r) : undefined,
       editable,
+      playsWord: !!p.playsWord && !header,
     }),
-    [p.id, p.pattern, header, cols, narrow, p.grip, p.dropList, has, editable], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.id, p.pattern, header, cols, narrow, p.grip, p.dropList, has, editable, p.playsWord], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return (
     <div ref={tableRef} className="tm-table tk" data-pattern={p.pattern} data-groups={p.groupHeads || undefined} data-short={p.short || undefined} style={{ "--tm-cols": template } as CSSProperties}>
@@ -386,6 +391,7 @@ export function TrackList(p: TrackListProps) {
         {header ? (
           <div className="tm-head" role="row" aria-rowindex={1}>
             {p.grip ? sr(t("pl.handle")) : <div role="columnheader" className="tm-hcell t-label tm-num">{t("col.index")}</div>}
+            {art ? sr(t("col.art")) : null}
             {hc(t("col.title"))}
             {cols.map((c) => (
               <Hc key={c}>{LABEL[c]()}</Hc>
@@ -416,6 +422,7 @@ interface RowShape {
   addedOf?: (row: TrackRow) => ReactNode;
   titleExtra?: (row: TrackRow) => ReactNode;
   editable: boolean;
+  playsWord: boolean;
 }
 interface RowCallbacks {
   click: (e: MouseEvent, i: number) => void;
@@ -532,7 +539,7 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           </div>
         );
       case "plays":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.plays ? num(row.plays) : ""}</div>;
+        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.plays ? (shape.playsWord ? t("cell.plays", { n: row.plays }) : num(row.plays)) : ""}</div>;
       case "time":
         return <div key={c} role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>;
     }
@@ -569,7 +576,9 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           <Icon name="grip" size="xs" className="tk-grip" label={t("pl.handle")} />
           {art ? null : numCell}
         </div>
-      ) : art ? null : (
+      ) : art && self ? null : art ? (
+        <div role="gridcell" className="tm-lead tk-lead">{numCell}</div>
+      ) : (
         <div role="gridcell" className="tm-lead tk-lead">
           <BoxArt shape="row" active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
             {numCell}
