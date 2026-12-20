@@ -1,0 +1,119 @@
+{
+  "table": [
+    {
+      "page": "setup",
+      "check": "recent plays, rotation and recent additions",
+      "ok": true,
+      "detail": "recent 8, rotation 8, added 10 · 17 · 5202"
+    },
+    {
+      "page": "Home",
+      "check": "Recently played beside Heavy rotation",
+      "ok": true,
+      "detail": "{\"heads\":[\"Recently played\",\"Heavy rotation\"],\"sideBySide\":true,\"rotLinks\":[\"See all\"]}"
+    },
+    {
+      "page": "Home",
+      "check": "Recently played: 8 rows, newest \"… ago\" / \"now\"",
+      "ok": true,
+      "detail": " | Mo MoveUnderworld · A Hundred Days Off | 24 min ago |  | 6:54 | "
+    },
+    {
+      "page": "Home",
+      "check": "Heavy rotation: ranked rows, leader \"n plays\"",
+      "ok": true,
+      "detail": "1 |  | Sensitive RecollectionsJohn Maus · Screen Memories |  | 87 plays | "
+    },
+    {
+      "page": "Home",
+      "check": "Heavy rotation See all opens Most played",
+      "ok": true,
+      "detail": "Most played"
+    },
+    {
+      "page": "Most played",
+      "check": "glyph band, Your music, meta, 4 actions",
+      "ok": true,
+      "detail": "{\"glyph\":true,\"eyebrow\":\"Your music\",\"title\":\"Most played\",\"meta\":\"Counted from your plays\",\"buttons\":[\"Play\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"homeLit\":\"Home\"}"
+    },
+    {
+      "page": "Most played",
+      "check": "Home stays lit in the sidebar",
+      "ok": true,
+      "detail": "Home"
+    },
+    {
+      "page": "Most played",
+      "check": "Tracks \"top 100\", Period on the heading (30 days from Home)",
+      "ok": true,
+      "detail": "{\"h\":\"Tracks\",\"note\":\"top 100\",\"tools\":[\"Period: 30 days\"],\"rows\":24}"
+    },
+    {
+      "page": "Most played",
+      "check": "All time: ranked rows (rank, bar, leader n plays)",
+      "ok": true,
+      "detail": "1 |  | Sensitive RecollectionsJohn Maus · Screen Memories |  | 87 plays | "
+    },
+    {
+      "page": "Most played",
+      "check": "Albums and Artists, top 50",
+      "ok": true,
+      "detail": "Tracks 24 · Albums 50 · Artists 50"
+    },
+    {
+      "page": "Most played",
+      "check": "This year",
+      "ok": true,
+      "detail": "Period: This year"
+    },
+    {
+      "page": "Recently added",
+      "check": "New in library See all opens it; glyph band and meta",
+      "ok": true,
+      "detail": "Recently added · 5,229 tracks in the last 30 days · 435 albums"
+    },
+    {
+      "page": "Recently added",
+      "check": "groups in order with counts; Sort on the first",
+      "ok": true,
+      "detail": "Today 10 [Sort: Date added] · This week 17 [] · Earlier this month 5,202 []"
+    },
+    {
+      "page": "Recently added",
+      "check": "rows say \"added …\"",
+      "ok": true,
+      "detail": " | LuetinUnderworld · A Hundred Days Off | added today |  |  | 7:01 | "
+    },
+    {
+      "page": "Recently added",
+      "check": "a long group renders only what is in view",
+      "ok": true,
+      "detail": "16 rows of 5,202"
+    },
+    {
+      "page": "Recently added",
+      "check": "Oldest first reorders",
+      "ok": true,
+      "detail": "Sort: Oldest first: LuetinUnderworld · A Hundred Days Off → Mo MoveUnderworld · A Hundred Days Off"
+    },
+    {
+      "page": "Narrow",
+      "check": "1100 + panel: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "RTL",
+      "check": "ranked rows mirror (rank on the right)",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"rankRight\":true}"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}
