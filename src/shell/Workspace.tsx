@@ -11,6 +11,8 @@ import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { PlaylistPage } from "../pages/playlists/PlaylistPage";
 import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
 import { GroupPage } from "../pages/group/GroupPage";
+import { MostPlayedPage } from "../pages/lists/MostPlayedPage";
+import { RecentlyAddedPage } from "../pages/lists/RecentlyAddedPage";
 import { firstRunOf, useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -49,7 +51,7 @@ export function Workspace() {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <OfflineBanner />
-        <HomePage key={`home-${index}`} entry={current} />
+        <HomePage key={`home-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }
@@ -86,6 +88,13 @@ export function Workspace() {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <GroupPage key={`${current.page}-${index}`} kind={current.page} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "most-played" || current.page === "recently-added") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
+        {current.page === "most-played" ? <MostPlayedPage key={`mp-${index}`} entry={current} scrollRef={scrollRef} /> : <RecentlyAddedPage key={`ra-${index}`} entry={current} scrollRef={scrollRef} />}
       </main>
     );
   }

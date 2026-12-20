@@ -606,6 +606,12 @@ fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
     st.player.shuffle_view(view_id, name);
 }
 
+/// Shuffle these tracks (1.3 list pages: Most played, Recently added)
+#[tauri::command]
+fn player_shuffle_ids(st: State<AppState>, ids: Vec<i64>, name: String) {
+    st.player.shuffle_ids(ids, name);
+}
+
 /// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
 #[tauri::command(rename_all = "camelCase")]
 fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, id: i64, name: String, mode: String, quality: Option<u8>) -> Res<()> {
@@ -1194,7 +1200,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_thumb, taskbar::taskbar_theme,
-            player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
+            player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, track_lyrics, library_ready,

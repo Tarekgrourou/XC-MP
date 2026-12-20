@@ -36,9 +36,12 @@ const BROWSE: { page: PageId; icon: IconName }[] = [
 const filled = (icon: IconName): IconName => (`${icon}-f` in FILLED ? (`${icon}-f` as IconName) : icon);
 const FILLED: Record<string, true> = { "home-f": true, "browse-f": true, "albums-f": true, "heart-f": true };
 
+/** Home's own list pages (1.3 CR-29) keep Home lit, as drawn in E17. */
+const UNDER_HOME: readonly PageId[] = ["most-played", "recently-added"];
+
 function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   const { current } = useNav();
-  const active = current.page === page;
+  const active = current.page === page || (page === "home" && UNDER_HOME.includes(current.page));
   return (
     <button
       type="button"

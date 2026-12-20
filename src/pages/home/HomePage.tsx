@@ -1,26 +1,25 @@
 // Home 1.1 (CR-07, G3 01–02, G2 01–05): four sections, each answering one question, from play history and the
-// dates the library has: Resume (+ Also unfinished, approx.) → New in library → Rediscover → Heavy rotation.
+// dates the library has: Resume (+ Also unfinished, approx.) → New in library → Rediscover → Recently played | Heavy
+// rotation (1.3 E14: side by side, P3 and P5 rows on the shared list).
 // No plays yet → the first-run library card replaces Resume (Shuffle library · Play newest album).
 // A section with nothing to show is left out; Heavy rotation needs 20 plays in 30 days.
-import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { albums, homeData, homeRediscoverRefresh, type AlbumRow, type HomeData, type HomeRotation, type Unfinished } from "../../library/albums";
 import { actions } from "../../library/actions";
 import { library } from "../../library/client";
-import { player, usePlayer, usePlaying } from "../../library/player";
-import { BoxArt, EqBars } from "../../ui/box";
-import { rateFromKey } from "../../library/rating";
+import { player, usePlayer } from "../../library/player";
+import { usePlayRecorded } from "../../library/lists";
+import type { TrackRow } from "../../library/types";
+import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
 import { t, num } from "../../i18n";
 import { formatTime } from "../../mock/library";
 import { navigate, type NavEntry } from "../../shell/nav";
 import { setPrefs } from "../../prefs/prefs";
 import { Icon } from "../../ui/Icon";
 import { Button, IconButton } from "../../ui/controls";
-import { Menu, type MenuAnchor } from "../../ui/Menu";
 import { AlbumArtLive } from "../albums/AlbumArt";
 import { AlbumGrid } from "../albums/AlbumGrid";
 import { formatLength } from "../albums/AlbumTracklist";
-import { trackMenu } from "../../ui/tracklist/track-menu";
-import { PropertiesDialog } from "../PropertiesDialog";
 import "./home.css";
 import { relative } from "../../i18n/relative";
 
@@ -83,19 +82,20 @@ const SeeAll = ({ onClick }: { onClick: () => void }) => (
   </Button>
 );
 
-export function HomePage({ entry }: { entry: NavEntry }) {
+export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
   void entry;
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const [h, setH] = useState<HomeData | null>(null);
   const [round, setRound] = useState(0);
+  const plays = usePlayRecorded();
   useEffect(() => {
     let live = true;
     void client.ready.then(() => homeData(tzMin())).then((d) => live && setH(d));
     return () => {
       live = false;
     };
-  }, [client, changed, round]);
+  }, [client, changed, round, plays]);
   const refresh = () => void homeRediscoverRefresh(tzMin()).then(() => setRound((r) => r + 1));
 
   if (!h) return <div className="page ho-page" />;
@@ -123,12 +123,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
           action={
             <>
               <PlayButton onClick={() => void playAlbums(h.added, t("home.added"))} />
-              <SeeAll
-                onClick={() => {
-                  setPrefs({ albumsSort: "added", albumsDir: -1 });
-                  navigate("albums", {});
-                }}
-              />
+              <SeeAll onClick={() => navigate("recently-added")} />
             </>
           }
         >
@@ -140,10 +135,7 @@ export function HomePage({ entry }: { entry: NavEntry }) {
             total={Math.max(h.added.length, h.addedTotal)}
             more={{
               unit: (n) => t("browse.more.albums", { n }),
-              onOpen: () => {
-                setPrefs({ albumsSort: "added", albumsDir: -1 });
-                navigate("albums", {});
-              },
+              onOpen: () => navigate("recently-added"),
             }}
           />
         </Section>
@@ -182,7 +174,12 @@ export function HomePage({ entry }: { entry: NavEntry }) {
         </Section>
       ) : null}
 
-      {h.rotation.length ? <Rotation list={h.rotation} plays30={h.plays30} /> : null}
+      {h.recent.length || h.rotation.length ? (
+        <div className="ho-pair">
+          {h.recent.length ? <RecentlyPlayed list={h.recent} now={h.now} scrollRef={scrollRef} /> : null}
+          {h.rotation.length ? <Rotation list={h.rotation} plays30={h.plays30} scrollRef={scrollRef} /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -301,77 +298,60 @@ function Resume({ u, others, tracks }: { u: Unfinished; others: Unfinished[]; tr
 }
 
 /** Heavy rotation (G3 01): tracks by plays in the last 30 days, two columns, rank · cover · title / artist · plays. */
-function Rotation({ list, plays30 }: { list: HomeRotation[]; plays30: number }) {
-  const [sel, setSel] = useState(-1);
-  const [hot, setHot] = useState(-1);
-  const playing = usePlaying();
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; opener: HTMLElement | null } | null>(null);
-  const [props, setProps] = useState<number | null>(null);
-  const ids = list.map((r) => r.id);
-  const playAt = (i: number) => {
-    const r = list[i];
-    if (!player.available || !r || r.missing || r.unsupported || r.offline) return;
-    void player.playIds(ids, i, t("home.rotation"));
-  };
-  const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
-    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-rot]")];
-    const at = rows.indexOf(document.activeElement as HTMLElement);
-    if (at < 0) return;
-    const r = list[at];
-    if (e.key === "ArrowDown") rows[Math.min(rows.length - 1, at + 1)]?.focus();
-    else if (e.key === "ArrowUp") rows[Math.max(0, at - 1)]?.focus();
-    else if (e.key === "Enter") playAt(at);
-    else if (actions.available && rateFromKey(e, [r].filter((x) => !x.missing && !x.offline))) {
-      /* 1–5 / 0 */
-    } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) setCtx({ at: { rect: rows[at].getBoundingClientRect(), align: "end" }, i: at, opener: rows[at] });
-    else return;
-    e.preventDefault();
-  };
+/** 1.3 CR-32 N8 Recently played: the last 8 different tracks, P3 rows with the time of the latest play. */
+function RecentlyPlayed({ list, now, scrollRef }: { list: (TrackRow & { at: number })[]; now: number; scrollRef: RefObject<HTMLElement | null> }) {
   return (
-    <Section id="rot" title={t("home.rotation")} note={t("home.rotation.note", { n: num(plays30), days: 30 })} action={<PlayButton onClick={() => playAt(0)} />}>
-      <ol className="ho-rot" onKeyDown={onKey} aria-label={t("home.rotation")}>
-        {list.map((r, i) => (
-          <li
-            key={r.id}
-            data-rot={i}
-            tabIndex={i === 0 ? 0 : -1}
-            className="ho-rot-row"
-            aria-label={t("home.rotation.rank", { rank: i + 1, title: r.title })}
-            data-box="track"
-            data-selected={sel === i || undefined}
-            data-playing={playing.id === r.id && playing.state !== "stopped" ? playing.state : undefined}
-            onPointerEnter={() => setHot(i)}
-            onPointerLeave={() => setHot(-1)}
-            onClick={() => setSel(i)}
-            onDoubleClick={() => playAt(i)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setCtx({ at: { x: e.clientX, y: e.clientY }, i, opener: e.currentTarget });
-            }}
-          >
-            <span className="t-tech ho-rank">{num(i + 1)}</span>
-            <BoxArt shape="cover" className="ho-row-art" active={hot === i} playable={!r.missing && !r.offline && !r.unsupported} play={() => playAt(i)} label={t("row.play", { title: r.title })}>
-              {r.albumId ? <AlbumArtLive id={r.albumId} px={256} /> : null}
-            </BoxArt>
-            <span className="ho-line-text box-text">
-              <span className="ho-title-line">
-                <span className="t-body-strong ho-ellipsis box-title" dir="auto">
-                  {r.title}
-                </span>
-                {playing.id === r.id && playing.state !== "stopped" ? <EqBars paused={playing.state === "paused"} /> : null}
-              </span>
-              {r.artist ? (
-                <span className="t-meta ho-muted ho-ellipsis" dir="auto">
-                  {r.artist}
-                </span>
-              ) : null}
-            </span>
-            <span className="t-meta ho-muted ho-rot-plays">{t("home.rotation.plays", { n: r.plays30 })}</span>
-          </li>
-        ))}
-      </ol>
-      {ctx ? <Menu entries={trackMenu([list[ctx.i]], { onProps: setProps })} anchor={ctx.at} label={t("ctx.label", { name: list[ctx.i].title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
-      {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
+    <Section id="recent" title={t("home.recent")}>
+      <SimpleTrackList
+        id="ho-recent"
+        label={t("home.recent")}
+        pattern="artwork"
+        cols={["added", "fav", "time"]}
+        tracks={list}
+        context={t("home.recent")}
+        scrollRef={scrollRef}
+        addedOf={(r) => <>{ago((r as TrackRow & { at: number }).at, now)}</>}
+        keep={["added"]}
+        short
+        dragOut
+      />
+    </Section>
+  );
+}
+
+/** "now" · "12 min ago" · "3 h ago", then "yesterday" / "3 days ago" */
+function ago(at: number, now: number) {
+  const min = Math.floor(Math.max(0, now - at) / 60_000);
+  if (min < 1) return t("home.ago.now");
+  if (min < 60) return t("home.ago.min", { n: min });
+  if (min < 24 * 60) return t("home.ago.h", { n: Math.floor(min / 60) });
+  return relative(at, now);
+}
+
+/** Heavy rotation (1.3 E14: P5 ranked rows beside Recently played): plays in the last 30 days; "See all" opens Most
+ *  played (CR-29, its only entry point). */
+function Rotation({ list, plays30, scrollRef }: { list: HomeRotation[]; plays30: number; scrollRef: RefObject<HTMLElement | null> }) {
+  const top = Math.max(1, list[0]?.plays30 ?? 1);
+  return (
+    <Section
+      id="rot"
+      title={t("home.rotation")}
+      note={t("home.rotation.note", { n: num(plays30), days: 30 })}
+      action={<SeeAll onClick={() => navigate("most-played", { tab: "days30" })} />}
+    >
+      <SimpleTrackList
+        id="ho-rot"
+        label={t("home.rotation")}
+        pattern="ranked"
+        cols={["bar", "plays"]}
+        tracks={list}
+        context={t("home.rotation")}
+        scrollRef={scrollRef}
+        barOf={(r) => (r as HomeRotation).plays30 / top}
+        playsOf={(r, i) => (i === 0 ? t("home.rotation.plays", { n: (r as HomeRotation).plays30 }) : num((r as HomeRotation).plays30))}
+        short
+        dragOut
+      />
     </Section>
   );
 }
