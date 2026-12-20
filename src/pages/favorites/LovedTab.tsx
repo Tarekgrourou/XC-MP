@@ -1,7 +1,7 @@
-// Favorites › Loved & rated (1.1 CR-17, G6 03–04): one table of loved ∪ rated tracks. Command bar (R1): tabs · filter
-// (Ctrl F) · count · Show dropdown with counts (All · Loved · 5★ · 4★ and up · Rated · Not rated) · Sort (default
-// Loved or rated, newest first). Play n · Add to queue sit in the page header, both on the current filter. R3 Double
-// TrackList: # · cover · title / artist · Album · Loved/rated date · Rating · ♥ · Plays · Time · ⋯; narrow: the album
+// Favorites › Loved & rated (1.1 CR-17, G6 03–04; 1.3 CR-28): one list of loved ∪ rated tracks. Command bar (R1): tabs ·
+// filter (Ctrl F) · count · Show dropdown with counts (All · Loved · 5★ · 4★ and up · Rated · Not rated) · Sort (default
+// Loved or rated, newest first). The page header plays favorites (From menu); this tab adds no play buttons. Artwork
+// rows + H1 header: # · cover · title / artist · Album · "loved yesterday" / "rated Dec 10" · Rating · ♥ · Plays · Time · ⋯; narrow: the album
 // joins the second line and Album and the date drop. Rating is always on here. Clearing the rating of a track that is not
 // loved removes it (Undo, 10 s); un-loving a rated track keeps it.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
@@ -14,7 +14,7 @@ import type { SortKey, TrackRow } from "../../library/types";
 import { num, t, type MessageKey } from "../../i18n";
 import { formatDate } from "../../i18n/format";
 import { saveEntry, type NavEntry } from "../../shell/nav";
-import { Button, IconButton } from "../../ui/controls";
+import { IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { trackMenu } from "../../ui/tracklist/track-menu";
 import { TrackList, type TrackListApi } from "../../ui/tracklist/TrackList";
@@ -42,7 +42,7 @@ const SORTS: { key: SortKey | null; label: MessageKey; dir: 1 | -1 }[] = [
   { key: "added", label: "col.added", dir: -1 },
 ];
 
-/** "Today" · "Yesterday" · a date */
+/** "today" · "yesterday" · a date, for "loved yesterday" / "rated Dec 10" (CR-28) */
 const shortDay = (ms: number) => {
   const k = dayKind(ms);
   return k === "date" ? formatDate(ms) : t(k === "today" ? "rel.today" : "rel.yesterday");
@@ -83,7 +83,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     return () => clearTimeout(h);
   }, [filter, entry]);
   // the loved / rated dates are the same for every chip, sort and filter: fetched again only when membership may change
-  const [dates, setDates] = useState<Map<number, number>>(() => new Map());
+  const [dates, setDates] = useState<Map<number, [number, boolean]>>(() => new Map());
   const membership = `${changed}·${favVersion}·${ratingVersion}`;
   const datesFor = useRef("");
   useEffect(() => {
@@ -99,7 +99,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
             pending.current.clear();
             if (v.dates) {
               datesFor.current = membership;
-              setDates(new Map(v.dates));
+              setDates(new Map(v.dates.map(([id, at, loved]) => [id, [at, loved]])));
             }
             setView(v);
             setCounts(v.counts);
@@ -160,8 +160,6 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     if (!r || r.missing || r.unsupported || r.offline || !player.available) return;
     void allIds().then((ids) => ids.length && player.playIds(ids, i, t("fv.title")));
   };
-  const playAll = () => void allIds().then((ids) => ids.length && player.playIds(ids, 0, t("fv.title")));
-  const queueAll = () => void allIds().then((ids) => ids.length && player.add(ids, false));
   /** Sets a rating; clearing one that takes rows out of the list shows Undo (10 s, like playlist delete). */
   const rate = async (rows: TrackRow[], n: number) => {
     const ts = rows.filter((x) => ratingOf(x.id, x.rating) !== n);
@@ -199,20 +197,10 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   }));
   const filtered = chip !== "all" || q !== "";
   const total = counts?.all ?? 0;
-  const off = !count || !player.available;
 
   return (
     <>
-      {header(
-        <>
-          <Button variant="primary" icon="play" disabled={off} onClick={playAll}>
-            {t("fv.playN", { n: num(count) })}
-          </Button>
-          <Button variant="secondary" disabled={off} onClick={queueAll}>
-            {t("album.addToQueue")}
-          </Button>
-        </>,
-      )}
+      {header()}
       <CommandBar
         label={t("fv.table")}
         fitKey={fitKey}
@@ -260,8 +248,9 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
         <TrackList
           id="fv"
           label={t("fv.table")}
-          pattern="table"
-          cols={["artist", "album", "added", "rating", "fav", "plays", "time"]}
+          pattern="artwork"
+          header
+          cols={["album", "added", "rating", "fav", "plays", "time"]}
           count={count}
           getRow={getRow}
           version={`${view?.viewId}·${ver}·${dates.size}`}
@@ -272,7 +261,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
           addedLabel={t("fv.col.lovedRated")}
           addedOf={(r) => {
             const d = dates.get(r.id);
-            return d ? shortDay(d) : "";
+            return d ? t(d[1] ? "fv.cell.loved" : "fv.cell.rated", { when: shortDay(d[0]) }) : "";
           }}
           rate={(rows, n) => void rate(rows, n)}
           onDragStart={(e, ts) => {

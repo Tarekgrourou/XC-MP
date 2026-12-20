@@ -1,0 +1,221 @@
+{
+  "table": [
+    {
+      "page": "setup",
+      "check": "library has favorites",
+      "ok": true,
+      "detail": "all 45, loved 40, rated 32, 5★ 15, week 17"
+    },
+    {
+      "page": "Header",
+      "check": "title Favorites 22/600",
+      "ok": true,
+      "detail": "Favorites 22px/600"
+    },
+    {
+      "page": "Header",
+      "check": "no band, no mosaic",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Header",
+      "check": "meta: loved · rated · length · artists",
+      "ok": true,
+      "detail": "40 loved · 32 rated · 3 h 50 min · 25 artists"
+    },
+    {
+      "page": "Header",
+      "check": "actions From · Shuffle · Play favorites",
+      "ok": true,
+      "detail": "FromAll loved | Shuffle | Play favorites"
+    },
+    {
+      "page": "Header",
+      "check": "Play favorites is the primary button",
+      "ok": true,
+      "detail": "secondary,secondary,primary"
+    },
+    {
+      "page": "Overview",
+      "check": "Top rated: P3, 5 rows max, no header row",
+      "ok": true,
+      "detail": "artwork rows 5 head false"
+    },
+    {
+      "page": "Overview",
+      "check": "Top rated: Album column at 1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Overview",
+      "check": "Top rated: plays cell says \"n plays\"",
+      "ok": true,
+      "detail": "87 plays | 43 plays | 30 plays | 22 plays | 20 plays"
+    },
+    {
+      "page": "Overview",
+      "check": "Top rated meta: n tracks at 5★ + All 5★",
+      "ok": true,
+      "detail": "15 tracks at 5★ · All 5★"
+    },
+    {
+      "page": "Overview",
+      "check": "Recently loved: n this week",
+      "ok": true,
+      "detail": "17 this week"
+    },
+    {
+      "page": "Overview",
+      "check": "Recently loved: up to 8 covers, two lines",
+      "ok": true,
+      "detail": "5 tiles, lines 2,2,2,2,2"
+    },
+    {
+      "page": "Overview",
+      "check": "Loved artists: up to 8, n loved, by loved tracks",
+      "ok": true,
+      "detail": "8 · By loved tracks"
+    },
+    {
+      "page": "Overview",
+      "check": "headings 15/600",
+      "ok": true,
+      "detail": "15px/600 15px/600 15px/600"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "artwork rows with the H1 header",
+      "ok": true,
+      "detail": "artwork · #|Cover|Title|Album|Loved/rated|Rating|Favorite|Plays|Time|More · 12px/500"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "header # · Title · Album · Loved/rated · Rating · Plays · Duration",
+      "ok": true,
+      "detail": "#|Cover|Title|Album|Loved/rated|Rating|Favorite|Plays|Time|More"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "every row: number + cover",
+      "ok": true,
+      "detail": "32/32/32"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "rows at --tl-h-p3",
+      "ok": true,
+      "detail": "{\"h\":[48],\"want\":48}"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "date cells say loved … / rated …",
+      "ok": true,
+      "detail": "loved today | rated yesterday | loved 17 Dec 2026 | loved 17 Dec 2026 | rated 17 Dec 2026 | rated 17 Dec 2026 | loved 17 Dec 2026 | loved 17 Dec 2026"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "no tab play buttons (header From · Shuffle · Play favorites)",
+      "ok": true,
+      "detail": "FromAll loved | Shuffle | Play favorites"
+    },
+    {
+      "page": "Loved & rated",
+      "check": "command bar: filter, Show, Sort",
+      "ok": true,
+      "detail": "Overview | Loved & rated45 | Habits | Filter favorites | ShowAll | SortLoved or rated ↓"
+    },
+    {
+      "page": "Habits",
+      "check": "period switch + range in the command bar, no loose row",
+      "ok": true,
+      "detail": "19 Nov 2026 – 19 Dec 2026"
+    },
+    {
+      "page": "Habits",
+      "check": "four light stat cards (raised, no border)",
+      "ok": true,
+      "detail": "raised/none raised/none raised/none raised/none"
+    },
+    {
+      "page": "Habits",
+      "check": "sentence-case stat labels",
+      "ok": true,
+      "detail": "Listening time|Plays|Different tracks|From favorites"
+    },
+    {
+      "page": "Habits",
+      "check": "heat: 7 × 24 square cells, steps 0–4",
+      "ok": true,
+      "detail": "168 square true steps 0,1,2,3,4"
+    },
+    {
+      "page": "Habits",
+      "check": "less / more key with 5 steps",
+      "ok": true,
+      "detail": "lessmore"
+    },
+    {
+      "page": "Habits",
+      "check": "P5 ranked rows at --tl-h-p5",
+      "ok": true,
+      "detail": "{\"n\":10,\"h\":[48],\"want\":48}"
+    },
+    {
+      "page": "Habits",
+      "check": "artists and genres say n albums (N12)",
+      "ok": true,
+      "detail": "2 albums | 5 albums | 10 albums | 7 albums | 1 album | 56 albums | 12 albums | 2 albums | 36 albums | 9 albums"
+    },
+    {
+      "page": "Habits",
+      "check": "Top albums: up to 6 covers",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "page": "Habits",
+      "check": "headings 15/600",
+      "ok": true,
+      "detail": "When you listen=15px/600 Top artists=15px/600 Top albums=15px/600 Top genres=15px/600 Loved, not played in 90 days=15px/600"
+    },
+    {
+      "page": "Habits",
+      "check": "greyscale bars, no accent",
+      "ok": true,
+      "detail": "fills 2"
+    },
+    {
+      "page": "Habits",
+      "check": "7 days: the range changes",
+      "ok": true,
+      "detail": "19 Nov 2026 – 19 Dec 2026 → 12 Dec 2026 – 19 Dec 2026"
+    },
+    {
+      "page": "Habits",
+      "check": "1100 + panel: 3 stats, bar fits, no sideways scroll",
+      "ok": true,
+      "detail": "{\"stats\":3,\"sideways\":false,\"bar\":true}"
+    },
+    {
+      "page": "RTL",
+      "check": "header mirrors (title on the right)",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"titleRight\":true}"
+    },
+    {
+      "page": "RTL",
+      "check": "ranked rows mirror, heatmap stays ltr",
+      "ok": true,
+      "detail": "{\"heatDir\":\"ltr\",\"rank\":true}"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}

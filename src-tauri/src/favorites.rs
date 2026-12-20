@@ -67,6 +67,10 @@ impl Entry {
     pub fn date(&self) -> Option<i64> {
         self.loved_at.max(self.rated_at)
     }
+    /// 1.3 (CR-28): the date and whether it is the loved one ("loved yesterday") or the rated one ("rated Dec 10").
+    pub fn dated(&self) -> Option<(i64, bool)> {
+        self.date().map(|d| (d, self.loved_at == Some(d)))
+    }
 }
 
 /// Default order: loved or rated, newest first; undated last (by id, newest first).
@@ -101,10 +105,10 @@ pub struct LovedView {
     #[serde(flatten)]
     pub view: ViewInfo,
     pub counts: ChipCounts,
-    /// (track id, loved-or-rated date) for the "Loved/rated" column, every loved or rated track whatever the chip;
+    /// (track id, loved-or-rated date, true when the date is the loved one) for the "Loved/rated" column, every loved or rated track whatever the chip;
     /// undated tracks are left out. Sent only when asked (`with_dates`): 28k pairs cost ~50 ms a query at 100k.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub dates: Option<Vec<(i64, i64)>>,
+    pub dates: Option<Vec<(i64, i64, bool)>>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -158,6 +162,8 @@ pub struct FavSummary {
     pub loved_artists_total: u32,
     /// the newest loved track or album
     pub last_loved_at: Option<i64>,
+    /// 1.3 CR-28 "N this week" on Recently loved: tracks and albums loved in the last 7 days
+    pub loved_week: u32,
 }
 
 const FROM_SQL: [&str; 3] = [
@@ -186,7 +192,7 @@ impl Library {
         let t0 = std::time::Instant::now();
         let all = self.loved_entries()?;
         let counts = counts(&all);
-        let dates = with_dates.then(|| all.iter().filter_map(|e| e.date().map(|d| (e.id, d))).collect());
+        let dates = with_dates.then(|| all.iter().filter_map(|e| e.dated().map(|(d, loved)| (e.id, d, loved))).collect());
         let mut scoped: Vec<Entry> = all.into_iter().filter(|e| e.passes(chip)).collect();
         let view = match sort {
             None => {
@@ -220,7 +226,7 @@ impl Library {
 
     /// Favorites › Overview (G6 01–02).
     pub fn favorites_summary(&self, top_n: usize, recent_n: usize, artists_n: usize) -> R<FavSummary> {
-        let (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts) = {
+        let (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts, loved_week) = {
             let c = self.reader();
             let loved: u32 = c.query_row("SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id", [], |r| r.get(0))?;
             // rated, loved ∪ rated and the three From sets (FROM_SQL): all of them are loved or rated tracks, so one read of
@@ -258,7 +264,14 @@ impl Library {
                 )?
                 .query_map(params![top_n as i64], |r| r.get(0))?
                 .collect::<R<_>>()?;
-            // Recently loved: 0 track · 1 album
+            // Recently loved: 0 track · 1 album; "N this week" counts both (favorites has no added_at index: one pass, ~ms)
+            let week_from = crate::db::now_ms() - 7 * 86_400_000;
+            let loved_week: u32 = c.query_row(
+                "SELECT (SELECT COUNT(*) FROM favorites f JOIN tracks t ON t.id = f.track_id WHERE f.added_at >= ?1)
+                      + (SELECT COUNT(*) FROM fav_albums f JOIN albums al ON al.gkey = f.gkey WHERE f.added_at >= ?1)",
+                [week_from],
+                |r| r.get(0),
+            )?;
             let recent_keys: Vec<(u8, i64, i64)> = c
                 .prepare_cached(
                     "SELECT k, id, at FROM (
@@ -285,7 +298,7 @@ impl Library {
                 let e = artist_counts.entry(id).or_insert((0, at));
                 e.1 = e.1.max(at);
             }
-            (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts)
+            (loved, rated, all, from, mosaic_src, top_ids, recent_keys, artist_counts, loved_week)
         };
         let ai = self.album_index();
         let favs = self.favs.read().unwrap().clone();
@@ -319,7 +332,7 @@ impl Library {
             .into_iter()
             .filter_map(|artist| ranked.iter().find(|r| r.0 == artist.id).map(|r| LovedArtist { loved: r.1, artist }))
             .collect();
-        Ok(FavSummary { loved, rated, all, from, mosaic, top_rated: self.rows_by_ids(&top_ids)?, recently_loved, loved_artists, loved_artists_total, last_loved_at })
+        Ok(FavSummary { loved, rated, all, from, mosaic, top_rated: self.rows_by_ids(&top_ids)?, recently_loved, loved_artists, loved_artists_total, last_loved_at, loved_week })
     }
 }
 
@@ -340,6 +353,11 @@ mod tests {
         newest_first(&mut v);
         // dated by the later of loved / rated; undated (rated before v8) last, newest id first
         assert_eq!(v.iter().map(|e| e.id).collect::<Vec<_>>(), vec![3, 4, 1, 5, 2]);
+        // CR-28 "loved yesterday" / "rated Dec 10": the later date says which
+        assert_eq!(e(1, Some(10), None, 0).dated(), Some((10, true)));
+        assert_eq!(e(3, Some(5), Some(30), 4).dated(), Some((30, false)));
+        assert_eq!(e(6, Some(40), Some(30), 4).dated(), Some((40, true)));
+        assert_eq!(e(2, None, None, 5).dated(), None);
     }
 
     /// Rating set / undo / album average and Loved & rated through the real database and index.

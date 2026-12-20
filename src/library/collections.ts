@@ -151,6 +151,8 @@ export interface FavSummary {
   /** artists of the loved tracks */
   lovedArtistsTotal: number;
   lastLovedAt?: number;
+  /** tracks and albums loved in the last 7 days (CR-28 "N this week") */
+  lovedWeek: number;
   mosaic: number[];
   topRated: TrackRow[];
   recentlyLoved: LovedItem[];
@@ -164,8 +166,8 @@ export interface LovedView {
   rows: TrackRow[];
   counts: ChipCounts;
   /** [track id, loved-or-rated date] for every loved or rated track (any chip); undated tracks are absent.
-   *  Only when asked for (`withDates`). */
-  dates?: [number, number][];
+   *  The flag is true when the date is the loved one, false for the rated one. Only when asked for (`withDates`). */
+  dates?: [number, number, boolean][];
 }
 
 export type HabitsPeriod = "days7" | "days30" | "months12" | "all";
@@ -187,7 +189,8 @@ export interface Habits {
   grid: number[][];
   topArtists: (ArtistRow & { playsIn: number })[];
   topAlbums: (AlbumRow & { playsIn: number })[];
-  topGenres: { id: number; name: string; playsIn: number }[];
+  /** albums: albums in the library with a track of the genre (1.3 N12) */
+  topGenres: { id: number; name: string; playsIn: number; albums: number }[];
   forgotten: (TrackRow & { last?: number })[];
   forgottenTotal: number;
 }

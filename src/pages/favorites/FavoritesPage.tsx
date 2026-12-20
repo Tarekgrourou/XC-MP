@@ -1,16 +1,15 @@
-// Favorites (1.1 CR-17, G6 01–04): the R2 header band on every tab (mosaic, "n loved tracks · n rated", meta, Play ·
-// Shuffle · Play next · Add to queue, From menu; on Loved & rated the actions are that tab's Play n · Add to queue)
+// Favorites (1.1 CR-17, G6 01–04; 1.3 CR-28): the page header on every tab ("Favorites", "n loved · n rated · length ·
+// n artists", From menu · Shuffle · Play favorites; not a playlist, so no mosaic or band)
 // → command bar tabs Overview · Loved & rated · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Top rated
 // full width, then Recently loved and Loved artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved
 // or rated: the plain page header and one empty state.
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedItem, type PlayFrom } from "../../library/collections";
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
 import { player, usePlaying, usePlayingAlbum } from "../../library/player";
 import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
 import { num, t, type MessageKey } from "../../i18n";
-import { formatDate } from "../../i18n/format";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { Button, Tabs } from "../../ui/controls";
@@ -22,7 +21,6 @@ import { useRatingVersion } from "../../library/rating";
 import { AlbumArtLive, CoverPlaceholder, lengthParts } from "../albums/AlbumArt";
 import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { Section } from "../home/HomePage";
-import { DetailHeader } from "../detail/DetailParts";
 import { LovedTab } from "./LovedTab";
 import { HabitsTab } from "./HabitsTab";
 import "../home/home.css";
@@ -44,7 +42,6 @@ export function dayKind(ms: number): "today" | "yesterday" | "date" {
   const d = day(Date.now()) - day(ms);
   return d <= 0 ? "today" : d === 1 ? "yesterday" : "date";
 }
-const lovedOn = (ms: number) => t(`fv.lovedOn.${dayKind(ms)}` as MessageKey, { date: formatDate(ms) });
 
 export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
   const client = library();
@@ -81,8 +78,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   };
 
   const nothing = sum !== null && sum.all === 0;
-  const header = (actions?: ReactNode) =>
-    sum && sum.all > 0 ? <Band sum={sum} actions={actions} /> : <PageHeader title={t("fv.title")} meta={sum ? t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }) : null} actions={actions} />;
+  const header = () => <Header sum={sum} />;
   // R1: Overview and Habits show tabs only; Loved & rated adds filter, Show and Sort (Quality waits for Rust, see STATUS)
   const tabs = (
     <Tabs<Tab>
@@ -102,12 +98,14 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
     <div className="page fv-page" onKeyDown={onKey}>
       {tab === "loved" && sum !== null && !nothing ? (
         <LovedTab entry={entry} scrollRef={scrollRef} header={header} tabs={tabs} fitKey={fitKey} />
+      ) : tab === "habits" && sum !== null ? (
+        <HabitsTab scrollRef={scrollRef} header={header} tabs={tabs} fitKey={fitKey} />
       ) : (
         <>
           {header()}
           <CommandBar label={t("fv.tabs")} fitKey={fitKey} tabs={tabs} />
           <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-            {sum === null ? null : tab === "habits" ? <HabitsTab scrollRef={scrollRef} /> : nothing ? <Empty /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
+            {sum === null || tab === "habits" ? null : nothing ? <Empty /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
           </div>
         </>
       )}
@@ -123,6 +121,7 @@ function Overview({ sum, onAll5, onLoved, scrollRef }: { scrollRef: RefObject<HT
         <Section
           id="fv-recent"
           title={t("fv.recent")}
+          note={sum.lovedWeek ? t("fv.recent.week", { n: num(sum.lovedWeek) }) : undefined}
           action={
             <Button variant="ghost" size="sm" className="section-action" onClick={onLoved}>
               {t("fv.recent.all")}
@@ -134,7 +133,7 @@ function Overview({ sum, onAll5, onLoved, scrollRef }: { scrollRef: RefObject<HT
         </Section>
       ) : null}
       {sum.lovedArtists.length ? (
-        <Section id="fv-artists" title={t("fv.artists")} action={<span className="t-meta ho-muted">{t("fv.artists.note")}</span>}>
+        <Section id="fv-artists" title={t("fv.artists")} note={t("fv.artists.note")}>
           <ul className="fv-artists">
             {sum.lovedArtists.map((a) => (
               <li key={a.id}>
@@ -148,71 +147,45 @@ function Overview({ sum, onAll5, onLoved, scrollRef }: { scrollRef: RefObject<HT
   );
 }
 
-/** Header band: mosaic · "Your favorites" · "n loved tracks · n rated" · meta · actions · From menu (R2). `actions`
- *  replaces the play buttons and the From menu (Loved & rated: Play n · Add to queue on the current filter). */
-function Band({ sum, actions: own }: { sum: FavSummary; actions?: ReactNode }) {
+/** CR-28 page header: "Favorites" + "n loved · n rated · length · n artists"; From menu · Shuffle · Play favorites.
+ *  Not a playlist: no mosaic, no band. Nothing loved or rated: the title and meta only. */
+function Header({ sum }: { sum: FavSummary | null }) {
   const { favFrom } = usePrefs();
   const fromMenu = useMenu();
+  if (!sum || sum.all === 0) return <PageHeader title={t("fv.title")} meta={sum ? t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }) : null} />;
   const fi = FROM.indexOf(favFrom);
-  const total = sum.from[fi];
-  const off = !total.tracks || !player.available;
-  const play = (mode: "play" | "shuffle" | "next" | "queue") => void actions.playGroup("favorites", fi, t("fv.title"), mode);
+  const off = !sum.from[fi].tracks || !player.available;
+  const play = (mode: "play" | "shuffle") => void actions.playGroup("favorites", fi, t("fv.title"), mode);
   const len = lengthParts(sum.from[0].durationSec);
-  const meta = [
-    t(len.h ? "length.hmin" : "length.min", len),
-    t("artists.meta", { n: sum.lovedArtistsTotal }),
-    ...(sum.lastLovedAt ? [t(`fv.lastLoved.${dayKind(sum.lastLovedAt)}` as MessageKey, { date: formatDate(sum.lastLovedAt) })] : []),
-  ].join(" · ");
-  const cells = [0, 1, 2, 3].map((i) => sum.mosaic[i]);
+  const meta = [t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }), t(len.h ? "length.hmin" : "length.min", len), t("artists.meta", { n: sum.lovedArtistsTotal })].join(" · ");
   const fromLabel = t(`fv.from.${favFrom}` as MessageKey, { n: favFrom === "five" ? 5 : 4 });
   return (
-    <DetailHeader
-      art={
-        <div className="fv-mosaic" aria-hidden>
-          {cells.map((id, i) => (id ? <AlbumArtLive key={`${i}-${id}`} id={id} px={256} /> : <CoverPlaceholder key={`p${i}`} />))}
-        </div>
-      }
-      eyebrow={t("fv.hero.eyebrow")}
-      title={`${t("fv.hero.loved", { n: sum.loved })} · ${t("fv.hero.rated", { n: num(sum.rated) })}`}
-      meta={[<span>{meta}</span>]}
-      actionsLabel={t("fv.hero")}
+    <PageHeader
+      title={t("fv.title")}
+      meta={meta}
       actions={
-        own ?? (
-          <>
-            <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
-              {t("fv.play")}
-            </Button>
-            <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
-              {t("album.shuffle")}
-            </Button>
-            <Button variant="secondary" size="md" disabled={off} onClick={() => play("next")}>
-              {t("album.playNext")}
-            </Button>
-            <Button variant="secondary" size="md" disabled={off} onClick={() => play("queue")}>
-              {t("album.addToQueue")}
-            </Button>
-          </>
-        )
-      }
-      extra={
-        own ? null : (
-          <>
-            <Button variant="secondary" size="sm" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: fromLabel })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
-              <span className="fv-from-k">{t("fv.from")}</span>
-              <span className="fv-from-v">{fromLabel}</span>
-              <Icon name="down" size="xs" />
-            </Button>
-            {fromMenu.state ? (
-              <Menu
-                entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey, { n: f === "five" ? 5 : 4 }), onSelect: () => setPrefs({ favFrom: f }) }))}
-                anchor={fromMenu.state.anchor}
-                label={t("fv.from")}
-                onClose={fromMenu.close}
-                returnFocus={fromMenu.state.opener}
-              />
-            ) : null}
-          </>
-        )
+        <>
+          <Button variant="secondary" size="md" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: fromLabel })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
+            <span className="fv-from-k">{t("fv.from")}</span>
+            <span className="fv-from-v">{fromLabel}</span>
+            <Icon name="down" size="xs" />
+          </Button>
+          {fromMenu.state ? (
+            <Menu
+              entries={FROM.map((f) => ({ id: f, checked: f === favFrom, label: t(`fv.from.${f}` as MessageKey, { n: f === "five" ? 5 : 4 }), onSelect: () => setPrefs({ favFrom: f }) }))}
+              anchor={fromMenu.state.anchor}
+              label={t("fv.from")}
+              onClose={fromMenu.close}
+              returnFocus={fromMenu.state.opener}
+            />
+          ) : null}
+          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => play("shuffle")}>
+            {t("album.shuffle")}
+          </Button>
+          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => play("play")}>
+            {t("fv.play")}
+          </Button>
+        </>
       }
     />
   );
@@ -226,18 +199,19 @@ function TopRated({ sum, onAll5, scrollRef }: { sum: FavSummary; onAll5: () => v
     <Section
       id="fv-top"
       title={t("fv.top")}
+      note={five ? t("fv.top.note", { n: five, s: 5 }) : undefined}
       className="fv-toprated"
       action={
         five ? (
           <Button variant="ghost" size="sm" className="section-action" onClick={onAll5}>
-            {t("fv.top.all", { s: 5, n: num(five) })}
+            {t("fv.top.all", { s: 5 })}
             <Icon name="chev" size="xs" className="fv-chev mirror" />
           </Button>
         ) : undefined
       }
     >
       {list.length ? (
-        <SimpleTrackList id="fv-top" label={t("fv.top")} pattern="artwork" cols={["rating", "fav", "plays", "time"]} tracks={list} context={t("fv.top")} scrollRef={scrollRef} dragOut short />
+        <SimpleTrackList id="fv-top" label={t("fv.top")} pattern="artwork" cols={["album", "rating", "fav", "plays", "time"]} tracks={list} context={t("fv.top")} scrollRef={scrollRef} dragOut short playsWord />
       ) : (
         <p className="t-meta ho-muted">{t("fv.top.none")}</p>
       )}
@@ -333,12 +307,11 @@ function RecentTiles({ items: all, loved, onMore }: { items: LovedItem[]; loved:
                   </span>
                   {now ? <EqBars /> : null}
                 </span>
-                {x.artist ? (
+                {x.artist || album ? (
                   <span className="t-meta ho-muted fv-ellipsis" dir="auto">
-                    {x.artist}
+                    {album ? [t("fv.recent.album"), x.artist].filter(Boolean).join(" · ") : x.artist}
                   </span>
                 ) : null}
-                <span className="t-meta ho-muted fv-ellipsis">{album ? `${t("fv.recent.album")} · ${lovedOn(x.at)}` : lovedOn(x.at)}</span>
               </BoxText>
             </div>
           </li>

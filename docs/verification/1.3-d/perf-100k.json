@@ -1,0 +1,25 @@
+{
+  "table": [
+    {
+      "page": "Perf",
+      "check": "biggest artist: group rows ready, scroll p95 ≤ 2 frames",
+      "ok": true,
+      "detail": "{\"groupsReadyMs\":259,\"artist\":335,\"credited\":216,\"groups\":16,\"rows\":216,\"scroll\":{\"frames\":60,\"p50\":16.7,\"p95\":33.1,\"max\":50,\"dom\":4561}}"
+    }
+  ],
+  "perf": {
+    "groupsReadyMs": 259,
+    "artist": 335,
+    "credited": 216,
+    "groups": 16,
+    "rows": 216,
+    "scroll": {
+      "frames": 60,
+      "p50": 16.7,
+      "p95": 33.1,
+      "max": 50,
+      "dom": 4561
+    }
+  },
+  "problems": []
+}

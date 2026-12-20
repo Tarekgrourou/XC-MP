@@ -1,7 +1,7 @@
-// Album page (R2): header band (art, eyebrow, title, artist · year · genre · length · badge, actions) → tracklist
-// with Plays and the footer from tags → comment → More by artist → About (Details · Your listening · In your
-// playlists). Only what the library has: empty facts and empty cards are left out.
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+// Album page (1.3 D1, CR-23/24): band (art 160, type label, title, artist byline, year · tracks · length · genre ·
+// badge, actions) → Tracks (P2, Sort + Columns) → Other versions → About tiles → More by → Files (1.3-A).
+// Compact bar once the band scrolls out. Only what the library has: empty facts and tiles are left out.
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
 import { library } from "../../library/client";
 import { details, type AlbumExtra } from "../../library/details";
@@ -11,17 +11,19 @@ import { player } from "../../library/player";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { usePlaylistsVersion } from "../../library/collections";
 import { t } from "../../i18n";
-import { formatBits, formatDate, formatKhz, formatSize } from "../../i18n/format";
+import { formatSize } from "../../i18n/format";
 import { goBack, navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { FavoriteButton } from "../../ui/Favorite";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { PinButton } from "../../ui/PinButton";
-import { AboutRow, DetailCard, DetailHeader, Facts, RatingValue, playsWithRank, whenPlayed } from "../detail/DetailParts";
+import { AboutTiles, CompactBar, DetailHeader, DetailSection } from "../detail/DetailParts";
+import { relative } from "../../i18n/relative";
 import { AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
 import { AlbumGrid } from "./AlbumGrid";
+import { AlbumFiles, AlbumVersions } from "./AlbumFiles";
 import { AlbumTracks, formatLength } from "./AlbumTracklist";
 import "./albums.css";
 
@@ -33,6 +35,7 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
   const [album, setAlbum] = useState<AlbumDetail | null | undefined>(undefined);
   const [extra, setExtra] = useState<AlbumExtra | null>(null);
   const restored = useRef(!entry.scrollTop);
+  const bandRef = useRef<HTMLElement>(null);
   useEffect(() => {
     let live = true;
     void client.ready.then(() => albums.detail(id)).then((a) => live && setAlbum(a));
@@ -71,36 +74,32 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
         <p className="t-body al-gone">{t("album.notFound")}</p>
       </div>
     );
-  const footStart = [album.year ? t("album.released", { year: String(album.year) }) : null, extra?.label].filter(Boolean).join(" · ");
   const more = extra?.more ?? [];
+  const off = album.offline || !player.available;
   return (
     <div className="page al-page dh-page">
-      <AlbumHeader album={album} extra={extra} />
-      <div>
-        <AlbumTracks album={album} footStart={footStart} scrollRef={scrollRef} />
-        {extra?.comment ? (
-          <p className="t-meta dt-comment" dir="auto">
-            {extra.comment}
-          </p>
-        ) : null}
-      </div>
+      <CompactBar band={bandRef} scrollRef={scrollRef} art={<AlbumArtLive id={album.id} px={256} title={album.title} />} title={album.title} playLabel={t("album.play")} disabled={off} onPlay={() => playAlbum(album, "play")} />
+      <AlbumHeader album={album} extra={extra} bandRef={bandRef} />
+      <AlbumTracks album={album} scrollRef={scrollRef} />
+      {extra ? <AlbumVersions versions={extra.versions} /> : null}
+      {extra ? <AlbumAbout album={album} extra={extra} /> : null}
       {more.length && album.artist ? (
-        <section aria-labelledby="al-more">
-          <div className="dt-section-head">
-            <h2 id="al-more" className="t-heading" dir="auto">
-              {t("album.moreBy", { artist: album.artist })}
-            </h2>
-            {album.artistId ? (
+        <DetailSection
+          id="al-more"
+          title={t("album.moreBy", { artist: album.artist })}
+          controls={
+            album.artistId ? (
               <button type="button" className="t-meta dt-section-link" onClick={() => navigate("artist", { artistId: album.artistId })}>
                 {t("detail.openArtist")}
                 <Icon name="chev" size="xs" className="mirror" />
               </button>
-            ) : null}
-          </div>
-          <AlbumGrid albums={more} label={t("album.moreBy", { artist: album.artist })} oneRow more={album.artistId ? { unit: (n) => t("browse.more.albums", { n }), onOpen: () => navigate("artist", { artistId: album.artistId }) } : undefined} />
-        </section>
+            ) : null
+          }
+        >
+          <AlbumGrid albums={more.slice(0, 6)} label={t("album.moreBy", { artist: album.artist })} oneRow more={album.artistId ? { unit: (n) => t("browse.more.albums", { n }), onOpen: () => navigate("artist", { artistId: album.artistId }) } : undefined} />
+        </DetailSection>
       ) : null}
-      {extra ? <AlbumAbout album={album} extra={extra} /> : null}
+      <AlbumFiles album={album} scrollRef={scrollRef} />
     </div>
   );
 }
@@ -112,7 +111,7 @@ function releaseEyebrow(type?: string) {
   return t("album.page");
 }
 
-function AlbumHeader({ album, extra }: { album: AlbumDetail; extra: AlbumExtra | null }) {
+function AlbumHeader({ album, extra, bandRef }: { album: AlbumDetail; extra: AlbumExtra | null; bandRef: RefObject<HTMLElement | null> }) {
   const menu = useMenu();
   const off = album.offline || !player.available;
   const firstTrack = album.tracksList.find((x) => !x.missing);
@@ -123,31 +122,27 @@ function AlbumHeader({ album, extra }: { album: AlbumDetail; extra: AlbumExtra |
     { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || !firstTrack, onSelect: reveal },
     ...removeAlbumMenuEntries(album, goBack), // its page has nothing left to show
   ];
-  const yearLabel = [album.year ? String(album.year) : null, extra?.label].filter(Boolean).join(" · ");
   return (
     <DetailHeader
       art={<AlbumArtLive id={album.id} px={600} className="dh-cover" title={album.title} />}
       eyebrow={releaseEyebrow(extra?.releaseType)}
       title={album.title}
-      meta={[
+      bandRef={bandRef}
+      byline={
         album.artist ? (
-          <button
-            type="button"
-            className="al-artist t-meta"
-            dir="auto"
-            disabled={!album.artistId}
-            onClick={() => album.artistId && navigate("artist", { artistId: album.artistId })}
-          >
+          <button type="button" className="al-artist t-body-strong" dir="auto" disabled={!album.artistId} onClick={() => album.artistId && navigate("artist", { artistId: album.artistId })}>
             {album.artist}
           </button>
-        ) : null,
-        yearLabel ? <span dir="auto">{yearLabel}</span> : null,
+        ) : null
+      }
+      meta={[
+        album.year ? <span>{album.year}</span> : null,
+        <span>{[t("album.tracks", { n: album.tracks }), formatLength(album.durationSec)].join(" · ")}</span>,
         album.genre && album.genreId ? (
           <button type="button" className="dt-meta-link" dir="auto" onClick={() => navigate("genre", { genre: album.genreId, narrowName: album.genre })}>
             {album.genre}
           </button>
         ) : null,
-        <span>{[t("album.tracks", { n: album.tracks }), formatLength(album.durationSec)].join(" · ")}</span>,
         album.format ? (
           <span className="tm-badge t-badge dh-badge" dir="ltr">
             {album.format}
@@ -191,58 +186,18 @@ function AlbumHeader({ album, extra }: { album: AlbumDetail; extra: AlbumExtra |
   );
 }
 
-/** About row: Details · Your listening · In your playlists (each only when it has something). */
+/** About tiles (CR-24): Released · Label · Size · format · Plays · last played. */
 function AlbumAbout({ album, extra }: { album: AlbumDetail; extra: AlbumExtra }) {
-  const firstTrack = album.tracksList.find((x) => !x.missing);
-  const reveal = () => firstTrack && void actions.reveal(firstTrack.id);
-  const listening: [string, ReactNode][] = [
-        [t("detail.plays"), extra.plays ? playsWithRank(extra.plays, extra.rank) : undefined],
-        [t("detail.lastPlayed"), extra.lastPlayed ? whenPlayed(extra.lastPlayed) : undefined],
-        [
-          t("detail.progress"),
-          extra.playedTracks
-            ? extra.playedTracks >= album.tracks
-              ? t("detail.progress.all", { total: album.tracks })
-              : t("detail.progress.some", { played: extra.playedTracks, total: album.tracks })
-            : undefined,
-        ],
-        [t("detail.rating"), extra.rated && extra.ratingAvg ? <RatingValue avg={extra.ratingAvg} n={extra.rated} /> : undefined],
-      ];
+  const size = [extra.size ? formatSize(extra.size) : null, album.format?.split(" ")[0]].filter(Boolean).join(" · ");
   return (
-    <AboutRow id="al-about">
-      <DetailCard title={t("detail.details")}>
-          <Facts
-            rows={[
-              [t("detail.format"), album.format ? <span dir="ltr">{album.format}</span> : undefined],
-              [t("detail.bitDepth"), extra.bitDepth ? <span dir="ltr">{formatBits(extra.bitDepth)}</span> : undefined],
-              [t("detail.sampleRate"), extra.sampleRate ? <span dir="ltr">{formatKhz(extra.sampleRate)}</span> : undefined],
-              [t("detail.size"), extra.size ? <span dir="ltr">{formatSize(extra.size)}</span> : undefined],
-              [t("detail.folder"), album.folder ? <span dir="ltr">{album.folder}</span> : undefined],
-              [t("detail.added"), extra.added ? formatDate(extra.added) : undefined],
-            ]}
-          />
-          {firstTrack && actions.available ? (
-            <Button variant="secondary" size="sm" icon="folder-open" onClick={reveal}>
-              {t("detail.openFolder")}
-            </Button>
-          ) : null}
-        </DetailCard>
-      {listening.some(([, v]) => v) ? (
-        <DetailCard title={t("detail.listening")}>
-          <Facts rows={listening} />
-        </DetailCard>
-      ) : null}
-      {extra.playlists.length ? (
-        <DetailCard title={t("detail.inPlaylists")}>
-          <div className="dt-chips">
-            {extra.playlists.map((p) => (
-              <button key={p.id} type="button" className="t-meta dt-chip" dir="auto" onClick={() => navigate("playlist", { playlistId: p.id })}>
-                {p.name}
-              </button>
-            ))}
-          </div>
-        </DetailCard>
-      ) : null}
-    </AboutRow>
+    <AboutTiles
+      id="al-about"
+      tiles={[
+        [t("detail.released"), album.year ? String(album.year) : undefined],
+        [t("detail.label"), extra.label ? <span dir="auto">{extra.label}</span> : undefined],
+        [t("detail.size"), size ? <span dir="ltr">{size}</span> : undefined],
+        [t("detail.plays"), extra.plays ? (extra.lastPlayed ? t("detail.playsLast", { plays: extra.plays, when: relative(extra.lastPlayed, Date.now()) }) : String(extra.plays)) : undefined],
+      ]}
+    />
   );
 }

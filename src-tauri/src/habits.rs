@@ -60,6 +60,8 @@ pub struct TopGenre {
     pub id: i64,
     pub name: String,
     pub plays_in: u32,
+    /// 1.3 (N12): albums in the library with at least one track of this genre
+    pub albums: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -179,6 +181,10 @@ impl Library {
             ))?
             .query_map(params![start, end, top_n as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? as u32)))?
             .collect::<rusqlite::Result<_>>()?;
+        // N12: album count per shown genre (the track_genres(genre_id, track_id) index, then tracks by id)
+        let mut st = c.prepare_cached("SELECT COUNT(DISTINCT t.album_id) FROM track_genres tg JOIN tracks t ON t.id = tg.track_id WHERE tg.genre_id = ?1 AND t.album_id IS NOT NULL")?;
+        let genre_albums: Vec<u32> = genres.iter().map(|g| st.query_row([g.0], |r| r.get::<_, i64>(0)).map(|n| n as u32)).collect::<rusqlite::Result<_>>()?;
+        drop(st);
         let cutoff = now - 90 * DAY;
         let forgotten_ids: Vec<(i64, Option<i64>)> =
             c.prepare_cached(FORGOTTEN)?.query_map(params![cutoff], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
@@ -193,7 +199,7 @@ impl Library {
             .iter()
             .filter_map(|(id, n)| ai.as_ref().and_then(|a| a.get(*id, &favs)).map(|album| TopAlbum { album, plays_in: *n }))
             .collect();
-        let top_genres = genres.into_iter().map(|(id, name, plays_in)| TopGenre { id, name, plays_in }).collect();
+        let top_genres = genres.into_iter().zip(genre_albums).map(|((id, name, plays_in), albums)| TopGenre { id, name, plays_in, albums }).collect();
         let shown: Vec<i64> = forgotten_ids.iter().take(forgotten_n).map(|f| f.0).collect();
         let rows = self.rows_by_ids(&shown)?;
         let forgotten = forgotten_ids
@@ -232,6 +238,26 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// N12 timing on a library copy (never the live one): `XCMP_BENCH_DB=<copy> cargo test --release --lib
+    /// genre_albums_timing -- --ignored --nocapture`. Worst case: the five genres with the most tracks.
+    #[test]
+    #[ignore]
+    fn genre_albums_timing() {
+        let Ok(db) = std::env::var("XCMP_BENCH_DB") else { return };
+        let c = crate::db::open_reader(std::path::Path::new(&db)).unwrap();
+        let ids: Vec<(i64, i64)> = c
+            .prepare("SELECT genre_id, COUNT(*) n FROM track_genres GROUP BY genre_id ORDER BY n DESC LIMIT 5")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let t = std::time::Instant::now();
+        let mut st = c.prepare_cached("SELECT COUNT(DISTINCT t.album_id) FROM track_genres tg JOIN tracks t ON t.id = tg.track_id WHERE tg.genre_id = ?1 AND t.album_id IS NOT NULL").unwrap();
+        let n: Vec<i64> = ids.iter().map(|g| st.query_row([g.0], |r| r.get(0)).unwrap()).collect();
+        println!("top 5 genres by tracks {:?}: albums {:?}, {:.2} ms", ids.iter().map(|g| g.1).collect::<Vec<_>>(), n, t.elapsed().as_secs_f64() * 1e3);
+    }
 
     #[test]
     fn weekday_from_local_ms() {

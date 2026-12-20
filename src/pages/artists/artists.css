@@ -125,3 +125,36 @@
 }.ar-table .tm-head {
   background: var(--surface-workspace);
 }
+
+/* 1.3 All songs album group row (CR-25) */
+.ar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-250);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.ar-group-art {
+  flex: none;
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+.ar-group-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ar-group-text .dt-link {
+  color: var(--text-primary);
+}
+.ar-group-play {
+  opacity: 0;
+}
+.ar-group:hover .ar-group-play,
+.ar-group-play:focus-visible {
+  opacity: 1;
+}

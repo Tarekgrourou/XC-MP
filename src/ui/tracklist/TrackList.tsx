@@ -34,8 +34,8 @@ import "./tracklist.css";
 
 export type TLPattern = "table" | "tracklist" | "artwork";
 /** Optional columns, always drawn in this order. # · title · ⋯ are always there; art comes with the artwork pattern. */
-export type TLCol = "artist" | "album" | "added" | "last" | "rating" | "year" | "fav" | "plays" | "time";
-const ORDER: TLCol[] = ["artist", "album", "added", "last", "rating", "year", "fav", "plays", "time"];
+export type TLCol = "artist" | "album" | "added" | "last" | "rating" | "year" | "format" | "fav" | "plays" | "time";
+const ORDER: TLCol[] = ["artist", "album", "added", "rating", "last", "year", "format", "fav", "plays", "time"];
 /** never dropped when narrow: the fixed trailing slots */
 const KEEP: TLCol[] = ["fav", "time"];
 
@@ -67,6 +67,8 @@ export interface TrackListProps {
   numberOf?: (row: TrackRow, i: number) => ReactNode;
   /** group heads (album discs): the head is drawn above row `at` */
   heads?: { at: number; node: ReactNode }[];
+  /** 1.3 album group rows (Artist › All songs, CR-25): heads are 56 (--control-lg + --space-400), not a disc heading */
+  groupHeads?: boolean;
   addedLabel?: string;
   addedOf?: (row: TrackRow) => ReactNode;
   /** rating column editable / 1–5 keys: set ratings here (default: the library rate helper) */
@@ -87,6 +89,10 @@ export interface TrackListProps {
   apiRef?: MutableRefObject<TrackListApi | null>;
   /** no virtualisation needed and no head stickiness (a short list such as Top tracks) */
   short?: boolean;
+  /** 1.3 CR-28: the H1 hairline header on artwork rows (Favorites › Loved & rated); tables always have it */
+  header?: boolean;
+  /** "70 plays" in the plays cell (headerless lists only; Favorites › Top rated, CR-28) */
+  playsWord?: boolean;
 }
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -103,6 +109,7 @@ const WIDTH: Record<TLCol | "num" | "grip" | "art" | "title" | "more", string> =
   last: "var(--col-last-w)",
   rating: "calc(var(--control-xs) * 5)",
   year: "var(--col-year-w)",
+  format: "var(--col-format-w)",
   fav: "var(--control-xs)",
   plays: "var(--col-plays-w)",
   time: "var(--col-time-w)",
@@ -119,6 +126,7 @@ const FIXED: Record<string, string[]> = {
   last: ["--col-last-w"],
   rating: ["--control-xs", "--control-xs", "--control-xs", "--control-xs", "--control-xs"],
   year: ["--col-year-w"],
+  format: ["--col-format-w"],
   fav: ["--control-xs"],
   plays: ["--col-plays-w"],
   time: ["--col-time-w"],
@@ -138,7 +146,9 @@ export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead:
     pattern === "tracklist" ? [[W1_MID, "rating"], [W1_MID, "last"]] : pattern === "artwork" ? [[W1_MID, "album"], [W1_WIDE, dateCol]] : [];
   const gatedIds = gated.map((g) => g[1]);
   const on = new Set<TLCol>(cols.filter((c) => !gatedIds.includes(c)));
-  for (const [at, c] of gated) if (width >= at) on.add(c);
+  // gated columns show only where the host lists them (Album › Columns can turn them off; Favorites › Top rated has
+  // no date column, CR-28)
+  for (const [at, c] of gated) if (width >= at && cols.includes(c)) on.add(c);
   let shown = ORDER.filter((c) => on.has(c));
   const fixed = (k: string) => FIXED[k].reduce((a, v) => a + px(v), 0) + (pattern !== "table" && SELF.includes(k as TLCol) ? px("--space-600") : 0);
   const need = (cs: string[]) => {
@@ -157,10 +167,10 @@ const NO_HEADS: { at: number; node: ReactNode }[] = [];
 export function TrackList(p: TrackListProps) {
   const prefs = usePrefs();
   const art = p.pattern === "artwork";
-  const header = p.pattern === "table";
+  const header = p.pattern === "table" || !!p.header;
   /** P3 rows: --tl-h-p3 (alias of --row-settings-min); P1 / P2: --row-track. Both follow density, nothing else does. */
   const rowH = useMemo(() => cssPx(art ? "--row-settings-min" : "--row-track"), [art, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const headH = useMemo(() => cssPx("--disc-heading-h"), []);
+  const headH = useMemo(() => (p.groupHeads ? cssPx("--control-lg") + cssPx("--space-400") : cssPx("--disc-heading-h")), [p.groupHeads]);
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -177,7 +187,7 @@ export function TrackList(p: TrackListProps) {
   };
 
   // columns follow the list's own width (W1); only a change of the shown set renders again
-  const lead = useMemo(() => [...(p.grip ? ["grip"] : art ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art]);
+  const lead = useMemo(() => [...(p.grip ? ["grip"] : art && !header ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art, header]);
   const colsKey = p.cols.join();
   const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, p.cols, 0, lead, cssPx).join());
   useLayoutEffect(() => {
@@ -190,7 +200,7 @@ export function TrackList(p: TrackListProps) {
   const cols = useMemo(() => (shownKey ? (shownKey.split(",") as TLCol[]) : []), [shownKey]);
   /** artwork rows say "artist · album" under the title once the Album column is gone */
   const narrow = art && !cols.includes("album");
-  const template = [...lead.map((k) => WIDTH[k as keyof typeof WIDTH]), WIDTH.title, ...cols.map((c) => (!header && SELF.includes(c) ? SELF_W(c) : WIDTH[c])), WIDTH.more].join(" ");
+  const template = [...lead.map((k) => WIDTH[k as keyof typeof WIDTH]), WIDTH.title, ...cols.map((c) => ((art || !header) && SELF.includes(c) ? SELF_W(c) : WIDTH[c])), WIDTH.more].join(" ");
 
   // group heads: rows move down by one head height per head above them
   const heads = p.heads ?? NO_HEADS;
@@ -220,7 +230,9 @@ export function TrackList(p: TrackListProps) {
     },
   );
   useEffect(() => virtualizer.measure(), [rowH, headH, headAt, virtualizer]);
-  useEffect(() => onRange.current?.(ranges.get().first, ranges.get().last), [p.version, p.count, ranges]);
+  useEffect(() => {
+    onRange.current?.(ranges.get().first, ranges.get().last);
+  }, [p.version, p.count, ranges]);
 
   const scrollTo = (i: number) => scrollToIndexUnder(virtualizer, i, "auto", gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0);
   if (p.apiRef) p.apiRef.current = { focus: () => focus, setFocus, setSelection: setSel, scrollTo };
@@ -336,6 +348,7 @@ export function TrackList(p: TrackListProps) {
     last: () => hc(t("col.lastPlayed")),
     rating: () => hc(t("col.rating")),
     year: () => hc(t("col.year"), true),
+    format: () => hc(t("detail.format")),
     fav: () => sr(t("col.favorite")),
     plays: () => hc(t("detail.col.plays"), true),
     time: () => hc(t("col.duration"), true),
@@ -358,11 +371,12 @@ export function TrackList(p: TrackListProps) {
       addedOf: p.addedOf ? (r) => fns.current.addedOf?.(r) : undefined,
       titleExtra: p.titleExtra ? (r) => fns.current.titleExtra?.(r) : undefined,
       editable,
+      playsWord: !!p.playsWord && !header,
     }),
-    [p.id, p.pattern, header, cols, narrow, p.grip, p.dropList, has, editable], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.id, p.pattern, header, cols, narrow, p.grip, p.dropList, has, editable, p.playsWord], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return (
-    <div ref={tableRef} className="tm-table tk" data-pattern={p.pattern} data-short={p.short || undefined} style={{ "--tm-cols": template } as CSSProperties}>
+    <div ref={tableRef} className="tm-table tk" data-pattern={p.pattern} data-groups={p.groupHeads || undefined} data-short={p.short || undefined} style={{ "--tm-cols": template } as CSSProperties}>
       <div
         ref={gridRef}
         className="tm-grid"
@@ -378,6 +392,7 @@ export function TrackList(p: TrackListProps) {
         {header ? (
           <div className="tm-head" role="row" aria-rowindex={1}>
             {p.grip ? sr(t("pl.handle")) : <div role="columnheader" className="tm-hcell t-label tm-num">{t("col.index")}</div>}
+            {art ? sr(t("col.art")) : null}
             {hc(t("col.title"))}
             {cols.map((c) => (
               <Hc key={c}>{LABEL[c]()}</Hc>
@@ -408,6 +423,7 @@ interface RowShape {
   addedOf?: (row: TrackRow) => ReactNode;
   titleExtra?: (row: TrackRow) => ReactNode;
   editable: boolean;
+  playsWord: boolean;
 }
 interface RowCallbacks {
   click: (e: MouseEvent, i: number) => void;
@@ -511,6 +527,12 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
         );
       case "year":
         return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.year ?? ""}</div>;
+      case "format":
+        return (
+          <div key={c} role="gridcell" className="tm-text">
+            {row.format ? <span className="tm-badge t-badge" dir="ltr">{row.unsupported ? t("row.cantPlayFormat", { format: row.format }) : row.format}</span> : null}
+          </div>
+        );
       case "fav":
         return (
           <div key={c} role="gridcell" className="tm-fav">
@@ -518,7 +540,7 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           </div>
         );
       case "plays":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.plays ? num(row.plays) : ""}</div>;
+        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.plays ? (shape.playsWord ? t("cell.plays", { n: row.plays }) : num(row.plays)) : ""}</div>;
       case "time":
         return <div key={c} role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>;
     }
@@ -555,7 +577,9 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           <Icon name="grip" size="xs" className="tk-grip" label={t("pl.handle")} />
           {art ? null : numCell}
         </div>
-      ) : art ? null : (
+      ) : art && self ? null : art ? (
+        <div role="gridcell" className="tm-lead tk-lead">{numCell}</div>
+      ) : (
         <div role="gridcell" className="tm-lead tk-lead">
           <BoxArt shape="row" active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
             {numCell}

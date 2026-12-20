@@ -1,7 +1,7 @@
 // XC-AlbumTracklist: album order (not sortable), track number first, disc headings when > 1 disc, footer.
 // Artist only on compilations when it differs; format per row only when the album mixes formats.
 // Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
-// Used by the inline preview and the Albums Split pane (L3 decision A); the Album page uses AlbumTracks (R3 TrackList).
+// Used by the inline preview and the Albums Split pane (L3 decision A); the Album page uses AlbumTracks (1.3 D1 section).
 import { rateFromKey } from "../../library/rating";
 import { rateMenuEntries } from "../../library/rate-menu";
 import { beginDrag } from "../../ui/drag";
@@ -10,14 +10,19 @@ import { FavoriteButton } from "../../ui/Favorite";
 import { isFav, setFavorites } from "../../library/collections";
 import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
+import type { TLCol } from "../../ui/tracklist/TrackList";
+import { usePrefs, setPrefs } from "../../prefs/prefs";
+import { IconButton } from "../../ui/controls";
+import { DetailSection } from "../detail/DetailParts";
+import { ToolButton } from "../TableControls";
 import type { AlbumDetail, AlbumTrack } from "../../library/albums";
 import { actions } from "../../library/actions";
 import { removeMenuEntries } from "../../library/remove";
 import { player, usePlaying } from "../../library/player";
-import { t } from "../../i18n";
+import { t, type MessageKey } from "../../i18n";
 import { formatTime } from "../../mock/library";
 import { Icon } from "../../ui/Icon";
-import { Menu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
+import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { PropertiesDialog } from "../PropertiesDialog";
 import { navigate } from "../../shell/nav";
 import { lengthParts } from "./AlbumArt";
@@ -184,13 +189,33 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
   );
 }
 
-/** Album page list (R3 Single): # · title · ♥ · plays · time · ⋯, disc heads above each disc's first track,
-    artist under the title only on compilations, format per row only when the album mixes formats. */
-export function AlbumTracks({ album, footStart, scrollRef }: { album: AlbumDetail; footStart?: ReactNode; scrollRef: RefObject<HTMLElement | null> }) {
-  const list = album.tracksList;
+type AlbumSort = "track" | "title" | "plays" | "rating" | "last";
+const ALBUM_SORTS: { key: AlbumSort; label: MessageKey }[] = [
+  { key: "track", label: "album.sort.track" },
+  { key: "title", label: "artist.sort.title" },
+  { key: "plays", label: "artist.sort.plays" },
+  { key: "rating", label: "album.sort.rating" },
+  { key: "last", label: "album.sort.last" },
+];
+const byKey: Record<Exclude<AlbumSort, "track">, (a: AlbumTrack, b: AlbumTrack) => number> = {
+  title: (a, b) => a.title.localeCompare(b.title),
+  plays: (a, b) => (b.plays ?? 0) - (a.plays ?? 0),
+  rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
+  last: (a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0),
+};
+
+/** Album page "Tracks" section (1.3 D1, CR-23/24; P2 tracklist): the first section, so it carries Sort and Columns.
+ *  Disc heads above each disc's first track in Track order; artist under the title only on compilations;
+ *  the Format column only when the album mixes formats. Sorting is in the page: the album's rows are all loaded. */
+export function AlbumTracks({ album, scrollRef }: { album: AlbumDetail; scrollRef: RefObject<HTMLElement | null> }) {
+  const [sort, setSort] = useState<AlbumSort>("track");
+  const hide = usePrefs().albumHide;
+  const sortMenu = useMenu();
+  const colMenu = useMenu();
+  const list = useMemo(() => (sort === "track" ? album.tracksList : [...album.tracksList].sort((a, b) => byKey[sort](a, b) || (a.trackNo ?? 0) - (b.trackNo ?? 0))), [album, sort]);
   const heads = useMemo(() => {
     const heads: { at: number; node: ReactNode }[] = [];
-    if (album.discs > 1)
+    if (album.discs > 1 && sort === "track")
     list.forEach((tr, i) => {
       const disc = tr.disc ?? 1;
       if (i > 0 && (list[i - 1].disc ?? 1) === disc) return;
@@ -208,36 +233,50 @@ export function AlbumTracks({ album, footStart, scrollRef }: { album: AlbumDetai
       });
     });
     return heads;
-  }, [album, list]);
+  }, [album, list, sort]);
   const isComp = (tr: AlbumTrack) => album.compilation || (album.artist !== undefined && tr.artist !== undefined && tr.artist !== album.artist);
   const total = list.reduce((s, x) => s + x.durationSec, 0);
+  const cols: TLCol[] = [...(["rating", "last"] as const).filter((c) => !hide.includes(c)), ...(album.mixedFormats ? (["format"] as const) : []), "fav", "plays", "time"];
+  const toggle = (c: "rating" | "last") => setPrefs({ albumHide: hide.includes(c) ? hide.filter((x) => x !== c) : [...hide, c] });
+  const sortEntries: MenuEntry[] = ALBUM_SORTS.map((s) => ({ id: s.key, checked: s.key === sort, label: t(s.label), onSelect: () => setSort(s.key) }));
+  const colEntries: MenuEntry[] = [
+    { id: "rating", checked: !hide.includes("rating"), label: t("col.rating"), onSelect: () => toggle("rating") },
+    { id: "last", checked: !hide.includes("last"), label: t("col.lastPlayed"), onSelect: () => toggle("last") },
+  ];
   return (
-    <>
+    <DetailSection
+      id="al-tracks-h"
+      title={t("album.sec.tracks")}
+      meta={
+        <>
+          {list.length} · <span dir="ltr">{formatLength(total)}</span>
+        </>
+      }
+      controls={
+        <>
+          <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state} label={t("artist.sortBy", { key: t(ALBUM_SORTS.find((x) => x.key === sort)!.label) })}>
+            <span className="tm-tbtn-val">{t("artist.sortBy", { key: t(ALBUM_SORTS.find((x) => x.key === sort)!.label) })}</span>
+          </ToolButton>
+          {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("artist.sort")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
+          <IconButton icon="columns" size="md" label={t("columns.tip")} aria-haspopup="menu" aria-expanded={!!colMenu.state} onClick={(e) => colMenu.openFromButton(e.currentTarget, "end")} />
+          {colMenu.state ? <Menu entries={colEntries} anchor={colMenu.state.anchor} label={t("columns.button")} onClose={colMenu.close} returnFocus={colMenu.state.opener} /> : null}
+        </>
+      }
+    >
       <SimpleTrackList
         id="al-tracks"
         label={t("album.tracklist.label")}
         pattern="tracklist"
-        cols={["fav", "plays", "time"]}
+        cols={cols}
         tracks={list}
         context={album.title}
         scrollRef={scrollRef}
         numberOf={(r, i) => (r as AlbumTrack).trackNo ?? i + 1}
         heads={heads}
-        titleExtra={(r) => (
-          <>
-            {isComp(r as AlbumTrack) && r.artist ? <span className="t-meta tm-sub tm-text tk-by" dir="auto">{r.artist}</span> : null}
-            {album.mixedFormats && r.format ? <span className="tm-badge t-badge" dir="ltr">{r.unsupported ? t("row.cantPlayFormat", { format: r.format }) : r.format}</span> : null}
-          </>
-        )}
+        titleExtra={(r) => (isComp(r as AlbumTrack) && r.artist ? <span className="t-meta tm-sub tm-text tk-by" dir="auto">{r.artist}</span> : null)}
         menu={{ noAlbum: true }}
         dragOut
       />
-      <div className="t-meta tk-foot">
-        <span dir="auto">{footStart}</span>
-        <span>
-          {t("album.tracks", { n: list.length })} · <span dir="ltr">{formatTime(total)}</span>
-        </span>
-      </div>
-    </>
+    </DetailSection>
   );
 }
