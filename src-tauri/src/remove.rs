@@ -113,9 +113,12 @@ pub fn remove_tracks(tx: &Connection, ids: &[i64], exclude: bool) -> R<()> {
     )?;
     if exclude {
         tx.execute(
-            "INSERT OR REPLACE INTO excluded(path, source_id, title, artist_text, excluded_at, track_id, duration_ms, rating, rated_at, added_at, fav_at)
-             SELECT t.path, t.source_id, t.title, t.artist_text, ?2, t.id, t.duration_ms, t.rating, t.rated_at, t.added_at, f.added_at
-             FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id WHERE t.id IN rarray(?1)",
+            "INSERT OR REPLACE INTO excluded(path, source_id, title, artist_text, excluded_at, track_id, duration_ms, rating, rated_at, added_at, fav_at,
+                                             album_title, album_artist)
+             SELECT t.path, t.source_id, t.title, t.artist_text, ?2, t.id, t.duration_ms, t.rating, t.rated_at, t.added_at, f.added_at,
+                    al.title, (SELECT name FROM artists WHERE id = al.artist_id)
+             FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id LEFT JOIN albums al ON al.id = t.album_id
+             WHERE t.id IN rarray(?1)",
             params![a, now_ms()],
         )?;
     }
@@ -456,6 +459,118 @@ pub fn restore(c: &mut Connection, paths: Option<Vec<String>>) -> R<RestoreRepor
     Ok(rep)
 }
 
+/// 1.3 CR-30 Removed page: albums whose every track was removed (their album row is gone) form the Albums section;
+/// every other removed file is a Tracks row. `gone` = the album keys of removed files with no album left.
+const GONE: &str = "WITH gone AS (
+    SELECT DISTINCT r.album_gkey AS k FROM excluded e JOIN removed_tracks r ON r.id = e.track_id
+    WHERE r.album_gkey IS NOT NULL AND NOT EXISTS (SELECT 1 FROM albums a WHERE a.gkey = r.album_gkey))";
+
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RemovedSort {
+    /// newest removal first
+    Recent,
+    /// A to Z (the file name when a file has no title)
+    Title,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovedTrack {
+    pub path: String,
+    pub title: String,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    /// when it was removed (ms)
+    pub at: i64,
+    /// the album, when it is still in the library (its cover)
+    pub album_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovedAlbum {
+    pub key: String,
+    pub title: String,
+    pub artist: Option<String>,
+    pub tracks: i64,
+    /// the latest removal of its tracks (ms)
+    pub at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovedPage {
+    /// every removed file
+    pub total: i64,
+    /// rows in the Tracks section
+    pub tracks: i64,
+    pub albums: Vec<RemovedAlbum>,
+}
+
+fn file_name(path: &str) -> String {
+    Path::new(path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string())
+}
+fn folder_name(path: &str) -> String {
+    Path::new(path).parent().and_then(|p| p.file_name()).map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string())
+}
+
+/// The page's counts and its Albums section (all of them: one row per album, so few next to the files).
+pub fn removed_page(c: &Connection, sort: RemovedSort) -> R<RemovedPage> {
+    let total = c.query_row("SELECT COUNT(*) FROM excluded", [], |r| r.get(0))?;
+    let mut albums: Vec<RemovedAlbum> = c
+        .prepare_cached(&format!(
+            "{GONE} SELECT r.album_gkey, MAX(e.album_title), MAX(COALESCE(e.album_artist, e.artist_text)), COUNT(*), MAX(e.excluded_at), MIN(e.path)
+             FROM excluded e JOIN removed_tracks r ON r.id = e.track_id WHERE r.album_gkey IN (SELECT k FROM gone)
+             GROUP BY r.album_gkey"
+        ))?
+        .query_map([], |r| {
+            let title: Option<String> = r.get(1)?;
+            let path: String = r.get(5)?;
+            Ok(RemovedAlbum { key: r.get(0)?, title: title.unwrap_or_else(|| folder_name(&path)), artist: r.get(2)?, tracks: r.get(3)?, at: r.get(4)? })
+        })?
+        .collect::<R<_>>()?;
+    match sort {
+        RemovedSort::Recent => albums.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.key.cmp(&b.key))),
+        RemovedSort::Title => albums.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()).then_with(|| a.key.cmp(&b.key))),
+    }
+    let in_albums: i64 = albums.iter().map(|a| a.tracks).sum();
+    Ok(RemovedPage { total, tracks: total - in_albums, albums })
+}
+
+/// One page of the Tracks section in `sort` order, after the row with path `after` (keyset).
+pub fn removed_tracks(c: &Connection, sort: RemovedSort, after: Option<&str>, limit: usize) -> R<Vec<RemovedTrack>> {
+    let (key, cmp, order) = match sort {
+        RemovedSort::Recent => ("e.excluded_at", "<", "DESC"),
+        RemovedSort::Title => ("lower(COALESCE(e.title, e.path))", ">", "ASC"),
+    };
+    let sql = format!(
+        "{GONE}, cur AS (SELECT {key} AS k, e.path AS p FROM excluded e WHERE e.path = ?1)
+         SELECT e.path, e.title, e.artist_text, e.album_title, e.excluded_at, (SELECT a.id FROM albums a WHERE a.gkey = r.album_gkey)
+         FROM excluded e LEFT JOIN removed_tracks r ON r.id = e.track_id
+         WHERE (r.album_gkey IS NULL OR r.album_gkey NOT IN (SELECT k FROM gone))
+           AND (?1 IS NULL OR ({key}, e.path) {cmp} (SELECT k, p FROM cur))
+         ORDER BY {key} {order}, e.path {order} LIMIT ?2"
+    );
+    let rows = c
+        .prepare_cached(&sql)?
+        .query_map(params![after, limit as i64], |r| {
+            let path: String = r.get(0)?;
+            let title: Option<String> = r.get(1)?;
+            Ok(RemovedTrack { title: title.unwrap_or_else(|| file_name(&path)), path, artist: r.get(2)?, album: r.get(3)?, at: r.get(4)?, album_id: r.get(5)? })
+        })?
+        .collect::<R<_>>()?;
+    Ok(rows)
+}
+
+/// The files of removed albums (by key), for Restore on an album row.
+pub fn removed_album_paths(c: &Connection, keys: &[String]) -> R<Vec<String>> {
+    let ks: Rc<Vec<Value>> = Rc::new(keys.iter().map(|k| Value::Text(k.clone())).collect());
+    c.prepare_cached("SELECT e.path FROM excluded e JOIN removed_tracks r ON r.id = e.track_id WHERE r.album_gkey IN rarray(?1)")?
+        .query_map(params![ks], |r| r.get(0))?
+        .collect()
+}
+
 enum Found {
     Gone,
     Same,
@@ -607,6 +722,82 @@ mod tests {
             for i in 0..n {
                 self.c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![id, now_ms() - 1000 * (i + 1)]).unwrap();
             }
+        }
+    }
+
+    /// CR-30: a fully removed album is one Albums row (with its tag title, kept by v10); a partly removed one leaves
+    /// Tracks rows that still show its cover. Both orders page by keyset without gaps or repeats.
+    #[test]
+    fn removed_page_groups_and_pages() {
+        let mut t = setup("page");
+        let (a1, a2, b) = (t.id("a1"), t.id("a2"), t.id("b1"));
+        t.remove(&[b]);
+        t.c.execute("UPDATE excluded SET excluded_at = excluded_at - 5000", []).unwrap();
+        t.remove(&[a2]);
+        t.c.execute("UPDATE excluded SET excluded_at = excluded_at - 5000 WHERE title = 'a2'", []).unwrap();
+        t.remove(&[a1]);
+        let page = removed_page(&t.c, RemovedSort::Recent).unwrap();
+        assert_eq!((page.total, page.tracks), (3, 2));
+        assert_eq!(page.albums.len(), 1);
+        assert_eq!((page.albums[0].title.as_str(), page.albums[0].artist.as_deref(), page.albums[0].tracks), ("B", Some("Bob"), 1));
+        let rows = removed_tracks(&t.c, RemovedSort::Recent, None, 10).unwrap();
+        assert_eq!(rows.iter().map(|r| r.title.as_str()).collect::<Vec<_>>(), ["a1", "a2"], "newest first");
+        assert!(rows.iter().all(|r| r.album.as_deref() == Some("A") && r.album_id.is_some()), "album A is still there");
+        let first = removed_tracks(&t.c, RemovedSort::Title, None, 1).unwrap();
+        let next = removed_tracks(&t.c, RemovedSort::Title, Some(&first[0].path), 5).unwrap();
+        assert_eq!((first[0].title.as_str(), next.iter().map(|r| r.title.as_str()).collect::<Vec<_>>()), ("a1", vec!["a2"]));
+        let next = removed_tracks(&t.c, RemovedSort::Recent, Some(&rows[0].path), 5).unwrap();
+        assert_eq!(next.iter().map(|r| r.title.as_str()).collect::<Vec<_>>(), ["a2"]);
+
+        // restoring album B brings it back and leaves the A tracks listed
+        let paths = removed_album_paths(&t.c, &[page.albums[0].key.clone()]).unwrap();
+        assert_eq!(restore(&mut t.c, Some(paths)).unwrap().restored, 1);
+        let page = removed_page(&t.c, RemovedSort::Title).unwrap();
+        assert_eq!((page.total, page.tracks, page.albums.len()), (2, 2, 0));
+        let _ = std::fs::remove_dir_all(&t.dir);
+    }
+
+    /// The Removed page on a copy of the 100k library: removes 5,000 tracks once (every 20th track, plus 40 whole
+    /// albums), then times the page and two Tracks pages in each order.
+    /// `XCMP_BENCH_DB=<copy> cargo test --release --lib removed_timing -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn removed_timing() {
+        let Ok(db) = std::env::var("XCMP_BENCH_DB") else { return };
+        let mut c = crate::db::open(Path::new(&db)).unwrap();
+        if c.query_row("SELECT COUNT(*) FROM excluded", [], |r| r.get::<_, i64>(0)).unwrap() == 0 {
+            let ids: Vec<i64> = c
+                .prepare("SELECT id FROM tracks WHERE id % 20 = 0 OR album_id IN (SELECT id FROM albums ORDER BY id LIMIT 40)")
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .map(|r| r.unwrap())
+                .collect();
+            let tx = c.transaction().unwrap();
+            remove_tracks(&tx, &ids, true).unwrap();
+            crate::repair::cleanup(&tx).unwrap();
+            tx.commit().unwrap();
+        }
+        let time = |label: &str, f: &dyn Fn() -> String| {
+            let mut ms = Vec::new();
+            let mut out = String::new();
+            for _ in 0..5 {
+                let t = std::time::Instant::now();
+                out = f();
+                ms.push(t.elapsed().as_secs_f64() * 1e3);
+            }
+            ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            println!("{label}: median {:.2} ms, max {:.2} ms ({out})", ms[2], ms[4]);
+        };
+        for sort in [RemovedSort::Recent, RemovedSort::Title] {
+            time(&format!("removed_page {sort:?}"), &|| {
+                let p = removed_page(&c, sort).unwrap();
+                format!("{} total · {} tracks · {} albums", p.total, p.tracks, p.albums.len())
+            });
+            let first = removed_tracks(&c, sort, None, 200).unwrap();
+            time(&format!("removed_tracks {sort:?} first"), &|| format!("{}", removed_tracks(&c, sort, None, 200).unwrap().len()));
+            let last = first.last().unwrap().path.clone();
+            time(&format!("removed_tracks {sort:?} next"), &|| format!("{}", removed_tracks(&c, sort, Some(&last), 200).unwrap().len()));
         }
     }
 

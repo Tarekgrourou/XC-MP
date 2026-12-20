@@ -3,7 +3,7 @@
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const SCHEMA_VERSION: i32 = 9;
+const SCHEMA_VERSION: i32 = 10;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE sources(
@@ -168,6 +168,13 @@ ALTER TABLE sources ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder';
 PRAGMA user_version = 9;
 "#;
 
+/// v10 (1.3 Stage R, CR-30 Removed page): the album a removed file belonged to, kept with it, because the album row
+/// (and its cover) goes once its last track leaves. Files removed before v10 have none: the page shows their folder name.
+/// `excluded_time`: the page's Recently removed order, keyset paged.
+const SCHEMA_V10: &str = "ALTER TABLE excluded ADD COLUMN album_title TEXT;
+ALTER TABLE excluded ADD COLUMN album_artist TEXT;
+CREATE INDEX excluded_time ON excluded(excluded_at, path);";
+
 /// v8 (1.1 Stage F): when a track was rated (CR-17 "Loved/rated" date and sort). Ratings from before v8 have no
 /// date (NULL): they sort last and show no date, rather than a file date that says nothing about the rating.
 const SCHEMA_V8: &str = "ALTER TABLE tracks ADD COLUMN rated_at INTEGER;";
@@ -294,6 +301,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 9 {
         c.execute_batch(&format!("BEGIN; {SCHEMA_V9} COMMIT;"))?;
+    }
+    if v < 10 {
+        c.execute_batch(&format!("BEGIN; {SCHEMA_V10} COMMIT;"))?;
     }
     if v < SCHEMA_VERSION {
         c.pragma_update(None, "user_version", SCHEMA_VERSION)?;

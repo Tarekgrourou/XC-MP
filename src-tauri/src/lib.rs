@@ -389,6 +389,25 @@ fn library_restore(app: tauri::AppHandle, st: State<AppState>, paths: Option<Vec
     Ok(rep)
 }
 
+/// 1.3 Removed page (CR-30): counts and the Albums section.
+#[tauri::command(async)]
+fn library_removed_page(st: State<AppState>, sort: remove::RemovedSort) -> Res<remove::RemovedPage> {
+    remove::removed_page(&db::open_reader(st.lib.db_path()).map_err(err)?, sort).map_err(err)
+}
+
+/// One page of the Removed page's Tracks section, after the row with path `after`.
+#[tauri::command(async)]
+fn library_removed_tracks(st: State<AppState>, sort: remove::RemovedSort, after: Option<String>, limit: usize) -> Res<Vec<remove::RemovedTrack>> {
+    remove::removed_tracks(&db::open_reader(st.lib.db_path()).map_err(err)?, sort, after.as_deref(), limit).map_err(err)
+}
+
+/// Restore on a Removed page album row: every file of those albums.
+#[tauri::command(async)]
+fn library_restore_albums(app: tauri::AppHandle, st: State<AppState>, keys: Vec<String>) -> Res<remove::RestoreReport> {
+    let paths = remove::removed_album_paths(&db::open_reader(st.lib.db_path()).map_err(err)?, &keys).map_err(err)?;
+    library_restore(app, st, Some(paths))
+}
+
 #[tauri::command(rename_all = "camelCase")]
 fn source_relocate(st: State<AppState>, id: i64, new_path: String) -> Res<()> {
     let mut c = db::open(st.lib.db_path()).map_err(err)?;
@@ -1209,7 +1228,8 @@ pub fn run() {
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
-            library_remove_impact, library_remove, library_excluded, library_restore, library_delete_impact, library_delete_files, library_drop])
+            library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums,
+            library_delete_impact, library_delete_files, library_drop])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
