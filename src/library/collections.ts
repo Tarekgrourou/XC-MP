@@ -170,7 +170,7 @@ export interface LovedView {
   dates?: [number, number, boolean][];
 }
 
-export type HabitsPeriod = "days7" | "days30" | "months12" | "all";
+export type HabitsPeriod = "days7" | "days30" | "months12" | "year" | "all";
 export interface HabitsTotals {
   listenMs: number;
   plays: number;
