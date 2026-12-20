@@ -65,6 +65,8 @@ pub enum UiEvent {
     OutputRestored(String),
     /// S-07: shown once per format per session
     Unplayable { title: String, format: String },
+    /// 1.3: a play was counted and stored (Home › Recently played, Most played refresh on it)
+    PlayRecorded(i64),
 }
 
 struct Resolver {
@@ -697,7 +699,9 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
         }
         Event::PlayCounted { track_id } if track_id >= 0 => {
             if let Ok(c) = db::open(&s.db_path) {
-                let _ = c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track_id, db::now_ms()]);
+                if c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track_id, db::now_ms()]).is_ok() {
+                    (s.ui)(UiEvent::PlayRecorded(track_id));
+                }
             }
         }
         Event::PlayCounted { .. } => {}

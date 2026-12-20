@@ -1,0 +1,17 @@
+/* 1.3 list pages (CR-29): Most played, Recently added. The band, sections and rows come from the detail template
+   (detail.css), the list system (tracklist.css) and the ranked rows (ranked.css). */
+/* glyph tile in place of artwork: three rising bars (Most played) or + (Recently added) */
+.ls-glyph-tile {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
+  color: var(--text-muted);
+}
+.ls-none {
+  margin: 0;
+  padding-block: var(--space-400);
+}

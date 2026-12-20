@@ -28,6 +28,7 @@ pub mod tags;
 pub mod trash;
 pub mod dropped;
 pub mod versions;
+pub mod lists;
 
 use library::{Library, Row, SortSpec, ViewInfo};
 use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
@@ -525,6 +526,18 @@ async fn habits_forgotten_ids(st: State<'_, AppState>) -> Res<Vec<i64>> {
     st.lib.habits_forgotten_ids().map_err(err)
 }
 
+/// 1.3 CR-29 N4: Most played, top 100 tracks · 50 albums · 50 artists in the period
+#[tauri::command]
+async fn most_played(st: State<'_, AppState>, period: habits::Period, tz_min: i32) -> Res<lists::MostPlayed> {
+    st.lib.most_played(period, tz_min, 100, 50).map_err(err)
+}
+
+/// 1.3 CR-29 N5: tracks added in the last 30 days by local day
+#[tauri::command]
+async fn recently_added(st: State<'_, AppState>, tz_min: i32) -> Res<lists::RecentlyAdded> {
+    st.lib.recently_added(tz_min).map_err(err)
+}
+
 #[tauri::command]
 async fn home_data(st: State<'_, AppState>, tz_min: i32) -> Res<home::HomeData> {
     st.lib.home(tz_min).map_err(err)
@@ -591,6 +604,12 @@ fn library_relink(app: tauri::AppHandle, st: State<AppState>, id: i64, path: Str
 #[tauri::command(rename_all = "camelCase")]
 fn player_shuffle_view(st: State<AppState>, view_id: u64, name: String) {
     st.player.shuffle_view(view_id, name);
+}
+
+/// Shuffle these tracks (1.3 list pages: Most played, Recently added)
+#[tauri::command]
+fn player_shuffle_ids(st: State<AppState>, ids: Vec<i64>, name: String) {
+    st.player.shuffle_ids(ids, name);
 }
 
 /// Play (or queue) an album / artist. `mode`: "play" | "shuffle" | "next" | "queue".
@@ -831,6 +850,9 @@ fn emit_player(app: &tauri::AppHandle, e: player::UiEvent) {
         player::UiEvent::OutputRestored(d) => {
             log::info!("output device back: {d}");
             let _ = app.emit("output-restored", d);
+        }
+        player::UiEvent::PlayRecorded(id) => {
+            let _ = app.emit("play-recorded", id);
         }
         player::UiEvent::Unplayable { title, format } => {
             log::warn!("can't play {format}: {title}");
@@ -1178,10 +1200,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_thumb, taskbar::taskbar_theme,
-            player_state, player_play_view, player_play_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
+            player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, track_lyrics, library_ready,
+            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,

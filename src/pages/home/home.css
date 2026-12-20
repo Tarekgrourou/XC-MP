@@ -164,39 +164,11 @@
   gap: var(--space-100);
 }
 
-/* ---------- lines (unfinished, rotation, artists, rediscover) ---------- */
-.ho-list,
-.ho-rot {
+/* ---------- lines (unfinished, artists, rediscover) ---------- */
+.ho-list {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-/* Heavy rotation: two columns, filled top to bottom */
-.ho-rot {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(4, auto);
-  grid-auto-flow: column;
-  gap: 0 var(--space-600);
-}
-.ho-rot-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-300);
-  min-block-size: var(--art-sm);
-  padding-inline: var(--space-150);
-  border-radius: var(--radius-md);
-  outline: none;
-}
-.ho-rot-row:hover {
-  background: var(--surface-hover);
-}
-.ho-rot-row:focus-visible {
-  outline: var(--border-2) solid var(--focus-ring);
-  outline-offset: calc(var(--border-2) * -1);
-}
-.ho-rot-plays {
-  flex: none;
 }
 .ho-line {
   flex: 1;
@@ -249,4 +221,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-150);
+}
+
+/* 1.3 E14: Recently played (P3) beside Heavy rotation (P5); one column when two 420 px columns don't fit, and a lone
+   section takes the full width */
+.ho-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--panel-w-min) * 1.5), 1fr));
+  gap: 0 var(--space-800);
 }

@@ -127,6 +127,8 @@ export interface HomeData {
   rediscover: (AlbumRow & { when?: number })[];
   rediscoverNever: boolean;
   rotation: HomeRotation[];
+  /** 1.3 N8 Recently played: the last 8 different tracks, newest first (`at`: the latest play) */
+  recent: (TrackRow & { at: number })[];
   newestAlbum?: number;
 }
 /** `tzMin`: Date.getTimezoneOffset(), for the local day of Rediscover's daily order. */

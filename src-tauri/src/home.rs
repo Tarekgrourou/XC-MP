@@ -22,6 +22,7 @@ const DAY: i64 = 86_400_000;
 const WINDOW: i64 = 30 * DAY;
 const HALF_YEAR: i64 = 182 * DAY;
 const ROTATION_MIN: u32 = 20;
+const RECENT_N: usize = 8;
 const LIBRARY_ID: &str = "library_id";
 const REDISCOVER_SEED: &str = "home_rediscover_seed";
 
@@ -58,6 +59,15 @@ pub struct Rotation {
     pub plays30: u32,
 }
 
+/// 1.3 N8 Home › Recently played: a track and its latest counted play
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Recent {
+    #[serde(flatten)]
+    pub row: Row,
+    pub at: i64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HomeData {
@@ -87,6 +97,8 @@ pub struct HomeData {
     pub rediscover_never: bool,
     /// tracks by plays in the last 30 days; empty under 20 plays
     pub rotation: Vec<Rotation>,
+    /// 1.3 N8: the last 8 different tracks played, newest first (tracks no longer in the library skipped)
+    pub recent: Vec<Recent>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub newest_album: Option<i64>,
 }
@@ -157,7 +169,7 @@ impl Library {
         let row = |id: i64| ai.as_ref().and_then(|a| a.get(id, &favs)).filter(|a| !a.offline);
         let mut used: HashSet<i64> = HashSet::new();
         // the reader lock is held only for the queries; rows_by_ids below takes it again
-        let (plays_total, plays30, resume, unfinished, added, added_total, added_newest, added_file_date, scanned_at, newest_album, rediscover, rediscover_never, rotation_ids) = {
+        let (plays_total, plays30, resume, unfinished, added, added_total, added_newest, added_file_date, scanned_at, newest_album, rediscover, rediscover_never, rotation_ids, recent_ids) = {
             let c = self.reader();
             let plays_total: u32 = c.query_row("SELECT COUNT(*) FROM play_events", [], |r| r.get(0))?;
             let plays30: u32 = c.query_row("SELECT COUNT(*) FROM play_events WHERE played_at >= ?1", params![now - WINDOW], |r| r.get(0))?;
@@ -290,12 +302,30 @@ impl Library {
             } else {
                 vec![]
             };
-            (plays_total, plays30, resume, unfinished, added, added_total, newest_only, file_date, scanned_at, newest_album, rediscover, never, rotation_ids)
+            // ---- 1.3 N8 Recently played: newest plays first (played_at index), until 8 different tracks ----
+            let mut recent_ids: Vec<(i64, i64)> = Vec::new();
+            {
+                let mut st = c.prepare_cached("SELECT p.track_id, p.played_at FROM play_events p INDEXED BY play_events_time JOIN tracks t ON t.id = p.track_id ORDER BY p.played_at DESC")?;
+                let mut rows = st.query([])?;
+                while let Some(r) = rows.next()? {
+                    let id: i64 = r.get(0)?;
+                    if !recent_ids.iter().any(|x| x.0 == id) {
+                        recent_ids.push((id, r.get(1)?));
+                        if recent_ids.len() >= RECENT_N {
+                            break;
+                        }
+                    }
+                }
+            }
+            (plays_total, plays30, resume, unfinished, added, added_total, newest_only, file_date, scanned_at, newest_album, rediscover, never, rotation_ids, recent_ids)
         };
 
         let ids: Vec<i64> = rotation_ids.iter().map(|r| r.0).collect();
         let rows = self.rows_by_ids(&ids)?;
         let rotation = rows.into_iter().filter_map(|row| rotation_ids.iter().find(|r| r.0 == row.id).map(|r| Rotation { plays30: r.1, row })).collect();
+        let ids: Vec<i64> = recent_ids.iter().map(|r| r.0).collect();
+        let mut rows: std::collections::HashMap<i64, Row> = self.rows_by_ids(&ids)?.into_iter().map(|r| (r.id, r)).collect();
+        let recent = recent_ids.iter().filter_map(|(id, at)| rows.remove(id).map(|row| Recent { row, at: *at })).collect();
         Ok(HomeData {
             ms: t0.elapsed().as_secs_f64() * 1000.0,
             now,
@@ -314,6 +344,7 @@ impl Library {
             rediscover,
             rediscover_never,
             rotation,
+            recent,
             newest_album,
         })
     }

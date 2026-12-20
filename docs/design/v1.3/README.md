@@ -27,6 +27,6 @@ Keep the existing design language, IBM Plex Sans, the 1.1 icon sprite and the sp
 3. **Smart playlists (CR-27):** **keep them as the last 1.3 stage, behind their own "go" [recommended]**, or move them to 1.4. They are the largest backend item, and the rule editor isn't drawn yet.
 4. **Folder page (CR-31):** **leave it in "Later" [recommended]** or build it in 1.3.
 5. **Compact bar on scroll (CR-23):** a 56 px bar with cover, title and Play pins when the band leaves. It is separate from the command bar, which stays not sticky (L1.1). **Build it [recommended]** or skip it.
-6. **Most played entry point:** Home › Heavy rotation "Show all" only **[recommended]**, or also the sidebar or Browse.
+6. ~~**Most played entry point:**~~ **Decided (Tek, 20 Dec):** Home › Heavy rotation "Show all" only. Built in 1.3-H.
 
 The approvals behind this package: E14 patterns and page map (Tek, 17 Dec: "Done"), D1 Band picked over D4·A (17 Dec), and the Favorites redesign (17 Dec: not a playlist, list system, Habits period in the bar). The Browse default columns and Home › Recently played come from the E14 decisions list, which Tek approved with the board.

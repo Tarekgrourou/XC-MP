@@ -32,10 +32,11 @@ import { RatingStars } from "../Rating";
 import "../../pages/all-music.css";
 import "./tracklist.css";
 
-export type TLPattern = "table" | "tracklist" | "artwork";
+/** P1 table · P2 tracklist · P3 artwork · P5 ranked (1.3 CR-29 Most played: rank · cover · title / sub · bar · plays) */
+export type TLPattern = "table" | "tracklist" | "artwork" | "ranked";
 /** Optional columns, always drawn in this order. # · title · ⋯ are always there; art comes with the artwork pattern. */
-export type TLCol = "artist" | "album" | "added" | "last" | "rating" | "year" | "format" | "fav" | "plays" | "time";
-const ORDER: TLCol[] = ["artist", "album", "added", "rating", "last", "year", "format", "fav", "plays", "time"];
+export type TLCol = "artist" | "album" | "added" | "last" | "rating" | "year" | "format" | "bar" | "fav" | "plays" | "time";
+const ORDER: TLCol[] = ["artist", "album", "added", "rating", "last", "year", "format", "bar", "fav", "plays", "time"];
 /** never dropped when narrow: the fixed trailing slots */
 const KEEP: TLCol[] = ["fav", "time"];
 
@@ -89,10 +90,16 @@ export interface TrackListProps {
   apiRef?: MutableRefObject<TrackListApi | null>;
   /** no virtualisation needed and no head stickiness (a short list such as Top tracks) */
   short?: boolean;
+  /** columns shown at any width (Home › Recently played keeps its "12 min ago" in a half-width column) */
+  keep?: TLCol[];
   /** 1.3 CR-28: the H1 hairline header on artwork rows (Favorites › Loved & rated); tables always have it */
   header?: boolean;
   /** "70 plays" in the plays cell (headerless lists only; Favorites › Top rated, CR-28) */
   playsWord?: boolean;
+  /** P5 bar column: the row's share of the leader (0–1) */
+  barOf?: (row: TrackRow, i: number) => number;
+  /** the plays cell (default: the row's plays); P5 lists give the plays in their period */
+  playsOf?: (row: TrackRow, i: number) => ReactNode;
 }
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -105,6 +112,7 @@ const WIDTH: Record<TLCol | "num" | "grip" | "art" | "title" | "more", string> =
   ["title"]: "minmax(var(--col-title-min), 3fr)",
   artist: "minmax(var(--col-artist-min), 2fr)",
   album: "minmax(var(--col-album-min), 2fr)",
+  bar: "minmax(var(--col-album-min), 2fr)",
   added: "var(--col-added-w)",
   last: "var(--col-last-w)",
   rating: "calc(var(--control-xs) * 5)",
@@ -122,6 +130,7 @@ const FIXED: Record<string, string[]> = {
   ["title"]: ["--col-title-min"],
   artist: ["--col-artist-min"],
   album: ["--col-album-min"],
+  bar: ["--col-album-min"],
   added: ["--col-added-w"],
   last: ["--col-last-w"],
   rating: ["--control-xs", "--control-xs", "--control-xs", "--control-xs", "--control-xs"],
@@ -140,7 +149,7 @@ const W1_MID = 760;
 const W1_WIDE = 1100;
 
 /** The columns shown at `width` (pure: W1 thresholds, then drop from the right until the title fits). */
-export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead: string[], px: (name: string) => number): TLCol[] {
+export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead: string[], px: (name: string) => number, keep: readonly TLCol[] = []): TLCol[] {
   const dateCol: TLCol = cols.includes("added") ? "added" : "last";
   const gated: [number, TLCol][] =
     pattern === "tracklist" ? [[W1_MID, "rating"], [W1_MID, "last"]] : pattern === "artwork" ? [[W1_MID, "album"], [W1_WIDE, dateCol]] : [];
@@ -148,7 +157,7 @@ export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead:
   const on = new Set<TLCol>(cols.filter((c) => !gatedIds.includes(c)));
   // gated columns show only where the host lists them (Album › Columns can turn them off; Favorites › Top rated has
   // no date column, CR-28)
-  for (const [at, c] of gated) if (width >= at && cols.includes(c)) on.add(c);
+  for (const [at, c] of gated) if ((width >= at || keep.includes(c)) && cols.includes(c)) on.add(c);
   let shown = ORDER.filter((c) => on.has(c));
   const fixed = (k: string) => FIXED[k].reduce((a, v) => a + px(v), 0) + (pattern !== "table" && SELF.includes(k as TLCol) ? px("--space-600") : 0);
   const need = (cs: string[]) => {
@@ -156,7 +165,7 @@ export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead:
     return keys.reduce((a, k) => a + fixed(k), 0) + px("--space-300") * keys.length + px("--space-250") + px("--space-100") + px("--space-200") * 2;
   };
   while (width > 0 && need(shown) > width) {
-    const drop = [...shown].reverse().find((c) => !KEEP.includes(c));
+    const drop = [...shown].reverse().find((c) => !KEEP.includes(c) && !keep.includes(c));
     if (!drop) break;
     shown = shown.filter((c) => c !== drop);
   }
@@ -166,10 +175,12 @@ const NO_HEADS: { at: number; node: ReactNode }[] = [];
 
 export function TrackList(p: TrackListProps) {
   const prefs = usePrefs();
-  const art = p.pattern === "artwork";
+  const ranked = p.pattern === "ranked";
+  const art = p.pattern === "artwork" || ranked;
   const header = p.pattern === "table" || !!p.header;
-  /** P3 rows: --tl-h-p3 (alias of --row-settings-min); P1 / P2: --row-track. Both follow density, nothing else does. */
-  const rowH = useMemo(() => cssPx(art ? "--row-settings-min" : "--row-track"), [art, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** P3 rows: --tl-h-p3 (alias of --row-settings-min); P5: --tl-h-p5 (--control-lg + --space-200); P1 / P2: --row-track.
+   *  All follow density, nothing else does. */
+  const rowH = useMemo(() => (ranked ? cssPx("--control-lg") + cssPx("--space-200") : cssPx(art ? "--row-settings-min" : "--row-track")), [art, ranked, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
   const headH = useMemo(() => (p.groupHeads ? cssPx("--control-lg") + cssPx("--space-400") : cssPx("--disc-heading-h")), [p.groupHeads]);
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -187,16 +198,17 @@ export function TrackList(p: TrackListProps) {
   };
 
   // columns follow the list's own width (W1); only a change of the shown set renders again
-  const lead = useMemo(() => [...(p.grip ? ["grip"] : art && !header ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art, header]);
+  const lead = useMemo(() => [...(p.grip ? ["grip"] : art && !header && !ranked ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art, header, ranked]);
   const colsKey = p.cols.join();
-  const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, p.cols, 0, lead, cssPx).join());
+  const keepKey = p.keep?.join() ?? "";
+  const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, p.cols, 0, lead, cssPx, p.keep).join());
   useLayoutEffect(() => {
     const el = tableRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setShownKey(pickCols(p.pattern, p.cols, e.contentRect.width, lead, cssPx).join()));
+    const ro = new ResizeObserver(([e]) => setShownKey(pickCols(p.pattern, p.cols, e.contentRect.width, lead, cssPx, p.keep).join()));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [p.pattern, colsKey, lead, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.pattern, colsKey, keepKey, lead, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols = useMemo(() => (shownKey ? (shownKey.split(",") as TLCol[]) : []), [shownKey]);
   /** artwork rows say "artist · album" under the title once the Album column is gone */
   const narrow = art && !cols.includes("album");
@@ -344,6 +356,7 @@ export function TrackList(p: TrackListProps) {
   const LABEL: Record<TLCol, () => ReactNode> = {
     artist: () => hc(t("col.artist")),
     album: () => hc(t("col.album")),
+    bar: () => sr(t("col.plays")),
     added: () => hc(p.addedLabel ?? t("pl.col.added")),
     last: () => hc(t("col.lastPlayed")),
     rating: () => hc(t("col.rating")),
@@ -354,9 +367,9 @@ export function TrackList(p: TrackListProps) {
     time: () => hc(t("col.duration"), true),
   };
   // cell renderers from the page change every render: called through a ref so rows stay memoised
-  const fns = useRef({ numberOf: p.numberOf, addedOf: p.addedOf, titleExtra: p.titleExtra });
-  fns.current = { numberOf: p.numberOf, addedOf: p.addedOf, titleExtra: p.titleExtra };
-  const has = `${!!p.numberOf}${!!p.addedOf}${!!p.titleExtra}`;
+  const fns = useRef({ numberOf: p.numberOf, addedOf: p.addedOf, titleExtra: p.titleExtra, barOf: p.barOf, playsOf: p.playsOf });
+  fns.current = { numberOf: p.numberOf, addedOf: p.addedOf, titleExtra: p.titleExtra, barOf: p.barOf, playsOf: p.playsOf };
+  const has = `${!!p.numberOf}${!!p.addedOf}${!!p.titleExtra}${!!p.barOf}${!!p.playsOf}`;
   const editable = !!p.rate || cols.includes("rating");
   const shape = useMemo<RowShape>(
     () => ({
@@ -370,6 +383,8 @@ export function TrackList(p: TrackListProps) {
       numberOf: p.numberOf ? (r, i) => fns.current.numberOf?.(r, i) : undefined,
       addedOf: p.addedOf ? (r) => fns.current.addedOf?.(r) : undefined,
       titleExtra: p.titleExtra ? (r) => fns.current.titleExtra?.(r) : undefined,
+      barOf: p.barOf ? (r, i) => fns.current.barOf?.(r, i) ?? 0 : undefined,
+      playsOf: p.playsOf ? (r, i) => fns.current.playsOf?.(r, i) : undefined,
       editable,
       playsWord: !!p.playsWord && !header,
     }),
@@ -422,6 +437,8 @@ interface RowShape {
   numberOf?: (row: TrackRow, i: number) => ReactNode;
   addedOf?: (row: TrackRow) => ReactNode;
   titleExtra?: (row: TrackRow) => ReactNode;
+  barOf?: (row: TrackRow, i: number) => number;
+  playsOf?: (row: TrackRow, i: number) => ReactNode;
   editable: boolean;
   playsWord: boolean;
 }
@@ -493,7 +510,8 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
   const [hot, setHot] = useState(false);
   const playable = !row.missing && !row.unsupported && !row.offline && player.available;
   const active = hot || focused;
-  const art = shape.pattern === "artwork";
+  const art = shape.pattern === "artwork" || shape.pattern === "ranked";
+  const ranked = shape.pattern === "ranked";
   /** no header row: date cells carry their own label (CR-22 self-labelled cells) */
   const self = shape.rowBase === 1;
   const bars = now ? <EqBars paused={now === "paused"} /> : null;
@@ -539,8 +557,14 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
             {active || fav ? <FavoriteButton kind="track" id={row.id} on={row.favorite} name={row.title} size="xs" tabIndex={-1} disabled={!actions.available || row.offline} /> : null}
           </div>
         );
+      case "bar":
+        return (
+          <div key={c} role="gridcell" className="tk-bar" data-lead={i === 0 || undefined} aria-hidden>
+            <span style={{ inlineSize: `${Math.max(0, Math.min(1, shape.barOf?.(row, i) ?? 0)) * 100}%` }} />
+          </div>
+        );
       case "plays":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.plays ? (shape.playsWord ? t("cell.plays", { n: row.plays }) : num(row.plays)) : ""}</div>;
+        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{shape.playsOf ? shape.playsOf(row, i) : row.plays ? (shape.playsWord ? t("cell.plays", { n: row.plays }) : num(row.plays)) : ""}</div>;
       case "time":
         return <div key={c} role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>;
     }
@@ -577,7 +601,7 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           <Icon name="grip" size="xs" className="tk-grip" label={t("pl.handle")} />
           {art ? null : numCell}
         </div>
-      ) : art && self ? null : art ? (
+      ) : art && self && !ranked ? null : art ? (
         <div role="gridcell" className="tm-lead tk-lead">{numCell}</div>
       ) : (
         <div role="gridcell" className="tm-lead tk-lead">

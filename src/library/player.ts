@@ -161,6 +161,7 @@ export const player = {
   available: usingRealLibrary,
   playView: (viewId: number, index: number, name: string) => invoke("player_play_view", { viewId, index, name }),
   playIds: (ids: number[], index: number, name: string) => invoke("player_play_ids", { ids, index, name }),
+  shuffleIds: (ids: number[], name: string) => invoke("player_shuffle_ids", { ids, name }),
   toggle: () => invoke("player_toggle"),
   resume: () => invoke("player_set_paused", { paused: false }),
   seek: (ms: number) => {
