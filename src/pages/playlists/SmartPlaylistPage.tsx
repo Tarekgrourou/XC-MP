@@ -11,7 +11,7 @@ import { library } from "../../library/client";
 import { useSmartVersion } from "../../library/collections";
 import { usePlayRecorded } from "../../library/lists";
 import { player } from "../../library/player";
-import { chip, deleteSmart, smart, SORTS, usesPlays, type SmartInfo } from "../../library/smart";
+import { chip, deleteSmart, smart, SORTS, usesPlays, useRuleInputs, type SmartInfo } from "../../library/smart";
 import type { TrackRow } from "../../library/types";
 import type { NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
@@ -29,8 +29,8 @@ import "../home/home.css";
 import "./playlists.css";
 
 const DAY = 86_400_000;
-/** "added today" · "added 2 days ago" within a week, then "added Nov 30" */
-const addedCell = (ms: number, now: number) => t("cell.added", { when: now - ms < 7 * DAY ? relative(ms, now) : formatDate(ms) });
+/** "today" · "2 days ago" within a week, then the date (the artwork row says "added" itself) */
+const addedCell = (ms: number, now: number) => (now - ms < 7 * DAY ? relative(ms, now) : formatDate(ms));
 
 export function SmartPlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
   const id = entry.smartId ?? 0;
@@ -44,6 +44,8 @@ export function SmartPlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrol
   const sortMenu = useMenu();
   // a play moves the results only when a rule counts plays
   const playKey = info && usesPlays(info.rules) ? plays : 0;
+  // a love or a rating moves the results when a rule reads them
+  const inputs = useRuleInputs(info?.rules ?? []);
   useEffect(() => {
     let live = true;
     void client.ready
@@ -56,7 +58,7 @@ export function SmartPlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrol
     return () => {
       live = false;
     };
-  }, [client, id, changed, version, playKey]);
+  }, [client, id, changed, version, playKey, inputs]);
   const source = useIdRows(ids);
 
   if (info === null) {

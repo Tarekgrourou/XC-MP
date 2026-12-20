@@ -2,7 +2,8 @@
 // Nothing is stored but the rules, so the results follow scans, ratings, loves, removals and plays.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { library, usingRealLibrary } from "./client";
-import { useSmartVersion } from "./collections";
+import { useFavVersion, useSmartVersion } from "./collections";
+import { useRatingVersion } from "./rating";
 import { pushInfoToast } from "./player";
 import { num, t, type MessageKey } from "../i18n";
 import type { SortKey, SortSpec } from "./types";
@@ -63,6 +64,7 @@ export function useSmartList(): SmartInfo[] {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const [list, setList] = useState<SmartInfo[]>([]);
+  const fresh = useRuleInputs(list.flatMap((s) => s.rules));
   useEffect(() => {
     if (!usingRealLibrary) return;
     let live = true;
@@ -70,8 +72,16 @@ export function useSmartList(): SmartInfo[] {
     return () => {
       live = false;
     };
-  }, [client, version, changed]);
+  }, [client, version, changed, fresh]);
   return list;
+}
+
+/** Changes when something the rules read changes outside a scan: a love (Loved rules) or a rating (Rating rules).
+    Plays are left to the pages ("play-recorded"), so the sidebar doesn't recount on every play. */
+export function useRuleInputs(rules: Rule[]): string {
+  const fav = useFavVersion();
+  const rate = useRatingVersion();
+  return `${rules.some((r) => r.field === "loved") ? fav : 0}:${rules.some((r) => r.field === "rating") ? rate : 0}`;
 }
 
 /** Rules whose results move when a play is recorded (the page refreshes on "play-recorded" only then). */
