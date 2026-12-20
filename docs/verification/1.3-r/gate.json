@@ -1,0 +1,125 @@
+{
+  "table": [
+    {
+      "page": "setup",
+      "check": "removed tracks and albums on the copy",
+      "ok": true,
+      "detail": "221 total · 12 tracks · 44 albums"
+    },
+    {
+      "page": "Band",
+      "check": "trash tile, Library, title, meta",
+      "ok": true,
+      "detail": "{\"glyph\":true,\"eyebrow\":\"Library\",\"title\":\"Removed from library\",\"meta\":\"221 tracks · the files stay on disk\",\"buttons\":[\"Restore all\"],\"lit\":\"Browse\"}"
+    },
+    {
+      "page": "Band",
+      "check": "Restore all is the only action (no Empty)",
+      "ok": true,
+      "detail": "Restore all"
+    },
+    {
+      "page": "Band",
+      "check": "Browse stays lit",
+      "ok": true,
+      "detail": "Browse"
+    },
+    {
+      "page": "Sections",
+      "check": "Tracks (count, Sort) then Albums (count)",
+      "ok": true,
+      "detail": "[{\"h\":\"Tracks\",\"note\":\"12\",\"tools\":[\"Sort: Recently removed\"]},{\"h\":\"Albums\",\"note\":\"44\",\"tools\":[]}]"
+    },
+    {
+      "page": "Tracks",
+      "check": "rows say \"… ago\", newest first (rows in view)",
+      "ok": true,
+      "detail": "today, today, yesterday, 2 days ago, 3 days ago, 3 days ago, 4 days ago, 4 days ago, 12 days ago, 2 weeks ago, 3 weeks ago, 4 weeks ago"
+    },
+    {
+      "page": "Tracks",
+      "check": "title, and artist · album when kept (v10)",
+      "ok": true,
+      "detail": "all 2s — 2hollis · 2"
+    },
+    {
+      "page": "Albums",
+      "check": "album title, \"artist · n tracks\"",
+      "ok": true,
+      "detail": "2020 - Deleted Schemes Vol. 1 - Brainteaser — James Ferraro · 6 tracks — today | 2020 - Deleted Schemes Vol. 8 - Hollywood Pretender — James Ferraro · 3 tracks — today | 2020 - Deleted Schemes Vol. 8 - Hollywood Pretender — James Ferraro · 1 track — today | Hollywood Vishnu — James Ferraro · 14 tracks — today | 2020 - Deleted Schemes Vol. 9 - Pollution Techniques — James Ferraro · 5 tracks — today | 2020 - Deleted Schemes Vol. 9 - Pollution Techniques — James Ferraro · 11 tracks — today | 2020 - Deleted Schemes Vol. 3 - Urban Avatar — James Ferraro · 2 tracks — today | 2020 - Deleted Schemes Vol. 3 - Urban Avatar — James Ferraro · 2 tracks — today | Poison Ivy (2018) — Yung Lean · 8 tracks — today | v31 — Alicia Keys · 7 tracks — today | 2020 - Deleted Schemes Vol. 8 - Hollywood Pretender — James Ferraro · 4 tracks — yesterday | 2020 - Deleted Schemes Vol. 9 - Pollution Techniques — James Ferraro · 14 tracks — yesterday | 2020 - Deleted Schemes Vol. 9 - Pollution Techniques — James Ferraro · 6 tracks — yesterday | 2020 - Deleted Schemes Vol. 7 - Coked Sentinel — ffffffffffff · 13 tracks — 2 days ago | 2020 - Deleted Schemes Vol. 3 - Urban Avatar — James Ferraro · 3 tracks — 2 days ago | 2020 - Deleted Schemes Vol. 4 - 100% Rain — James Ferraro · 6 tracks — 3 days ago | 2020 - Deleted Schemes Vol. 8 - Hollywood Pretender — James Ferraro · 5 tracks — 3 days ago | 2020 - Deleted Schemes Vol. 6 - Imported Snow — James Ferraro · 8 tracks — 3 days ago | 2020 - Deleted Schemes Vol. 5 - Trapped in a Hummer — James Ferraro · 8 tracks — 3 days ago | 2020 - Deleted Schemes Vol. 2 - Xerox Kamikaze — James Ferraro · 14 tracks — 3 days ago"
+    },
+    {
+      "page": "Covers",
+      "check": "tracks show their album's cover; whole albums cover B",
+      "ok": true,
+      "detail": "{\"live\":12,\"b\":0}"
+    },
+    {
+      "page": "Rows",
+      "check": "Restore shows on focus (hidden otherwise)",
+      "ok": true,
+      "detail": "0 → 1"
+    },
+    {
+      "page": "Rows",
+      "check": "⋯: Restore, Show in folder",
+      "ok": true,
+      "detail": "Restore, Show in folder"
+    },
+    {
+      "page": "Sort",
+      "check": "Title orders A to Z",
+      "ok": true,
+      "detail": "aaa powerline, all 2s, blue eyes, chinatown"
+    },
+    {
+      "page": "Restore",
+      "check": "a track comes back (toast, count − 1)",
+      "ok": true,
+      "detail": "221 → 220 · 1 track restored."
+    },
+    {
+      "page": "Restore",
+      "check": "an album comes back whole",
+      "ok": true,
+      "detail": "44 → 43 albums · 6 tracks restored."
+    },
+    {
+      "page": "Restore",
+      "check": "a file that is gone stays, marked File not found",
+      "ok": true,
+      "detail": "File not found · 1 file was not found and stays here."
+    },
+    {
+      "page": "Entry",
+      "check": "Settings › Library sources › Show opens the page",
+      "ok": true,
+      "detail": "{\"dialog\":false,\"title\":\"Removed from library\"}"
+    },
+    {
+      "page": "Entry",
+      "check": "the removal notice's View opens the page",
+      "ok": true,
+      "detail": "Removed from library · 214 → 215"
+    },
+    {
+      "page": "Narrow",
+      "check": "1100 + panel: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "RTL",
+      "check": "rows mirror (cover on the right)",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"coverRight\":true}"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}
