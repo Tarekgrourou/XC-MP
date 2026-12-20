@@ -10,10 +10,10 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-const DAY: i64 = 86_400_000;
+pub const DAY: i64 = 86_400_000;
 
 /// Counted plays per track in [?1, ?2), read in (track_id, played_at) index order: no sort, no temp b-tree.
-const PC: &str = "WITH pc AS MATERIALIZED (SELECT track_id, COUNT(*) AS n FROM play_events INDEXED BY play_events_track
+pub const PC: &str = "WITH pc AS MATERIALIZED (SELECT track_id, COUNT(*) AS n FROM play_events INDEXED BY play_events_track
     WHERE played_at >= ?1 AND played_at < ?2 GROUP BY track_id)";
 
 /// Loved tracks whose last counted play is older than ?1 (or never), oldest first.
@@ -27,8 +27,22 @@ pub enum Period {
     Days7,
     Days30,
     Months12,
+    /// since 1 January, local time (1.3 Most played)
+    Year,
     All,
 }
+
+/// Top artists by counted plays in `PC` (?3 rows). Plays of tracks removed from the library still count for an artist
+/// that is still in it.
+pub const TOP_ARTISTS: &str = "SELECT id, SUM(n) AS n FROM (
+       SELECT ta.artist_id AS id, pc.n FROM pc JOIN track_artists ta ON ta.track_id = pc.track_id AND ta.pos = 0
+       UNION ALL SELECT ar.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN artists ar ON ar.fold = r.artist_fold)
+     GROUP BY id ORDER BY n DESC, id LIMIT ?3";
+/// Top albums, the same way.
+pub const TOP_ALBUMS: &str = "SELECT id, SUM(n) AS n FROM (
+       SELECT t.album_id AS id, pc.n FROM pc JOIN tracks t ON t.id = pc.track_id WHERE t.album_id IS NOT NULL
+       UNION ALL SELECT al.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN albums al ON al.gkey = r.album_gkey)
+     GROUP BY id ORDER BY n DESC, id LIMIT ?3";
 
 #[derive(Debug, Clone, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -114,6 +128,7 @@ impl Library {
             Period::Days7 => Some(7 * DAY),
             Period::Days30 => Some(30 * DAY),
             Period::Months12 => Some(365 * DAY),
+            Period::Year => Some(now - crate::lists::year_start(now, tz_min)),
             Period::All => None,
         };
         let from = match span {
@@ -160,18 +175,8 @@ impl Library {
             c.prepare(&format!("{PC} {sql}"))?.query_map(params![start, end, top_n as i64], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as u32)))?.collect()
         };
         // Plays of tracks removed from the library still count for an artist, album or genre that is still in it.
-        let artists = top(
-            "SELECT id, SUM(n) AS n FROM (
-               SELECT ta.artist_id AS id, pc.n FROM pc JOIN track_artists ta ON ta.track_id = pc.track_id AND ta.pos = 0
-               UNION ALL SELECT ar.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN artists ar ON ar.fold = r.artist_fold)
-             GROUP BY id ORDER BY n DESC, id LIMIT ?3",
-        )?;
-        let albums = top(
-            "SELECT id, SUM(n) AS n FROM (
-               SELECT t.album_id AS id, pc.n FROM pc JOIN tracks t ON t.id = pc.track_id WHERE t.album_id IS NOT NULL
-               UNION ALL SELECT al.id, pc.n FROM pc JOIN removed_tracks r ON r.id = pc.track_id JOIN albums al ON al.gkey = r.album_gkey)
-             GROUP BY id ORDER BY n DESC, id LIMIT ?3",
-        )?;
+        let artists = top(TOP_ARTISTS)?;
+        let albums = top(TOP_ALBUMS)?;
         let genres: Vec<(i64, String, u32)> = c
             .prepare(&format!(
                 "{PC} SELECT g.id, g.name, SUM(x.n) AS n FROM (
