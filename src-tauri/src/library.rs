@@ -16,7 +16,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SortKey {
     Title,
@@ -42,7 +42,7 @@ pub enum SortKey {
     AlbumArtist,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 pub struct SortSpec {
     pub key: SortKey,
     pub dir: i8,
@@ -177,7 +177,7 @@ pub(crate) struct Index {
     bitrate: Vec<u32>,
     sample_rate: Vec<u32>,
     pub(crate) plays: Vec<u32>,
-    added: Vec<u32>,
+    pub(crate) added: Vec<u32>,
     pub(crate) last_played: Vec<u32>,
     filename_rank: Vec<u32>,
     path_rank: Vec<u32>,
@@ -484,7 +484,7 @@ impl Index {
         self.sorts.lock().unwrap().retain(|k, _| k.0 != key);
     }
 
-    fn sorted(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
+    pub(crate) fn sorted(&self, spec: SortSpec) -> (Arc<Vec<u32>>, bool) {
         if spec.key == SortKey::AlbumArtist {
             return self.sorted_grouped(spec);
         }

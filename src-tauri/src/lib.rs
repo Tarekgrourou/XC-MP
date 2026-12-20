@@ -29,6 +29,7 @@ pub mod trash;
 pub mod dropped;
 pub mod versions;
 pub mod lists;
+pub mod smart;
 
 use library::{Library, Row, SortSpec, ViewInfo};
 use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
@@ -761,6 +762,77 @@ fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
     st.lib.favorite_artists().map_err(err)
 }
 
+// ---------- 1.3 CR-27 smart playlists ----------
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_list(st: State<AppState>, tz_min: i32) -> Res<Vec<smart::SmartInfo>> {
+    st.lib.smart_list(tz_min).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_detail(st: State<AppState>, id: i64, tz_min: i32) -> Res<Option<smart::SmartInfo>> {
+    st.lib.smart_detail(id, tz_min).map_err(err)
+}
+
+/// Live count while the rule editor is open.
+#[tauri::command(rename_all = "camelCase")]
+fn smart_count(st: State<AppState>, match_any: bool, rules: Vec<smart::Rule>, tz_min: i32) -> Res<smart::SmartCount> {
+    st.lib.smart_count(match_any, &rules, tz_min).map_err(err)
+}
+
+/// Results as a track view (rows, ids and selection through the All Music view API). `sort` is kept as the playlist's.
+#[tauri::command(rename_all = "camelCase")]
+fn smart_query(st: State<AppState>, id: i64, sort: SortSpec, filter: String, tz_min: i32, block_start: usize, n: usize) -> Res<ViewInfo> {
+    let Some(info) = st.lib.smart_detail(id, tz_min).map_err(err)? else { return st.lib.query_ordered(&[], &filter, block_start, n).map_err(err) };
+    if info.sort.key != sort.key || info.sort.dir != sort.dir {
+        st.lib.smart_sort(id, sort).map_err(err)?;
+    }
+    let ids = st.lib.smart_ids_for(info.match_any, &info.rules, sort, tz_min).map_err(err)?;
+    st.lib.query_ordered(&ids, &filter, block_start, n).map_err(err)
+}
+
+/// Play, Shuffle, Play next, Add to queue: the results in the playlist's order.
+#[tauri::command(rename_all = "camelCase")]
+fn smart_track_ids(st: State<AppState>, id: i64, tz_min: i32) -> Res<Vec<i64>> {
+    st.lib.smart_ids(id, tz_min).map_err(err)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_create(app: tauri::AppHandle, st: State<AppState>, name: String, match_any: bool, rules: Vec<smart::Rule>) -> Res<i64> {
+    let id = st.lib.smart_create(&name, match_any, &rules, SortSpec { key: library::SortKey::Added, dir: -1 }).map_err(err)?;
+    collections_changed(&app, "smart", serde_json::json!({ "id": id }));
+    Ok(id)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_update(app: tauri::AppHandle, st: State<AppState>, id: i64, name: String, match_any: bool, rules: Vec<smart::Rule>) -> Res<()> {
+    st.lib.smart_update(id, &name, match_any, &rules).map_err(err)?;
+    collections_changed(&app, "smart", serde_json::json!({ "id": id }));
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_rename(app: tauri::AppHandle, st: State<AppState>, id: i64, name: String) -> Res<()> {
+    st.lib.smart_rename(id, &name).map_err(err)?;
+    collections_changed(&app, "smart", serde_json::json!({ "id": id }));
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_delete(app: tauri::AppHandle, st: State<AppState>, id: i64, deleted: bool) -> Res<()> {
+    st.lib.smart_delete(id, deleted).map_err(err)?;
+    collections_changed(&app, "smart", serde_json::json!({ "id": id }));
+    collections_changed(&app, "pins", serde_json::Value::Null);
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn smart_played(st: State<AppState>, id: i64) {
+    let _ = st.lib.smart_played(id);
+}
+
 #[tauri::command(rename_all = "camelCase")]
 fn playlists_list(st: State<AppState>) -> Res<Vec<collections::PlaylistInfo>> {
     st.lib.playlists().map_err(err)
@@ -1240,6 +1312,7 @@ pub fn run() {
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
+            smart_list, smart_detail, smart_count, smart_query, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
