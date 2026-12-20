@@ -38,10 +38,12 @@ const FILLED: Record<string, true> = { "home-f": true, "browse-f": true, "albums
 
 /** Home's own list pages (1.3 CR-29) keep Home lit, as drawn in E17. */
 const UNDER_HOME: readonly PageId[] = ["most-played", "recently-added"];
+/** The Removed page (1.3 CR-30) keeps Browse lit, as drawn in E17 `rb`. */
+const UNDER_BROWSE: readonly PageId[] = ["removed"];
 
 function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   const { current } = useNav();
-  const active = current.page === page || (page === "home" && UNDER_HOME.includes(current.page));
+  const active = current.page === page || (page === "home" && UNDER_HOME.includes(current.page)) || (page === "browse" && UNDER_BROWSE.includes(current.page));
   return (
     <button
       type="button"

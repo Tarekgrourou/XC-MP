@@ -595,6 +595,21 @@ fn library_reveal(st: State<AppState>, id: i64) -> Res<()> {
     Ok(())
 }
 
+/// "Show in folder" for a removed file (Removed page): only a path that is on the removed list.
+#[tauri::command]
+fn library_reveal_removed(st: State<AppState>, path: String) -> Res<()> {
+    let c = db::open_reader(st.lib.db_path()).map_err(err)?;
+    let path: String = c.query_row("SELECT path FROM excluded WHERE path = ?1", [&path], |r| r.get(0)).map_err(err)?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer").raw_arg(format!("/select,\"{path}\"")).spawn().map_err(err)?;
+    }
+    #[cfg(not(windows))]
+    let _ = path;
+    Ok(())
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MissingTrack {
@@ -1228,7 +1243,7 @@ pub fn run() {
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
-            library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums,
+            library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums, library_reveal_removed,
             library_delete_impact, library_delete_files, library_drop])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

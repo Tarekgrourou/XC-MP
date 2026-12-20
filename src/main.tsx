@@ -21,6 +21,8 @@ if (import.meta.env.VITE_BENCH) {
   // gate scripts open pages directly (e.g. a given album)
   void import("./shell/nav").then((m) => ((window as unknown as { __xcmpNavigate: typeof m.navigate }).__xcmpNavigate = m.navigate));
   void import("./prefs/prefs").then((m) => ((window as unknown as { __xcmpSetPrefs: typeof m.setPrefs }).__xcmpSetPrefs = m.setPrefs));
+  // 1.3-R gate: Settings › Library › Removed files → the Removed page
+  void import("./settings/SettingsDialog").then((m) => ((window as unknown as { __xcmpOpenSettings: typeof m.openSettings }).__xcmpOpenSettings = m.openSettings));
   // 5E gate: plural forms and date formats read back from the live catalogue
   void import("./i18n").then((m) => ((window as unknown as { __xcmpT: typeof m.t }).__xcmpT = m.t));
   void import("./i18n/format").then((m) => ((window as unknown as { __xcmpFormatDate: typeof m.formatDate }).__xcmpFormatDate = m.formatDate));
