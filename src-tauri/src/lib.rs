@@ -655,6 +655,7 @@ fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, i
         None => match kind.as_str() {
             "album" => st.lib.album_track_ids(id),
             "playlist" => st.lib.playlist_track_ids(id),
+            "smart" => st.lib.smart_ids(id, smart::tz()),
             "favorites" => st.lib.favorites_play_ids(favorites::PlayFrom::from_index(id)),
             _ => st.lib.artist_track_ids(id),
         },
@@ -668,6 +669,9 @@ fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, i
     }
     if kind == "playlist" && matches!(mode.as_str(), "play" | "shuffle") {
         mark_playlist_played(&app, &st, id);
+    }
+    if kind == "smart" && matches!(mode.as_str(), "play" | "shuffle") {
+        let _ = st.lib.smart_played(id);
     }
     Ok(())
 }
@@ -766,11 +770,13 @@ fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
 
 #[tauri::command(rename_all = "camelCase")]
 fn smart_list(st: State<AppState>, tz_min: i32) -> Res<Vec<smart::SmartInfo>> {
+    smart::set_tz(tz_min);
     st.lib.smart_list(tz_min).map_err(err)
 }
 
 #[tauri::command(rename_all = "camelCase")]
 fn smart_detail(st: State<AppState>, id: i64, tz_min: i32) -> Res<Option<smart::SmartInfo>> {
+    smart::set_tz(tz_min);
     st.lib.smart_detail(id, tz_min).map_err(err)
 }
 
@@ -780,20 +786,18 @@ fn smart_count(st: State<AppState>, match_any: bool, rules: Vec<smart::Rule>, tz
     st.lib.smart_count(match_any, &rules, tz_min).map_err(err)
 }
 
-/// Results as a track view (rows, ids and selection through the All Music view API). `sort` is kept as the playlist's.
+/// The Results Sort menu: kept as the playlist's own order (Play follows it).
 #[tauri::command(rename_all = "camelCase")]
-fn smart_query(st: State<AppState>, id: i64, sort: SortSpec, filter: String, tz_min: i32, block_start: usize, n: usize) -> Res<ViewInfo> {
-    let Some(info) = st.lib.smart_detail(id, tz_min).map_err(err)? else { return st.lib.query_ordered(&[], &filter, block_start, n).map_err(err) };
-    if info.sort.key != sort.key || info.sort.dir != sort.dir {
-        st.lib.smart_sort(id, sort).map_err(err)?;
-    }
-    let ids = st.lib.smart_ids_for(info.match_any, &info.rules, sort, tz_min).map_err(err)?;
-    st.lib.query_ordered(&ids, &filter, block_start, n).map_err(err)
+fn smart_set_sort(app: tauri::AppHandle, st: State<AppState>, id: i64, sort: SortSpec) -> Res<()> {
+    st.lib.smart_sort(id, sort).map_err(err)?;
+    collections_changed(&app, "smart", serde_json::json!({ "id": id }));
+    Ok(())
 }
 
 /// Play, Shuffle, Play next, Add to queue: the results in the playlist's order.
 #[tauri::command(rename_all = "camelCase")]
 fn smart_track_ids(st: State<AppState>, id: i64, tz_min: i32) -> Res<Vec<i64>> {
+    smart::set_tz(tz_min);
     st.lib.smart_ids(id, tz_min).map_err(err)
 }
 
@@ -912,6 +916,7 @@ fn group_track_ids(st: State<AppState>, kind: String, id: i64, quality: Option<u
     match kind.as_str() {
         "album" => st.lib.album_track_ids(id),
         "playlist" => st.lib.playlist_track_ids(id),
+        "smart" => st.lib.smart_ids(id, smart::tz()),
         "favorites" => st.lib.favorites_play_ids(favorites::PlayFrom::from_index(id)),
         _ => st.lib.artist_track_ids(id),
     }
@@ -1312,7 +1317,7 @@ pub fn run() {
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
-            smart_list, smart_detail, smart_count, smart_query, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
+            smart_list, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,

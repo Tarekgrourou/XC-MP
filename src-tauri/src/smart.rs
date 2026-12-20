@@ -15,6 +15,15 @@ const DAY_MS: i64 = 86_400_000;
 /// the index keeps dates as seconds since 2000-01-01 (UTC)
 const EPOCH_2000: i64 = 946_684_800;
 
+/// The UI's last time-zone offset (Date.getTimezoneOffset), for calls that don't carry one (Play from the sidebar).
+static TZ_MIN: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+pub fn set_tz(tz_min: i32) {
+    TZ_MIN.store(tz_min, Ordering::Relaxed);
+}
+pub fn tz() -> i32 {
+    TZ_MIN.load(Ordering::Relaxed)
+}
+
 /// One condition. `value` / `value2` are numbers whose meaning depends on the field (see `Field`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
