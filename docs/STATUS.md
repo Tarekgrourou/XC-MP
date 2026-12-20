@@ -1,13 +1,13 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-19 (1.3-F built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-19 (1.3-P built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at **1.3.0-beta.1** (Stage 1.3-L, PR #18 merged). PRs #19 (1.3-D) and #20 (1.3-A) were merged into their stacked bases, not into `main`; `1.3/favorites` holds 1.3-D, 1.3-A and 1.3-F at **1.3.0-beta.4** and goes to `main` in one PR. |
+| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at **1.3.0-beta.1** (Stage 1.3-L, PR #18 merged). PRs #19 (1.3-D) and #20 (1.3-A) were merged into their stacked bases, not into `main`; `1.3/favorites` holds 1.3-D, 1.3-A and 1.3-F at 1.3.0-beta.4 (PR #21, open). `1.3/playlists` stacks 1.3-P on it at **1.3.0-beta.5**. |
 | **Last tag** | `v1.1.0`, on the 1.1.0-rc.2 commit `e691d8d`: 1.1 shipped as rc.2, no final 1.1.0 installer was built. 1.0 was never tagged (last build 1.0.0-rc.2). |
-| **In progress** | Releasing 1.2. Stage 1.3-F (Favorites redesign, CR-28 · N12) built on `1.3/favorites`, gate 36/36 in `docs/verification/1.3-f/`; with 1.3-D (gate in `1.3-d/`) and 1.3-A (30/30 in `1.3-a/`) waiting to merge to `main`. |
+| **In progress** | Releasing 1.2. Stage 1.3-P (Playlist pages, CR-26 · N9) built on `1.3/playlists`, gate in `docs/verification/1.3-p/`. Under it, waiting to merge to `main`: 1.3-F (36/36 in `1.3-f/`), 1.3-D (`1.3-d/`), 1.3-A (30/30 in `1.3-a/`). |
 | **Building next** | **1.3 = list system + detail pages** (Design freeze 1.3 · 2026-12-17, CR-22–CR-32, `docs/design/v1.3/`). Stages in `docs/design/v1.3/prompts/BUILD-PROMPTS-1.3.md`; next stage after the 1.3-F merge. Not built in 1.3-F: the "rate" hover word on unrated Loved & rated rows (stars show as outlines) and a Columns button on that bar. |
 
 ## Next actions, in order
@@ -17,7 +17,7 @@
 | 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
 | 3 | Bump to 1.2.0, CHANGELOG, build the installer, tag `v1.2.0` | Claude Code |
 | 4 | Answer the four open decisions left in `docs/design/v1.3/README.md` (Recycle Bin A/B, Smart playlists, Folder page, Most played entry). Decided: compact bar built, Fix tags hidden | Tek |
-| 5 | Review and merge the `1.3/favorites` PR into `main` (1.3-D + 1.3-A + 1.3-F), then say "go" on the next 1.3 stage | Tek |
+| 5 | Merge PR #21 (`1.3/favorites`: 1.3-D + 1.3-A + 1.3-F) into `main`, then the `1.3/playlists` PR (1.3-P), then say "go" on the next 1.3 stage | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

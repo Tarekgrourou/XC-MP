@@ -119,88 +119,76 @@
   block-size: auto;
   aspect-ratio: 1;
 }
-.pl-sort {
-  margin-inline-start: auto;
-  min-inline-size: 0;
-}
-.pl-sort-k {
+
+/* ---------- 1.3 playlist page (CR-26 · E17) ---------- */
+/* empty playlist: a glyph tile in place of the mosaic */
+.pl-glyph-tile {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-subtle);
   color: var(--text-muted);
 }
-.pl-sort-v {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}.pl-artists {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A5 empty state below the band */
+.pl-empty {
   display: flex;
   flex-direction: column;
-  gap: var(--space-100);
+  align-items: flex-start;
+  gap: var(--space-200);
+  padding-block: var(--space-600);
 }
-.pl-artist {
-  inline-size: 100%;
-  display: grid;
-  grid-template-columns: var(--art-xs) minmax(0, 1fr) auto;
+.pl-empty p {
+  margin: 0;
+}
+.pl-empty-glyph {
+  color: var(--text-muted);
+}
+/* Tracks heading tools: Sort · Columns · Filter (the filter as in the command bar) */
+.pl-filter {
+  display: flex;
+  inline-size: var(--cmdbar-filter-w);
+  min-inline-size: var(--cmdbar-filter-min);
+}
+.pl-filter .tm-filter {
+  flex: 1 1 auto;
+  block-size: var(--control-md);
+}
+.pl-nomatch {
+  margin: 0;
+  padding-block: var(--space-400);
+}
+/* Stats tiles: Most played here (cover 40 + title, plays below) · Top artist */
+.pl-stat-track {
+  display: flex;
   align-items: center;
   gap: var(--space-250);
-  padding: var(--space-050);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
+  min-inline-size: 0;
+}
+.pl-stat-track > :first-child {
+  flex: none;
+  inline-size: var(--space-1000);
+  block-size: var(--space-1000);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.pl-stat-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.pl-stat-link {
+  all: unset;
+  cursor: pointer;
   text-align: start;
 }
-.pl-artist:hover:not(:disabled) {
-  background: var(--surface-hover);
+.pl-stat-link:hover {
+  text-decoration: underline;
 }
-.pl-artist:focus-visible {
+.pl-stat-link:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
-}
-.pl-artist-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pl-artist-n {
-  color: var(--text-secondary);
-}
-.pl-qbar {
-  display: flex;
-  gap: var(--border-2);
-  block-size: var(--space-200);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-.pl-qbar > span {
-  flex-basis: 0;
-}
-.pl-qkey {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-150);
-}
-.pl-qswatch {
-  inline-size: var(--space-200);
-  block-size: var(--space-200);
+  outline-offset: var(--space-050);
   border-radius: var(--radius-xs);
-}
-.pl-qbar > [data-q="hires"],
-.pl-qswatch[data-q="hires"] {
-  background: var(--text-primary);
-}
-.pl-qbar > [data-q="lossless"],
-.pl-qswatch[data-q="lossless"] {
-  background: var(--text-muted);
-}
-.pl-qbar > [data-q="lossy"],
-.pl-qswatch[data-q="lossy"] {
-  background: var(--border-strong);
-}
-.pl-qbar > [data-q="other"],
-.pl-qswatch[data-q="other"] {
-  background: var(--surface-pressed);
-}.pl-sort .xc-btn-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-100);
-  min-inline-size: 0;
 }

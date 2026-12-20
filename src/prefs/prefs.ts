@@ -40,6 +40,8 @@ export interface Prefs {
   browse: unknown;
   /** 1.3 Album page Tracks › Columns: the optional columns turned off (CR-23) */
   albumHide: ("rating" | "last")[];
+  /** Playlist › Columns (1.3 CR-26): columns the user turned off */
+  playlistHide: ("album" | "added" | "plays")[];
   /** Albums page: sort, direction, Quality (CR-03 classes) and source filters */
   albumsSort: "artist" | "title" | "year" | "added" | "lastPlayed" | "plays";
   albumsDir: 1 | -1;
@@ -108,6 +110,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   allMusic: null,
   browse: null,
   albumHide: [],
+  playlistHide: [],
   albumsSort: "artist",
   albumsDir: 1,
   albumsFormat: "all",
@@ -178,6 +181,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     allMusic: p.allMusic && typeof p.allMusic === "object" ? p.allMusic : null,
     browse: p.browse && typeof p.browse === "object" ? p.browse : null,
     albumHide: Array.isArray(p.albumHide) ? [...new Set(p.albumHide.filter((x): x is "rating" | "last" => x === "rating" || x === "last"))] : [],
+    playlistHide: Array.isArray(p.playlistHide) ? [...new Set(p.playlistHide.filter((x): x is "album" | "added" | "plays" => x === "album" || x === "added" || x === "plays"))] : [],
     albumsSort: pick(p.albumsSort, ["artist", "title", "year", "added", "lastPlayed", "plays"] as const, DEFAULTS.albumsSort),
     albumsDir: p.albumsDir === -1 ? -1 : 1,
     // 1.0 "flac" is Lossless now (CR-03 classes)

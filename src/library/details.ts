@@ -98,6 +98,8 @@ export interface PlaylistExtra {
   lossless: number;
   lossy: number;
   other: number;
+  /** 1.3 N9: the most played track in the playlist (absent before its first play) */
+  mostPlayed?: TrackRow & { plays: number };
 }
 
 export type TrackSort = "album" | "title" | "artist" | "albumTitle" | "added" | "plays" | "time";
@@ -113,7 +115,8 @@ export const details = {
   rows: (ids: number[]) => invoke<ArrayBuffer>("tracks_rows_bin", { ids }).then(decodeRows),
   playlist: (id: number) => invoke<PlaylistExtra>("playlist_extra", { id }),
   /** item positions in the asked order (sorts other than Custom order) */
-  playlistOrder: (id: number, sort: TrackSort, dir: 1 | -1) => invoke<number[]>("playlist_order", { id, sort, dir }),
+  /** `sort` null = Playlist order; `filter` keeps tracks whose title, artists or album hold every word (1.3 CR-26) */
+  playlistOrder: (id: number, sort: TrackSort | null, dir: 1 | -1, filter = "") => invoke<number[]>("playlist_order", { id, sort, dir, filter }),
   /** rows at these item positions, in order; Added is when the track joined the playlist */
   playlistRowsAt: (id: number, positions: number[]) =>
     invoke<ArrayBuffer>("playlist_rows_at", { id, positions }).then((buf) => decodeRows(buf).map((r, k): PlaylistRow => ({ ...r, pos: positions[k] }))),

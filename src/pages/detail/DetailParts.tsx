@@ -63,7 +63,7 @@ export function DetailHeader(p: {
           {p.actions}
           {p.icons ? (
             <>
-              <span className="dh-div" aria-hidden />
+              {p.actions ? <span className="dh-div" aria-hidden /> : null}
               {p.icons}
             </>
           ) : null}
@@ -162,11 +162,11 @@ export function DetailSection({ id, title, meta, controls, children }: { id: str
 }
 
 /** 1.3 D1 "About": label over value tiles in one row (CR-24, CR-25); tiles with no value are dropped. */
-export function AboutTiles({ id, tiles }: { id: string; tiles: [string, ReactNode | undefined | null | false][] }) {
+export function AboutTiles({ id, tiles, title }: { id: string; tiles: [string, ReactNode | undefined | null | false][]; title?: string }) {
   const shown = tiles.filter(([, v]) => v !== undefined && v !== null && v !== false && v !== "");
   if (!shown.length) return null;
   return (
-    <DetailSection id={id} title={t("detail.about")}>
+    <DetailSection id={id} title={title ?? t("detail.about")}>
       <dl className="dt-tiles">
         {shown.map(([k, v]) => (
           <div key={k} className="dt-tile">

@@ -4,7 +4,7 @@
 use crate::albums::AlbumRow;
 use crate::classify::QUALITY_SQL;
 use crate::library::Library;
-use rusqlite::{params, params_from_iter, Connection};
+use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -123,6 +123,17 @@ pub struct PlaylistExtra {
     pub lossy: u32,
     /// no quality class (other or unknown formats)
     pub other: u32,
+    /// 1.3 N9 (CR-26 Stats): the most played track in the playlist; none before its first play
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub most_played: Option<MostPlayed>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MostPlayed {
+    #[serde(flatten)]
+    pub row: crate::library::Row,
+    pub plays: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
@@ -444,27 +455,80 @@ impl Library {
             )?
             .query_map(params![id], |r| Ok(ArtistCount { id: r.get(0)?, name: r.get(1)?, tracks: r.get(2)? }))?
             .collect::<R<_>>()?;
+        // N9 Most played here: the playlist's track with the most plays (a track listed twice counts once)
+        let top: Option<(i64, u32)> = c
+            .query_row(
+                "SELECT p.track_id, COUNT(*) n FROM play_events p WHERE p.track_id IN (SELECT track_id FROM playlist_items WHERE playlist_id = ?1)
+                 GROUP BY p.track_id ORDER BY n DESC, MAX(p.played_at) DESC LIMIT 1",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        drop(st);
+        drop(c);
+        if let Some((tid, plays)) = top {
+            e.most_played = self.rows_by_ids(&[tid])?.into_iter().next().map(|row| MostPlayed { row, plays });
+        }
         Ok(e)
     }
 
-    /// Playlist positions in a sort other than Custom order (`Added` = added to the playlist).
-    pub fn playlist_order(&self, id: i64, sort: TrackSort, dir: i8) -> R<Vec<u32>> {
-        let order = order_by(sort, "i.added_at", dir);
-        let c = self.reader();
-        let v = c
-            .prepare(&format!(
-                "SELECT i.pos FROM playlist_items i JOIN tracks t ON t.id = i.track_id LEFT JOIN albums al ON al.id = t.album_id
-                 WHERE i.playlist_id = ?1 ORDER BY {order}, i.pos"
-            ))?
-            .query_map(params![id], |r| r.get(0))?
-            .collect::<R<_>>()?;
-        Ok(v)
+    /// Playlist positions in a sort (`None` = Playlist order; `Added` = added to the playlist), keeping only the
+    /// tracks whose title, artists or album hold every word of `filter` (1.3 CR-26; empty = all).
+    pub fn playlist_order(&self, id: i64, sort: Option<TrackSort>, dir: i8, filter: &str) -> R<Vec<u32>> {
+        let order = sort.map_or_else(|| "i.pos".to_string(), |s| order_by(s, "i.added_at", dir));
+        let v: Vec<(u32, i64)> = {
+            let c = self.reader();
+            let v = c
+                .prepare(&format!(
+                    "SELECT i.pos, i.track_id FROM playlist_items i JOIN tracks t ON t.id = i.track_id LEFT JOIN albums al ON al.id = t.album_id
+                     WHERE i.playlist_id = ?1 ORDER BY {order}, i.pos"
+                ))?
+                .query_map(params![id], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<R<_>>()?;
+            v
+        };
+        if filter.trim().is_empty() {
+            return Ok(v.into_iter().map(|x| x.0).collect());
+        }
+        let ids: Vec<i64> = v.iter().map(|x| x.1).collect();
+        let keep = self.text_matches(&ids, filter);
+        Ok(v.into_iter().zip(keep).filter(|(_, k)| *k).map(|(x, _)| x.0).collect())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 1.3-P timing on a library copy (never the live one) holding a big playlist:
+    /// `XCMP_BENCH_DB=<copy> cargo test --release --lib playlist_page_timing -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn playlist_page_timing() {
+        let Ok(db) = std::env::var("XCMP_BENCH_DB") else { return };
+        let lib = Library::open(std::path::Path::new(&db)).unwrap();
+        lib.rebuild().unwrap();
+        let (id, n): (i64, i64) = lib
+            .reader()
+            .query_row("SELECT playlist_id, COUNT(*) n FROM playlist_items GROUP BY playlist_id ORDER BY n DESC LIMIT 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        let time = |label: &str, f: &dyn Fn() -> usize| {
+            let mut ms = Vec::new();
+            let mut out = 0;
+            for _ in 0..5 {
+                let t = std::time::Instant::now();
+                out = f();
+                ms.push(t.elapsed().as_secs_f64() * 1e3);
+            }
+            ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            println!("{label}: median {:.2} ms, max {:.2} ms ({out})", ms[2], ms[4]);
+        };
+        println!("playlist {id}, {n} items");
+        time("playlist_extra", &|| lib.playlist_extra(id).unwrap().most_played.map_or(0, |m| m.plays as usize));
+        time("order, Playlist order", &|| lib.playlist_order(id, None, 1, "").unwrap().len());
+        time("order, Title, filter 'the'", &|| lib.playlist_order(id, Some(TrackSort::Title), 1, "the").unwrap().len());
+        time("order, Plays, filter 'a b'", &|| lib.playlist_order(id, Some(TrackSort::Plays), -1, "a b").unwrap().len());
+    }
 
     #[test]
     fn release_sections() {
@@ -544,8 +608,15 @@ mod tests {
         let p = lib.playlist_extra(7).unwrap();
         assert_eq!((p.hires, p.lossless, p.lossy, p.other), (1, 1, 1, 0));
         assert_eq!(p.top_artists.first().map(|x| (x.name.as_str(), x.tracks)), Some(("Bon", 2)));
-        assert_eq!(lib.playlist_order(7, TrackSort::Added, 1).unwrap(), vec![1, 2, 0]);
-        assert_eq!(lib.playlist_order(7, TrackSort::Title, -1).unwrap(), vec![2, 0, 1]);
+        assert_eq!(lib.playlist_order(7, Some(TrackSort::Added), 1, "").unwrap(), vec![1, 2, 0]);
+        assert_eq!(lib.playlist_order(7, Some(TrackSort::Title), -1, "").unwrap(), vec![2, 0, 1]);
+        // 1.3 CR-26: Playlist order, the filter (title words, folded; no match = empty), N9 most played here
+        assert_eq!(lib.playlist_order(7, None, 1, "").unwrap(), vec![0, 1, 2]);
+        assert_eq!(lib.playlist_order(7, None, 1, "T5").unwrap(), vec![2]);
+        assert_eq!(lib.playlist_order(7, Some(TrackSort::Title), -1, "t").unwrap(), vec![2, 0, 1]);
+        assert!(lib.playlist_order(7, None, 1, "nothing here").unwrap().is_empty());
+        let mp = lib.playlist_extra(7).unwrap().most_played.unwrap();
+        assert_eq!((mp.row.id, mp.plays), (1, 2), "track 1 has two plays, track 5 one");
         assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, 1).unwrap(), vec![1, 2, 3, 4]);
         assert_eq!(lib.artist_tracks_sorted(1, TrackSort::Album, -1).unwrap()[..2], [3, 4], "newest year first, then title");
     }
