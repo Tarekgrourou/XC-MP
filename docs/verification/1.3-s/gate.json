@@ -1,0 +1,149 @@
+{
+  "table": [
+    {
+      "page": "Editor",
+      "check": "sidebar New smart playlist… opens the editor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "page": "Editor",
+      "check": "genre picker lists and picks the genre",
+      "ok": true,
+      "detail": "Rock"
+    },
+    {
+      "page": "Editor",
+      "check": "live count equals the backend count",
+      "ok": true,
+      "detail": "127 tracks match vs 127"
+    },
+    {
+      "page": "Editor",
+      "check": "Create opens the new smart playlist",
+      "ok": true,
+      "detail": "Rock, Hi-Res · 0"
+    },
+    {
+      "page": "Band",
+      "check": "eyebrow, AUTO chip, mosaic",
+      "ok": true,
+      "detail": "{\"e\":\"Smart playlist\",\"a\":\"Auto\",\"m\":4}"
+    },
+    {
+      "page": "Band",
+      "check": "meta: tracks · length",
+      "ok": true,
+      "detail": "127 tracks · 7 h 54 min"
+    },
+    {
+      "page": "Band",
+      "check": "Play · Shuffle · Play next · Add to queue",
+      "ok": true,
+      "detail": "[\"Play\",\"Shuffle\",\"Play next\",\"Add to queue\"]"
+    },
+    {
+      "page": "Rule",
+      "check": "chips and match all",
+      "ok": true,
+      "detail": "[\"Genre isRock\",\"Format isHi-Res\"] match all"
+    },
+    {
+      "page": "Rule",
+      "check": "Sort and Edit rule on the heading",
+      "ok": true,
+      "detail": "[\"Sort: Recently added\",\"Edit rule\"]"
+    },
+    {
+      "page": "Results",
+      "check": "N · updates live",
+      "ok": true,
+      "detail": "127 · updates live"
+    },
+    {
+      "page": "Sidebar",
+      "check": "lit in the Playlists tab",
+      "ok": true,
+      "detail": "Rock, Hi-Res127"
+    },
+    {
+      "page": "Results",
+      "check": "rows rendered (virtualized) for the results",
+      "ok": true,
+      "detail": "24 of 127"
+    },
+    {
+      "page": "Sort",
+      "check": "Title is kept as the playlist's order",
+      "ok": true,
+      "detail": "title · Sort: Title"
+    },
+    {
+      "page": "Edit",
+      "check": "editor opens with the rules; Save updates the page",
+      "ok": true,
+      "detail": "match any · 3 chips · 1,462 · updates live"
+    },
+    {
+      "page": "Live",
+      "check": "rating a track moves it into a 4★+ smart playlist without reopening",
+      "ok": true,
+      "detail": "28 → match all | 29 · updates live"
+    },
+    {
+      "page": "Queue",
+      "check": "Play: the queue says Then from <name>",
+      "ok": true,
+      "detail": "Rock, Hi-Res"
+    },
+    {
+      "page": "Pins",
+      "check": "pin: a Pinned tile labelled Smart playlist",
+      "ok": true,
+      "detail": "Rock, Hi-Res · Smart playlist"
+    },
+    {
+      "page": "Pins",
+      "check": "the tile opens the page",
+      "ok": true,
+      "detail": "Rock, Hi-Res"
+    },
+    {
+      "page": "Search",
+      "check": "Ctrl K lists it under Playlists and opens it",
+      "ok": true,
+      "detail": "Top result,Artists,Playlists,Tracks"
+    },
+    {
+      "page": "Playlists",
+      "check": "tile with the smart mark; New smart playlist in the header",
+      "ok": true,
+      "detail": "{\"found\":true,\"marked\":true,\"btn\":true}"
+    },
+    {
+      "page": "Narrow",
+      "check": "1100 + panel: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "RTL",
+      "check": "AUTO chip sits at the inline end (left in Arabic)",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"autoLeft\":true}"
+    },
+    {
+      "page": "Delete",
+      "check": "Delete shows Undo; Undo brings it back",
+      "ok": true,
+      "detail": "true · true · true"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}

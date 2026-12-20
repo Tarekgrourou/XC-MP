@@ -61,7 +61,7 @@ export interface SearchResult {
 }
 
 export type GroupMode = "play" | "shuffle" | "next" | "queue";
-export type GroupKind = "album" | "artist" | "playlist" | "favorites" | "albumArtist" | "genre" | "decade";
+export type GroupKind = "album" | "artist" | "playlist" | "smart" | "favorites" | "albumArtist" | "genre" | "decade";
 
 export const actions = {
   available: usingRealLibrary,

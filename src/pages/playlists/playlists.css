@@ -192,3 +192,146 @@
   outline-offset: var(--space-050);
   border-radius: var(--radius-xs);
 }
+
+/* ---------- 1.3 smart playlist (CR-27 · E17 sm) ---------- */
+/* the AUTO chip sits on the mosaic's inline-end bottom corner */
+.sm-art {
+  position: relative;
+  inline-size: 100%;
+}
+.sm-auto {
+  position: absolute;
+  inset-inline-end: var(--space-200);
+  inset-block-end: var(--space-200);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-block-size: var(--control-xs);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  box-shadow: var(--elev-1);
+  color: var(--text-primary);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.sm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  max-inline-size: 100%;
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.sm-chip-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.sm-none {
+  padding-block: var(--space-300);
+}
+
+/* rule editor */
+.sm-ed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+}
+.sm-ed-match {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+}
+.sm-ed-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sm-ed-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+}
+.sm-ed-value {
+  display: inline-flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--space-150);
+  min-inline-size: 0;
+}
+.sm-ed-num,
+.sm-ed-pick input {
+  block-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+.sm-ed-num {
+  inline-size: calc(var(--control-md) * 2.5);
+  font-variant-numeric: tabular-nums;
+}
+.sm-ed-num:focus-visible,
+.sm-ed-pick input:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: var(--border-2);
+}
+.sm-ed-pick {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+}
+.sm-ed-pick input {
+  inline-size: 100%;
+}
+.sm-ed-hits {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--space-100));
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-100);
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  box-shadow: var(--elev-3);
+}
+.sm-ed-hit {
+  padding: var(--space-150) var(--space-200);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+.sm-ed-hit[aria-selected="true"] {
+  background: var(--surface-hover);
+}
+.sm-ed-hint {
+  margin: 0;
+  color: var(--text-muted);
+}
+.sm-ed-count {
+  margin-inline-end: auto;
+  color: var(--text-secondary);
+}

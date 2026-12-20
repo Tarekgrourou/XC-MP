@@ -40,6 +40,8 @@ pub fn purge_deleted(c: &Connection) -> R<()> {
         "DELETE FROM playlist_items WHERE playlist_id IN (SELECT id FROM playlists WHERE deleted_at IS NOT NULL);
          DELETE FROM pins WHERE kind = 'playlist' AND ref IN (SELECT CAST(id AS TEXT) FROM playlists WHERE deleted_at IS NOT NULL);
          DELETE FROM playlists WHERE deleted_at IS NOT NULL;
+         DELETE FROM pins WHERE kind = 'smart' AND ref IN (SELECT CAST(id AS TEXT) FROM smart_playlists WHERE deleted_at IS NOT NULL);
+         DELETE FROM smart_playlists WHERE deleted_at IS NOT NULL;
          DELETE FROM excluded_slots WHERE playlist_id NOT IN (SELECT id FROM playlists);",
     )
 }
@@ -592,7 +594,7 @@ impl Library {
         Ok(match kind {
             "album" => self.album_index().and_then(|a| a.gkey_of(id).map(str::to_string)),
             "artist" => self.reader().query_row("SELECT fold FROM artists WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
-            "playlist" => Some(id.to_string()),
+            "playlist" | "smart" => Some(id.to_string()),
             // CR-10: a genre by its folded name (0 = No genre tag), a decade by its first year (-1 = Unknown year)
             "genre" if id == 0 => Some("0".into()),
             "genre" => self.reader().query_row("SELECT fold FROM genres WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
@@ -618,6 +620,10 @@ impl Library {
                 "artist" => c.query_row("SELECT id, name FROM artists WHERE fold = ?1", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None))).optional()?,
                 "playlist" => c
                     .query_row("SELECT id, name FROM playlists WHERE id = CAST(?1 AS INTEGER) AND deleted_at IS NULL", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None)))
+                    .optional()?,
+                // 1.3 CR-27
+                "smart" => c
+                    .query_row("SELECT id, name FROM smart_playlists WHERE id = CAST(?1 AS INTEGER) AND deleted_at IS NULL", params![rf], |r| Ok((r.get(0)?, r.get(1)?, None)))
                     .optional()?,
                 // names of No genre tag / decades are the UI's (translated): sent empty
                 "genre" if rf == "0" => Some((0, String::new(), None)),

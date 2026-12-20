@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
 /** "all-music" and "artists" are 1.0 routes: navigate() sends them to Browse › Songs / Artists (CR-02). */
-export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "playlists" | "genre" | "decade" | "genres" | "history" | "most-played" | "recently-added" | "removed";
+export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "smart" | "playlists" | "genre" | "decade" | "genres" | "history" | "most-played" | "recently-added" | "removed";
 
 export interface AlbumGridPosition {
   anchor?: { id: number; index: number; offset: number; preview: boolean };
@@ -26,6 +26,8 @@ export interface NavEntry {
   artistId?: number;
   /** playlist page */
   playlistId?: number;
+  /** 1.3 CR-27: the smart playlist page */
+  smartId?: number;
   /** playlist page: open with the name field in edit mode (new playlist, Rename) */
   rename?: boolean;
   /** Favorites: overview | loved · Browse: songs | artists | genres | decades */
@@ -133,6 +135,7 @@ const TITLE_KEYS: Record<PageId, MessageKey> = {
   genre: "group.genre",
   decade: "group.decade",
   playlist: "nav.playlist",
+  smart: "sm.eyebrow",
   playlists: "playlists.title",
   genres: "nav.genres",
   history: "nav.history",

@@ -36,7 +36,8 @@ export function PinFace({ pin, mosaic }: { pin: PinInfo; mosaic?: number[] }) {
   switch (pin.kind) {
     case "album":
       return <AlbumArtLive id={pin.id} px={256} title={pin.name} />;
-    case "playlist": {
+    case "playlist":
+    case "smart": {
       const m = mosaic ?? [];
       if (m.length >= 4)
         return (
@@ -79,7 +80,7 @@ export function PinTile(p: PinTileProps) {
       data-drop-index={p.index}
       data-drop={p.pin.kind === "playlist" ? `playlist:${p.pin.id}` : undefined}
       data-kind={p.pin.kind}
-      data-box={p.pin.kind === "playlist" || p.pin.kind === "artist" || p.pin.kind === "album" ? p.pin.kind : "album"}
+      data-box={p.pin.kind === "smart" ? "playlist" : p.pin.kind === "playlist" || p.pin.kind === "artist" || p.pin.kind === "album" ? p.pin.kind : "album"}
       tabIndex={p.focusable ? 0 : -1}
       aria-label={p.label}
       aria-current={p.current ? "page" : undefined}

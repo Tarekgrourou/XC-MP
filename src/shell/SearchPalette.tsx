@@ -1,4 +1,4 @@
-// XC-SearchPalette · global search (Ctrl K) over tracks, albums and artists.
+// XC-SearchPalette · global search (Ctrl K) over tracks, albums and artists, and (1.3 CR-27) playlists and smart playlists by name.
 // role=combobox + listbox · ↑ ↓ move · Enter opens · Ctrl Enter plays (registry, INTERACTION-PATTERNS § Search) · Esc closes.
 // Enter on an album or artist opens its page; on a track, All Music filtered to it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -12,6 +12,8 @@ import { BoxArt } from "../ui/box";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
 import { navigate } from "./nav";
+import { usePlaylists } from "../library/playlist-menu";
+import { useSmartList } from "../library/smart";
 import "./search.css";
 
 // ---------- open state (title bar field, Ctrl K, "Search whole library") ----------
@@ -44,6 +46,7 @@ type Item =
   | { kind: "artist"; hit: NamedHit }
   | { kind: "album"; hit: NamedHit }
   | { kind: "track"; row: TrackRow }
+  | { kind: "list"; id: number; name: string; smart: boolean; tracks: number; mosaic: number[] }
   | { kind: "all"; n: number };
 
 interface Group {
@@ -54,7 +57,7 @@ interface Group {
 
 const PER_GROUP = 5;
 
-function groupsOf(r: SearchResult | null): Group[] {
+function groupsOf(r: SearchResult | null, lists: Item[]): Group[] {
   if (!r) return [];
   const top = r.top;
   const sameAsTop = (kind: string, id: number) => top !== null && top.kind === kind && top.item.id === id;
@@ -65,6 +68,7 @@ function groupsOf(r: SearchResult | null): Group[] {
   const tracks = r.tracks.filter((x) => !sameAsTop("track", x.id));
   if (artists.length) out.push({ id: "artists", label: t("search.artists"), items: artists.map((hit) => ({ kind: "artist", hit })) });
   if (albums.length) out.push({ id: "albums", label: t("search.albums"), items: albums.map((hit) => ({ kind: "album", hit })) });
+  if (lists.length) out.push({ id: "lists", label: t("search.playlists"), items: lists });
   if (tracks.length || r.trackTotal > 0) {
     const items: Item[] = tracks.map((row) => ({ kind: "track", row }));
     if (r.trackTotal > 0) items.push({ kind: "all", n: r.trackTotal });
@@ -139,7 +143,28 @@ function Palette({ initial }: { initial: string }) {
     });
   }, [query]);
 
-  const groups = useMemo(() => groupsOf(result), [result]);
+  const plain = usePlaylists();
+  const smarts = useSmartList();
+  // playlists by name (a few hundred at most: matched here, word starts first)
+  const lists = useMemo<Item[]>(() => {
+    const q = query.trim().toLocaleLowerCase();
+    if (!q) return [];
+    const all: Item[] = [
+      ...smarts.map((x): Item => ({ kind: "list", id: x.id, name: x.name, smart: true, tracks: x.tracks, mosaic: x.mosaic })),
+      ...plain.map((x): Item => ({ kind: "list", id: x.id, name: x.name, smart: false, tracks: x.tracks, mosaic: x.mosaic ?? [] })),
+    ];
+    const rank = (n: string) => {
+      const s = n.toLocaleLowerCase();
+      return s.startsWith(q) ? 0 : s.split(/\s+/).some((w) => w.startsWith(q)) ? 1 : s.includes(q) ? 2 : -1;
+    };
+    return all
+      .map((it) => [it, rank((it as { name: string }).name)] as const)
+      .filter(([, r]) => r >= 0)
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, PER_GROUP)
+      .map(([it]) => it);
+  }, [query, plain, smarts]);
+  const groups = useMemo(() => groupsOf(result, lists), [result, lists]);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
   useEffect(() => {
@@ -151,7 +176,7 @@ function Palette({ initial }: { initial: string }) {
     close();
     navigate("all-music", { filter });
   };
-  const nameOf = (it: Item) => (it.kind === "track" ? it.row.title : it.kind === "all" ? query.trim() : it.hit.name);
+  const nameOf = (it: Item) => (it.kind === "track" ? it.row.title : it.kind === "all" ? query.trim() : it.kind === "list" ? it.name : it.hit.name);
 
   /** Enter: open the result. Albums and artists open their page; a track opens All Music filtered to it. */
   const openItem = (it: Item) => {
@@ -161,6 +186,10 @@ function Palette({ initial }: { initial: string }) {
     } else if (it.kind === "artist") {
       close();
       navigate("artist", { artistId: it.hit.id });
+    } else if (it.kind === "list") {
+      close();
+      if (it.smart) navigate("smart", { smartId: it.id });
+      else navigate("playlist", { playlistId: it.id });
     } else all(it.kind === "all" ? query.trim() : nameOf(it));
   };
   /** Ctrl Enter: play the result. */
@@ -169,6 +198,7 @@ function Palette({ initial }: { initial: string }) {
     close();
     if (it.kind === "track") void player.playIds([it.row.id], 0, t("search.context"));
     else if (it.kind === "artist" || it.kind === "album") void actions.playGroup(it.kind, it.hit.id, it.hit.name, "play");
+    else if (it.kind === "list") void actions.playGroup(it.smart ? "smart" : "playlist", it.id, it.name, "play");
   };
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -241,7 +271,7 @@ function Palette({ initial }: { initial: string }) {
                 const i = ++index;
                 return (
                   <Option
-                    key={`${g.id}-${it.kind}-${it.kind === "track" ? it.row.id : it.kind === "all" ? "all" : it.hit.id}`}
+                    key={`${g.id}-${it.kind}-${it.kind === "track" ? it.row.id : it.kind === "all" ? "all" : it.kind === "list" ? `${it.smart ? "s" : "p"}${it.id}` : it.hit.id}`}
                     i={i}
                     item={it}
                     query={q}
@@ -280,6 +310,10 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
     icon = "disc";
     label = item.hit.name;
     sub = item.hit.sub ? t("search.album.meta", { artist: item.hit.sub }) : t("search.kind.album");
+  } else if (item.kind === "list") {
+    icon = item.smart ? "filter" : "playlists";
+    label = item.name;
+    sub = [t(item.smart ? "sm.eyebrow" : "search.kind.playlist"), t("pl.count", { n: item.tracks })].join(" · ");
   } else if (item.kind === "artist") {
     icon = "user";
     label = item.hit.name;
@@ -289,7 +323,7 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
     label = t("search.seeAll", { n: item.n });
     sub = "";
   }
-  const playable = item.kind !== "all" && !(item.kind === "track" && (item.row.missing || item.row.unsupported || item.row.offline));
+  const playable = item.kind !== "all" && !(item.kind === "list" && item.tracks === 0) && !(item.kind === "track" && (item.row.missing || item.row.unsupported || item.row.offline));
   return (
     <div
       id={`sp-opt-${i}`}
@@ -297,7 +331,7 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
       aria-selected={selected}
       className="sp-opt"
       data-kind={item.kind}
-      data-box={item.kind === "track" ? "track" : item.kind === "all" ? undefined : item.kind}
+      data-box={item.kind === "track" ? "track" : item.kind === "all" ? undefined : item.kind === "list" ? "playlist" : item.kind}
       onPointerEnter={onHover}
       onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
     >
@@ -305,6 +339,8 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
         {/* A6: tracks and albums show their album artwork (placeholder when there is none) */}
         {item.kind === "album" ? (
           <AlbumArtLive id={item.hit.id} px={256} />
+        ) : item.kind === "list" && item.mosaic.length ? (
+          <AlbumArtLive id={item.mosaic[0]} px={256} />
         ) : item.kind === "track" && item.row.albumId ? (
           <AlbumArtLive id={item.row.albumId} px={256} />
         ) : (
