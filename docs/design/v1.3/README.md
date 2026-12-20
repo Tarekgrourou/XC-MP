@@ -22,10 +22,10 @@ Keep the existing design language, IBM Plex Sans, the 1.1 icon sprite and the sp
 | `uploads/` + `support.js` | Needed by the .dc.html files (open in a browser; arrows switch screens) |
 
 ## Open decisions (Tek)
-1. **Recycle Bin page (CR-30):** **(A) a "Removed from library" page over the existing excluded list, with Restore and no countdown [recommended]**, or (B) a real 30-day bin where the app sends files to the Windows Recycle Bin on its own schedule.
+1. ~~**Recycle Bin page (CR-30):**~~ **Decided (Tek, 20 Dec): A**, a "Removed from library" page over the excluded list, with Restore and no countdown. Built in 1.3-R.
 2. **"Fix tags" on Album › Files (CR-24):** **hide it until a tag editor exists, and show "Show in Explorer" [recommended]**, or build a single-album tag fix in 1.3 (a new feature: it writes tags, needs `lofty` write paths and a backup).
-3. **Smart playlists (CR-27):** **keep them as the last 1.3 stage, behind their own "go" [recommended]**, or move them to 1.4. They are the largest backend item, and the rule editor isn't drawn yet.
-4. **Folder page (CR-31):** **leave it in "Later" [recommended]** or build it in 1.3.
+3. ~~**Smart playlists (CR-27):**~~ **Decided (Tek, 20 Dec):** the last 1.3 stage, behind their own "go".
+4. ~~**Folder page (CR-31):**~~ **Decided (Tek, 20 Dec):** stays in "Later", not in 1.3.
 5. **Compact bar on scroll (CR-23):** a 56 px bar with cover, title and Play pins when the band leaves. It is separate from the command bar, which stays not sticky (L1.1). **Build it [recommended]** or skip it.
 6. ~~**Most played entry point:**~~ **Decided (Tek, 20 Dec):** Home › Heavy rotation "Show all" only. Built in 1.3-H.
 

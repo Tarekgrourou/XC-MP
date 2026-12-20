@@ -1,14 +1,14 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-20 (1.3-H built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-20 (1.3-R built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at **1.3.0-beta.5** (1.3-L, 1.3-D, 1.3-A, 1.3-F and 1.3-P merged; PRs #21 and #22 on 2026-12-20). `1.3/home` holds 1.3-H at **1.3.0-beta.6**. |
+| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at **1.3.0-beta.6** (1.3-L, 1.3-D, 1.3-A, 1.3-F, 1.3-P and 1.3-H merged; PR #23 on 2026-12-20). `1.3/removed` holds 1.3-R at **1.3.0-beta.7**. |
 | **Last tag** | `v1.1.0`, on the 1.1.0-rc.2 commit `e691d8d`: 1.1 shipped as rc.2, no final 1.1.0 installer was built. 1.0 was never tagged (last build 1.0.0-rc.2). |
-| **In progress** | Releasing 1.2. Stage 1.3-H (Most played, Recently added, Home › Recently played; CR-29, CR-32 · N4, N5, N8) built on `1.3/home`, gate in `docs/verification/1.3-h/`. The pin button is left off both list pages (pin kinds don't cover them). |
-| **Building next** | **1.3 = list system + detail pages** (Design freeze 1.3 · 2026-12-17, CR-22–CR-32, `docs/design/v1.3/`). Stages in `docs/design/v1.3/prompts/BUILD-PROMPTS-1.3.md`; next stage after the 1.3-H merge. Not built in 1.3-F: the "rate" hover word on unrated Loved & rated rows (stars show as outlines) and a Columns button on that bar. |
+| **In progress** | Releasing 1.2. Stage 1.3-R (Removed from library page, CR-30 · N6, option A; DB v10) built on `1.3/removed`, gate in `docs/verification/1.3-r/`. |
+| **Building next** | **1.3 = list system + detail pages** (Design freeze 1.3 · 2026-12-17, CR-22–CR-32, `docs/design/v1.3/`). Stages in `docs/design/v1.3/prompts/BUILD-PROMPTS-1.3.md`; next: 1.3-S Smart playlists (planning stop first), then 1.3-Q Sweep. Folder page stays in Later. Not built in 1.3-F: the "rate" hover word on unrated Loved & rated rows (stars show as outlines) and a Columns button on that bar. |
 
 ## Next actions, in order
 | # | What | Who |
@@ -16,8 +16,7 @@
 | 1 | Install 1.2.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first) and run `docs/verification/1.2/checklist.md` (27 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
 | 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
 | 3 | Bump to 1.2.0, CHANGELOG, build the installer, tag `v1.2.0` | Claude Code |
-| 4 | Answer the three open decisions left in `docs/design/v1.3/README.md` (Recycle Bin A/B, Smart playlists, Folder page). Decided: compact bar built, Fix tags hidden, Most played only from Heavy rotation | Tek |
-| 5 | Merge the `1.3/home` PR (1.3-H) into `main`, then say "go" on the next 1.3 stage | Tek |
+| 4 | Merge the `1.3/removed` PR (1.3-R) into `main`, then say "go" on 1.3-S (it stops after the rules-model plan) | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

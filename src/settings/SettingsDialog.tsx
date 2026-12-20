@@ -37,7 +37,7 @@ export function openSettings(cat: SettingsCat = "general") {
   openCat = cat;
   listeners.forEach((l) => l());
 }
-const closeSettings = () => {
+export const closeSettings = () => {
   openCat = null;
   listeners.forEach((l) => l());
 };

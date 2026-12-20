@@ -13,6 +13,7 @@ import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
 import { GroupPage } from "../pages/group/GroupPage";
 import { MostPlayedPage } from "../pages/lists/MostPlayedPage";
 import { RecentlyAddedPage } from "../pages/lists/RecentlyAddedPage";
+import { RemovedPage } from "../pages/lists/RemovedPage";
 import { firstRunOf, useLibraryStatus } from "../library/status";
 import { FirstRun, NoMusicFound, OfflineBanner } from "./LibraryStates";
 import { showSourcesTab } from "./Sidebar";
@@ -88,6 +89,13 @@ export function Workspace() {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <GroupPage key={`${current.page}-${index}`} kind={current.page} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "removed") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
+        <RemovedPage key={`rb-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { usingRealLibrary } from "./client";
 import { formatSize } from "../i18n/format";
 import { pushInfoToast, pushProgressToast } from "./player";
+import { navigate } from "../shell/nav";
 
 const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
   import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
@@ -26,7 +27,44 @@ export const excluded = {
   /** Newest first; `after` = the last path already loaded. */
   list: (after: string | null, limit: number) => invoke<{ total: number; rows: ExcludedFile[] }>("library_excluded", { after, limit }),
   /** Files that are gone stay excluded and come back in `notFound`. No `paths`: all of them. */
-  restore: (paths?: string[]) => invoke<{ restored: number; notFound: string[] }>("library_restore", { paths: paths ?? null }),
+  restore: (paths?: string[]) => invoke<RestoreReport>("library_restore", { paths: paths ?? null }),
+};
+
+export interface RestoreReport {
+  restored: number;
+  notFound: string[];
+}
+
+/** 1.3 Removed page (CR-30). */
+export type RemovedSort = "recent" | "title";
+export interface RemovedTrack {
+  path: string;
+  title: string;
+  artist?: string | null;
+  album?: string | null;
+  /** when it was removed (ms) */
+  at: number;
+  /** its album, when still in the library (the cover) */
+  albumId?: number | null;
+}
+export interface RemovedAlbum {
+  key: string;
+  title: string;
+  artist?: string | null;
+  tracks: number;
+  at: number;
+}
+export interface RemovedPage {
+  total: number;
+  tracks: number;
+  albums: RemovedAlbum[];
+}
+export const removed = {
+  page: (sort: RemovedSort) => invoke<RemovedPage>("library_removed_page", { sort }),
+  /** Tracks section, `limit` rows after the row with path `after` */
+  tracks: (sort: RemovedSort, after: string | null, limit: number) => invoke<RemovedTrack[]>("library_removed_tracks", { sort, after, limit }),
+  restoreAlbums: (keys: string[]) => invoke<RestoreReport>("library_restore_albums", { keys }),
+  reveal: (path: string) => invoke<void>("library_reveal_removed", { path }),
 };
 
 /** `name`: the track's title (one track) or, with `album`, the album's. Resolves true when the tracks are gone. */
@@ -55,7 +93,7 @@ export async function removeFromLibrary(list: number[], name: string, album = fa
     pushInfoToast({ text: t("rm.failed") });
     return false;
   }
-  pushInfoToast({ text: t("rm.done", { n }) });
+  pushInfoToast({ text: t("rm.done", { n }), action: { label: t("rm.view"), icon: "fwd", run: () => navigate("removed") } });
   return true;
 }
 
