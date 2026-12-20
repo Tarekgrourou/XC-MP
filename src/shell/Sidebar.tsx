@@ -21,6 +21,7 @@ import { IconButton, PanelTabs } from "../ui/controls";
 import { ArtistTree } from "./ArtistTree";
 import { PlaylistsList } from "./PlaylistsList";
 import { usePlaylists } from "../library/playlist-menu";
+import { useSmartList } from "../library/smart";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
 
 // CR-02: Home · Browse · Albums · Favorites. "Manage · Duplicates" stays out (1.1 scope); All Music and Artists
@@ -66,6 +67,7 @@ function Pinned() {
   const { current } = useNav();
   const { pinsAll } = usePrefs();
   const playlists = usePlaylists();
+  const smarts = useSmartList();
   const playing = usePlayingPins();
   const [open, setOpen] = useState(true);
   const [focus, setFocus] = useState(0);
@@ -106,6 +108,8 @@ function Pinned() {
     [],
   );
   const mosaics = new Map(playlists.map((pl) => [pl.id, pl.mosaic]));
+  const smartMosaics = new Map(smarts.map((s) => [s.id, s.mosaic]));
+  const mosaicOf = (p: PinInfo) => (p.kind === "playlist" ? mosaics.get(p.id) : p.kind === "smart" ? smartMosaics.get(p.id) : undefined);
   const openPin = (p: PinInfo) =>
     p.kind === "album"
       ? navigate("album", { albumId: p.id })
@@ -115,13 +119,16 @@ function Pinned() {
           ? navigate("genre", { genre: p.id, narrowName: p.name || undefined })
           : p.kind === "decade"
             ? navigate("decade", { decade: p.id })
-            : navigate("playlist", { playlistId: p.id });
+            : p.kind === "smart"
+              ? navigate("smart", { smartId: p.id })
+              : navigate("playlist", { playlistId: p.id });
   const name = (p: PinInfo) => (p.kind === "genre" || p.kind === "decade" ? groupName(p.kind, p.id, p.name) : p.name);
   const label = (p: PinInfo) => `${name(p)} · ${t(`pin.kind.${p.kind}` as MessageKey)}`;
   const here = (p: PinInfo) =>
     (p.kind === "album" && current.page === "album" && current.albumId === p.id) ||
     (p.kind === "artist" && current.page === "artist" && current.artistId === p.id) ||
     (p.kind === "playlist" && current.page === "playlist" && current.playlistId === p.id) ||
+    (p.kind === "smart" && current.page === "smart" && current.smartId === p.id) ||
     (p.kind === "genre" && current.page === "genre" && (current.genre ?? 0) === p.id) ||
     (p.kind === "decade" && current.page === "decade" && (current.decade ?? -1) === p.id);
   const isPlaying = (p: PinInfo) =>
@@ -207,7 +214,7 @@ function Pinned() {
       node: (
         <span className="pin-tile pin-lifted" data-kind={p.kind}>
           <BoxArt shape={p.kind === "artist" ? "circle" : "tile"} className="pin-face" active={false} label="">
-            <PinFace pin={p} mosaic={mosaics.get(p.id)} />
+            <PinFace pin={p} mosaic={mosaicOf(p)} />
           </BoxArt>
         </span>
       ),
@@ -253,7 +260,7 @@ function Pinned() {
               index={i}
               name={name(p)}
               label={label(p)}
-              mosaic={p.kind === "playlist" ? mosaics.get(p.id) : undefined}
+              mosaic={mosaicOf(p)}
               playing={isPlaying(p)}
               current={here(p)}
               focusable={i === fi}

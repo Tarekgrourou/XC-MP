@@ -8,6 +8,8 @@ import { player } from "../library/player";
 import { deletePlaylist, newPlaylistWith, usePlaylists } from "../library/playlist-menu";
 import type { PlaylistInfo } from "../library/collections";
 import { usePrefs } from "../prefs/prefs";
+import { deleteSmart, useSmartList, type SmartInfo } from "../library/smart";
+import { SmartRuleEditor } from "../pages/playlists/SmartRuleEditor";
 import { list as joinList, num, t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { Button } from "../ui/controls";
@@ -33,12 +35,37 @@ export function playlistMenu(p: PlaylistInfo): MenuEntry[] {
   ];
 }
 
+/** 1.3 CR-27: a smart playlist's sidebar menu (no Rename here: the editor holds the name). */
+export function smartMenu(p: SmartInfo): MenuEntry[] {
+  const off = !player.available || p.tracks === 0;
+  const play = (mode: "play" | "shuffle" | "next" | "queue") => void actions.playGroup("smart", p.id, p.name, mode);
+  return [
+    { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => play("play") },
+    { id: "shuffle", label: t("album.shuffle"), icon: "shuffle", disabled: off, onSelect: () => play("shuffle") },
+    { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: off, onSelect: () => play("next") },
+    { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => play("queue") },
+    { kind: "separator", id: "s1" },
+    pinMenuEntry("smart", p.id),
+    { kind: "separator", id: "s2" },
+    { id: "delete", label: t("sm.delete"), icon: "close", destructive: true, onSelect: () => void deleteSmart(p) },
+  ];
+}
+
+type Item = { smart: false; p: PlaylistInfo } | { smart: true; p: SmartInfo };
+
 export function PlaylistsList() {
-  const list = usePlaylists();
+  const plain = usePlaylists();
+  const smarts = useSmartList();
+  // playlists and smart playlists together, by name
+  const list = useMemo<Item[]>(
+    () => [...plain.map((p): Item => ({ smart: false, p })), ...smarts.map((p): Item => ({ smart: true, p }))].sort((a, b) => a.p.name.localeCompare(b.p.name) || a.p.id - b.p.id),
+    [plain, smarts],
+  );
+  const [editor, setEditor] = useState(false);
   const { current } = useNav();
   const { density } = usePrefs();
   const [focus, setFocus] = useState(0);
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; p: PlaylistInfo; opener: HTMLElement } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; item: Item; opener: HTMLElement } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef(-1);
 
@@ -73,7 +100,7 @@ export function PlaylistsList() {
     else if (e.key === "End") move(list.length - 1);
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && p) {
       const el = scrollRef.current?.querySelector<HTMLElement>(`[data-pl-index="${focus}"]`);
-      if (el) setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, p, opener: el });
+      if (el) setCtx({ at: { rect: el.getBoundingClientRect(), align: "end" }, item: p, opener: el });
     } else return;
     e.preventDefault();
   };
@@ -86,28 +113,29 @@ export function PlaylistsList() {
   const to = Math.min(list.length - 1, r.to);
   const rows = [];
   for (let i = from; i <= to; i++) {
-    const p = list[i];
-    const here = current.page === "playlist" && current.playlistId === p.id;
+    const item = list[i];
+    const p = item.p;
+    const here = item.smart ? current.page === "smart" && current.smartId === p.id : current.page === "playlist" && current.playlistId === p.id;
     rows.push(
       <button
-        key={p.id}
+        key={`${item.smart ? "s" : "p"}${p.id}`}
         type="button"
         className="nav-item tree-vrow"
         style={{ translate: `0 ${i * rowH}px` }}
         data-pl-index={i}
-        data-drop={`playlist:${p.id}`}
+        data-drop={item.smart ? undefined : `playlist:${p.id}`}
         tabIndex={i === Math.min(focus, list.length - 1) ? 0 : -1}
         aria-current={here ? "page" : undefined}
         aria-label={joinList([p.name, t("pl.count", { n: p.tracks })])}
         onFocus={() => setFocus(i)}
-        onClick={() => navigate("playlist", { playlistId: p.id })}
+        onClick={() => (item.smart ? navigate("smart", { smartId: p.id }) : navigate("playlist", { playlistId: p.id }))}
         onContextMenu={(e) => {
           e.preventDefault();
           setFocus(i);
-          setCtx({ at: { x: e.clientX, y: e.clientY }, p, opener: e.currentTarget });
+          setCtx({ at: { x: e.clientX, y: e.clientY }, item, opener: e.currentTarget });
         }}
       >
-        <Icon name="playlists" size="md" />
+        <Icon name={item.smart ? "filter" : "playlists"} size="md" />
         <span className="nav-label t-body meta" dir="auto">{p.name}</span>
         <span className="tree-count t-tech">{num(p.tracks)}</span>
       </button>,
@@ -119,19 +147,23 @@ export function PlaylistsList() {
         <Button variant="ghost" icon="plus" disabled={!actions.available} onClick={() => void create()}>
           {t("pl.new")}
         </Button>
+        <Button variant="ghost" icon="filter" disabled={!actions.available} onClick={() => setEditor(true)}>
+          {t("sm.new")}
+        </Button>
       </div>
       {/* CR-06: the Playlists page */}
       <button type="button" className="nav-item pl-side-all" aria-current={current.page === "playlists" ? "page" : undefined} onClick={() => navigate("playlists")}>
         <Icon name="playlists" size="md" />
         <span className="nav-label t-body">{t("tree.allPlaylists")}</span>
-        <span className="tree-count t-tech">{num(list.length)}</span>
+        <span className="tree-count t-tech">{num(plain.length + smarts.length)}</span>
       </button>
       <div ref={scrollRef} className="lib-tree pl-side-list" onKeyDown={onKey}>
         <div className="tree-body" style={{ blockSize: virtualizer.getTotalSize() }}>
           {rows}
         </div>
       </div>
-      {ctx ? <Menu entries={playlistMenu(ctx.p)} anchor={ctx.at} label={ctx.p.name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx ? <Menu entries={ctx.item.smart ? smartMenu(ctx.item.p) : playlistMenu(ctx.item.p)} anchor={ctx.at} label={ctx.item.p.name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {editor ? <SmartRuleEditor onClose={() => setEditor(false)} /> : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { HomePage } from "../pages/home/HomePage";
 import { ArtistPage } from "../pages/artists/ArtistPage";
 import { FavoritesPage } from "../pages/favorites/FavoritesPage";
 import { PlaylistPage } from "../pages/playlists/PlaylistPage";
+import { SmartPlaylistPage } from "../pages/playlists/SmartPlaylistPage";
 import { PlaylistsPage } from "../pages/playlists/PlaylistsPage";
 import { GroupPage } from "../pages/group/GroupPage";
 import { MostPlayedPage } from "../pages/lists/MostPlayedPage";
@@ -68,6 +69,13 @@ export function Workspace() {
     return (
       <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
         <PlaylistPage key={`playlist-${index}`} entry={current} scrollRef={scrollRef} />
+      </main>
+    );
+  }
+  if (current.page === "smart") {
+    return (
+      <main key={`ws-${index}`} ref={scrollRef} className="workspace" aria-label={t("shell.workspace")}>
+        <SmartPlaylistPage key={`smart-${index}`} entry={current} scrollRef={scrollRef} />
       </main>
     );
   }

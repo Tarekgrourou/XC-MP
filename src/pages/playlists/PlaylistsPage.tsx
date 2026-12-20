@@ -6,6 +6,9 @@ import { actions } from "../../library/actions";
 import type { PlaylistInfo } from "../../library/collections";
 import { isPinned, usePins } from "../../library/pins";
 import { newPlaylistWith, usePlaylists } from "../../library/playlist-menu";
+import { useSmartList } from "../../library/smart";
+import { smartMenu } from "../../shell/PlaylistsList";
+import { SmartRuleEditor } from "./SmartRuleEditor";
 import { player } from "../../library/player";
 import { t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs, type Prefs } from "../../prefs/prefs";
@@ -35,7 +38,7 @@ const SORTS: { key: SortKey; label: MessageKey }[] = [
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 const byName = (a: PlaylistInfo, b: PlaylistInfo) => collator.compare(a.name, b.name);
 
-export function sortPlaylists(list: PlaylistInfo[], key: SortKey) {
+export function sortPlaylists<T extends PlaylistInfo>(list: T[], key: SortKey) {
   const out = [...list];
   if (key === "name") out.sort(byName);
   else if (key === "created") out.sort((a, b) => b.createdAt - a.createdAt || byName(a, b));
@@ -43,8 +46,17 @@ export function sortPlaylists(list: PlaylistInfo[], key: SortKey) {
   return out;
 }
 
+/** a playlist tile, or a smart playlist's (1.3 CR-27: same facts, its own page, menu and pin kind) */
+type Entry = PlaylistInfo & { smart?: boolean };
+
 export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: React.RefObject<HTMLElement | null> }) {
-  const all = usePlaylists();
+  const plain = usePlaylists();
+  const smarts = useSmartList();
+  const all = useMemo<Entry[]>(
+    () => [...plain, ...smarts.map((x): Entry => ({ id: x.id, name: x.name, tracks: x.tracks, durationSec: x.durationSec, missing: 0, createdAt: x.createdAt, updatedAt: x.updatedAt, playedAt: x.playedAt, mosaic: x.mosaic, smart: true }))],
+    [plain, smarts],
+  );
+  const [editor, setEditor] = useState(false);
   const pins = usePins();
   const prefs = usePrefs();
   const artVersion = useArtVersion();
@@ -123,7 +135,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
     virtualizer.scrollToIndex(Math.floor(j / cols), { align: "auto" });
     pendingFocus.current = j;
   };
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; p: PlaylistInfo; opener: HTMLElement } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; p: Entry; opener: HTMLElement } | null>(null);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const p = list[focus];
     const fwd = isRtl() ? "ArrowLeft" : "ArrowRight";
@@ -134,7 +146,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
     else if (e.key === "ArrowUp") move(focus - cols);
     else if (e.key === "Home") move(0);
     else if (e.key === "End") move(list.length - 1);
-    else if (e.key === "Enter" && p) navigate("playlist", { playlistId: p.id });
+    else if (e.key === "Enter" && p) openEntry(p);
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && p) {
       const el = e.target as HTMLElement;
       setCtx({ at: { rect: el.getBoundingClientRect(), align: "start" }, p, opener: el });
@@ -158,11 +170,11 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
       <div key={v.key} className="pls-row" role="row" style={{ transform: `translateY(${v.start - scrollMargin}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {list.slice(first, first + cols).map((p, c) => (
           <Tile
-            key={p.id}
+            key={`${p.smart ? "s" : "p"}${p.id}`}
             p={p}
             index={first + c}
             focused={focus === first + c}
-            pinned={isPinned(pins, "playlist", p.id)}
+            pinned={isPinned(pins, p.smart ? "smart" : "playlist", p.id)}
             now={now}
             artVersion={artVersion}
             onFocus={() => setFocus(first + c)}
@@ -179,9 +191,14 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
         title={t("playlists.title")}
         meta={all.length ? [t("playlists.meta", { n: all.length }), t("pl.count", { n: totalTracks })].join(" · ") : null}
         actions={
-          <Button variant="primary" icon="plus" disabled={!actions.available} onClick={() => void create()}>
-            {t("playlists.new")}
-          </Button>
+          <>
+            <Button variant="secondary" icon="filter" disabled={!actions.available} onClick={() => setEditor(true)}>
+              {t("sm.ed.newTitle")}
+            </Button>
+            <Button variant="primary" icon="plus" disabled={!actions.available} onClick={() => void create()}>
+              {t("playlists.new")}
+            </Button>
+          </>
         }
       />
       <CommandBar
@@ -210,13 +227,16 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
       <div ref={gridRef} className="pls-grid" role="grid" aria-label={t("playlists.grid.label")} aria-rowcount={rows} aria-colcount={cols} onKeyDown={onKey} style={{ blockSize: virtualizer.getTotalSize() }}>
         {tiles}
       </div>
-      {ctx ? <Menu entries={playlistMenu(ctx.p)} anchor={ctx.at} label={ctx.p.name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {ctx ? <Menu entries={ctx.p.smart ? smartMenu(smarts.find((x) => x.id === ctx.p.id)!) : playlistMenu(ctx.p)} anchor={ctx.at} label={ctx.p.name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
+      {editor ? <SmartRuleEditor onClose={() => setEditor(false)} /> : null}
     </div>
   );
 }
 
+const openEntry = (p: Entry) => (p.smart ? navigate("smart", { smartId: p.id }) : navigate("playlist", { playlistId: p.id }));
+
 function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
-  p: PlaylistInfo;
+  p: Entry;
   index: number;
   focused: boolean;
   pinned: boolean;
@@ -231,7 +251,7 @@ function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
   const facts = p.tracks ? [t("pl.count", { n: p.tracks }), h ? t("length.hmin", { h, m }) : t("length.min", { m })].join(" · ") : null;
   const when = p.tracks === 0 ? [t("playlists.emptyList"), t("playlists.created", { when: relative(p.createdAt, now) })].join(" · ") : p.playedAt ? t("playlists.played", { when: relative(p.playedAt, now) }) : t("playlists.never");
   const off = !player.available || p.tracks === 0;
-  const box = useBox("playlist", { open: () => navigate("playlist", { playlistId: p.id }) });
+  const box = useBox("playlist", { open: () => openEntry(p) });
   return (
     <div
       className="pls-tile"
@@ -248,14 +268,14 @@ function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
         onCtx({ x: e.clientX, y: e.clientY }, e.currentTarget);
       }}
     >
-      <BoxArt shape="tile" className="pls-cover" active={hot} playable={!off} play={() => void actions.playGroup("playlist", p.id, p.name, "play")} label={t("row.play", { title: p.name })}>
+      <BoxArt shape="tile" className="pls-cover" active={hot} playable={!off} play={() => void actions.playGroup(p.smart ? "smart" : "playlist", p.id, p.name, "play")} label={t("row.play", { title: p.name })}>
         <span className="pls-mosaic" data-kind={mosaic.length >= 4 ? "mosaic" : mosaic.length ? "single" : "icon"}>
         {mosaic.length >= 4 ? (
           mosaic.slice(0, 4).map((a) => <AlbumArt key={a} id={a} px={256} version={artVersion} />)
         ) : mosaic.length ? (
           <AlbumArt id={mosaic[0]} px={256} version={artVersion} />
         ) : (
-          <Icon name="playlists" size="xl" />
+          <Icon name={p.smart ? "filter" : "playlists"} size="xl" />
         )}
         </span>
       </BoxArt>
@@ -264,6 +284,7 @@ function Tile({ p, index, focused, pinned, now, artVersion, onFocus, onCtx }: {
           <span className="pls-name-text box-title" dir="auto" title={p.name}>
             {p.name}
           </span>
+          {p.smart ? <Icon name="filter" size="sm" className="pls-pin" label={t("sm.eyebrow")} /> : null}
           {pinned ? <Icon name="pin" size="sm" className="pls-pin" label={t("playlists.pinned")} /> : null}
         </span>
         {facts ? <span className="t-meta pls-meta">{facts}</span> : null}

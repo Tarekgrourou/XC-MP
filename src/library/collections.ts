@@ -18,6 +18,8 @@ const over: Record<FavKind, Map<number, boolean>> = { track: new Map(), album: n
 let favVersion = 0;
 let playlistsVersion = 0;
 let pinsVersion = 0;
+/** 1.3 CR-27: any smart playlist created, edited, sorted or deleted */
+let smartVersion = 0;
 /** Playlist ids whose items changed (the open playlist page re-fetches its rows). */
 let itemsChanged: { id: number; n: number } = { id: 0, n: 0 };
 const listeners = new Set<() => void>();
@@ -43,6 +45,9 @@ function start() {
         emit();
       } else if (what === "pins") {
         pinsVersion++;
+        emit();
+      } else if (what === "smart") {
+        smartVersion++;
         emit();
       }
     }),
@@ -259,7 +264,7 @@ export const usePlaylistItemsChanged = () => useSyncExternalStore(subscribe, () 
 
 export interface PinInfo {
   /** genre: 0 = No genre tag · decade: first year, -1 = Unknown year (their names are the UI's: `name` is empty) */
-  kind: "album" | "artist" | "playlist" | "genre" | "decade";
+  kind: "album" | "artist" | "playlist" | "smart" | "genre" | "decade";
   id: number;
   name: string;
   sub?: string;
@@ -272,3 +277,4 @@ export const pins = {
 };
 
 export const usePinsVersion = () => useSyncExternalStore(subscribe, () => pinsVersion);
+export const useSmartVersion = () => useSyncExternalStore(subscribe, () => smartVersion);
