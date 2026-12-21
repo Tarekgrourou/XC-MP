@@ -107,6 +107,9 @@ pub struct NamedHit {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub year: Option<i32>,
     pub count: i64,
+    /// 1.3-Q (E14 search): an artist's track count, for "Artist · n albums · n tracks"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tracks: Option<i64>,
     /// 0 name starts with the query · 1 a word starts with it · 2 contains it · 3 matched another field
     pub rank: u8,
 }
@@ -559,6 +562,8 @@ pub struct Library {
     pub(crate) favs: RwLock<crate::collections::FavSets>,
     /// writer for favorites, playlists and pins (opened on first use)
     pub(crate) writer: Mutex<Option<Connection>>,
+    /// 1.3-Q smart rules: plays and last play per track, kept until a play lands or the index is rebuilt
+    pub(crate) smart_plays: Mutex<Option<crate::smart::PlaysCache>>,
 }
 
 impl Library {
@@ -572,6 +577,7 @@ impl Library {
         Ok(Library {
             favs: RwLock::new(favs),
             writer: Mutex::new(None),
+            smart_plays: Mutex::new(None),
             db_path: db_path.to_path_buf(),
             reader: Mutex::new(db::open_reader(db_path)?),
             index: RwLock::new(None),
@@ -890,14 +896,14 @@ impl Library {
         let mut artists: Vec<NamedHit> = idx
             .artists
             .iter()
-            .filter_map(|(id, f, name, albums, tracks)| rank(f).map(|r| NamedHit { id: *id, name: name.clone(), sub: None, year: None, count: if *albums > 0 { *albums } else { *tracks }, rank: r }))
+            .filter_map(|(id, f, name, albums, tracks)| rank(f).map(|r| NamedHit { id: *id, name: name.clone(), sub: None, year: None, count: if *albums > 0 { *albums } else { *tracks }, tracks: (*albums > 0).then_some(*tracks), rank: r }))
             .collect();
         artists.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.count.cmp(&a.count)).then(a.name.len().cmp(&b.name.len())));
         artists.truncate(per_group);
         let mut albums: Vec<NamedHit> = idx
             .albums
             .iter()
-            .filter_map(|(id, f, title, aa, year, n)| rank(f).map(|r| NamedHit { id: *id, name: title.clone(), sub: aa.clone(), year: *year, count: *n, rank: r }))
+            .filter_map(|(id, f, title, aa, year, n)| rank(f).map(|r| NamedHit { id: *id, name: title.clone(), sub: aa.clone(), year: *year, count: *n, tracks: None, rank: r }))
             .collect();
         albums.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.name.len().cmp(&b.name.len())));
         albums.truncate(per_group);

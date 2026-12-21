@@ -1,17 +1,19 @@
-// Albums › Split (CR-05): album list on the start side, the current album on the end side (compact header,
-// actions, "Open album page ›", tracklist). ↑↓ move the current album, Enter plays it. Both panes scroll on their
+// Albums › Split (CR-05, 1.3 E14 split): P4 album list on the start side (track count at the end), the current
+// album on the end side: compact header (cover, title, artist, facts, Play · Open album), then the Album page's
+// Tracks section (P2 with Sort and Columns; rating and last played at width). ↑↓ move the current album, Enter plays it. Both panes scroll on their
 // own inside the visible workspace. Below panel-w-min the list drops to cover + title.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
-import { t } from "../../i18n";
+import { num, t } from "../../i18n";
 import { usePrefs } from "../../prefs/prefs";
 import { saveEntry } from "../../shell/nav";
-import { Icon } from "../../ui/Icon";
 import { createRangeStore, useQuietVirtualizer } from "../../ui/quiet-virtual";
-import { AlbumArt } from "./AlbumArt";
+import { AlbumArt, AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
-import { AlbumHeader } from "./AlbumHeader";
-import { AlbumTracklist } from "./AlbumTracklist";
+import { AlbumTracks, formatLength } from "./AlbumTracklist";
+import { Button } from "../../ui/controls";
+import { navigate } from "../../shell/nav";
+import { player } from "../../library/player";
 import { isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
 import { BoxArt, EqBars } from "../../ui/box";
 
@@ -37,14 +39,18 @@ export function AlbumSplit(p: ViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
-    const sc = scrollRef.current;
     const el = rootRef.current;
+    // opened straight into Split (bench, history), the shell's scroll ref can still be empty at mount: the effect then
+    // never ran, the height stayed 0 and the list grew to every row; the workspace is the ancestor anyway
+    const sc = scrollRef.current ?? el?.closest<HTMLElement>(".workspace") ?? null;
     if (!sc || !el) return;
     sc.scrollTop = 0;
     const fit = () => setHeight(Math.max(0, sc.clientHeight - (el.getBoundingClientRect().top - sc.getBoundingClientRect().top) - cssPx("--space-400")));
     fit();
+    // the page above can still be settling at mount (header, bar): refit when it or the workspace changes size
     const ro = new ResizeObserver(fit);
     ro.observe(sc);
+    if (el.parentElement) ro.observe(el.parentElement);
     return () => ro.disconnect();
   }, [scrollRef]);
   const listRef = useRef<HTMLDivElement>(null);
@@ -115,9 +121,12 @@ export function AlbumSplit(p: ViewProps) {
     };
   }, [currentId, p.artVersion]);
   const openPage = useCallback(() => current && p.open(current), [current, p]);
+  const detailRef = useRef<HTMLElement>(null);
 
+  // never unbounded: an unmeasured height (0) keeps the CSS minimum, or the list grows to every row and the
+  // virtualizer renders all of them
   return (
-    <div ref={rootRef} className="al-split" style={{ blockSize: height || undefined }}>
+    <div ref={rootRef} className="al-split" style={{ blockSize: height }}>
       <div
         ref={listRef}
         className="al-split-list"
@@ -172,24 +181,45 @@ export function AlbumSplit(p: ViewProps) {
                   </span>
                 ) : null}
               </span>
+              {narrow ? null : <span className="t-tech al-split-count">{num(a.tracks)}</span>}
             </div>
           );
         })}
       </div>
-      <section className="al-split-detail" role="region" aria-label={t("albums.split.label")}>
+      <section ref={detailRef} className="al-split-detail" role="region" aria-label={t("albums.split.label")}>
         {detail && detail.id === currentId ? (
           <>
-            <AlbumHeader
-              album={detail}
-              compact
-              aside={
-                <button type="button" className="al-open t-label" onClick={openPage}>
-                  {t("album.openPage")}
-                  <Icon name="chev" size="sm" className="mirror" />
-                </button>
-              }
-            />
-            <AlbumTracklist album={detail} />
+            <header className="al-sp-head">
+              <AlbumArtLive id={detail.id} px={256} className="al-sp-art" title={detail.title} />
+              <div className="al-sp-text">
+                <h2 className="t-title-2 al-sp-title" dir="auto" title={detail.title}>
+                  {detail.title}
+                </h2>
+                {detail.artist ? (
+                  <button type="button" className="al-artist t-body-strong" dir="auto" disabled={!detail.artistId} onClick={() => detail.artistId && navigate("artist", { artistId: detail.artistId })}>
+                    {detail.artist}
+                  </button>
+                ) : null}
+                <p className="t-meta al-sp-facts">
+                  {[detail.year ? String(detail.year) : null, t("album.tracks", { n: detail.tracks }), formatLength(detail.durationSec)].filter(Boolean).join(" · ")}
+                  {detail.format ? (
+                    <>
+                      {" · "}
+                      <span dir="ltr">{detail.format}</span>
+                    </>
+                  ) : null}
+                </p>
+                <div className="al-sp-actions">
+                  <Button variant="primary" icon="play" size="sm" disabled={detail.offline || !player.available} onClick={() => playAlbum(detail, "play")}>
+                    {t("album.play")}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={openPage}>
+                    {t("album.open")}
+                  </Button>
+                </div>
+              </div>
+            </header>
+            <AlbumTracks album={detail} scrollRef={detailRef} />
           </>
         ) : (
           <div className="al-preview-skeleton" aria-busy />

@@ -37,7 +37,7 @@ export function playlistMenu(p: PlaylistInfo): MenuEntry[] {
 
 /** 1.3 CR-27: a smart playlist's sidebar menu (no Rename here: the editor holds the name). */
 export function smartMenu(p: SmartInfo): MenuEntry[] {
-  const off = !player.available || p.tracks === 0;
+  const off = !player.available || (p.counted && p.tracks === 0);
   const play = (mode: "play" | "shuffle" | "next" | "queue") => void actions.playGroup("smart", p.id, p.name, mode);
   return [
     { id: "play", label: t("album.play"), icon: "play", disabled: off, onSelect: () => play("play") },
@@ -126,7 +126,7 @@ export function PlaylistsList() {
         data-drop={item.smart ? undefined : `playlist:${p.id}`}
         tabIndex={i === Math.min(focus, list.length - 1) ? 0 : -1}
         aria-current={here ? "page" : undefined}
-        aria-label={joinList([p.name, t("pl.count", { n: p.tracks })])}
+        aria-label={"counted" in p && !p.counted ? p.name : joinList([p.name, t("pl.count", { n: p.tracks })])}
         onFocus={() => setFocus(i)}
         onClick={() => (item.smart ? navigate("smart", { smartId: p.id }) : navigate("playlist", { playlistId: p.id }))}
         onContextMenu={(e) => {
@@ -137,7 +137,7 @@ export function PlaylistsList() {
       >
         <Icon name={item.smart ? "filter" : "playlists"} size="md" />
         <span className="nav-label t-body meta" dir="auto">{p.name}</span>
-        <span className="tree-count t-tech">{num(p.tracks)}</span>
+        <span className="tree-count t-tech">{"counted" in p && !p.counted ? "" : num(p.tracks)}</span>
       </button>,
     );
   }

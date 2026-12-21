@@ -31,6 +31,8 @@ export type MostPlayedPeriod = Extract<HabitsPeriod, "all" | "year" | "days30">;
 export const lists = {
   mostPlayed: (period: MostPlayedPeriod) => invoke<MostPlayed>("most_played", { period, tzMin: tzMin() }),
   recentlyAdded: () => invoke<RecentlyAdded>("recently_added", { tzMin: tzMin() }),
+  /** 1.3-Q Queue › History: the last 50 plays still in the library, newest first, back-to-back repeats once */
+  playHistory: () => invoke<TrackRow[]>("play_history"),
 };
 
 /** Counts every play the player records (the `play-recorded` event): pages that show plays refresh on it. */
@@ -56,4 +58,32 @@ export function usePlayRecorded(): number {
     return () => void listeners.delete(l);
   }, []);
   return n;
+}
+
+/** Queue › History while it is open: read on open, after each recorded play and after library changes. */
+export function usePlayHistory(open: boolean): TrackRow[] | null {
+  const played = usePlayRecorded();
+  const [rows, setRows] = useState<TrackRow[] | null>(null);
+  const [lib, setLib] = useState(0);
+  useEffect(() => {
+    if (!open || !("__TAURI_INTERNALS__" in window)) return;
+    let off: (() => void) | undefined;
+    let gone = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen("library-changed", () => setLib((n) => n + 1)).then((u) => (gone ? u() : (off = u))),
+    );
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [open]);
+  useEffect(() => {
+    if (!open || !("__TAURI_INTERNALS__" in window)) return;
+    let live = true;
+    void lists.playHistory().then((r) => live && setRows(r), () => live && setRows([]));
+    return () => {
+      live = false;
+    };
+  }, [open, played, lib]);
+  return rows;
 }

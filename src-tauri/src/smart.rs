@@ -9,6 +9,7 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 type R<T> = rusqlite::Result<T>;
 const DAY_MS: i64 = 86_400_000;
@@ -103,6 +104,8 @@ pub struct SmartInfo {
     pub created_at: i64,
     pub updated_at: i64,
     pub played_at: Option<i64>,
+    /// false in the names-only list (1.3-Q): tracks, length and mosaic are not counted yet
+    pub counted: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -113,25 +116,44 @@ pub struct SmartCount {
 }
 
 /// What the rules need beyond the index, read once per evaluation.
+/// Plays and last play per track for the play rules. Rebuilt when a play is added (the newest rowid moves) or the
+/// index is rebuilt (scans and repairs can move plays to another track id). One GROUP BY over every play costs
+/// ~50 ms at 300k plays; the cache makes the second smart playlist, and every recount after, free.
+pub struct PlaysCache {
+    key: (i64, usize),
+    plays: Arc<HashMap<i64, (u32, i64)>>,
+}
+
 struct Extra {
     loved: HashSet<i64>,
     /// track id → (plays, last play ms)
-    plays: HashMap<i64, (u32, i64)>,
+    plays: Arc<HashMap<i64, (u32, i64)>>,
     /// per Artist rule (by rule position): tracks crediting that artist
     credits: HashMap<usize, HashSet<i64>>,
 }
 
 impl Library {
-    fn extra(&self, rules: &[Rule]) -> R<Extra> {
+    fn extra(&self, idx: &Arc<Index>, rules: &[Rule]) -> R<Extra> {
         let c = self.reader();
         let uses = |f: Field| rules.iter().any(|r| r.field == f);
         let loved = if uses(Field::Loved) { c.prepare_cached("SELECT track_id FROM favorites")?.query_map([], |r| r.get(0))?.collect::<R<_>>()? } else { HashSet::new() };
         let plays = if uses(Field::Plays) || uses(Field::LastPlayed) {
-            c.prepare_cached("SELECT track_id, COUNT(*), MAX(played_at) FROM play_events GROUP BY track_id")?
-                .query_map([], |r| Ok((r.get::<_, i64>(0)?, (r.get::<_, i64>(1)? as u32, r.get::<_, i64>(2)?))))?
-                .collect::<R<_>>()?
+            let key = (c.query_row("SELECT IFNULL(MAX(rowid), 0) FROM play_events", [], |r| r.get::<_, i64>(0))?, Arc::as_ptr(idx) as usize);
+            let mut cache = self.smart_plays.lock().unwrap();
+            match cache.as_ref() {
+                Some(p) if p.key == key => p.plays.clone(),
+                _ => {
+                    let plays: Arc<HashMap<i64, (u32, i64)>> = Arc::new(
+                        c.prepare_cached("SELECT track_id, COUNT(*), MAX(played_at) FROM play_events GROUP BY track_id")?
+                            .query_map([], |r| Ok((r.get::<_, i64>(0)?, (r.get::<_, i64>(1)? as u32, r.get::<_, i64>(2)?))))?
+                            .collect::<R<_>>()?,
+                    );
+                    *cache = Some(PlaysCache { key, plays: plays.clone() });
+                    plays
+                }
+            }
         } else {
-            HashMap::new()
+            Arc::new(HashMap::new())
         };
         let mut credits = HashMap::new();
         for (k, r) in rules.iter().enumerate() {
@@ -144,11 +166,11 @@ impl Library {
     }
 
     /// Index positions of the tracks that match, in index order. No rules: nothing matches.
-    fn matching(&self, idx: &Index, match_any: bool, rules: &[Rule], tz_min: i32) -> R<Vec<u32>> {
+    fn matching(&self, idx: &Arc<Index>, match_any: bool, rules: &[Rule], tz_min: i32) -> R<Vec<u32>> {
         if rules.is_empty() {
             return Ok(vec![]);
         }
-        let ex = self.extra(rules)?;
+        let ex = self.extra(idx, rules)?;
         let now = now_ms();
         let year_start = crate::lists::year_start(now, tz_min);
         let secs2000 = |ms: i64| (ms / 1000 - EPOCH_2000).max(0) as u32;
@@ -276,7 +298,21 @@ impl Library {
             }
         }
         let labels = self.labels(&rules)?;
-        Ok(Some(SmartInfo { id, name, match_any, rules, labels, sort, tracks: ids.len() as u32, duration_sec: ms as f64 / 1000.0, mosaic, created_at, updated_at, played_at }))
+        Ok(Some(SmartInfo { id, name, match_any, rules, labels, sort, tracks: ids.len() as u32, duration_sec: ms as f64 / 1000.0, mosaic, created_at, updated_at, played_at, counted: true }))
+    }
+
+    /// 1.3-Q: names and dates only, no rule is run (the Playlists page and sidebar draw their rows from this first).
+    pub fn smart_names(&self) -> R<Vec<SmartInfo>> {
+        let ids: Vec<i64> = self.reader().prepare_cached("SELECT id FROM smart_playlists WHERE deleted_at IS NULL")?.query_map([], |r| r.get(0))?.collect::<R<_>>()?;
+        let mut out = Vec::with_capacity(ids.len());
+        for id in ids {
+            if let Some((name, match_any, rules, sort, created_at, updated_at, played_at)) = self.smart_row(id)? {
+                let labels = vec![None; rules.len()];
+                out.push(SmartInfo { id, name, match_any, rules, labels, sort, tracks: 0, duration_sec: 0.0, mosaic: vec![], created_at, updated_at, played_at, counted: false });
+            }
+        }
+        out.sort_by_cached_key(|p| (crate::identity::fold(&p.name), p.id));
+        Ok(out)
     }
 
     /// Sidebar and Playlists page, by name.
@@ -433,6 +469,11 @@ mod tests {
         assert_eq!(ids(&lib, false, &two), Vec::<i64>::new());
         assert_eq!(ids(&lib, true, &two), [1, 2, 3, 4, 5]);
         assert!(ids(&lib, false, &[]).is_empty());
+        // 1.3-Q: the plays cache follows a new play (track 1 had none)
+        let c = crate::db::open(&dir.join("library.db")).unwrap();
+        c.execute("INSERT INTO play_events(track_id, played_at) VALUES (1, ?1)", params![now_ms()]).unwrap();
+        drop(c);
+        assert_eq!(ids(&lib, false, &[rule(Field::Plays, Op::Never, None)]), [3, 5, 6], "a new play moves track 1 out of Never played");
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -488,6 +529,26 @@ mod tests {
                 ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
                 println!("{label} · sort {key:?}: median {:.2} ms, max {:.2} ms ({n} tracks)", ms[2], ms[4]);
             }
+        }
+        // 1.3-Q All playlists: the five rule sets above, stored, plus three more (eight smart playlists)
+        let extra: Vec<(&str, bool, Vec<Rule>)> = vec![
+            ("rated", false, vec![rule(Field::Rating, Op::AtLeast, Some(1))]),
+            ("lossy, short", false, vec![rule(Field::Format, Op::Lossy, None), rule(Field::Length, Op::Shorter, Some(3))]),
+            ("added in 30 days", false, vec![rule(Field::Added, Op::Within, Some(30))]),
+        ];
+        for (label, any, rules) in sets.iter().chain(extra.iter()) {
+            lib.smart_create(label, *any, rules, SortSpec { key: SortKey::Added, dir: -1 }).unwrap();
+        }
+        for (label, f) in [("smart_names (8)", &(|| lib.smart_names().unwrap().len()) as &dyn Fn() -> usize), ("smart_list (8, counted)", &|| lib.smart_list(0).unwrap().len())] {
+            let mut ms = Vec::new();
+            let mut n = 0;
+            for _ in 0..5 {
+                let t = std::time::Instant::now();
+                n = f();
+                ms.push(t.elapsed().as_secs_f64() * 1e3);
+            }
+            ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            println!("{label}: median {:.2} ms, max {:.2} ms ({n})", ms[2], ms[4]);
         }
     }
 }

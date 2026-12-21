@@ -18,6 +18,28 @@
 ### Change requests (open)
 - **CR-01 App icon (logged 2026-12-03).** The frozen v1.0 package has no app icon, so the Windows installer, taskbar and Start menu use a plain placeholder: `src-tauri/icons/placeholder.svg`, the disc from the sprite on a flat square, ink on the light surface. Tarek is making the real icon. To swap it in, save a 1024 × 1024 PNG as `src-tauri/icons/source.png` and run `npm run icons`, which regenerates every size. The design package should add the icon in v1.1.
 
+## 1.3.0-rc.1 · 2026-12-21
+
+Design freeze 1.3 (`docs/design/v1.3/`, CR-22 to CR-32). Built in stages 1.3-L, D, A, F, P, H, R, S and Q, merged into `main` as [#17](https://github.com/Tarekgrourou/XC-MP/pull/17) to [#25](https://github.com/Tarekgrourou/XC-MP/pull/25) plus the 1.3-Q sweep. Manual checks: `docs/verification/1.3/checklist.md`. The first start migrates the database to v11 (back up `%APPDATA%\com.xcmp.desktop` first).
+
+**New**
+- **One list system (CR-22).** Every list is one of five patterns: table, tracklist, artwork list, entity list or ranked list. Rows sit inset with no separators, ♥ · plays · time keep fixed slots, columns appear as the list widens, and density changes row height only.
+- **Detail pages (CR-23 to CR-25).** Album, Artist and Playlist pages share one band (art, type label, title, facts, actions) with stacked sections, and a compact bar with cover, title and Play pins when the band scrolls away. Album pages add Other versions (deluxe, remaster, live…) and a read-only Files table with tag warnings and Show in Explorer.
+- **Playlist pages (CR-26).** Tracks with Album, Added, ♥, Plays and Time; filter and order on the heading (Custom order is now Playlist order); Stats cards; an empty playlist shows "No tracks yet".
+- **Smart playlists (CR-27).** Build a playlist from rules (genre, artist, format, added, year, rating, loved, plays, last played), match all or any, with a live count. Results update as the library, ratings and plays change. They sit in All playlists, Ctrl K and Pinned.
+- **Favorites redesign (CR-28).** A plain header with From · Shuffle · Play favorites; Overview, Loved & rated and Habits (period switch in the bar, square heatmap, greyscale ranks).
+- **Most played and Recently added (CR-29),** each a page of its own; **Home › Recently played (CR-32)** beside Heavy rotation.
+- **Removed from library (CR-30, option A).** One page lists the files you removed, with Restore and Restore all. Nothing is deleted from disk. It replaces the Excluded files dialog.
+- **Sweep to the list system (1.3-Q).** Queue panel (Now playing card, "Then from" line, History from your last 50 plays), album peek (one-line header, 3 columns), Albums List (Format and Plays columns, hi-res badge filled) and Split (track counts, the Album page's Tracks section), All playlists as a table with 32 px mosaics, and the Ctrl K palette (two-line rows, Songs group, kind or time at the end).
+
+**Fixed**
+- The album peek no longer has the next row of covers drawn over it when it grows (album loaded, window resized).
+- Albums › Split, opened straight into Split, rendered every album on a large library (9,257 rows at 100k); its list is bounded again.
+- Smart playlist counts no longer hold up All playlists or the sidebar: names show at once, counts follow.
+
+**Not in 1.3**
+- Folder page (CR-31): Later. "Fix tags" on Album › Files: hidden until a tag editor exists.
+
 ## 1.2.0-rc.1 · 2026-12-16
 
 Design freeze 1.2 (`docs/design/v1.2/`, CR-18 to CR-21). Merged into `dev-1.2` as [#7](https://github.com/Tarekgrourou/XC-MP/pull/7), [#8](https://github.com/Tarekgrourou/XC-MP/pull/8), [#9](https://github.com/Tarekgrourou/XC-MP/pull/9) and [#11](https://github.com/Tarekgrourou/XC-MP/pull/11). Manual checks: `docs/verification/1.2/checklist.md`.

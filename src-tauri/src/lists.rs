@@ -149,6 +149,32 @@ impl Library {
     }
 }
 
+/// 1.3-Q Queue › History: the last `n` plays, newest first. Plays of tracks that left the library (removed, or sent
+/// to the Recycle Bin, which also drops the row) are skipped by the join; a track played twice in a row shows once,
+/// while real repeats further apart stay. Walks the played_at index and stops at `n` rows.
+impl Library {
+    pub fn play_history(&self, n: usize) -> rusqlite::Result<Vec<Row>> {
+        let mut ids: Vec<i64> = Vec::with_capacity(n);
+        {
+            let c = self.reader.lock().unwrap();
+            let mut st = c.prepare_cached("SELECT p.track_id FROM play_events p INDEXED BY play_events_time JOIN tracks t ON t.id = p.track_id ORDER BY p.played_at DESC")?;
+            let mut rows = st.query([])?;
+            while let Some(r) = rows.next()? {
+                let id: i64 = r.get(0)?;
+                if ids.last() == Some(&id) {
+                    continue;
+                }
+                ids.push(id);
+                if ids.len() >= n {
+                    break;
+                }
+            }
+        }
+        let by: HashMap<i64, Row> = self.rows_by_ids(&ids)?.into_iter().map(|r| (r.id, r)).collect();
+        Ok(ids.iter().filter_map(|id| by.get(id).cloned()).collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,6 +224,17 @@ mod tests {
         let lib = Library::open(&db).unwrap();
         lib.rebuild().unwrap();
         (dir, lib)
+    }
+
+    #[test]
+    fn play_history_skips_removed_and_collapses_back_to_back() {
+        let (_d, lib) = lib();
+        let ids: Vec<i64> = lib.play_history(50).unwrap().iter().map(|r| r.id).collect();
+        assert!(!ids.contains(&99), "track 99 left the library: {ids:?}");
+        assert!(ids.windows(2).all(|w| w[0] != w[1]), "no track twice in a row: {ids:?}");
+        assert_eq!(ids.iter().filter(|&&i| i == 3).count(), 2, "a real repeat stays, the back-to-back pair (400, 401 days) shows once: {ids:?}");
+        assert_eq!(&ids[ids.len() - 2..], &[2, 3]);
+        assert_eq!(lib.play_history(2).unwrap().len(), 2);
     }
 
     #[test]
@@ -266,5 +303,6 @@ mod tests {
             format!("{} · {} · {}", r.today.len(), r.week.len(), r.earlier.len())
         });
         time("home (with recent)", &|| format!("{}", lib.home(0).unwrap().recent.len()));
+        time("play_history(50)", &|| format!("{}", lib.play_history(50).unwrap().len()));
     }
 }

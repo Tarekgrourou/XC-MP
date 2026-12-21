@@ -240,15 +240,18 @@
   border-block-start: var(--border-1) solid var(--border-subtle);
   outline: none;
 }
-.tl[data-two] {
+.tl[data-cols="2"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tl[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .tl-col {
   min-inline-size: 0;
 }
 .tl-row {
   display: grid;
-  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--control-xs) var(--col-time-w);
+  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--control-xs) var(--col-plays-w) var(--col-time-w);
   align-items: center;
   column-gap: var(--space-300);
   min-block-size: var(--row-track);
@@ -258,7 +261,11 @@
   cursor: default;
 }
 .tl[data-mixed] .tl-row {
-  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--col-format-w) var(--control-xs) var(--col-time-w);
+  grid-template-columns: var(--control-sm) minmax(0, 1fr) var(--col-format-w) var(--control-xs) var(--col-plays-w) var(--col-time-w);
+}
+.tl-plays {
+  text-align: end;
+  color: var(--text-muted);
 }
 /* XC-Favorite inline: off is hidden until the row is hovered or focused (space stays reserved: no shift). */
 .tl-fav {
@@ -511,7 +518,16 @@
 .al-list-row .tm-more:focus-visible {
   opacity: 1;
 }
-.al-list-row[data-playing] .t-body-strong {
+/* E14 P4: the first heading sits over the title, past the 32 px art */
+.al-list .tm-head > .tm-hcell:first-child,
+.pls-table .tm-head > .tm-hcell:first-child {
+  padding-inline-start: calc(var(--art-xs) + var(--space-200));
+}
+/* E14 split header: the artist reads as ink; accent stays for playback, selection and focus (D-01) */
+.al-sp-head .al-artist {
+  color: var(--text-primary);
+}
+.al-list-row[data-playing] .box-title {
   color: var(--state-playing);
 }
 
@@ -584,6 +600,43 @@
 .al-split-meta {
   color: var(--text-secondary);
 }
+.al-split-count {
+  flex: none;
+  color: var(--text-muted);
+}
+.al-sp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-500);
+}
+.al-sp-art {
+  flex: none;
+  inline-size: var(--art-card-sm);
+  block-size: var(--art-card-sm);
+}
+.al-sp-text {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-100);
+}
+.al-sp-title {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.al-sp-facts {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.al-sp-actions {
+  display: flex;
+  gap: var(--space-200);
+  margin-block-start: var(--space-200);
+}
 .al-split-row[data-playing] .al-split-title,
 .al-split-mark {
   color: var(--state-playing);
@@ -639,6 +692,37 @@
     scale: 0.98;
   }
 }
+.al-peek-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-400);
+}
+/* E14 peek cover 64: no art token at 64, so two art.xs steps (Tarek, 2026-12-21) */
+.al-peek-art {
+  flex: none;
+  inline-size: calc(var(--art-xs) * 2);
+  block-size: calc(var(--art-xs) * 2);
+}
+.al-peek-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+.al-peek-title,
+.al-peek-facts {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.al-peek-facts {
+  color: var(--text-secondary);
+}
+.al-peek-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+}
 .al-preview-skeleton {
   block-size: var(--album-art-compact);
 }
@@ -650,6 +734,10 @@
   padding-inline: var(--space-200);
   border-radius: var(--radius-md);
   color: var(--text-link);
+}
+/* E14 peek: Open album reads as a quiet ink action next to the ink Play */
+.al-peek-actions .al-open {
+  color: var(--text-secondary);
 }
 .al-open:hover {
   background: var(--surface-hover);
@@ -832,4 +920,7 @@
 .af-note-hint {
   flex: 1;
   color: var(--text-muted);
+}
+.al-preview .tl {
+  border-block-start: none;
 }

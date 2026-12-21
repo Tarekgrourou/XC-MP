@@ -37,42 +37,38 @@
 .pl-desc {
   color: var(--text-primary);
 }
-/* ---------- Playlists page (CR-06) ---------- */
-.pls-grid {
+/* ---------- All playlists (CR-06; 1.3 E14 pls, P4 table) ---------- */
+.pls-table {
+  --tm-cols: minmax(var(--col-title-min), 1fr) var(--col-plays-w) var(--col-added-w) minmax(var(--col-format-w), 0.5fr) var(--control-sm);
+}
+.pls-body {
   position: relative;
   overflow-anchor: none;
-  outline: none;
 }
 .pls-row {
-  position: absolute;
-  contain: layout style;
-  inset-block-start: 0;
-  inset-inline: 0;
-  display: grid;
-  column-gap: var(--space-300);
-  align-items: start;
+  block-size: var(--tl-h-p4);
+  outline: none;
 }
-.pls-tile {
+.pls-row:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+.pls-cell {
   min-inline-size: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-050);
-  border-radius: var(--radius-md);
-  outline: none;
-  cursor: default;
+  align-items: center;
+  white-space: nowrap;
 }
-.pls-tile:focus-visible {
-  outline: var(--border-2) solid var(--focus-ring);
-  outline-offset: var(--border-2);
+.pls-name {
+  gap: var(--space-200);
 }
-.pls-cover {
-  position: relative;
-  aspect-ratio: 1;
-  margin-block-end: var(--space-100);
-  border-radius: var(--art-radius);
+.pls-art {
+  flex: none;
+  inline-size: var(--art-xs);
+  block-size: var(--art-xs);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface-raised);
-  box-shadow: var(--elev-art);
   color: var(--text-muted);
 }
 .pls-mosaic {
@@ -89,28 +85,29 @@
 .pls-mosaic[data-kind="single"] {
   place-items: stretch;
 }
-.pls-cover .xc-art {
+.pls-art .xc-art {
   border-radius: 0;
   box-shadow: none;
 }
-.pls-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-100);
+.pls-text {
   min-inline-size: 0;
 }
-.pls-name-text,
-.pls-meta {
+.pls-name-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pls-pin {
+.pls-mark {
   flex: none;
   color: var(--text-muted);
 }
-.pls-meta {
-  color: var(--text-secondary);
+.pls-row .tm-more {
+  opacity: 0;
+}
+.pls-row:hover .tm-more,
+.pls-row[data-focused] .tm-more,
+.pls-row .tm-more:focus-visible {
+  opacity: 1;
 }
 
 /* ---------- 1.1 playlist page (CR-09, G4 06–07) ---------- */

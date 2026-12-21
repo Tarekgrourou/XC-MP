@@ -16,7 +16,8 @@ import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
 import { player, usePlayer, usePosition, useQueue } from "../library/player";
 import type { TrackRow } from "../library/types";
-import { BoxArt, BoxText } from "../ui/box";
+import { BoxArt, BoxText, EqBars } from "../ui/box";
+import { usePlayHistory } from "../library/lists";
 import {
   CONTEXT_NAME,
   FROM_CONTEXT,
@@ -67,7 +68,6 @@ function QueueRow({ track, position, of, from }: { track: MockTrack; position: n
     : tr("q.posUpNext", { title: track.title, i: position, n: of ?? 0 });
   return (
     <li className="queue-row" aria-label={label}>
-      <Icon name="grip" size="md" className="queue-grip" />
       <ArtPlaceholder size="xs" />
       <div className="queue-text">
         <span className="t-body meta" dir="auto">{track.title}</span>
@@ -148,14 +148,14 @@ function LiveNowPlaying() {
     );
   }
   return (
-    <div className="np-card" aria-live="polite">
+    <div className="np-card" data-live aria-live="polite">
       <Thumb artId={artIdOf(p.track)} size="sm" />
       <div className="np-text">
         <span className="t-heading np-title meta" dir="auto">{p.track.title}</span>
-        {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{p.track.artist}</span> : null}
+        {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{[p.track.artist, p.track.album].filter(Boolean).join(" · ")}</span> : null}
         <span className="t-meta np-state">
-          <Icon name={p.state === "playing" ? "play" : "pause"} size="xs" />
-          {tr(p.state === "playing" ? "np.playing" : "np.paused")} · <span dir="ltr">{formatTime(pos / 1000)} / {formatTime(p.durationMs / 1000)}</span>
+          <EqBars paused={p.state !== "playing"} />
+          <span dir="ltr">{formatTime(pos / 1000)} / {formatTime(p.durationMs / 1000)}</span>
         </span>
       </div>
     </div>
@@ -184,7 +184,6 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
       onDoubleClick={playable ? play : undefined}
       aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}
     >
-      <Icon name="grip" size="md" className="queue-grip" />
       <BoxArt shape="cover" className="queue-art" active={hot} playable={playable} play={play} label={tr("row.play", { title: track.title })}>
         <Thumb artId={artIdOf(track)} size="xs" />
       </BoxArt>
@@ -192,8 +191,13 @@ function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, 
         <span className="t-body meta box-title" dir="auto">{track.title}</span>
         {track.artist ? <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span> : null}
       </BoxText>
-      {onRemove ? <IconButton icon="close" label={tr("q.removeItem", { title: track.title })} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} /> : null}
       <span className="t-tech queue-time" dir="ltr">{track.durationSec > 0 ? formatTime(track.durationSec) : ""}</span>
+      {onRemove ? (
+        <span className="queue-tools">
+          <IconButton icon="close" label={tr("q.removeItem", { title: track.title })} size="xs" className="queue-remove" tabIndex={-1} onClick={onRemove} />
+          <Icon name="grip" size="sm" className="queue-grip" />
+        </span>
+      ) : null}
     </li>
   );
 }
@@ -304,11 +308,13 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
 function LiveQueueTab() {
   const q = useQueue();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const history = usePlayHistory(historyOpen);
   const total = (q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0);
   const mins = Math.round([...(q?.upNext ?? []), ...(q?.contextUpcoming ?? [])].reduce((s, t) => s + t.durationSec, 0) / 60);
   return (
     <>
       <div className="rp-scroll" data-drop="queue">
+        <h3 className="t-caption q-caption q-now">{tr("q.nowPlaying")}</h3>
         <LiveNowPlaying />
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
@@ -325,12 +331,8 @@ function LiveQueueTab() {
           <section className="q-section" aria-labelledby="q-from">
             <div className="q-head">
               <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
-              <span className="t-tech q-count">{num(q.contextRemaining)}</span>
+              <span className="t-meta q-from-name meta" dir="auto">{q.contextName}</span>
             </div>
-            <p className="t-meta q-note q-context">
-              <Icon name="disc" size="sm" />
-              <span dir="auto">{q.contextName}</span>
-            </p>
             <ol className="q-list">
               {q.contextUpcoming.map((t, i) => (
                 <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} />
@@ -345,13 +347,13 @@ function LiveQueueTab() {
           <button type="button" className="q-head q-toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
             <Icon name={historyOpen ? "down" : "chev"} size="xs" className={historyOpen ? undefined : "mirror"} />
             <span className="t-caption q-caption">{tr("q.history")}</span>
-            <span className="t-tech q-count">{num(q?.history.length ?? 0)}</span>
+            {history ? <span className="t-tech q-count">{num(history.length)}</span> : null}
           </button>
           {historyOpen ? (
-            q && q.history.length ? (
+            history === null ? null : history.length ? (
               <ol className="q-list">
-                {q.history.map((t, i) => (
-                  <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.played", { title: t.title })} />
+                {history.map((t, i) => (
+                  <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.played", { title: t.title })} play={() => void player.playIds(history.map((h) => h.id), i, tr("q.history"))} />
                 ))}
               </ol>
             ) : (

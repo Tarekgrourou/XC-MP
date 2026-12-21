@@ -128,6 +128,7 @@
   inline-size: 100%;
   block-size: 100%;
 }
+.sp-art[data-shape="circle"],
 .sp-art[data-round] {
   border-radius: var(--radius-full);
 }
@@ -156,9 +157,28 @@
   text-decoration: underline;
   text-underline-offset: var(--space-050);
 }
-.sp-hints {
+.sp-trail {
   flex: none;
   color: var(--text-muted);
+}
+.sp-initials {
+  color: var(--text-secondary);
+}
+.sp-trail-sel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-200);
+}
+/* E14: the Enter key on the selected row, the XC-Badge ring */
+.sp-kbd {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--icon-md);
+  padding-inline: var(--space-100);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
+  color: var(--text-secondary);
+  font-family: inherit;
 }
 .sp-opt[data-kind="all"] .sp-label {
   color: var(--text-link);
