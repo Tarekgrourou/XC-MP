@@ -12,6 +12,8 @@ import { BoxArt } from "../ui/box";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
 import { navigate } from "./nav";
+import { formatTime } from "../mock/library";
+import { initials } from "../pages/artists/ArtistAvatar";
 import { usePlaylists } from "../library/playlist-menu";
 import { useSmartList } from "../library/smart";
 import "./search.css";
@@ -299,25 +301,33 @@ function Palette({ initial }: { initial: string }) {
 }
 
 function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item: Item; query: string; selected: boolean; onHover: () => void; onOpen: (play: boolean) => void }) {
+  // E14 search (P3 songs, P4 entities): two lines, then the kind (or a song's time) at the trailing edge
   let icon: IconName;
   let label: string;
   let sub: string;
+  let trail = "";
+  let trailLtr = false;
   if (item.kind === "track") {
     icon = "note";
     label = item.row.title;
-    sub = [t("search.kind.track"), item.row.artist, item.row.album].filter(Boolean).join(" · ");
+    sub = [item.row.artist, item.row.album].filter(Boolean).join(" · ");
+    trail = item.row.durationSec > 0 ? formatTime(item.row.durationSec) : "";
+    trailLtr = true;
   } else if (item.kind === "album") {
     icon = "disc";
     label = item.hit.name;
-    sub = item.hit.sub ? t("search.album.meta", { artist: item.hit.sub }) : t("search.kind.album");
+    sub = [item.hit.sub, item.hit.year ? String(item.hit.year) : null].filter(Boolean).join(" · ");
+    trail = t("search.kind.album");
   } else if (item.kind === "list") {
     icon = item.smart ? "filter" : "playlists";
     label = item.name;
-    sub = [t(item.smart ? "sm.eyebrow" : "search.kind.playlist"), t("pl.count", { n: item.tracks })].join(" · ");
+    sub = t("pl.count", { n: item.tracks });
+    trail = t(item.smart ? "sm.eyebrow" : "search.kind.playlist");
   } else if (item.kind === "artist") {
     icon = "user";
     label = item.hit.name;
     sub = t("search.artist.meta", { n: item.hit.count });
+    trail = t("search.kind.artist");
   } else {
     icon = "list";
     label = t("search.seeAll", { n: item.n });
@@ -343,6 +353,10 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
           <AlbumArtLive id={item.mosaic[0]} px={256} />
         ) : item.kind === "track" && item.row.albumId ? (
           <AlbumArtLive id={item.row.albumId} px={256} />
+        ) : item.kind === "artist" ? (
+          <span className="sp-initials t-label" aria-hidden>
+            {initials(item.hit.name)}
+          </span>
         ) : (
           <Icon name={icon} size="md" />
         )}
@@ -354,6 +368,10 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
       {selected && playable ? (
         <span className="sp-hints t-meta" dir="ltr">
           {t("search.hint.open")} · {t("search.hint.play")}
+        </span>
+      ) : trail ? (
+        <span className={`sp-trail ${trailLtr ? "t-tech" : "t-meta"}`} dir={trailLtr ? "ltr" : undefined}>
+          {trail}
         </span>
       ) : null}
     </div>

@@ -167,7 +167,7 @@ export const en = {
   "search.albums": "Albums",
   "search.playlists": "Playlists",
   "search.kind.playlist": "Playlist",
-  "search.tracks": "Tracks",
+  "search.tracks": "Songs",
   "search.seeAll": { one: "See all {n} in All Music", other: "See all {n} in All Music" },
   "search.kind.artist": "Artist",
   "search.kind.album": "Album",
