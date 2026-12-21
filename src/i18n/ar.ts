@@ -1211,7 +1211,7 @@ export const ar: Catalogue = {
   "albums.mark.playing": "قيد التشغيل",
   "albums.mark.inQueue": "في قائمة الانتظار",
   "albums.col.album": "الألبوم",
-  "albums.col.artist": "فنان الألبوم",
+  "albums.col.artist": "الفنان",
   "albums.col.year": "السنة",
   "albums.col.format": "الصيغة",
   "albums.col.tracks": "الأغاني",

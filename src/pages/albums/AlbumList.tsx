@@ -1,5 +1,5 @@
-// Albums › List (CR-05): cover + Album, Album artist, Year, Format (plain text, empty when unknown), Tracks, Time.
-// The Columns menu adds Plays, Added, Genre, Source. Headers sort the shared album view. Virtualized on the
+// Albums › List (CR-05, 1.3 E14 alist, P4): cover + Album, Album artist, Year, Tracks, Length, Format (badge, none
+// when unknown), Plays. The Columns menu adds Added, Genre, Source. Headers sort the shared album view. Virtualized on the
 // workspace scroller like the Grid; A–Z / decade rail. Click selects, double click or Enter opens the album page.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import type { AlbumRow, AlbumSortKey } from "../../library/albums";
@@ -22,8 +22,7 @@ import "../all-music.css";
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 type Extra = Prefs["albumsListCols"][number];
-const EXTRAS: { key: Extra; label: MessageKey }[] = [
-  { key: "plays", label: "albums.col.plays" },
+const EXTRAS: { key: Exclude<Extra, "plays">; label: MessageKey }[] = [
   { key: "added", label: "albums.col.added" },
   { key: "genre", label: "albums.col.genre" },
   { key: "source", label: "albums.col.source" },
@@ -55,17 +54,18 @@ export function AlbumList(p: ViewProps) {
       { key: "album", label: "albums.col.album", width: "minmax(var(--col-title-min), 2fr)", sort: "title", cell: (a) => <AlbumCell a={a} version={p.artVersion} /> },
       { key: "artist", label: "albums.col.artist", width: "minmax(var(--col-artist-min), 1.2fr)", sort: "artist", cell: (a) => <span className="tm-text tm-sub" dir="auto">{a.artist ?? ""}</span> },
       { key: "year", label: "albums.col.year", width: "var(--col-year-w)", sort: "year", align: "end", cell: (a) => (a.year ? <span className="tm-sub">{a.year}</span> : null) },
-      { key: "format", label: "albums.col.format", width: "var(--col-format-w)", cell: (a) => <span className="tm-text tm-sub" dir="ltr">{a.format ?? ""}</span> },
       { key: "tracks", label: "albums.col.tracks", width: "var(--col-plays-w)", align: "end", cell: (a) => <span className="tm-sub">{num(a.tracks)}</span> },
       { key: "time", label: "albums.col.time", width: "var(--col-format-min)", align: "end", cell: (a) => <span className="tm-sub" dir="ltr">{formatLength(a.durationSec)}</span> },
+      { key: "format", label: "albums.col.format", width: "var(--col-format-w)", cell: (a) => (a.format ? <span className="tm-badge t-badge" dir="ltr">{a.format}</span> : null) },
+      { key: "plays", label: "albums.col.plays", width: "var(--col-plays-w)", sort: "plays", align: "end", cell: (a) => <span className="tm-sub">{a.plays ? num(a.plays) : ""}</span> },
     ];
-    const extra: Record<Extra, Col> = {
-      plays: { key: "plays", label: "albums.col.plays", width: "var(--col-plays-w)", sort: "plays", align: "end", cell: (a) => <span className="tm-sub">{num(a.plays)}</span> },
+    const extra: Record<Exclude<Extra, "plays">, Col> = {
       added: { key: "added", label: "albums.col.added", width: "var(--col-added-w)", sort: "added", align: "end", cell: (a) => (a.added ? <span className="tm-sub">{formatDate(a.added)}</span> : null) },
       genre: { key: "genre", label: "albums.col.genre", width: "var(--col-genre-w)", cell: (a) => <span className="tm-text tm-sub" dir="auto">{a.genre ?? ""}</span> },
       source: { key: "source", label: "albums.col.source", width: "minmax(var(--col-path-min), 1fr)", cell: (a) => <span className="tm-text tm-sub" dir="auto">{sourceName(a.sourceId)}</span> },
     };
-    return [...base, ...prefs.albumsListCols.map((k) => extra[k])];
+    // Plays is a base column since 1.3 (E14); a saved "plays" extra from 1.1 is skipped
+    return [...base, ...prefs.albumsListCols.filter((k): k is Exclude<Extra, "plays"> => k !== "plays").map((k) => extra[k])];
   }, [prefs.albumsListCols, p.artVersion, sourceName]);
   const template = [...cols.map((c) => c.width), "var(--control-sm)"].join(" ");
 
@@ -264,7 +264,7 @@ function AlbumCell({ a, version, mark = "" }: { a: AlbumRow; version: number; ma
       <BoxArt shape="cover" className="al-list-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
         <AlbumArt id={a.id} px={256} version={version} />
       </BoxArt>
-      <span className="tm-text t-body-strong box-title" dir="auto" title={a.title}>
+      <span className="tm-text t-body box-title" dir="auto" title={a.title}>
         {a.title}
       </span>
       {mark === "p" ? <EqBars /> : null}
