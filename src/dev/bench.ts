@@ -35,8 +35,10 @@ async function painted() {
 
 let longFrames: { duration: number; blocking: number }[] = [];
 
+/** 1.3-Q: Albums › Split scrolls its own left list, every other page the workspace */
+let scrollSel = ".workspace";
 async function scrollPhase(name: string, step: (dt: number, el: HTMLElement) => boolean) {
-  const el = $<HTMLElement>(".workspace")!;
+  const el = $<HTMLElement>(scrollSel)!;
   const deltas: number[] = [];
   let maxNodes = 0;
   longFrames = [];
@@ -86,7 +88,7 @@ function setFilter(value: string) {
 
 /** `only: "scroll"` runs just the scroll phases (used for single-change checks). */
 /** 1.1: "all-music" is Browse › Songs in its remembered view; songs-flat / songs-grouped pick the view. */
-export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "artists" | "playlist" | "artist" | "genre-albums" | "genre-songs" | "decade-albums" | "decade-songs"; playlistId?: number; artistId?: number; genre?: number; decade?: number; across?: number } = {}) {
+export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-flat" | "songs-grouped" | "albums" | "albums-list" | "albums-split" | "artists" | "playlist" | "artist" | "genre-albums" | "genre-songs" | "decade-albums" | "decade-songs"; playlistId?: number; artistId?: number; genre?: number; decade?: number; across?: number } = {}) {
   const client = library();
   const po = new PerformanceObserver((list) => {
     for (const e of list.getEntries() as (PerformanceEntry & { blockingDuration?: number })[]) {
@@ -111,6 +113,9 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-f
   const ready = await client.ready;
   // 1.1 Albums: always the Grid; `across` picks the cover size (3–7), none = fitted to the width as in 1.0
   if (opts.page === "albums") setPrefs({ albumsView: "grid", albumsAcross: opts.across ?? null, albumsTipSeen: true });
+  // 1.3-Q: Albums › List (P4 table) and › Split (left list) at E14
+  if (opts.page === "albums-list" || opts.page === "albums-split") setPrefs({ albumsView: opts.page === "albums-list" ? "list" : "split", albumsTipSeen: true });
+  scrollSel = opts.page === "albums-split" ? ".al-split-list" : ".workspace";
   if (opts.page === "songs-flat" || opts.page === "songs-grouped") {
     const { updateBrowse } = await import("../pages/browse/browse-state");
     updateBrowse({ tab: "songs", songsGrouped: opts.page === "songs-grouped" });
@@ -128,9 +133,13 @@ export async function run(opts: { only?: "scroll"; page?: "all-music" | "songs-f
   if (opts.page === "artist") navigate("artist", { artistId: opts.artistId });
   else if (opts.page?.startsWith("genre-")) navigate("genre", { genre: opts.genre ?? 0 });
   else if (opts.page?.startsWith("decade-")) navigate("decade", { decade: opts.decade ?? -1 });
+  else if (opts.page === "albums-list" || opts.page === "albums-split") navigate("albums");
   else if (!(opts.page === "songs-flat" || opts.page === "songs-grouped" || groupPage)) navigate((opts.page ?? "all-music") as PageId, opts.playlistId ? { playlistId: opts.playlistId } : undefined);
   if (opts.page === "albums" || opts.page === "genre-albums" || opts.page === "decade-albums") {
     await until(() => document.querySelectorAll(".al-card:not(.al-card-skel)").length > 8, 20_000);
+    await frame();
+  } else if (opts.page === "albums-list" || opts.page === "albums-split") {
+    await until(() => document.querySelectorAll(opts.page === "albums-list" ? ".al-list-row:not(.tm-skeleton)" : ".al-split-row:not(.al-split-skel)").length > 8, 20_000);
     await frame();
   } else if (opts.page === "playlist") {
     await until(() => document.querySelectorAll(".pl-page .tm-row[id^=pl-row-]").length > 8, 20_000);
