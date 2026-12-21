@@ -327,6 +327,12 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
+/* E14 alist: a hi-res format reads as a filled ink badge (the ink primary button's colours, D-01) */
+.tm-badge[data-hires] {
+  background: var(--text-primary);
+  box-shadow: none;
+  color: var(--surface-panel);
+}
 /* XC-Favorite inline: on = state.favorite; off is hidden until hover / focus. */
 .tm-fav {
   display: grid;

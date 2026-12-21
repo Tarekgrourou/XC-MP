@@ -56,7 +56,7 @@ export function AlbumList(p: ViewProps) {
       { key: "year", label: "albums.col.year", width: "var(--col-year-w)", sort: "year", align: "end", cell: (a) => (a.year ? <span className="tm-sub">{a.year}</span> : null) },
       { key: "tracks", label: "albums.col.tracks", width: "var(--col-plays-w)", align: "end", cell: (a) => <span className="tm-sub">{num(a.tracks)}</span> },
       { key: "time", label: "albums.col.time", width: "var(--col-format-min)", align: "end", cell: (a) => <span className="tm-sub" dir="ltr">{formatLength(a.durationSec)}</span> },
-      { key: "format", label: "albums.col.format", width: "var(--col-format-w)", cell: (a) => (a.format ? <span className="tm-badge t-badge" dir="ltr">{a.format}</span> : null) },
+      { key: "format", label: "albums.col.format", width: "var(--col-format-w)", cell: (a) => (a.format ? <span className="tm-badge t-badge" data-hires={a.hiRes || undefined} dir="ltr">{a.format}</span> : null) },
       { key: "plays", label: "albums.col.plays", width: "var(--col-plays-w)", sort: "plays", align: "end", cell: (a) => <span className="tm-sub">{a.plays ? num(a.plays) : ""}</span> },
     ];
     const extra: Record<Exclude<Extra, "plays">, Col> = {

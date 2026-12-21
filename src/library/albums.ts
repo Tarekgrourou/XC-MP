@@ -13,6 +13,8 @@ export type AlbumScope = { kind: "genre"; key: number } | { kind: "decade"; key:
 
 export interface AlbumRow {
   id: number;
+  /** 1.3-Q: the shared format is hi-res (List fills the badge) */
+  hiRes?: boolean;
   title: string;
   artist?: string;
   artistId?: number;

@@ -69,6 +69,8 @@ pub struct AlbumRow {
     /// shares it, the source of the first track, first added (unix ms) and counted plays
     #[serde(skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
+    /// 1.3-Q (E14 alist): the shared format is hi-res, so the List fills its badge in ink
+    pub hi_res: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub genre: Option<String>,
     pub source_id: i64,
@@ -225,6 +227,7 @@ impl AlbumIndex {
                 compilation: r.get(5)?,
                 offline: r.get::<_, Option<bool>>(14)?.unwrap_or(false),
                 favorite: false,
+                hi_res: false,
                 format,
                 genre: r.get(26)?,
                 source_id: r.get(13)?,
@@ -281,6 +284,9 @@ impl AlbumIndex {
     pub(crate) fn at(&self, p: usize, favs: &crate::collections::FavSets) -> AlbumRow {
         let mut r = self.rows[p].clone();
         r.favorite = favs.albums.contains(&self.gkey[p]);
+        // fill only when the badge names one shared resolution ("FLAC 24/96"): then one hi-res track means all are;
+        // a bare "FLAC" can mix 16/44.1 and 24/96 tracks
+        r.hi_res = self.hires[p] && r.format.as_deref().is_some_and(|f| f.contains('/'));
         if let Some((sum, n)) = favs.album_ratings.get(&r.id).filter(|x| x.1 > 0) {
             r.rating_avg = Some((*sum as f32 / *n as f32 * 10.0).round() / 10.0);
             r.rated = *n;
