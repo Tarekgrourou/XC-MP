@@ -79,7 +79,7 @@ export function AlbumPreview({ id, onClose, previousRowHeight, onResize }: { id:
           <header className="al-peek-head">
             <AlbumArtLive id={album.id} px={256} className="al-peek-art" title={album.title} />
             <div className="al-peek-text">
-              <h2 className="t-heading al-peek-title" dir="auto" title={album.title}>
+              <h2 className="t-title-2 al-peek-title" dir="auto" title={album.title}>
                 {album.title}
               </h2>
               <p className="t-meta al-peek-facts">

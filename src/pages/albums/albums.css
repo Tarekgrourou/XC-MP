@@ -697,10 +697,11 @@
   align-items: center;
   gap: var(--space-400);
 }
+/* E14 peek cover 64: no art token at 64, so two art.xs steps (Tarek, 2026-12-21) */
 .al-peek-art {
   flex: none;
-  inline-size: var(--art-sm);
-  block-size: var(--art-sm);
+  inline-size: calc(var(--art-xs) * 2);
+  block-size: calc(var(--art-xs) * 2);
 }
 .al-peek-text {
   flex: 1;
