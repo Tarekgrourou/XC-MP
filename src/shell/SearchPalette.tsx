@@ -288,11 +288,7 @@ function Palette({ initial }: { initial: string }) {
         </div>
 
         <div className="sp-foot t-meta">
-          <span dir="ltr">{t("search.hint.navigate")}</span>
-          <span dir="ltr">{t("search.hint.open")}</span>
-          <span dir="ltr">{t("search.hint.play")}</span>
-          <span className="sp-grow" />
-          <span>{t("search.ranking")}</span>
+          <span>{t("search.foot")}</span>
         </div>
       </div>
     </div>,
@@ -326,7 +322,7 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
   } else if (item.kind === "artist") {
     icon = "user";
     label = item.hit.name;
-    sub = t("search.artist.meta", { n: item.hit.count });
+    sub = item.hit.tracks !== undefined ? `${t("search.artist.meta", { n: item.hit.count })} · ${t("album.tracks", { n: item.hit.tracks })}` : t("search.artist.meta", { n: item.hit.count });
     trail = t("search.kind.artist");
   } else {
     icon = "list";
@@ -365,9 +361,19 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
         {item.kind === "all" ? <span className="sp-label t-body">{label}</span> : <Label text={label} query={query} />}
         {sub ? <span className="sp-sub t-meta" dir="auto">{sub}</span> : null}
       </span>
-      {selected && playable ? (
-        <span className="sp-hints t-meta" dir="ltr">
-          {t("search.hint.open")} · {t("search.hint.play")}
+      {selected && playable && trail && !trailLtr ? (
+        // E14: the selected row keeps its kind and shows the Enter key
+        <span className="sp-trail sp-trail-sel t-meta">
+          {trail}
+          <kbd className="sp-kbd t-badge" dir="ltr">
+            {t("search.key.enter")}
+          </kbd>
+        </span>
+      ) : selected && playable ? (
+        <span className="sp-trail sp-trail-sel t-meta">
+          <kbd className="sp-kbd t-badge" dir="ltr">
+            {t("search.key.enter")}
+          </kbd>
         </span>
       ) : trail ? (
         <span className={`sp-trail ${trailLtr ? "t-tech" : "t-meta"}`} dir={trailLtr ? "ltr" : undefined}>

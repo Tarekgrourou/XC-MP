@@ -44,6 +44,8 @@ export interface NamedHit {
   sub?: string;
   year?: number;
   count: number;
+  /** artists: track count (1.3-Q) */
+  tracks?: number;
   rank: number;
 }
 
