@@ -22,6 +22,7 @@ pub mod rating;
 pub mod open;
 pub mod remove;
 pub mod repair;
+pub mod userdata;
 pub mod retag;
 pub mod scan;
 pub mod tags;
