@@ -1,0 +1,155 @@
+{
+  "table": [
+    {
+      "page": "Queue",
+      "check": "Now playing: its own card, accent fill and title, live bars",
+      "ok": true,
+      "detail": "{\"card\":true,\"fill\":true,\"accent\":true,\"bars\":true,\"from\":\"Arrival\",\"oldLine\":false,\"upNext\":9}"
+    },
+    {
+      "page": "Queue",
+      "check": "Then from <name> on one caption line",
+      "ok": true,
+      "detail": "Arrival"
+    },
+    {
+      "page": "Queue",
+      "check": "Up next: hover swaps the time for × and the grip",
+      "ok": true,
+      "detail": "{\"n\":9,\"idle\":{\"time\":true,\"tools\":true},\"hot\":{\"time\":true,\"tools\":true,\"grip\":true}}"
+    },
+    {
+      "page": "Queue",
+      "check": "History: the last plays (≤ 50), no track twice in a row",
+      "ok": true,
+      "detail": "50 rows · 50 · backend 50"
+    },
+    {
+      "page": "queue",
+      "check": "1100: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Peek",
+      "check": "one header line: title, facts, Play · Open album › · ×",
+      "ok": true,
+      "detail": "[\"Play\",\"Open album\",\"Collapse preview (Esc)\"]"
+    },
+    {
+      "page": "Peek",
+      "check": "P2 rows with plays; 3 columns at full width (> 12 tracks)",
+      "ok": true,
+      "detail": "{\"head\":true,\"title\":\"Arrival\",\"actions\":[\"Play\",\"Open album\",\"Collapse preview (Esc)\"],\"cols\":\"3\",\"plays\":15,\"rows\":15,\"foot\":false}"
+    },
+    {
+      "page": "peek",
+      "check": "1100: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Peek",
+      "check": "rows below sit under the peek at every size; 2 columns at 1100",
+      "ok": true,
+      "detail": "[{\"cols\":\"3\",\"gap\":32},{\"cols\":\"3\",\"gap\":32},{\"cols\":\"3\",\"gap\":32},{\"cols\":\"2\",\"gap\":32}]"
+    },
+    {
+      "page": "Albums List",
+      "check": "columns: Album · Artist · Year · Tracks · Length · Format · Plays",
+      "ok": true,
+      "detail": "[\"Album\",\"Artist\",\"Year\",\"Tracks\",\"Length\",\"Format\",\"Plays\"]"
+    },
+    {
+      "page": "Albums List",
+      "check": "format is a badge (none when unknown)",
+      "ok": true,
+      "detail": "{\"rows\":22,\"badges\":22,\"text\":0}"
+    },
+    {
+      "page": "alist",
+      "check": "1100: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Albums Split",
+      "check": "left rows carry the track count",
+      "ok": true,
+      "detail": "22/22"
+    },
+    {
+      "page": "Albums Split",
+      "check": "compact header with Play · Open album",
+      "ok": true,
+      "detail": "[\"Play\",\"Open album\"]"
+    },
+    {
+      "page": "Albums Split",
+      "check": "Tracks section with Track order sort and Columns, no footer line",
+      "ok": true,
+      "detail": "[\"Sort: Track order\",\"Choose columns\"]"
+    },
+    {
+      "page": "split",
+      "check": "1100: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "All playlists",
+      "check": "P4 table: Playlist · Tracks · Length · Updated, no grid",
+      "ok": true,
+      "detail": "[\"Playlist\",\"Tracks\",\"Length\",\"Updated\"]"
+    },
+    {
+      "page": "All playlists",
+      "check": "a row per playlist and smart playlist; mosaic 32",
+      "ok": true,
+      "detail": "{\"rows\":4,\"busy\":0,\"smart\":3,\"art\":[32,32],\"grid\":false,\"sort\":\"Last played\"}"
+    },
+    {
+      "page": "All playlists",
+      "check": "rows drew without waiting for smart counts; counts filled after",
+      "ok": true,
+      "detail": "18 ms to first rows · 0 still counting"
+    },
+    {
+      "page": "All playlists",
+      "check": "smart rows show the backend counts",
+      "ok": true,
+      "detail": "[[\"New playlist\",\"14\"],[\"Gate · loved or 4★\",\"44\"],[\"Gate · never played\",\"5,113\"],[\"Gate · lossless\",\"4,238\"]]"
+    },
+    {
+      "page": "pls",
+      "check": "1100: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Search",
+      "check": "Songs group; song rows: artist · album, time at the end",
+      "ok": true,
+      "detail": "{\"g\":[\"Top result\",\"Songs\"],\"s\":[\"siouxxie sixxsta · witchpop\",\"ABBA · Arrival\"],\"t\":[\"1:48\",\"3:02\"]}"
+    },
+    {
+      "page": "Search",
+      "check": "album rows end with Album; artists show initials; scope line kept",
+      "ok": true,
+      "detail": "[] · 1/1"
+    },
+    {
+      "page": "search",
+      "check": "1100: no sideways scroll",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Console",
+      "check": "no page errors",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "problems": []
+}
