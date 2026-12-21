@@ -9,7 +9,7 @@ import { removeAlbumMenuEntries } from "../../library/remove";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { useFavVersion } from "../../library/collections";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { albums, useArtVersion, type AlbumRow, type AlbumScope, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
 import { library } from "../../library/client";
 import { player, usePlayer, useQueue } from "../../library/player";
@@ -775,6 +775,16 @@ interface GridLayerProps {
 /** The only part that re-renders while scrolling (when a row enters or leaves) or when albums arrive. */
 function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getAlbum, handlers, pendingFocus, gridRef, artVersion, px, marks, expanded, previewRow, onClosePreview }: GridLayerProps) {
   useSyncExternalStore(ranges.subscribe, ranges.get);
+  // the peek's height changes after it mounts (album loads, columns switch): the range store only re-renders when a row
+  // enters or leaves, so take the new size and re-place the rows below it now
+  const [, repaint] = useReducer((n: number) => n + 1, 0);
+  const onPeekResize = useCallback(() => {
+    const el = gridRef.current?.querySelector<HTMLElement>(".al-vrow-preview");
+    const index = Number(el?.dataset.index);
+    if (!el || !Number.isFinite(index)) return;
+    virtualizer.resizeItem(index, el.getBoundingClientRect().height);
+    repaint();
+  }, [gridRef, virtualizer]);
   // keyboard focus waits until its card is rendered (after a scroll)
   useEffect(() => {
     if (pendingFocus.current < 0) return;
@@ -793,7 +803,7 @@ function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getA
           return (
             <div key={v.key} ref={virtualizer.measureElement} data-index={v.index} role="row" className="al-vrow al-vrow-preview" style={{ translate: `0 ${top}px` }}>
               <div role="gridcell" aria-colspan={cols}>
-                <AlbumPreview id={expanded.id} onClose={onClosePreview} />
+                <AlbumPreview id={expanded.id} onClose={onClosePreview} onResize={onPeekResize} />
               </div>
             </div>
           );

@@ -1,6 +1,7 @@
 // XC-AlbumPreview (E14 peek): inline under the clicked card's row, one at a time. surface.raised · radius-lg.
 // One header line: cover · title over "artist · year · tracks · length · format" · Play · Open album › · ×.
-// The P2 tracklist flows into 2 columns at ≥ 760 and 3 at ≥ 1,100 (content width, not the window).
+// The P2 tracklist flows into 2 columns at ≥ 600 and 3 at ≥ 960 (content width, not the window): E14 "3 at full width,
+// 2 when narrow" (a 1100 window gives the peek ~730, a 1440 one ~1,050).
 // Esc collapses (focus returns to the card); Open album = Ctrl Enter.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
@@ -13,13 +14,17 @@ import { AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
 import { AlbumTracklist, formatLength } from "./AlbumTracklist";
 
-const TWO_COLUMNS_MIN = 760; // INTERACTION-PATTERNS: two-column preview at ≥ 760 (content width, not the window)
-const THREE_COLUMNS_MIN = 1100; // E14 peek: three columns at full width
+const TWO_COLUMNS_MIN = 600; // E14 peek: two columns when narrow (was 760 in INTERACTION-PATTERNS)
+const THREE_COLUMNS_MIN = 960; // E14 peek: three columns at full width
 
-export function AlbumPreview({ id, onClose, previousRowHeight }: { id: number; onClose: () => void; previousRowHeight?: number }) {
+/** onResize: the peek changed height (album loaded, columns switched, window resized); a virtual grid must re-place the
+    rows below it, or they keep their old offsets and draw over it. */
+export function AlbumPreview({ id, onClose, previousRowHeight, onResize }: { id: number; onClose: () => void; previousRowHeight?: number; onResize?: () => void }) {
   const [album, setAlbum] = useState<AlbumDetail | null>(null);
   const [cols, setCols] = useState<1 | 2 | 3>(1);
   const ref = useRef<HTMLElement>(null);
+  const onResizeRef = useRef(onResize);
+  onResizeRef.current = onResize;
   useEffect(() => {
     let live = true;
     void albums.detail(id).then((a) => live && setAlbum(a));
@@ -35,7 +40,10 @@ export function AlbumPreview({ id, onClose, previousRowHeight }: { id: number; o
       const w = e.contentRect.width;
       const n = w >= THREE_COLUMNS_MIN ? 3 : w >= TWO_COLUMNS_MIN ? 2 : 1;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setCols(n));
+      frame = requestAnimationFrame(() => {
+        setCols(n);
+        onResizeRef.current?.();
+      });
     });
     ro.observe(el);
     return () => {
