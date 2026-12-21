@@ -1263,6 +1263,15 @@ pub fn run() {
                 log::error!("boot repair failed: {e}");
             }
             let lib = Arc::new(Library::open(&path)?);
+            // 1.4-A: the daily safety copy, off the startup path. Not for throwaway libraries (benches, gates) unless asked.
+            if std::env::var_os("XCMP_DB").is_none() || std::env::var_os("XCMP_BACKUP").is_some() {
+                let db = path.clone();
+                let _ = std::thread::Builder::new().name("daily-backup".into()).spawn(move || {
+                    if let Err(e) = repair::launch_backup(&db) {
+                        log::error!("daily library backup failed: {e}");
+                    }
+                });
+            }
             let paused = Arc::new(AtomicBool::new(false));
             let progress = Arc::new(Mutex::new(None));
             let jobs = spawn_scanner(app.handle().clone(), lib.clone(), paused.clone(), progress.clone());
