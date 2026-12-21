@@ -1,21 +1,22 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-21 (1.3.0-rc.1 merged and tagged). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-21 (1.3-T List / Split merged; 1.4-A data safety built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
 | **Current version** | **1.3.0-rc.1** on `main` (PR #26 merged 2026-12-21, merge `4200cab`). Installer `XC-MP_1.3.0-rc.1_x64-setup.exe`, database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
-| **In progress** | Nothing building. 1.3.0-rc.1 waits for Tek's checklist run. Gate 28/28 in `docs/verification/1.3-q/`, suite and checklist in `docs/verification/1.3/`. Board differences kept by Tek (21 Dec): queue icon tabs, Split "not played" blank, the "New smart playlist" button on All playlists. |
-| **Building next** | After 1.3: Folder page (CR-31, Later); memoize Albums List / Split rows (heavy under 4× CPU throttle at 100k, fine at 1×); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **In progress** | 1.3.0-rc.1 waits for Tek's checklist run (1.3-T items 2–3: fix what it finds, then 1.3.0 final). **1.4-A Data safety** built on `1.4/data` (daily backup, Settings › Library › Your data: Export… / Restore…, moved or renamed files keep their track), gate 18/18 in `docs/verification/1.4-a/`, not merged. |
+| **Building next** | 1.4 is not decided beyond 1.4-A (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); R-02b (favorites survive a retag); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Install 1.3.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11) and run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
-| 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 strings | Tek |
-| 3 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
+| 1 | Review and merge the `1.4/data` PR (1.4-A) | Tek |
+| 2 | Install 1.3.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11) and run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
+| 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 strings | Tek |
+| 4 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

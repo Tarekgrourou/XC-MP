@@ -17,6 +17,7 @@ import { SignalPath } from "./SignalPath";
 import { LanguageGroup } from "./LanguageGroup";
 import { ArtworkCacheRow } from "./ArtworkCacheRow";
 import { ExcludedRow } from "./ExcludedRow";
+import { ExportRow, RestoreRow } from "./DataRows";
 import "./settings.css";
 
 export type SettingsCat = "general" | "appearance" | "language" | "playback" | "audio" | "library" | "about";
@@ -280,6 +281,10 @@ function Library() {
           )}
         </Row>
         <ArtworkCacheRow />
+      </Group>
+      <Group title={t("set.grp.data")}>
+        <ExportRow />
+        <RestoreRow />
       </Group>
     </>
   );

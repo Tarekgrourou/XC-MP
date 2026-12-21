@@ -53,12 +53,54 @@ pub struct ScanStats {
     pub restored: usize,
     /// files that re-used the id of a track from a renamed / moved source (A9)
     pub relinked: usize,
+    /// 1.4-A (R-02): files moved or renamed since the last scan that kept their track (same size, length and tags)
+    pub moved: usize,
     pub unsupported: usize,
     pub unreadable_dirs: usize,
     pub walk_ms: u128,
     pub read_ms: u128,
     pub write_ms: u128,
     pub total_ms: u128,
+}
+
+/// 1.4-A (R-02): a track whose file is gone, as a candidate for a moved or renamed file.
+#[derive(Debug, Clone)]
+struct Gone {
+    id: i64,
+    duration_ms: Option<i64>,
+    key: Option<String>,
+}
+
+/// Tracks of `source_id` the walk did not find, and tracks already missing in any source, by file size.
+fn gone_by_size(c: &Connection, source_id: i64, existing: &HashMap<String, Existing>, seen: &HashSet<String>) -> rusqlite::Result<HashMap<i64, Vec<Gone>>> {
+    let unseen: HashSet<i64> = existing.iter().filter(|(p, _)| !seen.contains(*p)).map(|(_, e)| e.id).collect();
+    let mut out: HashMap<i64, Vec<Gone>> = HashMap::new();
+    let mut q = c.prepare_cached(
+        "SELECT t.id, t.size, t.duration_ms, t.title, t.artist_text, al.title, t.source_id, t.missing FROM tracks t LEFT JOIN albums al ON al.id = t.album_id
+         WHERE t.missing = 1 OR t.source_id = ?1",
+    )?;
+    let rows = q.query_map(params![source_id], |r| {
+        Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<i64>>(2)?, r.get::<_, Option<String>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<String>>(5)?, r.get::<_, i64>(6)?, r.get::<_, i64>(7)? != 0))
+    })?;
+    for row in rows {
+        let (id, size, duration_ms, title, artist, album, src, missing) = row?;
+        if src == source_id && !missing && !unseen.contains(&id) {
+            continue; // found by this walk
+        }
+        out.entry(size).or_default().push(Gone { id, duration_ms, key: crate::userdata::tag_key(artist.as_deref(), album.as_deref(), title.as_deref()) });
+    }
+    Ok(out)
+}
+
+/// The one candidate with the new file's length and tags, or none.
+fn pick_moved(cands: &[Gone], res: &ReadResult) -> Option<i64> {
+    let ReadResult::Ok(p) = res else { return None };
+    let artist = (!p.artists.is_empty()).then(|| p.artists.join(" / "));
+    let key = crate::userdata::tag_key(artist.as_deref(), p.album.as_deref(), p.title.as_deref())?;
+    let dur = p.duration_ms.map(|d| d as i64);
+    let mut hit = cands.iter().filter(|g| g.key.as_deref() == Some(key.as_str()) && g.duration_ms.is_some() && g.duration_ms == dur);
+    let one = hit.next()?;
+    hit.next().is_none().then_some(one.id)
 }
 
 struct Existing {
@@ -270,11 +312,31 @@ pub fn scan_source(
         }
     }
 
+    // ---- 1.4-A (R-02): a file moved or renamed since the last scan keeps its track ----
+    // Candidates: tracks of this source the walk did not find, and tracks already missing anywhere, by size. A new
+    // file takes one only after reading, when exactly one candidate has its length and its artist, album and title
+    // (two identical candidates: none, a wrong link is worse than a new track). A candidate is taken once per scan.
+    let mut moved_cands: HashMap<usize, Vec<Gone>> = HashMap::new();
+    let mut moved_ids: HashSet<i64> = HashSet::new();
+    if todo.iter().any(|t| t.3.is_none() && t.4.is_none()) {
+        let mut gone = gone_by_size(c, source_id, &existing, &seen)?;
+        // tracks the folder re-link above already gave a file
+        let taken: HashSet<i64> = todo.iter().filter_map(|t| t.4.map(|r| r.0)).collect();
+        if !taken.is_empty() {
+            gone.values_mut().for_each(|v| v.retain(|g| !taken.contains(&g.id)));
+        }
+        for (i, t) in todo.iter().enumerate().filter(|(_, t)| t.3.is_none() && t.4.is_none()) {
+            if let Some(cands) = gone.get(&t.2).filter(|v| !v.is_empty()) {
+                moved_cands.insert(i, cands.clone());
+            }
+        }
+    }
+
     // ---- read + write in chunks ----
     let mut caches = Caches::load(c)?;
     let total = todo.len();
     progress(Progress { source_id, phase: Phase::Reading, found: st.found, read: 0, to_read: total });
-    for chunk in todo.chunks(CHUNK) {
+    for (ci, chunk) in todo.chunks(CHUNK).enumerate() {
         while pause.load(Ordering::Relaxed) {
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
@@ -295,7 +357,7 @@ pub fn scan_source(
             }
         }
         let tx = c.transaction()?;
-        for ((path, mtime, size, prev, relink), res) in chunk.iter().zip(parsed) {
+        for (j, ((path, mtime, size, prev, relink), res)) in chunk.iter().zip(parsed).enumerate() {
             let (mut prev, mut relink) = (*prev, *relink);
             if changed {
                 let p = path.to_string_lossy();
@@ -312,13 +374,24 @@ pub fn scan_source(
                     relink = relink.filter(|_| there && prev.is_none());
                 }
             }
-            let prev = match (prev, relink) {
+            let mut prev = match (prev, relink) {
                 (None, Some((old, dur))) if parsed_duration(&res) == dur => {
                     st.relinked += 1;
                     Some(old)
                 }
                 _ => prev,
             };
+            if prev.is_none() {
+                if let Some(cands) = moved_cands.get(&(ci * CHUNK + j)) {
+                    if let Some(old) = pick_moved(cands, &res) {
+                        let there = !changed || tx.query_row("SELECT COUNT(*) FROM tracks WHERE id = ?1", [old], |r| r.get::<_, i64>(0))? > 0;
+                        if there && moved_ids.insert(old) {
+                            st.moved += 1;
+                            prev = Some(old);
+                        }
+                    }
+                }
+            }
             let added = write_track(&tx, &mut caches, source_id, path, *mtime, *size, prev, None, res, &mut st)?.1;
             if added { st.added += 1 } else { st.updated += 1 }
         }
@@ -336,7 +409,7 @@ pub fn scan_source(
     {
         let mut miss = tx.prepare_cached("UPDATE tracks SET missing = 1 WHERE id = ?1 AND missing = 0")?;
         for (p, e) in &existing {
-            if !seen.contains(p) && !e.missing {
+            if !seen.contains(p) && !e.missing && !moved_ids.contains(&e.id) {
                 st.marked_missing += miss.execute(params![e.id])?;
             }
         }
@@ -670,6 +743,68 @@ mod tests {
         b.resize(b.len() + (n * 2) as usize, 0);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, b).unwrap();
+    }
+
+    /// A WAV of `ms` milliseconds with title, artist and album tags.
+    fn tagged(path: &Path, ms: u32, title: &str) {
+        use lofty::config::WriteOptions;
+        use lofty::prelude::*;
+        use lofty::tag::{Tag, TagType};
+        wav(path, ms);
+        let mut t = Tag::new(TagType::Id3v2);
+        t.set_title(title.into());
+        t.set_artist("Ann".into());
+        t.set_album("Sea".into());
+        t.save_to_path(path, WriteOptions::default()).unwrap();
+    }
+
+    /// 1.4-A (R-02): a file moved to another folder, or renamed, keeps its track (favorite, rating, id). Two
+    /// identical files moved together link to neither; a file of the same size and length but another title stays new.
+    #[test]
+    fn moved_and_renamed_files_keep_their_track() {
+        let dir = std::env::temp_dir().join(format!("xcmp-mv-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let root = dir.join("lib");
+        tagged(&root.join("A").join("01.wav"), 1200, "Tide");
+        tagged(&root.join("A").join("02.wav"), 1300, "Reef");
+        tagged(&root.join("C").join("a.wav"), 1400, "Twin");
+        tagged(&root.join("C").join("b.wav"), 1400, "Twin");
+        tagged(&root.join("E").join("e.wav"), 1500, "Gull");
+        let mut c = crate::db::open(&dir.join("library.db")).unwrap();
+        let paused = AtomicBool::new(false);
+        let s = add_source(&c, &root.to_string_lossy()).unwrap();
+        scan_source(&mut c, s, &root, true, &paused, &|_| {}).unwrap();
+        let id_of = |c: &Connection, p: &Path| -> Option<i64> { c.query_row("SELECT id FROM tracks WHERE path = ?1", [p.to_string_lossy()], |r| r.get(0)).optional().unwrap() };
+        let (tide, reef, gull) = (id_of(&c, &root.join("A").join("01.wav")).unwrap(), id_of(&c, &root.join("A").join("02.wav")).unwrap(), id_of(&c, &root.join("E").join("e.wav")).unwrap());
+        c.execute("INSERT INTO favorites(track_id, added_at) VALUES (?1, 0)", params![tide]).unwrap();
+        c.execute("UPDATE tracks SET rating = 5 WHERE id = ?1", params![tide]).unwrap();
+
+        std::fs::create_dir_all(root.join("B")).unwrap();
+        std::fs::create_dir_all(root.join("D")).unwrap();
+        std::fs::rename(root.join("A").join("01.wav"), root.join("B").join("Tide.wav")).unwrap(); // moved
+        std::fs::rename(root.join("A").join("02.wav"), root.join("A").join("02 Reef.wav")).unwrap(); // renamed in place
+        std::fs::rename(root.join("C").join("a.wav"), root.join("D").join("a.wav")).unwrap(); // twins moved together
+        std::fs::rename(root.join("C").join("b.wav"), root.join("D").join("b.wav")).unwrap();
+        std::fs::remove_file(root.join("E").join("e.wav")).unwrap();
+        tagged(&root.join("E").join("f.wav"), 1500, "Tern"); // same size and length, another title
+        let st = scan_source(&mut c, s, &root, false, &paused, &|_| {}).unwrap();
+
+        assert_eq!(st.moved, 2, "{st:?}");
+        assert_eq!(id_of(&c, &root.join("B").join("Tide.wav")), Some(tide));
+        assert_eq!(id_of(&c, &root.join("A").join("02 Reef.wav")), Some(reef));
+        let (fav, rating, missing): (i64, i64, i64) = c
+            .query_row("SELECT (SELECT COUNT(*) FROM favorites WHERE track_id = ?1), rating, missing FROM tracks WHERE id = ?1", params![tide], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap();
+        assert_eq!((fav, rating, missing), (1, 5, 0));
+        // the twins and the other title are new tracks; their old rows are missing, never re-used
+        let twin_new: Vec<i64> = [root.join("D").join("a.wav"), root.join("D").join("b.wav")].iter().map(|p| id_of(&c, p).unwrap()).collect();
+        assert!(twin_new.iter().all(|id| *id != tide && *id != reef));
+        assert_ne!(id_of(&c, &root.join("E").join("f.wav")), Some(gull));
+        let missing: i64 = c.query_row("SELECT COUNT(*) FROM tracks WHERE missing = 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(missing, 3, "two twins and Gull");
+        // a later scan finds nothing to do
+        let st = scan_source(&mut c, s, &root, false, &paused, &|_| {}).unwrap();
+        assert_eq!((st.moved, st.added), (0, 0));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A9: the source folder is renamed and added again under its parent. The new files re-use the old ids.

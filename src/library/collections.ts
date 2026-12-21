@@ -39,6 +39,14 @@ function start() {
     listen<{ what: string; detail: { kind?: FavKind; ids?: number[]; on?: boolean[]; id?: number; items?: boolean } | null }>("collections-changed", (e) => {
       const { what, detail } = e.payload;
       if (what === "favorites" && detail?.kind && detail.ids && detail.on) applyFav(detail.kind, detail.ids, detail.on);
+      // 1.4-A restore: everything may have changed, no list of ids
+      else if (what === "all") {
+        favVersion++;
+        playlistsVersion++;
+        pinsVersion++;
+        smartVersion++;
+        emit();
+      }
       else if (what === "playlists") {
         playlistsVersion++;
         if (detail?.items && detail.id) itemsChanged = { id: detail.id, n: itemsChanged.n + 1 };

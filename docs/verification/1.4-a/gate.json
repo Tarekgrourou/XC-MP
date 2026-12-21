@@ -1,0 +1,113 @@
+{
+  "table": [
+    {
+      "page": "Backup",
+      "check": "daily backup written at launch (backups/library-<stamp>.db)",
+      "ok": true,
+      "detail": "library-20261221-194807.db"
+    },
+    {
+      "page": "Backup",
+      "check": "the backup opens and has the library's tracks",
+      "ok": true,
+      "detail": "5229 / 5229"
+    },
+    {
+      "page": "Settings",
+      "check": "Library › Your data: Export… and Restore… rows",
+      "ok": true,
+      "detail": "[{\"label\":\"Export favorites, ratings, playlists and history\",\"help\":\"Saves them to a file you can restore here or on another computer. Your music files are not in it.\",\"button\":\"Export…\",\"disabled\":false},{\"label\":\"Restore from an export file\",\"help\":\"Adds what the file holds. Nothing you have here is removed or replaced.\",\"button\":\"Restore…\",\"disabled\":false}]"
+    },
+    {
+      "page": "Settings",
+      "check": "Arabic: the group and its rows are translated, right to left",
+      "ok": true,
+      "detail": "[\"تصدير…\",\"استعادة…\"]"
+    },
+    {
+      "page": "Settings",
+      "check": "1100: no sideways scroll in Settings",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "page": "Export",
+      "check": "Export… writes the file and says where",
+      "ok": true,
+      "detail": "Saved to XC-MP data gate.json · 112 ms"
+    },
+    {
+      "page": "export",
+      "check": "console: no page errors",
+      "ok": true,
+      "detail": "0 · 0"
+    },
+    {
+      "page": "setup",
+      "check": "the library copy has user data to export",
+      "ok": true,
+      "detail": "{\"favorites\":40,\"favAlbums\":7,\"favArtists\":0,\"ratings\":32,\"playlists\":1,\"items\":14,\"smart\":0,\"pins\":7,\"plays\":697}"
+    },
+    {
+      "page": "Export",
+      "check": "format xcmp-userdata v1; counts match the database",
+      "ok": true,
+      "detail": "{\"favorites\":40,\"favAlbums\":7,\"favArtists\":0,\"ratings\":32,\"playlists\":1,\"items\":14,\"smart\":0,\"pins\":7,\"plays\":697}"
+    },
+    {
+      "page": "Export",
+      "check": "every track carries its path and tags",
+      "ok": true,
+      "detail": "122 tracks"
+    },
+    {
+      "page": "setup",
+      "check": "user data wiped in the copy",
+      "ok": true,
+      "detail": "{\"favorites\":0,\"favAlbums\":0,\"favArtists\":0,\"ratings\":0,\"playlists\":0,\"items\":0,\"smart\":0,\"pins\":0,\"plays\":0}"
+    },
+    {
+      "page": "Restore",
+      "check": "a JSON file that is not an export is refused, nothing asked",
+      "ok": true,
+      "detail": "This file is not an XC-MP export"
+    },
+    {
+      "page": "Restore",
+      "check": "confirm: title, tracks found, what it adds, nothing removed; Cancel and Restore",
+      "ok": true,
+      "detail": "{\"title\":\"Restore from XC-MP data gate.json?\",\"text\":\"122 of 122 tracks in the file are in this library. Nothing is removed or replaced.\\n\\nAdds 47 favorites · 32 ratings · 1 playlist · 7 pins · 697 plays\",\"buttons\":[\"Cancel\",\"Restore\"]}"
+    },
+    {
+      "page": "Restore",
+      "check": "Restore adds it back and says what it added",
+      "ok": true,
+      "detail": "Restored from XC-MP data gate.json · 47 favorites · 32 ratings · 1 playlist · 7 pins · 697 plays · 121 ms"
+    },
+    {
+      "page": "Restore",
+      "check": "pins are back in the sidebar without a restart",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "page": "Restore",
+      "check": "a second restore adds nothing and asks nothing",
+      "ok": true,
+      "detail": "Nothing new to add from XC-MP data gate.json"
+    },
+    {
+      "page": "restore",
+      "check": "console: no page errors",
+      "ok": true,
+      "detail": "0 · 0"
+    },
+    {
+      "page": "Restore",
+      "check": "everything is back: same counts as before the wipe",
+      "ok": true,
+      "detail": "before {\"favorites\":40,\"favAlbums\":7,\"favArtists\":0,\"ratings\":32,\"playlists\":1,\"items\":14,\"smart\":0,\"pins\":7,\"plays\":697} · after {\"favorites\":40,\"favAlbums\":7,\"favArtists\":0,\"ratings\":32,\"playlists\":1,\"items\":14,\"smart\":0,\"pins\":7,\"plays\":697}"
+    }
+  ],
+  "problems": []
+}

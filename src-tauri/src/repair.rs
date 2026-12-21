@@ -64,6 +64,50 @@ fn chrono_like_stamp() -> String {
     format!("{y:04}{m:02}{d:02}-{:02}{:02}{:02}", rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
+/// 1.4-A: the daily safety copy. `<db folder>/backups/<db>-<yyyymmdd-hhmmss>.db`, at most one a day (the first launch),
+/// the last 3 kept. A folder of its own, so launch copies never prune the pre-migration / repair backups above.
+/// Reads through its own read-only connection: run it off the startup path.
+pub fn launch_backup(db: &Path) -> rusqlite::Result<Option<PathBuf>> {
+    let (Some(parent), Some(stem)) = (db.parent(), db.file_stem().map(|n| n.to_string_lossy().to_string())) else { return Ok(None) };
+    if !db.exists() {
+        return Ok(None);
+    }
+    let dir = parent.join("backups");
+    let _ = std::fs::create_dir_all(&dir);
+    let prefix = format!("{stem}-");
+    let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "db") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))).collect())
+        .unwrap_or_default();
+    found.sort(); // the stamp sorts by time
+    let stamp = chrono_like_stamp();
+    let today = &stamp[..8];
+    if found.last().and_then(|p| p.file_name()).is_some_and(|n| n.to_string_lossy()[prefix.len()..].starts_with(today)) {
+        return Ok(None);
+    }
+    let out = dir.join(format!("{prefix}{stamp}.db"));
+    let part = dir.join(format!("{prefix}{stamp}.db.part"));
+    // copies cut short on an earlier launch
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.filter_map(|e| e.ok()) {
+            if e.file_name().to_string_lossy().ends_with(".db.part") {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+    let c = Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    c.busy_timeout(std::time::Duration::from_secs(10))?;
+    c.execute("VACUUM INTO ?1", params![part.to_string_lossy()])?;
+    drop(c);
+    // a copy cut short (app closed mid-way) never counts as a backup: only a finished file gets the .db name
+    std::fs::rename(&part, &out).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    found.push(out.clone());
+    while found.len() > KEEP_BACKUPS {
+        let _ = std::fs::remove_file(found.remove(0));
+    }
+    log::info!("daily library backup: {}", out.display());
+    Ok(Some(out))
+}
+
 #[derive(Debug, Clone)]
 pub struct SourceRow {
     pub id: i64,
@@ -280,6 +324,33 @@ pub fn boot_repair(db: &Path) -> rusqlite::Result<RepairReport> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 1.4-A: one copy a day, last 3 kept, an unfinished copy never counts, and the copy opens with the same rows.
+    #[test]
+    fn launch_backup_daily_and_rotates() {
+        let dir = std::env::temp_dir().join(format!("xcmp-lb-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("backups")).unwrap();
+        let db = dir.join("library.db");
+        {
+            let c = Connection::open(&db).unwrap();
+            c.execute_batch("CREATE TABLE t(x); INSERT INTO t VALUES (1),(2),(3);").unwrap();
+        }
+        // three older days and a leftover partial copy
+        for d in ["20000101-000000", "20000102-000000", "20000103-000000"] {
+            std::fs::write(dir.join("backups").join(format!("library-{d}.db")), b"old").unwrap();
+        }
+        std::fs::write(dir.join("backups").join("library-29991231-000000.db.part"), b"cut").unwrap();
+        let out = launch_backup(&db).unwrap().expect("first launch of the day copies");
+        let names: Vec<String> = std::fs::read_dir(dir.join("backups")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).filter(|n| n.ends_with(".db")).collect();
+        assert_eq!(names.len(), 3, "last 3 kept: {names:?}");
+        assert!(!names.iter().any(|n| n.contains("20000101")), "oldest pruned");
+        let n: i64 = Connection::open(&out).unwrap().query_row("SELECT count(*) FROM t", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 3);
+        assert!(!dir.join("backups").join("library-29991231-000000.db.part").exists(), "partial copies cleared");
+        assert!(launch_backup(&db).unwrap().is_none(), "second launch the same day: no copy");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     fn lib() -> (Connection, PathBuf) {
         let dir = std::env::temp_dir().join(format!("xcmp-repair-{}-{}", std::process::id(), rand_suffix()));
