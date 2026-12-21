@@ -591,6 +591,43 @@
 .al-split-meta {
   color: var(--text-secondary);
 }
+.al-split-count {
+  flex: none;
+  color: var(--text-muted);
+}
+.al-sp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-500);
+}
+.al-sp-art {
+  flex: none;
+  inline-size: var(--art-card-sm);
+  block-size: var(--art-card-sm);
+}
+.al-sp-text {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-100);
+}
+.al-sp-title {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.al-sp-facts {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.al-sp-actions {
+  display: flex;
+  gap: var(--space-200);
+  margin-block-start: var(--space-200);
+}
 .al-split-row[data-playing] .al-split-title,
 .al-split-mark {
   color: var(--state-playing);
