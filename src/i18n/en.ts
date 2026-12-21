@@ -1204,6 +1204,13 @@ export const en = {
   "playlists.grid.label": "Playlists",
   "playlists.none.title": "No playlists yet",
   "playlists.none.body": "Make one here, or add songs to a new playlist from any song's menu.",
+  "playlists.sort.updated": "Last updated",
+  "playlists.col.playlist": "Playlist",
+  "playlists.col.tracks": "Tracks",
+  "playlists.col.length": "Length",
+  "playlists.col.updated": "Updated",
+  "playlists.updated": "updated {when}",
+  "playlists.more": "More for {name}",
   "playlists.noMatch": "No playlists match “{q}”.",
   // ---------- 1.3 CR-27 smart playlists ----------
   "sm.eyebrow": "Smart playlist",

@@ -58,7 +58,7 @@ export interface Prefs {
   favFrom: "loved" | "lovedFourUp" | "five";
   albumsListCols: ("plays" | "added" | "genre" | "source")[];
   /** Playlists page (CR-06) */
-  playlistsSort: "lastPlayed" | "name" | "created";
+  playlistsSort: "updated" | "lastPlayed" | "name" | "created";
   /** Artists page: sort and direction */
   artistsSort: "name" | "plays" | "recent" | "added";
   artistsDir: 1 | -1;
@@ -121,7 +121,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   ratingTipSeen: false,
   favFrom: "loved",
   albumsListCols: [],
-  playlistsSort: "lastPlayed",
+  playlistsSort: "updated",
   artistsSort: "name",
   artistsDir: 1,
   openOn: "home",
@@ -193,7 +193,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     ratingTipSeen: p.ratingTipSeen === true,
     favFrom: p.favFrom === "lovedFourUp" || p.favFrom === "five" ? p.favFrom : "loved",
     albumsListCols: Array.isArray(p.albumsListCols) ? (["plays", "added", "genre", "source"] as const).filter((c) => (p.albumsListCols as unknown[]).includes(c)) : [],
-    playlistsSort: pick(p.playlistsSort, ["lastPlayed", "name", "created"] as const, DEFAULTS.playlistsSort),
+    playlistsSort: pick(p.playlistsSort, ["updated", "lastPlayed", "name", "created"] as const, DEFAULTS.playlistsSort),
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
     artistsDir: p.artistsDir === -1 ? -1 : 1,
     // 1.0 "all-music" / "artists" pages live in Browse now

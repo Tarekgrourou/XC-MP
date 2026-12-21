@@ -1242,6 +1242,13 @@ export const ar: Catalogue = {
   "playlists.grid.label": "قوائم التشغيل",
   "playlists.none.title": "لا قوائم تشغيل بعد",
   "playlists.none.body": "أنشئ واحدة هنا، أو أضف أغاني إلى قائمة جديدة من قائمة أي أغنية.",
+  "playlists.sort.updated": "آخر تحديث",
+  "playlists.col.playlist": "قائمة التشغيل",
+  "playlists.col.tracks": "الأغاني",
+  "playlists.col.length": "المدة",
+  "playlists.col.updated": "التحديث",
+  "playlists.updated": "حُدِّثت {when}",
+  "playlists.more": "المزيد لـ {name}",
   "playlists.noMatch": "لا قوائم تطابق «{q}».",  // ---------- 1.3 CR-27 smart playlists ----------
   "sm.eyebrow": "قائمة ذكية",
   "sm.auto": "تلقائية",
