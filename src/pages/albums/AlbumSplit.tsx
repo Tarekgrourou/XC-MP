@@ -39,14 +39,18 @@ export function AlbumSplit(p: ViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
-    const sc = scrollRef.current;
     const el = rootRef.current;
+    // opened straight into Split (bench, history), the shell's scroll ref can still be empty at mount: the effect then
+    // never ran, the height stayed 0 and the list grew to every row; the workspace is the ancestor anyway
+    const sc = scrollRef.current ?? el?.closest<HTMLElement>(".workspace") ?? null;
     if (!sc || !el) return;
     sc.scrollTop = 0;
     const fit = () => setHeight(Math.max(0, sc.clientHeight - (el.getBoundingClientRect().top - sc.getBoundingClientRect().top) - cssPx("--space-400")));
     fit();
+    // the page above can still be settling at mount (header, bar): refit when it or the workspace changes size
     const ro = new ResizeObserver(fit);
     ro.observe(sc);
+    if (el.parentElement) ro.observe(el.parentElement);
     return () => ro.disconnect();
   }, [scrollRef]);
   const listRef = useRef<HTMLDivElement>(null);
@@ -119,8 +123,10 @@ export function AlbumSplit(p: ViewProps) {
   const openPage = useCallback(() => current && p.open(current), [current, p]);
   const detailRef = useRef<HTMLElement>(null);
 
+  // never unbounded: an unmeasured height (0) keeps the CSS minimum, or the list grows to every row and the
+  // virtualizer renders all of them
   return (
-    <div ref={rootRef} className="al-split" style={{ blockSize: height || undefined }}>
+    <div ref={rootRef} className="al-split" style={{ blockSize: height }}>
       <div
         ref={listRef}
         className="al-split-list"
