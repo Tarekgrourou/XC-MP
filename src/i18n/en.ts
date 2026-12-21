@@ -719,7 +719,7 @@ export const en = {
   "q.clear": "Clear",
   "q.thenFrom": "Then from",
   "q.history": "History",
-  "q.historyEmpty": "Nothing played yet in this session.",
+  "q.historyEmpty": "Nothing played yet.",
   "q.save": "Save as playlist",
   "q.more": "More queue actions",
   "q.removeItem": "Remove {title} from the queue",

@@ -741,7 +741,7 @@ export const ar: Catalogue = {
   "q.clear": "مسح",
   "q.thenFrom": "ثم من",
   "q.history": "السجل",
-  "q.historyEmpty": "لم يُشغَّل شيء بعد في هذه الجلسة.",
+  "q.historyEmpty": "لم يُشغَّل شيء بعد.",
   "q.save": "حفظ كقائمة تشغيل",
   "q.more": "إجراءات أخرى لقائمة الانتظار",
   "q.removeItem": "إزالة {title} من قائمة الانتظار",

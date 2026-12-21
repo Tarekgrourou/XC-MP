@@ -558,6 +558,12 @@ async fn recently_added(st: State<'_, AppState>, tz_min: i32) -> Res<lists::Rece
     st.lib.recently_added(tz_min).map_err(err)
 }
 
+/// 1.3-Q Queue › History: the last 50 plays still in the library, back-to-back repeats once
+#[tauri::command]
+async fn play_history(st: State<'_, AppState>) -> Res<Vec<library::Row>> {
+    st.lib.play_history(50).map_err(err)
+}
+
 #[tauri::command]
 async fn home_data(st: State<'_, AppState>, tz_min: i32) -> Res<home::HomeData> {
     st.lib.home(tz_min).map_err(err)
@@ -1314,7 +1320,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
             queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, track_lyrics, library_ready,
+            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
             smart_list, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,

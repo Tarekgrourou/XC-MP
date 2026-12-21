@@ -823,6 +823,13 @@
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
 }
+/* E14 queue: the playing track's card takes the selected-playing fill and the accent title */
+.np-card[data-live] {
+  background: var(--surface-selected-playing);
+}
+.np-card[data-live] .np-title {
+  color: var(--state-playing);
+}
 .np-text {
   min-inline-size: 0;
   display: flex;
@@ -876,10 +883,12 @@
   padding-block-end: var(--space-100);
   color: var(--text-muted);
 }
-.q-context {
-  display: flex;
-  align-items: center;
-  gap: var(--space-150);
+.q-from-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
 }
 .q-list {
   list-style: none;
@@ -904,11 +913,21 @@
 }
 .queue-grip {
   color: var(--text-muted);
-  margin-inline-end: calc(var(--space-250) * -1 + var(--space-050));
-  opacity: var(--opacity-0);
+  cursor: grab;
 }
-.queue-row:hover .queue-grip {
-  opacity: 1;
+/* E14 queue: on hover (or keyboard focus) the time gives its place to × and the drag grip */
+.queue-tools {
+  display: none;
+  align-items: center;
+  gap: var(--space-050);
+}
+.queue-row:hover .queue-tools,
+.queue-row:focus-within .queue-tools {
+  display: inline-flex;
+}
+.queue-row:hover:has(.queue-tools) .queue-time,
+.queue-row:focus-within:has(.queue-tools) .queue-time {
+  display: none;
 }
 .queue-text {
   flex: 1;
@@ -1215,13 +1234,6 @@
   pointer-events: auto;
 }
 
-.queue-remove {
-  opacity: var(--opacity-0);
-}
-.queue-row:hover .queue-remove,
-.queue-remove:focus-visible {
-  opacity: 1;
-}
 
 /* S-06 missing-file list (health chip popover, XC-Menu shell) */
 .tb-missing {
