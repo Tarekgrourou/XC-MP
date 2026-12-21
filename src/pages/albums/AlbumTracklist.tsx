@@ -1,7 +1,7 @@
 // XC-AlbumTracklist: album order (not sortable), track number first, disc headings when > 1 disc, footer.
 // Artist only on compilations when it differs; format per row only when the album mixes formats.
-// Two columns in the preview when it is ≥ 760 wide and has > 6 tracks.
-// Used by the inline preview and the Albums Split pane (L3 decision A); the Album page uses AlbumTracks (1.3 D1 section).
+// The album peek (E14 P2): # · Title · ♥ · Plays · Time, flowing into 2 or 3 columns when the peek is wide enough
+// (2 needs > 6 tracks, 3 needs > 12). The Album page and the Split pane use AlbumTracks (1.3 D1 section).
 import { rateFromKey } from "../../library/rating";
 import { rateMenuEntries } from "../../library/rate-menu";
 import { beginDrag } from "../../ui/drag";
@@ -19,7 +19,7 @@ import type { AlbumDetail, AlbumTrack } from "../../library/albums";
 import { actions } from "../../library/actions";
 import { removeMenuEntries } from "../../library/remove";
 import { player, usePlaying } from "../../library/player";
-import { t, type MessageKey } from "../../i18n";
+import { num, t, type MessageKey } from "../../i18n";
 import { formatTime } from "../../mock/library";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
@@ -37,7 +37,7 @@ export const formatLength = (sec: number) => {
 
 type Block = { kind: "disc"; disc: number; count: number; sec: number } | { kind: "track"; i: number; tr: AlbumTrack };
 
-export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDetail; twoColumns?: boolean }) {
+export function AlbumTracklist({ album, columns: want = 1 }: { album: AlbumDetail; columns?: 1 | 2 | 3 }) {
   const playing = usePlaying();
   const [sel, setSel] = useState(-1);
   const [ctx, setCtx] = useState<{ at: MenuAnchor; tr: AlbumTrack; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
@@ -59,8 +59,9 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
     }
     blocks.push({ kind: "track", i, tr });
   });
-  const split = twoColumns && list.length > 6 ? Math.ceil(blocks.length / 2) : blocks.length;
-  const columns = split < blocks.length ? [blocks.slice(0, split), blocks.slice(split)] : [blocks];
+  const n = want === 3 && list.length > 12 ? 3 : want >= 2 && list.length > 6 ? 2 : 1;
+  const per = Math.ceil(blocks.length / n);
+  const columns = Array.from({ length: n }, (_, k) => blocks.slice(k * per, (k + 1) * per)).filter((c) => c.length);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-tl-row]")];
@@ -165,24 +166,21 @@ export function AlbumTracklist({ album, twoColumns = false }: { album: AlbumDeta
         <div role="gridcell" className="tl-fav">
           <FavoriteButton kind="track" id={tr.id} on={tr.favorite} name={tr.title} size="xs" tabIndex={-1} disabled={!actions.available || tr.offline} />
         </div>
+        <div role="gridcell" className="t-tech tl-plays" dir="ltr" title={tr.plays ? t("artist.song.plays", { n: tr.plays }) : undefined}>{tr.plays ? num(tr.plays) : ""}</div>
         <div role="gridcell" className="t-tech tl-time" dir="ltr">{tr.durationSec > 0 ? formatTime(tr.durationSec) : ""}</div>
       </div>
     );
   };
 
-  const total = list.reduce((s, x) => s + x.durationSec, 0);
   return (
     <>
-      <div className="tl" role="grid" aria-label={t("album.tracklist.label")} aria-rowcount={blocks.length} data-two={columns.length > 1 || undefined} data-mixed={album.mixedFormats || undefined} onKeyDown={onKey}>
+      <div className="tl" role="grid" aria-label={t("album.tracklist.label")} aria-rowcount={blocks.length} data-cols={columns.length} data-mixed={album.mixedFormats || undefined} onKeyDown={onKey}>
         {columns.map((c, k) => (
           <div key={k} className="tl-col" role="rowgroup">
             {c.map(row)}
           </div>
         ))}
       </div>
-      <p className="t-meta tl-foot">
-        {t("album.tracks", { n: list.length })} · {formatLength(total)}
-      </p>
       {ctx ? <Menu entries={entries(ctx.tr, ctx.genres)} anchor={ctx.at} label={t("ctx.label", { name: ctx.tr.title })} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {props !== null ? <PropertiesDialog id={props} onClose={() => setProps(null)} /> : null}
     </>
