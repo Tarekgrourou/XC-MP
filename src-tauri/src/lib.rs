@@ -774,10 +774,17 @@ fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
 
 // ---------- 1.3 CR-27 smart playlists ----------
 
+/// Async since 1.3-Q: every smart playlist runs its rules here, so it stays off the UI thread.
 #[tauri::command(rename_all = "camelCase")]
-fn smart_list(st: State<AppState>, tz_min: i32) -> Res<Vec<smart::SmartInfo>> {
+async fn smart_list(st: State<'_, AppState>, tz_min: i32) -> Res<Vec<smart::SmartInfo>> {
     smart::set_tz(tz_min);
     st.lib.smart_list(tz_min).map_err(err)
+}
+
+/// 1.3-Q: names only, no rules run, for the first paint of the Playlists page and sidebar
+#[tauri::command]
+fn smart_names(st: State<AppState>) -> Res<Vec<smart::SmartInfo>> {
+    st.lib.smart_names().map_err(err)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -1323,7 +1330,7 @@ pub fn run() {
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
-            smart_list, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
+            smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
             library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,

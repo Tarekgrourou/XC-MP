@@ -559,6 +559,8 @@ pub struct Library {
     pub(crate) favs: RwLock<crate::collections::FavSets>,
     /// writer for favorites, playlists and pins (opened on first use)
     pub(crate) writer: Mutex<Option<Connection>>,
+    /// 1.3-Q smart rules: plays and last play per track, kept until a play lands or the index is rebuilt
+    pub(crate) smart_plays: Mutex<Option<crate::smart::PlaysCache>>,
 }
 
 impl Library {
@@ -572,6 +574,7 @@ impl Library {
         Ok(Library {
             favs: RwLock::new(favs),
             writer: Mutex::new(None),
+            smart_plays: Mutex::new(None),
             db_path: db_path.to_path_buf(),
             reader: Mutex::new(db::open_reader(db_path)?),
             index: RwLock::new(None),

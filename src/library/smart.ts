@@ -38,10 +38,13 @@ export interface SmartInfo {
   createdAt: number;
   updatedAt: number;
   playedAt?: number;
+  /** false in the names-only first pass: tracks, length and mosaic are not counted yet */
+  counted: boolean;
 }
 
 export const smart = {
   list: () => invoke<SmartInfo[]>("smart_list", { tzMin: tz() }),
+  names: () => invoke<SmartInfo[]>("smart_names"),
   detail: (id: number) => invoke<SmartInfo | null>("smart_detail", { id, tzMin: tz() }),
   count: (matchAny: boolean, rules: Rule[]) => invoke<{ tracks: number; durationSec: number }>("smart_count", { matchAny, rules, tzMin: tz() }),
   ids: (id: number) => invoke<number[]>("smart_track_ids", { id, tzMin: tz() }),
@@ -59,20 +62,39 @@ export async function deleteSmart(p: { id: number; name: string }) {
 }
 
 /** Every smart playlist by name; follows edits and library changes (counts move with the library). */
+/** 1.3-Q: one counted list for the whole app (sidebar, Playlists page, palette), kept until something its rules read
+    changes. A page that mounts later reuses it; the first paint uses names only, the counts follow off the UI thread. */
+let cached: { key: string; list: SmartInfo[] } | null = null;
+let loading: { key: string; done: Promise<SmartInfo[]> } | null = null;
+
 export function useSmartList(): SmartInfo[] {
   const version = useSmartVersion();
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
-  const [list, setList] = useState<SmartInfo[]>([]);
+  const [list, setList] = useState<SmartInfo[]>(() => cached?.list ?? []);
   const fresh = useRuleInputs(list.flatMap((s) => s.rules));
+  const key = `${version}:${changed}:${fresh}`;
   useEffect(() => {
     if (!usingRealLibrary) return;
+    if (cached?.key === key) {
+      setList(cached.list);
+      return;
+    }
     let live = true;
-    void client.ready.then(() => smart.list()).then((l) => live && setList(l));
+    // nothing to show yet: names first, so the rows draw before any rule runs
+    if (!cached) void client.ready.then(() => smart.names()).then((l) => live && !cached && setList(l));
+    if (loading?.key !== key) {
+      const done = client.ready.then(() => smart.list());
+      loading = { key, done };
+      void done.then((l) => {
+        if (loading?.done === done) cached = { key, list: l };
+      }, () => undefined);
+    }
+    void loading.done.then((l) => live && setList(l), () => undefined);
     return () => {
       live = false;
     };
-  }, [client, version, changed, fresh]);
+  }, [client, key]);
   return list;
 }
 
