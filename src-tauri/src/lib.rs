@@ -776,6 +776,29 @@ fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
 // ---------- 1.3 CR-27 smart playlists ----------
 
 /// Async since 1.3-Q: every smart playlist runs its rules here, so it stays off the UI thread.
+// ---------- 1.4-A: export and restore user data ----------
+
+/// Writes favorites, ratings, playlists, smart playlists, pins and play history to `path` (JSON).
+#[tauri::command]
+async fn userdata_export(app: tauri::AppHandle, st: State<'_, AppState>, path: String) -> Res<userdata::ExportSummary> {
+    st.lib.userdata_export(std::path::Path::new(&path), &app.package_info().version.to_string())
+}
+
+/// What restoring `path` would add (nothing is written): the confirm dialog's counts.
+#[tauri::command]
+async fn userdata_preview(st: State<'_, AppState>, path: String) -> Res<userdata::RestoreReport> {
+    st.lib.userdata_preview(std::path::Path::new(&path))
+}
+
+/// Adds the export at `path` to this library (never deletes, never overwrites), then tells every page.
+#[tauri::command]
+async fn userdata_restore(app: tauri::AppHandle, st: State<'_, AppState>, path: String) -> Res<userdata::RestoreReport> {
+    let rep = st.lib.userdata_restore(std::path::Path::new(&path))?;
+    let _ = app.emit("library-changed", st.lib.total());
+    collections_changed(&app, "all", serde_json::Value::Null);
+    Ok(rep)
+}
+
 #[tauri::command(rename_all = "camelCase")]
 async fn smart_list(st: State<'_, AppState>, tz_min: i32) -> Res<Vec<smart::SmartInfo>> {
     smart::set_tz(tz_min);
@@ -1340,6 +1363,7 @@ pub fn run() {
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
+            userdata_export, userdata_preview, userdata_restore,
             smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
