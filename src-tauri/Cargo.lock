@@ -5829,7 +5829,7 @@ dependencies = [
 
 [[package]]
 name = "xcmp"
-version = "1.3.0-beta.8"
+version = "1.3.0-rc.1"
 dependencies = [
  "cpal",
  "icu_collator",
