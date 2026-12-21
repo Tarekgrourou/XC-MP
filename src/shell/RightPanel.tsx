@@ -314,6 +314,7 @@ function LiveQueueTab() {
   return (
     <>
       <div className="rp-scroll" data-drop="queue">
+        <h3 className="t-caption q-caption q-now">{tr("q.nowPlaying")}</h3>
         <LiveNowPlaying />
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">

@@ -715,6 +715,7 @@ export const en = {
   "rp.tab.queue": "Queue",
   "rp.tab.info": "Info",
   "rp.tab.lyrics": "Lyrics",
+  "q.nowPlaying": "Now playing",
   "q.upNext": "Up next",
   "q.clear": "Clear",
   "q.thenFrom": "Then from",

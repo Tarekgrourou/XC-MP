@@ -518,6 +518,15 @@
 .al-list-row .tm-more:focus-visible {
   opacity: 1;
 }
+/* E14 P4: the first heading sits over the title, past the 32 px art */
+.al-list .tm-head > .tm-hcell:first-child,
+.pls-table .tm-head > .tm-hcell:first-child {
+  padding-inline-start: calc(var(--art-xs) + var(--space-200));
+}
+/* E14 split header: the artist reads as ink; accent stays for playback, selection and focus (D-01) */
+.al-sp-head .al-artist {
+  color: var(--text-primary);
+}
 .al-list-row[data-playing] .box-title {
   color: var(--state-playing);
 }
@@ -724,6 +733,10 @@
   padding-inline: var(--space-200);
   border-radius: var(--radius-md);
   color: var(--text-link);
+}
+/* E14 peek: Open album reads as a quiet ink action next to the ink Play */
+.al-peek-actions .al-open {
+  color: var(--text-secondary);
 }
 .al-open:hover {
   background: var(--surface-hover);

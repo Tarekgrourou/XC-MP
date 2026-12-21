@@ -737,6 +737,7 @@ export const ar: Catalogue = {
   "rp.tab.queue": "قائمة الانتظار",
   "rp.tab.info": "المعلومات",
   "rp.tab.lyrics": "الكلمات",
+  "q.nowPlaying": "يُشغَّل الآن",
   "q.upNext": "التالي",
   "q.clear": "مسح",
   "q.thenFrom": "ثم من",
