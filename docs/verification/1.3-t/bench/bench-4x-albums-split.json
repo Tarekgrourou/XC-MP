@@ -1,0 +1,78 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "hardwareConcurrency": 12,
+    "viewport": "1920×1079",
+    "devicePixelRatio": 1,
+    "density": "balanced",
+    "rowHeight": "36px"
+  },
+  "scroll": [
+    {
+      "name": "steady 1,000 px/s",
+      "frames": {
+        "n": 229,
+        "p50": 16.7,
+        "p95": 17,
+        "p99": 33.5,
+        "max": 49.9,
+        "mean": 17.54
+      },
+      "over16_7ms": "44.5 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1850
+    },
+    {
+      "name": "steady 3,000 px/s",
+      "frames": {
+        "n": 189,
+        "p50": 16.7,
+        "p95": 33.5,
+        "p99": 49.8,
+        "max": 49.9,
+        "mean": 21.16
+      },
+      "over16_7ms": "65.6 %",
+      "longAnimationFrames": 0,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1946
+    },
+    {
+      "name": "steady 8,000 px/s",
+      "frames": {
+        "n": 164,
+        "p50": 16.7,
+        "p95": 50.1,
+        "p99": 66.7,
+        "max": 66.8,
+        "mean": 24.39
+      },
+      "over16_7ms": "62.8 %",
+      "longAnimationFrames": 2,
+      "maxBlockingMs": 0,
+      "maxDomNodes": 1850
+    },
+    {
+      "name": "5 flings (15,000 px/s, decaying)",
+      "frames": {
+        "n": 485,
+        "p50": 16.7,
+        "p95": 33.4,
+        "p99": 66.6,
+        "max": 66.8,
+        "mean": 19.28
+      },
+      "over16_7ms": "53.6 %",
+      "longAnimationFrames": 1,
+      "maxBlockingMs": 3,
+      "maxDomNodes": 1946
+    }
+  ],
+  "only": "scroll",
+  "page": "albums-split",
+  "openMs": 213.5,
+  "sorts": [],
+  "years": [],
+  "cpuThrottle": "4×"
+}

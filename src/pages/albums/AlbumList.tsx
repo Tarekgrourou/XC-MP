@@ -1,7 +1,7 @@
 // Albums › List (CR-05, 1.3 E14 alist, P4): cover + Album, Album artist, Year, Tracks, Length, Format (badge, none
 // when unknown), Plays. The Columns menu adds Added, Genre, Source. Headers sort the shared album view. Virtualized on the
 // workspace scroller like the Grid; A–Z / decade rail. Click selects, double click or Enter opens the album page.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import type { AlbumRow, AlbumSortKey } from "../../library/albums";
 import { useLibraryStatus } from "../../library/status";
 import { t, num, type MessageKey } from "../../i18n";
@@ -14,12 +14,13 @@ import { BoxArt, EqBars } from "../../ui/box";
 import { playAlbum } from "./AlbumActions";
 import { IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
-import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn, type RangeStore } from "../../ui/quiet-virtual";
 import { AlbumArt } from "./AlbumArt";
 import { formatLength } from "./AlbumTracklist";
 import { Rail, isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
 import "../all-music.css";
 
+const CHUNK = 8;
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 type Extra = Prefs["albumsListCols"][number];
 const EXTRAS: { key: Exclude<Extra, "plays">; label: MessageKey }[] = [
@@ -73,7 +74,8 @@ export function AlbumList(p: ViewProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const rowH = useMemo(() => cssPx("--row-directory"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
   const scrollMargin = useScrollMargin(bodyRef, scrollRef, [view !== null]);
-  const ranges = useMemo(() => createRangeStore(1), []);
+  // the rendered range moves in steps of CHUNK rows, so most scroll frames commit nothing (as All Music)
+  const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const ensureRef = useRef(data?.ensure);
   ensureRef.current = data?.ensure;
   const restored = useRef(false);
@@ -144,6 +146,16 @@ export function AlbumList(p: ViewProps) {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return p.select(i, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
     p.open(a);
   };
+  // one stable object for the rows: memoized rows never re-render because a handler was re-created
+  const live = useRef({ onRowClick, openCtx: p.openCtx, setFocus });
+  live.current = { onRowClick, openCtx: p.openCtx, setFocus };
+  const handlers = useMemo<RowHandlers>(
+    () => ({
+      click: (i, a, e) => live.current.onRowClick(i, a, e),
+      ctx: (i, a, at, opener) => (live.current.setFocus(i), live.current.openCtx({ ...at, a, index: i, opener })),
+    }),
+    [],
+  );
   const sortBy = (key: AlbumSortKey) =>
     prefs.albumsSort === key ? setPrefs({ albumsDir: prefs.albumsDir === 1 ? -1 : 1 }) : setPrefs({ albumsSort: key, albumsDir: key === "plays" || key === "added" ? -1 : 1 });
 
@@ -156,7 +168,6 @@ export function AlbumList(p: ViewProps) {
     }),
   ];
 
-  useSyncExternalStore(ranges.subscribe, ranges.get);
   const showRail = mode !== "rail" && view !== null && view.railKind !== "none" && count > 0;
   return (
     <div className="al-body" data-rail={showRail || undefined}>
@@ -196,59 +207,18 @@ export function AlbumList(p: ViewProps) {
           onKeyDown={onKey}
           style={{ blockSize: virtualizer.getTotalSize() }}
         >
-          {virtualizer.getVirtualItems().map((v) => {
-            const a = getAlbum(v.index);
-            const top = v.start - scrollMargin;
-            if (!a) {
-              return (
-                <div key={v.key} className="tm-row tm-skeleton al-list-row" style={{ transform: `translateY(${top}px)` }} aria-hidden>
-                  <span className="tm-bone" />
-                </div>
-              );
-            }
-            return (
-              <div
-                key={v.key}
-                className="tm-row al-list-row"
-                role="row"
-                aria-rowindex={v.index + 1}
-                aria-selected={isSelected(p.sel, v.index)}
-                data-album-index={v.index}
-                data-focused={focus === v.index || undefined}
-                data-playing={a.id === p.playingAlbum || undefined}
-                data-box="album"
-                data-unavailable={a.offline || undefined}
-                style={{ transform: `translateY(${top}px)` }}
-                onClick={(e) => onRowClick(v.index, a, e)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setFocus(v.index);
-                  p.openCtx({ x: e.clientX, y: e.clientY, a, index: v.index, opener: e.currentTarget });
-                }}
-              >
-                {cols.map((c) => (
-                  <div key={c.key} role="gridcell" className={`al-list-cell t-body${c.align === "end" ? " tm-end" : ""}`}>
-                    {c.key === "album" ? <AlbumCell a={a} version={p.artVersion} mark={a.id === p.playingAlbum ? "p" : p.queued.has(a.id) ? "q" : ""} /> : c.cell(a)}
-                  </div>
-                ))}
-                <div role="gridcell" className="al-list-cell tm-end">
-                  <IconButton
-                    icon="more"
-                    size="sm"
-                    className="tm-more"
-                    label={t("album.more")}
-                    aria-haspopup="menu"
-                    tabIndex={-1}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const r = e.currentTarget.getBoundingClientRect();
-                      p.openCtx({ x: r.left, y: r.bottom, a, index: v.index, opener: e.currentTarget });
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+          <ListRows
+            ranges={ranges}
+            rowH={rowH}
+            getAlbum={getAlbum}
+            cols={cols}
+            sel={p.sel}
+            focus={focus}
+            playingAlbum={p.playingAlbum}
+            queued={p.queued}
+            version={p.artVersion}
+            handlers={handlers}
+          />
         </div>
       </div>
       {showRail && view ? <Rail view={view} onJump={jump} /> : null}
@@ -256,6 +226,116 @@ export function AlbumList(p: ViewProps) {
     </div>
   );
 }
+
+interface RowHandlers {
+  click: (i: number, a: AlbumRow, e: React.MouseEvent) => void;
+  ctx: (i: number, a: AlbumRow, at: { x: number; y: number }, opener: HTMLElement) => void;
+}
+interface ListRowsProps {
+  ranges: RangeStore;
+  rowH: number;
+  getAlbum: (i: number) => AlbumRow | undefined;
+  cols: Col[];
+  sel: ViewProps["sel"];
+  focus: number;
+  playingAlbum: number;
+  queued: Set<number>;
+  version: number;
+  handlers: RowHandlers;
+}
+
+/** The only part that re-renders while scrolling; rows already on screen keep their render (memo). */
+function ListRows({ ranges, rowH, getAlbum, cols, sel, focus, playingAlbum, queued, version, handlers }: ListRowsProps) {
+  const r = useSyncExternalStore(ranges.subscribe, ranges.get);
+  const out = [];
+  for (let i = r.from; i <= r.to; i++) out.push(i);
+  return (
+    <>
+      {out.map((index) => {
+        const v = { index, key: `a${index}` };
+        const a = getAlbum(index);
+        const top = index * rowH;
+        if (!a) {
+          return (
+            <div key={v.key} className="tm-row tm-skeleton al-list-row" style={{ transform: `translateY(${top}px)` }} aria-hidden>
+              <span className="tm-bone" />
+            </div>
+          );
+        }
+        return (
+          <ListRow
+            key={v.key}
+            a={a}
+            index={v.index}
+            top={top}
+            cols={cols}
+            selected={isSelected(sel, v.index)}
+            focused={focus === v.index}
+            mark={a.id === playingAlbum ? "p" : queued.has(a.id) ? "q" : ""}
+            version={version}
+            handlers={handlers}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+interface ListRowProps {
+  a: AlbumRow;
+  index: number;
+  top: number;
+  cols: Col[];
+  selected: boolean;
+  focused: boolean;
+  /** "p" playing, "q" in the queue */
+  mark: string;
+  version: number;
+  handlers: RowHandlers;
+}
+
+const ListRow = memo(function ListRow({ a, index, top, cols, selected, focused, mark, version, handlers }: ListRowProps) {
+  return (
+    <div
+      className="tm-row al-list-row"
+      role="row"
+      aria-rowindex={index + 1}
+      aria-selected={selected}
+      data-album-index={index}
+      data-focused={focused || undefined}
+      data-playing={mark === "p" || undefined}
+      data-box="album"
+      data-unavailable={a.offline || undefined}
+      style={{ transform: `translateY(${top}px)` }}
+      onClick={(e) => handlers.click(index, a, e)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        handlers.ctx(index, a, { x: e.clientX, y: e.clientY }, e.currentTarget);
+      }}
+    >
+      {cols.map((c) => (
+        <div key={c.key} role="gridcell" className={`al-list-cell t-body${c.align === "end" ? " tm-end" : ""}`}>
+          {c.key === "album" ? <AlbumCell a={a} version={version} mark={mark} /> : c.cell(a)}
+        </div>
+      ))}
+      <div role="gridcell" className="al-list-cell tm-end">
+        <IconButton
+          icon="more"
+          size="sm"
+          className="tm-more"
+          label={t("album.more")}
+          aria-haspopup="menu"
+          tabIndex={-1}
+          onClick={(e) => {
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            handlers.ctx(index, a, { x: r.left, y: r.bottom }, e.currentTarget);
+          }}
+        />
+      </div>
+    </div>
+  );
+});
 
 /** Cover (art.xs) + title; playing shows the levels mark, in queue a quiet mark. */
 function AlbumCell({ a, version, mark = "" }: { a: AlbumRow; version: number; mark?: string }) {

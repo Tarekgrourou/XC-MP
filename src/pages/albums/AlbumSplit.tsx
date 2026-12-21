@@ -2,12 +2,13 @@
 // album on the end side: compact header (cover, title, artist, facts, Play · Open album), then the Album page's
 // Tracks section (P2 with Sort and Columns; rating and last played at width). ↑↓ move the current album, Enter plays it. Both panes scroll on their
 // own inside the visible workspace. Below panel-w-min the list drops to cover + title.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
 import { num, t } from "../../i18n";
 import { usePrefs } from "../../prefs/prefs";
 import { saveEntry } from "../../shell/nav";
-import { createRangeStore, useQuietVirtualizer } from "../../ui/quiet-virtual";
+import { createRangeStore, useQuietVirtualizer, type RangeStore } from "../../ui/quiet-virtual";
+import type { AlbumRow } from "../../library/albums";
 import { AlbumArt, AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
 import { AlbumTracks, formatLength } from "./AlbumTracklist";
@@ -17,6 +18,7 @@ import { player } from "../../library/player";
 import { isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
 import { BoxArt, EqBars } from "../../ui/box";
 
+const CHUNK = 8;
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 export function AlbumSplit(p: ViewProps) {
@@ -65,7 +67,8 @@ export function AlbumSplit(p: ViewProps) {
 
   // ---------- list ----------
   const rowH = useMemo(() => cssPx("--row-directory"), [prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ranges = useMemo(() => createRangeStore(1), []);
+  // the rendered range moves in steps of CHUNK rows, so most scroll frames commit nothing (as All Music)
+  const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const ensureRef = useRef(data?.ensure);
   ensureRef.current = data?.ensure;
   const virtualizer = useQuietVirtualizer(
@@ -79,7 +82,24 @@ export function AlbumSplit(p: ViewProps) {
     },
   );
   useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
-  useSyncExternalStore(ranges.subscribe, ranges.get);
+  // one stable object for the rows, so memoized rows skip re-renders while scrolling
+  const live = useRef({ p, setCur });
+  live.current = { p, setCur };
+  const handlers = useMemo<SplitHandlers>(
+    () => ({
+      click: (i, e) => {
+        const q = live.current.p;
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return q.select(i, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+        if (q.sel.all || q.sel.set.size > 0) q.clearSel();
+        live.current.setCur(i);
+      },
+      ctx: (i, a, e) => {
+        e.preventDefault();
+        live.current.p.openCtx({ x: e.clientX, y: e.clientY, a, index: i, opener: e.currentTarget });
+      },
+    }),
+    [],
+  );
   // keep the current album in view when the view arrives (history)
   const shown = useRef(false);
   useLayoutEffect(() => {
@@ -139,52 +159,7 @@ export function AlbumSplit(p: ViewProps) {
         onKeyDown={onKey}
       >
         <div className="al-sizer" style={{ blockSize: virtualizer.getTotalSize() }} />
-        {virtualizer.getVirtualItems().map((v) => {
-          const a = getAlbum(v.index);
-          if (!a) return <div key={v.key} className="al-split-row al-split-skel" style={{ transform: `translateY(${v.start}px)` }} aria-hidden />;
-          const meta = [a.artist, a.year ? String(a.year) : null].filter(Boolean).join(" · ");
-          return (
-            <div
-              key={v.key}
-              id={`al-split-${v.index}`}
-              className="al-split-row"
-              role="option"
-              aria-selected={v.index === cur || isSelected(p.sel, v.index)}
-              data-current={v.index === cur || undefined}
-              data-playing={a.id === p.playingAlbum || undefined}
-              data-box="album"
-              data-album-index={v.index}
-              style={{ transform: `translateY(${v.start}px)` }}
-              onClick={(e) => {
-                if (e.ctrlKey || e.metaKey || e.shiftKey) return p.select(v.index, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
-                if (p.sel.all || p.sel.set.size > 0) p.clearSel();
-                setCur(v.index);
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                p.openCtx({ x: e.clientX, y: e.clientY, a, index: v.index, opener: e.currentTarget });
-              }}
-            >
-              <BoxArt shape="cover" className="al-split-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
-                <AlbumArt id={a.id} px={256} version={p.artVersion} />
-              </BoxArt>
-              <span className="al-split-text">
-                <span className="al-split-line">
-                  <span className="t-body-strong al-split-title box-title" dir="auto" title={a.title}>
-                    {a.title}
-                  </span>
-                  {a.id === p.playingAlbum ? <EqBars /> : null}
-                </span>
-                {meta && !narrow ? (
-                  <span className="t-meta al-split-meta" dir="auto">
-                    {meta}
-                  </span>
-                ) : null}
-              </span>
-              {narrow ? null : <span className="t-tech al-split-count">{num(a.tracks)}</span>}
-            </div>
-          );
-        })}
+        <SplitRows ranges={ranges} rowH={rowH} getAlbum={getAlbum} cur={cur} sel={p.sel} playingAlbum={p.playingAlbum} version={p.artVersion} narrow={narrow} handlers={handlers} />
       </div>
       <section ref={detailRef} className="al-split-detail" role="region" aria-label={t("albums.split.label")}>
         {detail && detail.id === currentId ? (
@@ -228,3 +203,98 @@ export function AlbumSplit(p: ViewProps) {
     </div>
   );
 }
+
+interface SplitHandlers {
+  click: (i: number, e: React.MouseEvent) => void;
+  ctx: (i: number, a: AlbumRow, e: React.MouseEvent<HTMLElement>) => void;
+}
+interface SplitRowsProps {
+  ranges: RangeStore;
+  rowH: number;
+  getAlbum: (i: number) => AlbumRow | undefined;
+  cur: number;
+  sel: ViewProps["sel"];
+  playingAlbum: number;
+  version: number;
+  narrow: boolean;
+  handlers: SplitHandlers;
+}
+
+/** The only part of Split that re-renders while the list scrolls; rows on screen keep their render (memo). */
+function SplitRows({ ranges, rowH, getAlbum, cur, sel, playingAlbum, version, narrow, handlers }: SplitRowsProps) {
+  const r = useSyncExternalStore(ranges.subscribe, ranges.get);
+  const out = [];
+  for (let i = r.from; i <= r.to; i++) out.push(i);
+  return (
+    <>
+      {out.map((index) => {
+        const v = { index, key: `s${index}`, start: index * rowH };
+        const a = getAlbum(index);
+        if (!a) return <div key={v.key} className="al-split-row al-split-skel" style={{ transform: `translateY(${v.start}px)` }} aria-hidden />;
+        return (
+          <SplitRow
+            key={v.key}
+            a={a}
+            index={v.index}
+            top={v.start}
+            current={v.index === cur}
+            selected={isSelected(sel, v.index)}
+            playing={a.id === playingAlbum}
+            version={version}
+            narrow={narrow}
+            handlers={handlers}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+interface SplitRowProps {
+  a: AlbumRow;
+  index: number;
+  top: number;
+  current: boolean;
+  selected: boolean;
+  playing: boolean;
+  version: number;
+  narrow: boolean;
+  handlers: SplitHandlers;
+}
+
+const SplitRow = memo(function SplitRow({ a, index, top, current, selected, playing, version, narrow, handlers }: SplitRowProps) {
+  const meta = [a.artist, a.year ? String(a.year) : null].filter(Boolean).join(" · ");
+  return (
+    <div
+      id={`al-split-${index}`}
+      className="al-split-row"
+      role="option"
+      aria-selected={current || selected}
+      data-current={current || undefined}
+      data-playing={playing || undefined}
+      data-box="album"
+      data-album-index={index}
+      style={{ transform: `translateY(${top}px)` }}
+      onClick={(e) => handlers.click(index, e)}
+      onContextMenu={(e) => handlers.ctx(index, a, e)}
+    >
+      <BoxArt shape="cover" className="al-split-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
+        <AlbumArt id={a.id} px={256} version={version} />
+      </BoxArt>
+      <span className="al-split-text">
+        <span className="al-split-line">
+          <span className="t-body-strong al-split-title box-title" dir="auto" title={a.title}>
+            {a.title}
+          </span>
+          {playing ? <EqBars /> : null}
+        </span>
+        {meta && !narrow ? (
+          <span className="t-meta al-split-meta" dir="auto">
+            {meta}
+          </span>
+        ) : null}
+      </span>
+      {narrow ? null : <span className="t-tech al-split-count">{num(a.tracks)}</span>}
+    </div>
+  );
+});
