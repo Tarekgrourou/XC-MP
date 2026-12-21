@@ -32,6 +32,12 @@
     },
     {
       "page": "Peek",
+      "check": "E14 cover 64 and a title-2 title",
+      "ok": true,
+      "detail": "64 · true"
+    },
+    {
+      "page": "Peek",
       "check": "one header line: title, facts, Play · Open album › · ×",
       "ok": true,
       "detail": "[\"Play\",\"Open album\",\"Collapse preview (Esc)\"]"
@@ -40,7 +46,7 @@
       "page": "Peek",
       "check": "P2 rows with plays; 3 columns at full width (> 12 tracks)",
       "ok": true,
-      "detail": "{\"head\":true,\"title\":\"Arrival\",\"actions\":[\"Play\",\"Open album\",\"Collapse preview (Esc)\"],\"cols\":\"3\",\"plays\":15,\"rows\":15,\"foot\":false}"
+      "detail": "{\"head\":true,\"title\":\"Arrival\",\"actions\":[\"Play\",\"Open album\",\"Collapse preview (Esc)\"],\"cols\":\"3\",\"plays\":15,\"rows\":15,\"foot\":false,\"art\":64,\"titleRole\":true}"
     },
     {
       "page": "peek",
@@ -59,6 +65,12 @@
       "check": "columns: Album · Artist · Year · Tracks · Length · Format · Plays",
       "ok": true,
       "detail": "[\"Album\",\"Artist\",\"Year\",\"Tracks\",\"Length\",\"Format\",\"Plays\"]"
+    },
+    {
+      "page": "Albums List",
+      "check": "hi-res badges filled in ink, the rest outlined",
+      "ok": true,
+      "detail": "[[\"FLAC 24/44.1\",true,\"rgb(32, 33, 36)\"],[\"FLAC 24/44.1\",true,\"rgb(32, 33, 36)\"],[\"FLAC 24/96\",true,\"rgb(32, 33, 36)\"]]"
     },
     {
       "page": "Albums List",
@@ -112,7 +124,7 @@
       "page": "All playlists",
       "check": "rows drew without waiting for smart counts; counts filled after",
       "ok": true,
-      "detail": "18 ms to first rows · 0 still counting"
+      "detail": "22 ms to first rows · 0 still counting"
     },
     {
       "page": "All playlists",
@@ -128,9 +140,15 @@
     },
     {
       "page": "Search",
+      "check": "artist: albums and tracks; selected row: kind + Enter; footer hints",
+      "ok": true,
+      "detail": "{\"a\":\"Artist · 5 albums · 81 tracks\",\"s\":\"Enter\",\"f\":\"↑↓ move · Enter open · Ctrl Enter play\"}"
+    },
+    {
+      "page": "Search",
       "check": "Songs group; song rows: artist · album, time at the end",
       "ok": true,
-      "detail": "{\"g\":[\"Top result\",\"Songs\"],\"s\":[\"siouxxie sixxsta · witchpop\",\"ABBA · Arrival\"],\"t\":[\"1:48\",\"3:02\"]}"
+      "detail": "{\"g\":[\"Top result\",\"Songs\"],\"s\":[\"siouxxie sixxsta · witchpop\",\"ABBA · Arrival\"],\"t\":[\"3:02\",\"3:53\"]}"
     },
     {
       "page": "Search",

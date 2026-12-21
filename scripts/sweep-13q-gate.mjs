@@ -125,6 +125,7 @@ try {
     return { time: r && getComputedStyle(r.querySelector(".queue-time")).display !== "none", tools: r && getComputedStyle(r.querySelector(".queue-tools")).display === "none" };
   });
   await hover('[aria-labelledby="q-next"] .queue-row');
+  await app.sleep(400);
   const hot = await js(() => {
     const r = document.querySelector('[aria-labelledby="q-next"] .queue-row');
     return { time: r && getComputedStyle(r.querySelector(".queue-time")).display === "none", tools: r && getComputedStyle(r.querySelector(".queue-tools")).display !== "none", grip: !!r?.querySelector(".queue-tools .queue-grip") };
@@ -176,7 +177,10 @@ try {
     plays: document.querySelectorAll(".al-preview .tl-plays").length,
     rows: document.querySelectorAll(".al-preview .tl-row").length,
     foot: !!document.querySelector(".al-preview .tl-foot"),
+    art: Math.round(document.querySelector(".al-peek-art")?.getBoundingClientRect().width ?? 0),
+    titleRole: document.querySelector(".al-peek-title")?.classList.contains("t-title-2"),
   }));
+  record("Peek", "E14 cover 64 and a title-2 title", peek.art === 64 && peek.titleRole, `${peek.art} · ${peek.titleRole}`);
   record("Peek", "one header line: title, facts, Play · Open album › · ×", peek.head && peek.actions.length === 3 && peek.actions[0] === "Play" && peek.actions[1].startsWith("Open album"), JSON.stringify(peek.actions));
   record("Peek", "P2 rows with plays; 3 columns at full width (> 12 tracks)", peek.plays === peek.rows && peek.rows > 0 && (peek.rows <= 12 || peek.cols === "3") && !peek.foot, JSON.stringify(peek));
   await looks("peek", peekSetup);
@@ -196,6 +200,9 @@ try {
     const fmt = rows.map((r) => r.children[5]);
     return { rows: rows.length, badges: fmt.filter((c) => c?.querySelector(".tm-badge")).length, text: fmt.filter((c) => c && !c.querySelector(".tm-badge") && c.textContent.trim()).length };
   });
+  const hires = await js(() => [...document.querySelectorAll(".al-list-row .tm-badge")].map((b) => [b.textContent, !!b.dataset.hires, getComputedStyle(b).backgroundColor]));
+  const ink = await js(() => { const p = document.createElement("span"); p.style.color = "var(--text-primary)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+  record("Albums List", "hi-res badges filled in ink, the rest outlined", hires.some((h) => h[1]) && hires.every(([f, on, bg]) => (on ? bg === ink : bg !== ink) && (!on || /\/(88|96|176|192)|^(FLAC|ALAC|WAV|AIFF) 24\//.test(f))), JSON.stringify(hires.filter((h) => h[1]).slice(0, 3)));
   record("Albums List", "format is a badge (none when unknown)", badges.badges > 0 && badges.text === 0, JSON.stringify(badges));
   await looks("alist", listSetup);
 
@@ -288,7 +295,11 @@ try {
     initials: document.querySelectorAll(".sp-initials").length,
     artists: document.querySelectorAll('.sp-opt[data-kind="artist"]').length,
     scope: !!document.querySelector(".sp-scope"),
+    artistSub: document.querySelector('.sp-opt[data-kind="artist"] .sp-sub')?.textContent ?? "",
+    selTrail: document.querySelector('.sp-opt[aria-selected="true"] .sp-trail-sel')?.textContent ?? "",
+    foot: document.querySelector(".sp-foot")?.textContent ?? "",
   }));
+  record("Search", "artist: albums and tracks; selected row: kind + Enter; footer hints", /^Artist · \d+ albums? · \d+ tracks?$/.test(sr.artistSub) && /Enter$/.test(sr.selTrail) && sr.foot === "↑↓ move · Enter open · Ctrl Enter play", JSON.stringify({ a: sr.artistSub, s: sr.selTrail, f: sr.foot }));
   record("Search", "Songs group; song rows: artist · album, time at the end", sr.groups.some((g) => /^Songs/.test(g)) && sr.trackSub.every((s) => !s.startsWith("Track")) && sr.trackTrail.every((x) => /^\d+:\d\d$/.test(x)), JSON.stringify({ g: sr.groups, s: sr.trackSub.slice(0, 2), t: sr.trackTrail.slice(0, 2) }));
   record("Search", "album rows end with Album; artists show initials; scope line kept", sr.albumTrail.every((x) => x === "Album") && sr.initials === sr.artists && sr.scope, JSON.stringify(sr.albumTrail) + ` · ${sr.initials}/${sr.artists}`);
   await looks("search", searchSetup);
