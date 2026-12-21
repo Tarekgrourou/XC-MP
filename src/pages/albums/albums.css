@@ -518,7 +518,7 @@
 .al-list-row .tm-more:focus-visible {
   opacity: 1;
 }
-.al-list-row[data-playing] .t-body-strong {
+.al-list-row[data-playing] .box-title {
   color: var(--state-playing);
 }
 
