@@ -1,4 +1,5 @@
-# XC-MP
+<img width="1280" height="320" alt="readme-banner-1280x320" src="https://github.com/user-attachments/assets/274b6b32-c67f-4927-b2c2-98af9c7553ae" />
+
 
 Desktop music player and library manager for **local music collections**, built for Windows first.
 
