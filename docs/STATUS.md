@@ -1,22 +1,22 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-20 (1.3-S built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-21 (1.3-Q built, 1.3.0-rc.1). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.2.0-rc.1** on `main` (merged 2026-12-16). Installer `XC-MP_1.2.0-rc.1_x64-setup.exe`. `main` is at **1.3.0-beta.7** (1.3-L, 1.3-D, 1.3-A, 1.3-F, 1.3-P, 1.3-H and 1.3-R merged; PR #24 on 2026-12-20). `1.3/smart` holds 1.3-S at **1.3.0-beta.8**. |
+| **Current version** | **1.2.0-rc.1** (installer `XC-MP_1.2.0-rc.1_x64-setup.exe`; 1.2.0 final not built yet). `main` holds 1.3-0 to 1.3-S (PRs #17–#25, **1.3.0-beta.8**). `1.3/sweep` holds 1.3-Q and **1.3.0-rc.1** (installer `XC-MP_1.3.0-rc.1_x64-setup.exe`), not merged yet. |
 | **Last tag** | `v1.1.0`, on the 1.1.0-rc.2 commit `e691d8d`: 1.1 shipped as rc.2, no final 1.1.0 installer was built. 1.0 was never tagged (last build 1.0.0-rc.2). |
-| **In progress** | Releasing 1.2. Stage 1.3-S (Smart playlists, CR-27 · N1; DB v11) built on `1.3/smart`, gate in `docs/verification/1.3-s/`. The rule editor was not drawn: Tek checks `smart-editor.png` before the merge. |
-| **Building next** | **1.3 = list system + detail pages** (Design freeze 1.3 · 2026-12-17, CR-22–CR-32, `docs/design/v1.3/`). Stages in `docs/design/v1.3/prompts/BUILD-PROMPTS-1.3.md`; next: 1.3-Q Sweep (Queue panel, Albums peek / List / Split, All playlists and Search to E14), then the 1.3 checklist and 1.3.0-rc.1. Folder page stays in Later. Not built in 1.3-F: the "rate" hover word on unrated Loved & rated rows (stars show as outlines) and a Columns button on that bar. |
+| **In progress** | 1.3 release: 1.3-Q (Queue, album peek, Albums List / Split, All playlists, Search to E14) built on `1.3/sweep`, gate 28/28 in `docs/verification/1.3-q/`, suite and checklist in `docs/verification/1.3/`. Board differences kept by Tek (21 Dec): queue icon tabs, Split "not played" blank, the "New smart playlist" button on All playlists. |
+| **Building next** | After 1.3: Folder page (CR-31, Later); memoize Albums List / Split rows (heavy under 4× CPU throttle at 100k, fine at 1×); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Install 1.2.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first) and run `docs/verification/1.2/checklist.md` (27 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
-| 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md` | Tek |
-| 3 | Bump to 1.2.0, CHANGELOG, build the installer, tag `v1.2.0` | Claude Code |
-| 4 | Look at the rule editor screenshot (`docs/verification/1.3-s/smart-editor.png`), merge the `1.3/smart` PR (1.3-S), then say "go" on 1.3-Q | Tek |
+| 1 | Merge the `1.3/sweep` PR (1.3-Q + 1.3.0-rc.1) | Tek |
+| 2 | Install 1.3.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11) and run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
+| 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 strings | Tek |
+| 4 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
