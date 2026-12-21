@@ -1,22 +1,21 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-21 (1.3-Q built, 1.3.0-rc.1). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-21 (1.3.0-rc.1 merged and tagged). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.2.0-rc.1** (installer `XC-MP_1.2.0-rc.1_x64-setup.exe`; 1.2.0 final not built yet). `main` holds 1.3-0 to 1.3-S (PRs #17–#25, **1.3.0-beta.8**). `1.3/sweep` holds 1.3-Q and **1.3.0-rc.1** (installer `XC-MP_1.3.0-rc.1_x64-setup.exe`), not merged yet. |
-| **Last tag** | `v1.1.0`, on the 1.1.0-rc.2 commit `e691d8d`: 1.1 shipped as rc.2, no final 1.1.0 installer was built. 1.0 was never tagged (last build 1.0.0-rc.2). |
-| **In progress** | 1.3 release: 1.3-Q (Queue, album peek, Albums List / Split, All playlists, Search to E14) built on `1.3/sweep`, gate 28/28 in `docs/verification/1.3-q/`, suite and checklist in `docs/verification/1.3/`. Board differences kept by Tek (21 Dec): queue icon tabs, Split "not played" blank, the "New smart playlist" button on All playlists. |
+| **Current version** | **1.3.0-rc.1** on `main` (PR #26 merged 2026-12-21, merge `4200cab`). Installer `XC-MP_1.3.0-rc.1_x64-setup.exe`, database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
+| **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
+| **In progress** | Nothing building. 1.3.0-rc.1 waits for Tek's checklist run. Gate 28/28 in `docs/verification/1.3-q/`, suite and checklist in `docs/verification/1.3/`. Board differences kept by Tek (21 Dec): queue icon tabs, Split "not played" blank, the "New smart playlist" button on All playlists. |
 | **Building next** | After 1.3: Folder page (CR-31, Later); memoize Albums List / Split rows (heavy under 4× CPU throttle at 100k, fine at 1×); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Merge the `1.3/sweep` PR (1.3-Q + 1.3.0-rc.1) | Tek |
-| 2 | Install 1.3.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11) and run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
-| 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 strings | Tek |
-| 4 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
+| 1 | Install 1.3.0-rc.1 (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11) and run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
+| 2 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 strings | Tek |
+| 3 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
