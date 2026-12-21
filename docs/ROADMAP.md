@@ -19,8 +19,8 @@ Design freeze 1.3 · 2026-12-17 (`docs/design/v1.3/`, CR-22–CR-32), stacks on 
 
 ## Next (1.4, not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
-- Export and restore user data (favorites, ratings, playlists, history as JSON): the database is the only copy
-- Relink single moved / renamed files (R-02); favorites survive a retag (R-02b)
+- ~~Export and restore user data; relink single moved / renamed files (R-02)~~: built in 1.4-A (`1.4/data`), with a daily database backup
+- Favorites survive a retag (R-02b)
 - Per-quality counts in the Quality dropdown; quality filter on Loved & rated (needs Rust queries)
 - ◆ Genre / Decade About row (S6: In your library, Your listening)
 - A player "loading" state, so the taskbar card can show "Loading next"
