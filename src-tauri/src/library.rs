@@ -620,6 +620,11 @@ impl Library {
         let n = idx.ids.len();
         *self.index.write().unwrap() = Some(Arc::new(idx));
         *self.albums.write().unwrap() = Some(Arc::new(albums));
+        // 1.4-B: a scan can move a favorite to another key and ratings to another album
+        {
+            let mut favs = self.favs.write().unwrap();
+            *favs = crate::collections::FavSets::load(&self.reader())?;
+        }
         Ok((t.elapsed().as_secs_f64() * 1000.0, n))
     }
 
