@@ -1,7 +1,7 @@
 //! Stage 5D: favorites (tracks, albums, artists), playlists and pins. App database only, never file tags.
 //!
 //! Album favorites are keyed by the album's grouping key, artist favorites by the artist's folded name
-//! (they survive rescans; RISKS R-02b). Playlist positions are contiguous from 0, so a row's position is its
+//! (they survive rescans; `carry.rs` moves them when a retag changes the key). Playlist positions are contiguous from 0, so a row's position is its
 //! index and rows are fetched with an indexed `WHERE pos >= ?` (no OFFSET). Every change returns what its
 //! Undo needs.
 

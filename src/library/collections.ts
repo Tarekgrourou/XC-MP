@@ -39,8 +39,10 @@ function start() {
     listen<{ what: string; detail: { kind?: FavKind; ids?: number[]; on?: boolean[]; id?: number; items?: boolean } | null }>("collections-changed", (e) => {
       const { what, detail } = e.payload;
       if (what === "favorites" && detail?.kind && detail.ids && detail.on) applyFav(detail.kind, detail.ids, detail.on);
-      // 1.4-A restore: everything may have changed, no list of ids
+      // 1.4-A restore: everything may have changed, no list of ids. What was set by hand this session no longer
+      // overrides the rows: an item un-hearted earlier can be loved again now.
       else if (what === "all") {
+        Object.values(over).forEach((m) => m.clear());
         favVersion++;
         playlistsVersion++;
         pinsVersion++;

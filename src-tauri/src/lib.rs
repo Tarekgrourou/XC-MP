@@ -8,6 +8,7 @@ pub mod home;
 pub mod lyrics;
 pub mod audio;
 pub mod browse;
+pub mod carry;
 pub mod classify;
 pub mod db;
 pub mod desktop;
@@ -1123,6 +1124,7 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                     Ok(true) => {
                         let _ = lib.rebuild();
                         let _ = app.emit("library-changed", lib.total());
+                        collections_changed(&app, "pins", serde_json::Value::Null);
                     }
                     Ok(false) => {}
                     Err(e) => log::error!("rescan of single files failed: {e}"),
@@ -1155,8 +1157,12 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                         }
                     }
                 };
+                let mut reread = false;
                 match scan::scan_source(&mut c, id, Path::new(&path), cold, &paused, &on_progress) {
-                    Ok(s) => log::info!("scan {} (cold {cold}): {s:?}", path),
+                    Ok(s) => {
+                        reread = s.updated > 0;
+                        log::info!("scan {} (cold {cold}): {s:?}", path)
+                    }
                     Err(e) => {
                         // A1: a scan that fails never leaves its source on "Scanning"
                         log::error!("scan {path} failed: {e}");
@@ -1166,6 +1172,10 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                 *progress.lock().unwrap() = None;
                 let _ = lib.rebuild();
                 let _ = app.emit("library-changed", lib.total());
+                // 1.4-B: a retag can rename a pinned album or move its pin
+                if reread {
+                    collections_changed(&app, "pins", serde_json::Value::Null);
+                }
             }
             // Watch folders after the boot scan, and re-create watchers when the set of sources changes.
             if sources_changed(&c, &watchers) {

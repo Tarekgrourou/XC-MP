@@ -7,6 +7,14 @@ import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const ERRORS = `if (!window.__xcmpErrors) {
+  const list = (window.__xcmpErrors = []);
+  addEventListener("error", (e) => list.push(String(e.error?.stack ?? e.message)));
+  addEventListener("unhandledrejection", (e) => list.push("rejection: " + String(e.reason?.stack ?? e.reason)));
+  const was = console.error;
+  console.error = (...a) => (list.push(a.map((x) => String(x?.stack ?? x)).join(" ")), was.apply(console, a));
+}`;
+
 export async function launch({ exe, env = {}, port = 9334, args = [] }) {
   const proc = spawn(exe, args, {
     env: { ...process.env, ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
@@ -16,7 +24,7 @@ export async function launch({ exe, env = {}, port = 9334, args = [] }) {
   for (let i = 0; i < 80 && !wsUrl; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-      wsUrl = list.find((t) => t.type === "page" && !t.url.includes("?"))?.webSocketDebuggerUrl; // main window, not the tray menu
+      wsUrl = list.find((t) => t.type === "page" && /^https?:[^?]*$/.test(t.url))?.webSocketDebuggerUrl; // main window: not the tray menu (?tray), nor a window still at about:blank
     } catch {
       /* not up yet */
     }
@@ -24,6 +32,10 @@ export async function launch({ exe, env = {}, port = 9334, args = [] }) {
   }
   if (!wsUrl) throw new Error("WebView2 debug port did not come up");
   const page = await connect(wsUrl);
+  // `window.__xcmpErrors` for the gates: uncaught errors, rejections and console.error (React reports a crash there)
+  await page.cdp("Page.enable");
+  await page.cdp("Page.addScriptToEvaluateOnNewDocument", { source: ERRORS });
+  await page.evaluate(ERRORS);
   return { ...page, attach: (match, timeout) => attach(port, match, timeout), close: () => (page.close(), proc.kill()) };
 }
 

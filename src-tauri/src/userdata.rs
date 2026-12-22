@@ -6,6 +6,9 @@
 //! else points at it by position. A restore finds each track by path first, then by those tags, so the file still
 //! applies after a full rescan, a moved library or on another machine. Restore only adds: it never deletes and
 //! never overwrites a rating or favorite you already have.
+//!
+//! 1.4-B: loved and pinned albums also list their tracks. An album's key holds its folder when it has no album artist,
+//! so in a moved library or on another computer the album is found by its tracks instead.
 
 use crate::db;
 use crate::identity::fold;
@@ -83,6 +86,13 @@ pub struct Smart {
     pub played_at: Option<i64>,
 }
 
+/// The tracks (positions in `tracks`) of a loved or pinned album.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct AlbumTracks {
+    pub key: String,
+    pub tracks: Vec<usize>,
+}
+
 /// `ref`: an album grouping key, artist or genre fold, decade; for playlists the playlist's position in this file.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Pin {
@@ -103,6 +113,9 @@ pub struct Export {
     pub ratings: Vec<Rated>,
     pub fav_albums: Vec<KeyAt>,
     pub fav_artists: Vec<KeyAt>,
+    /// since 1.4-B; files written before have none
+    #[serde(default)]
+    pub albums: Vec<AlbumTracks>,
     pub playlists: Vec<Playlist>,
     pub smart_playlists: Vec<Smart>,
     pub pins: Vec<Pin>,
@@ -209,6 +222,22 @@ pub fn collect(c: &Connection, app: &str) -> R<Export> {
             pins.push(Pin { kind, rf });
         }
     }
+    let mut albums = Vec::new();
+    let held: Vec<String> = tx
+        .prepare("SELECT gkey FROM albums WHERE gkey IN (SELECT gkey FROM fav_albums) OR gkey IN (SELECT ref FROM pins WHERE kind = 'album') ORDER BY gkey")?
+        .query_map([], |r| r.get(0))?
+        .collect::<R<_>>()?;
+    for key in held {
+        let ids: Vec<i64> = tx
+            .prepare_cached("SELECT t.id FROM tracks t JOIN albums al ON al.id = t.album_id WHERE al.gkey = ?1 ORDER BY t.disc, t.track_no, t.id")?
+            .query_map([&key], |r| r.get(0))?
+            .collect::<R<_>>()?;
+        let mut tracks = Vec::with_capacity(ids.len());
+        for id in ids {
+            tracks.extend(track(id)?);
+        }
+        albums.push(AlbumTracks { key, tracks });
+    }
     // plays of tracks still in the library; plays of files removed for good have no file to point at
     let mut plays = Vec::new();
     for (id, at) in pairs("SELECT track_id, played_at FROM play_events WHERE track_id IN (SELECT id FROM tracks) ORDER BY played_at, track_id")? {
@@ -227,6 +256,7 @@ pub fn collect(c: &Connection, app: &str) -> R<Export> {
         ratings,
         fav_albums,
         fav_artists,
+        albums,
         playlists,
         smart_playlists,
         pins,
@@ -322,6 +352,21 @@ pub fn match_tracks(c: &Connection, refs: &[TrackRef]) -> R<(Vec<Option<i64>>, u
     Ok((out, tagged))
 }
 
+/// The key an exported album has in this library: its own, else the album that holds more than half of its tracks
+/// found here. None: the album is not in this library.
+fn album_here(tx: &Connection, ex: &Export, ids: &[Option<i64>], key: &str) -> R<Option<String>> {
+    if tx.prepare_cached("SELECT EXISTS(SELECT 1 FROM albums WHERE gkey = ?1)")?.query_row([key], |r| r.get(0))? {
+        return Ok(Some(key.to_string()));
+    }
+    let Some(al) = ex.albums.iter().find(|a| a.key == key) else { return Ok(None) };
+    let mut votes: HashMap<Option<String>, usize> = HashMap::new();
+    let mut q = tx.prepare_cached("SELECT al.gkey FROM tracks t LEFT JOIN albums al ON al.id = t.album_id WHERE t.id = ?1")?;
+    for id in al.tracks.iter().filter_map(|t| ids.get(*t).copied().flatten()) {
+        *votes.entry(q.query_row([id], |r| r.get(0))?).or_default() += 1;
+    }
+    Ok(crate::carry::majority(&votes).cloned().flatten())
+}
+
 /// Adds the export to `tx`. `dry`: count only (the transaction is rolled back by the caller).
 pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreReport> {
     let id = |t: usize| ids.get(t).copied().flatten();
@@ -333,11 +378,16 @@ pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreRepo
                 rep.favorites += ins.execute(params![t, f.at])?;
             }
         }
-        for (table, col, list) in [("fav_albums", "gkey", &ex.fav_albums), ("fav_artists", "fold", &ex.fav_artists)] {
-            let mut ins = tx.prepare_cached(&format!("INSERT OR IGNORE INTO {table}({col}, added_at) VALUES (?1, ?2)"))?;
-            for k in list {
-                rep.favorites += ins.execute(params![k.key, k.at])?;
+        // an album or artist that is not in this library is left out, like a track that is not
+        let mut ins = tx.prepare_cached("INSERT OR IGNORE INTO fav_albums(gkey, added_at) VALUES (?1, ?2)")?;
+        for k in &ex.fav_albums {
+            if let Some(key) = album_here(tx, ex, ids, &k.key)? {
+                rep.favorites += ins.execute(params![key, k.at])?;
             }
+        }
+        let mut ins = tx.prepare_cached("INSERT OR IGNORE INTO fav_artists(fold, added_at) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM artists WHERE fold = ?1)")?;
+        for k in &ex.fav_artists {
+            rep.favorites += ins.execute(params![k.key, k.at])?;
         }
         // a rating you already set here wins
         let mut up = tx.prepare_cached("UPDATE tracks SET rating = ?2, rated_at = ?3 WHERE id = ?1 AND rating = 0")?;
@@ -391,6 +441,8 @@ pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreRepo
             let rf = match p.kind.as_str() {
                 "playlist" => p.rf.parse::<usize>().ok().and_then(|i| list_ids.get(i).copied().flatten()).map(|id| id.to_string()),
                 "smart" => p.rf.parse::<usize>().ok().and_then(|i| smart_ids.get(i).copied().flatten()).map(|id| id.to_string()),
+                "album" => album_here(tx, ex, ids, &p.rf)?,
+                "artist" => tx.query_row("SELECT fold FROM artists WHERE fold = ?1", [&p.rf], |r| r.get(0)).optional()?,
                 _ => Some(p.rf.clone()),
             };
             if let Some(rf) = rf {
@@ -431,9 +483,6 @@ impl Library {
             })
             .map_err(|e| e.to_string())?;
         self.rebuild().map_err(|e| e.to_string())?;
-        if let Ok(f) = crate::collections::FavSets::load(&self.reader()) {
-            *self.favs.write().unwrap() = f;
-        }
         *self.smart_plays.lock().unwrap() = None;
         Ok(RestoreReport { by_tags: tagged, ..rep })
     }
@@ -501,6 +550,48 @@ mod tests {
         let tx = b.transaction().unwrap();
         let rep = apply(&tx, &ex, &ids).unwrap();
         assert_eq!((rep.favorites, rep.ratings, rep.plays, rep.playlists, rep.pins), (0, 0, 0, 0, 0), "{rep:?}");
+        drop(tx);
+        drop((a, b));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 1.4-B: the album's key holds its folder (no album artist). In a library at another path the heart and pin are
+    /// found by the album's tracks; an album or artist that is not there is neither added nor counted. A file from
+    /// before 1.4-B (no `albums`) still restores.
+    #[test]
+    fn albums_are_found_by_their_tracks() {
+        let base = std::env::temp_dir().join(format!("xcmp-ud-al-{}", std::process::id()));
+        let a = lib(&base.join("a"), &[("D:\\Music\\ABBA\\01.flac", "One", 181_000), ("D:\\Music\\ABBA\\02.flac", "Two", 231_000)]);
+        a.execute_batch(
+            "UPDATE albums SET gkey = 'fa:d:\\music\\abba|arrival|';
+             INSERT INTO albums(id, gkey, title, folder) VALUES (2, 'aa:x|gone|', 'Gone', 'D:\\Music\\X');
+             INSERT INTO tracks(id, source_id, path, mtime, size, title, album_id, duration_ms, added_at) VALUES (9, 1, 'D:\\Music\\X\\1.flac', 0, 1, 'Nine', 2, 1000, 0);
+             INSERT INTO artists(name, fold) VALUES ('X', 'x');
+             INSERT INTO fav_albums SELECT gkey, id FROM albums;
+             INSERT INTO fav_artists VALUES ('x', 3);
+             INSERT INTO pins SELECT 'album', gkey, id FROM albums;
+             INSERT INTO pins VALUES ('artist', 'x', 5);",
+        )
+        .unwrap();
+        let ex = collect(&a, "test").unwrap();
+        assert_eq!(ex.albums.iter().map(|a| a.tracks.len()).collect::<Vec<_>>(), vec![1, 2]);
+        let mut b = lib(&base.join("b"), &[("E:\\M\\ABBA\\01.flac", "One", 181_000), ("E:\\M\\ABBA\\02.flac", "Two", 231_000)]);
+        b.execute("UPDATE albums SET gkey = 'fa:e:\\m\\abba|arrival|'", []).unwrap();
+        let tx = b.transaction().unwrap();
+        let (ids, _) = match_tracks(&tx, &ex.tracks).unwrap();
+        let rep = apply(&tx, &ex, &ids).unwrap();
+        assert_eq!((rep.favorites, rep.pins), (1, 1), "{rep:?}");
+        let n: i64 = tx.query_row("SELECT COUNT(*) FROM fav_albums f JOIN albums al ON al.gkey = f.gkey JOIN pins p ON p.ref = f.gkey", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 1);
+        let rep = apply(&tx, &ex, &ids).unwrap();
+        assert_eq!((rep.favorites, rep.pins), (0, 0), "again: nothing new");
+        drop(tx);
+        let mut old = serde_json::to_value(&ex).unwrap();
+        old.as_object_mut().unwrap().remove("albums");
+        let old: Export = serde_json::from_value(old).unwrap();
+        let tx = b.transaction().unwrap();
+        let rep = apply(&tx, &old, &ids).unwrap();
+        assert_eq!((rep.favorites, rep.pins), (0, 0), "an older file cannot find it, and says so");
         drop(tx);
         drop((a, b));
         let _ = std::fs::remove_dir_all(&base);

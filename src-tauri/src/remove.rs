@@ -339,7 +339,9 @@ pub fn add_paths(c: &mut Connection, paths: &[PathBuf]) -> R<Vec<Added>> {
         for p in playlists {
             rewrite_playlist(&tx, p, &HashSet::new(), &back, true)?;
         }
+        caches.carry.refresh_albums(&tx)?;
         crate::repair::cleanup(&tx)?;
+        caches.carry.settle(&tx)?;
         tx.commit()?;
     }
     Ok(out)
@@ -624,7 +626,9 @@ pub fn scan_loose(c: &mut Connection) -> R<bool> {
             }
         }
     }
+    caches.carry.refresh_albums(&tx)?;
     crate::repair::cleanup(&tx)?;
+    caches.carry.settle(&tx)?;
     tx.commit()?;
     Ok(true)
 }

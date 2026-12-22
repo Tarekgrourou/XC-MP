@@ -1,0 +1,98 @@
+[
+  {
+    "page": "setup",
+    "check": "4 albums scanned",
+    "ok": true,
+    "detail": "4,2,3,1,2"
+  },
+  {
+    "page": "setup",
+    "check": "4 albums and 1 artist loved and pinned",
+    "ok": true,
+    "detail": "album:Sea,album:Hlep,album:Mixtape,album:Dub,artist:Beatles"
+  },
+  {
+    "page": "Retag",
+    "check": "the watcher rescans; pins follow in the same order",
+    "ok": true,
+    "detail": "album:The Sea,album:Help!,album:Mixtape,album:Dub,artist:The Beatles · 2059 ms"
+  },
+  {
+    "page": "Retag",
+    "check": "hearts follow and keep their dates",
+    "ok": true,
+    "detail": "[\"The Sea\",\"Help!\",\"Mixtape\",\"Dub\",\"The Beatles\"]"
+  },
+  {
+    "page": "Retag",
+    "check": "sidebar shows all 5 under the new names, no restart",
+    "ok": true,
+    "detail": "[\"The Sea · Album\",\"Help! · Album\",\"Mixtape · Album\",\"Dub · Album\",\"The Beatles · Artist\"]"
+  },
+  {
+    "page": "Retag",
+    "check": "the window still renders",
+    "ok": true,
+    "detail": "1"
+  },
+  {
+    "page": "Retag",
+    "check": "open Favorites page shows the new names, none of the old",
+    "ok": true,
+    "detail": "Favorites | 1 loved · 0 rated · 0 min · 2 artists | From | All loved | Shuffle | Play favorites | Overview | Loved & rated | 1 | Habits | Top rated |  | No 5★ tracks yet. Press 5 on an"
+  },
+  {
+    "page": "Retag",
+    "check": "counts: 4 albums, 1 artist",
+    "ok": true,
+    "detail": "4 · 1"
+  },
+  {
+    "page": "retag",
+    "check": "no page errors (exceptions, console.error)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Export",
+    "check": "the 4 loved albums list their 12 tracks",
+    "ok": true,
+    "detail": "3,2,3,4"
+  },
+  {
+    "page": "setup",
+    "check": "10 tracks scanned at the other path",
+    "ok": true,
+    "detail": "10"
+  },
+  {
+    "page": "Restore",
+    "check": "preview counts what is here: 4 favorites, 4 pins, 10 of 12 tracks",
+    "ok": true,
+    "detail": "{\"tracks\":12,\"matched\":10,\"byTags\":10,\"favorites\":4,\"ratings\":0,\"playlists\":0,\"playlistsKept\":0,\"pins\":4,\"plays\":0}"
+  },
+  {
+    "page": "Restore",
+    "check": "hearts back, the album without an album artist included",
+    "ok": true,
+    "detail": "[\"The Sea\",\"Help!\",\"Mixtape\",\"The Beatles\"]"
+  },
+  {
+    "page": "Restore",
+    "check": "pins back in the sidebar",
+    "ok": true,
+    "detail": "[\"The Sea · Album\",\"Help! · Album\",\"Mixtape · Album\",\"The Beatles · Artist\"]"
+  },
+  {
+    "page": "Restore",
+    "check": "a second restore would add nothing",
+    "ok": true,
+    "detail": "{\"tracks\":12,\"matched\":10,\"byTags\":10,\"favorites\":0,\"ratings\":0,\"playlists\":0,\"playlistsKept\":0,\"pins\":0,\"plays\":0}"
+  },
+  {
+    "page": "restore",
+    "check": "no page errors (exceptions, console.error)",
+    "ok": true,
+    "detail": ""
+  }
+]

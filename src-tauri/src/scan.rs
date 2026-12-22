@@ -55,6 +55,8 @@ pub struct ScanStats {
     pub relinked: usize,
     /// 1.4-A (R-02): files moved or renamed since the last scan that kept their track (same size, length and tags)
     pub moved: usize,
+    /// 1.4-B (R-02b): loved or pinned albums and artists whose favorite and pin followed a retag
+    pub carried: usize,
     pub unsupported: usize,
     pub unreadable_dirs: usize,
     pub walk_ms: u128,
@@ -116,6 +118,8 @@ pub(crate) struct Caches {
     artists: HashMap<String, i64>,
     genres: HashMap<String, i64>,
     albums: HashMap<String, i64>,
+    /// 1.4-B: what the files read again left and joined (settled once the scan has cleaned up)
+    pub(crate) carry: crate::carry::Carry,
 }
 
 impl Caches {
@@ -349,7 +353,8 @@ pub fn scan_source(
             // tracks were removed or added meanwhile: ids loaded before may be gone
             seen_change = *gate;
             changed = true;
-            caches = Caches::load(c)?;
+            let carry = std::mem::take(&mut caches.carry);
+            caches = Caches { carry, ..Caches::load(c)? };
             excluded = crate::remove::excluded_paths(c, source_id)?;
             if source_path(c, source_id)?.is_none() {
                 st.status = "removed".into();
@@ -419,7 +424,9 @@ pub fn scan_source(
         }
         // Albums / artists / genres no track points at any more (after re-tagging) are removed; tracks never are.
         // A source that is gone and whose tracks were all re-linked elsewhere is removed too (A9).
+        caches.carry.refresh_albums(&tx)?;
         crate::repair::cleanup(&tx)?;
+        st.carried = caches.carry.settle(&tx)?;
     }
     tx.commit()?;
     drop(gate);
@@ -456,12 +463,27 @@ pub(crate) fn write_track(
         }
     };
 
+    let was = match prev {
+        Some(id) => Some(crate::carry::Carry::before(c, id)?),
+        None => None,
+    };
+    let mut album_key = None;
     let album_id = if unsupported {
         None
     } else {
         let ident = album_identity(p.mb_release_group.as_deref(), p.album.as_deref(), p.album_artist.as_deref(), p.compilation, p.year, &folder);
-        Some(match caches.albums.get(&ident.key) {
-            Some(id) => *id,
+        album_key = Some(ident.key.clone());
+        Some(match caches.albums.get(&ident.key).copied() {
+            Some(id) => {
+                if prev.is_some() {
+                    let aa = match ident.album_artist.as_deref() {
+                        Some(a) => Some(caches.artist(c, a)?),
+                        None => None,
+                    };
+                    caches.carry.album_text(&ident.key, (ident.title, aa, p.year, ident.compilation));
+                }
+                id
+            }
             None => {
                 let aa = match ident.album_artist.as_deref() {
                     Some(a) => Some(caches.artist(c, a)?),
@@ -477,6 +499,9 @@ pub(crate) fn write_track(
             }
         })
     };
+    if let Some(was) = &was {
+        caches.carry.track(was, album_key.as_deref(), p.album_artist.as_deref(), &p.artists);
+    }
     let genre_id = match p.genres.first() {
         Some(g) => Some(caches.genre(c, g)?),
         None => None,
