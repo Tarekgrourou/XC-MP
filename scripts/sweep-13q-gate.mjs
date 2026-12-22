@@ -276,7 +276,7 @@ try {
   const q1 = (big?.artist ?? "the").split(/\s+/)[0].slice(0, 5);
   const searchSetup = async () => {
     await go("home");
-    await js(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })));
+    await js(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })));
     await until(() => !!document.querySelector(".sp-field input"), 3000);
     await js((v) => {
       const el = document.querySelector(".sp-field input");
@@ -303,10 +303,10 @@ try {
   record("Search", "Songs group; song rows: artist · album, time at the end", sr.groups.some((g) => /^Songs/.test(g)) && sr.trackSub.every((s) => !s.startsWith("Track")) && sr.trackTrail.every((x) => /^\d+:\d\d$/.test(x)), JSON.stringify({ g: sr.groups, s: sr.trackSub.slice(0, 2), t: sr.trackTrail.slice(0, 2) }));
   record("Search", "album rows end with Album; artists show initials; scope line kept", sr.albumTrail.every((x) => x === "Album") && sr.initials === sr.artists && sr.scope, JSON.stringify(sr.albumTrail) + ` · ${sr.initials}/${sr.artists}`);
   await looks("search", searchSetup);
-  await js(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  await js(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
 
-  const errs = await js(() => (window.__xcmpErrors ?? []).length).catch(() => 0);
-  record("Console", "no page errors", !errs, errs);
+  const errs = await js(() => window.__xcmpErrors);
+  record("Console", "no page errors", !errs.length, errs.map((e) => e.slice(0, 700)).join(" || "));
 } catch (e) {
   problems.push(`crash: ${e.stack ?? e}`);
 } finally {

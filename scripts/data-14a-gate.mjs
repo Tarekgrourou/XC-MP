@@ -41,7 +41,8 @@ function counts() {
     playlists: n("SELECT COUNT(*) n FROM playlists WHERE deleted_at IS NULL"),
     items: n("SELECT COUNT(*) n FROM playlist_items i JOIN playlists p ON p.id = i.playlist_id WHERE p.deleted_at IS NULL"),
     smart: n("SELECT COUNT(*) n FROM smart_playlists WHERE deleted_at IS NULL"),
-    pins: n("SELECT COUNT(*) n FROM pins"),
+    // 1.4-B: a pin of an album that is not in the library is neither shown nor restored
+    pins: n("SELECT COUNT(*) n FROM pins WHERE kind <> 'album' OR ref IN (SELECT gkey FROM albums)"),
     plays: n("SELECT COUNT(*) n FROM play_events WHERE track_id IN (SELECT id FROM tracks)"),
   };
   db.close();
@@ -65,15 +66,14 @@ async function session(tag, backup, body) {
   try {
     await app.until("typeof window.__xcmpSetPrefs === 'function'");
     await app.until("(document.querySelector('.tb-health')?.innerText ?? '').length > 0", 120000);
+    await app.sleep(500); // the saved preferences (Arabic in this copy) load first
     await js(() => window.__xcmpSetPrefs({ theme: "light", lang: "en", dirMode: "auto" }));
     await app.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     // the file dialogs are native: the bench build takes the gate's answer instead (DataRows gatePick)
     await js((p) => (window.__xcmpGatePick = p), exportPath);
-    const errors = [];
-    app.on?.("Runtime.exceptionThrown", (e) => errors.push(e.exceptionDetails?.text));
     await body({ app, js, until });
-    const consoleErrors = await js(() => (window.__xcmpErrors ?? []).length).catch(() => 0);
-    record(tag, "console: no page errors", errors.length === 0 && !consoleErrors, `${errors.length} · ${consoleErrors}`);
+    const errors = await js(() => window.__xcmpErrors);
+    record(tag, "console: no page errors", errors.length === 0, errors.slice(0, 3).join(" || ").slice(0, 900));
   } finally {
     await app.close();
     await new Promise((r) => setTimeout(r, 1500));
@@ -159,7 +159,7 @@ try {
 }
 if (ex) {
   const want = before;
-  const got = { favorites: ex.favorites.length, favAlbums: ex.favAlbums.length, favArtists: ex.favArtists.length, ratings: ex.ratings.length, playlists: ex.playlists.length, items: ex.playlists.reduce((a, p) => a + p.items.length, 0), smart: ex.smartPlaylists.length, pins: ex.pins.length, plays: ex.plays.length };
+  const got = { favorites: ex.favorites.length, favAlbums: ex.favAlbums.length, favArtists: ex.favArtists.length, ratings: ex.ratings.length, playlists: ex.playlists.length, items: ex.playlists.reduce((a, p) => a + p.items.length, 0), smart: ex.smartPlaylists.length, pins: ex.pins.filter((p) => p.kind !== "album" || ex.albums.some((a) => a.key === p.ref)).length, plays: ex.plays.length };
   record("Export", "format xcmp-userdata v1; counts match the database", ex.format === "xcmp-userdata" && ex.version === 1 && JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
   record("Export", "every track carries its path and tags", ex.tracks.every((t) => t.path) && ex.tracks.filter((t) => t.title).length / Math.max(1, ex.tracks.length) > 0.9, `${ex.tracks.length} tracks`);
 }
