@@ -31,6 +31,10 @@ function start() {
   void import("@tauri-apps/api/event").then(({ listen }) =>
     listen<{ what: string; detail: { ids?: number[]; ratings?: number[] } | null }>("collections-changed", (e) => {
       const { what, detail } = e.payload;
+      if (what === "all") {
+        over.clear(); // a restore can rate a track cleared earlier this session
+        return emit();
+      }
       if (what !== "ratings" || !detail?.ids || !detail.ratings) return;
       detail.ids.forEach((id, i) => over.set(id, detail.ratings![i]));
       emit();
