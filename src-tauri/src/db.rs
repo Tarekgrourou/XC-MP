@@ -77,7 +77,7 @@ CREATE VIRTUAL TABLE tracks_fts USING fts5(
 
 /// v5 (Stage 5D): album and artist favorites, playlists, pins. App database only, never file tags.
 /// Album favorites are keyed by the album's grouping key and artist favorites by the artist's folded name, so they
-/// survive rescans (and are lost when a retag changes the key: RISKS R-02b). Playlist positions are contiguous
+/// survive rescans; when a retag changes the key they follow it (`carry.rs`, R-02b). Playlist positions are contiguous
 /// from 0 (keyset fetch by position). `deleted_at` keeps a deleted playlist for Undo; purged at the next start.
 const SCHEMA_V5: &str = r#"
 CREATE TABLE IF NOT EXISTS fav_albums(gkey TEXT PRIMARY KEY, added_at INTEGER NOT NULL);

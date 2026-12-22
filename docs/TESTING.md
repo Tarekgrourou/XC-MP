@@ -30,7 +30,8 @@ Add one line per bug: date · what · where · steps. Fixed bugs move to the CHA
 - Taskbar card "Loading next" never shows: the player has no loading state (1.2).
 - Opus can't play (R-06); AAC has a short gap between tracks (R-05).
 - Unsigned installer: Windows SmartScreen warns "unknown publisher".
-- Ratings, favorites and playlist slots are lost when an album is retagged (R-02b), or when a moved or renamed file can't be told apart from another (same size, length and tags; 1.4-A links only a single match).
+- Ratings, favorites and playlist slots are lost when a moved or renamed file can't be told apart from another (same size, length and tags; 1.4-A links only a single match), or when a file is moved and retagged between two scans.
+- Album and artist hearts and pins follow a retag (1.4-B) only to a clear successor: not when an album is split evenly or one artist becomes two. Pinned genres do not follow.
 
 ## Risks
 Full history: `docs/archive/RISKS-detail.md`.
@@ -38,7 +39,7 @@ Full history: `docs/archive/RISKS-detail.md`.
 | ID | Risk | State |
 |---|---|---|
 | R-01 | Scroll under 4× CPU throttle | Open, small (Albums +2 points at 8k px/s); idle-machine run still owed |
-| R-02 / R-02b | Moved files / retagged albums lose favorites | Moved source folders (A9) and single moved or renamed files (1.4-A) keep their track; retags (R-02b) accepted. Export / restore (1.4-A) as a safety net |
+| R-02 / R-02b | Moved files / retagged albums lose favorites | Moved source folders (A9) and single moved or renamed files (1.4-A) keep their track; album and artist hearts and pins follow a retag (1.4-B). Export / restore (1.4-A) as a safety net |
 | R-03 | Row fetch p95 11 ms while scrolling (prefetch hides it) | Open, not user-visible |
 | R-04 | Cold-cache scan of 100k files: 720 s (target 45 s); warm 3.8 s | Open, waiting on Tek's real-library check |
 | R-05 | AAC gapless | Accepted |
