@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { actions } from "../../library/actions";
 import type { PlaylistInfo } from "../../library/collections";
 import { isPinned, usePins } from "../../library/pins";
+import { importM3u } from "../../library/m3u";
 import { newPlaylistWith, usePlaylists } from "../../library/playlist-menu";
 import { useSmartList } from "../../library/smart";
 import { smartMenu } from "../../shell/PlaylistsList";
@@ -168,6 +169,9 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
         meta={all.length ? [t("playlists.meta", { n: all.length }), t("pl.count", { n: totalTracks })].join(" · ") : null}
         actions={
           <>
+            <Button variant="secondary" icon="folder-open" disabled={!actions.available} onClick={() => void importM3u()}>
+              {t("m3u.import")}
+            </Button>
             <Button variant="secondary" icon="filter" disabled={!actions.available} onClick={() => setEditor(true)}>
               {t("sm.ed.newTitle")}
             </Button>

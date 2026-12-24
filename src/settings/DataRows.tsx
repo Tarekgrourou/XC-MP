@@ -7,17 +7,11 @@ import { Button } from "../ui/controls";
 import { confirm } from "../ui/Confirm";
 import { t, type MessageKey } from "../i18n";
 import { usingRealLibrary } from "../library/client";
+import { fileDialog } from "../library/file-dialog";
 import { sourceName } from "../library/status";
 import { Row } from "./SettingsDialog";
 
 const invoke = <T,>(cmd: string, args: Record<string, unknown>) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
-// Bench builds only: a gate answers the file dialogs (the native ones can't be driven). Tree-shaken from normal builds.
-const gatePick = (): string | null | undefined => (import.meta.env.VITE_BENCH ? (window as unknown as { __xcmpGatePick?: string | null }).__xcmpGatePick : undefined);
-const dialog = async () => {
-  const pick = gatePick();
-  if (pick !== undefined) return { save: async (_o: unknown) => pick, open: async (_o: unknown) => pick };
-  return import("@tauri-apps/plugin-dialog");
-};
 
 interface Report {
   tracks: number;
@@ -60,7 +54,7 @@ export function ExportRow() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const run = async () => {
-    const { save } = await dialog();
+    const { save } = await fileDialog();
     const day = new Date().toISOString().slice(0, 10);
     const path = await save({ defaultPath: t("set.data.fileName", { date: day }), filters: FILTER() });
     if (!path) return;
@@ -89,7 +83,7 @@ export function RestoreRow() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const run = async () => {
-    const { open } = await dialog();
+    const { open } = await fileDialog();
     const path = await open({ multiple: false, directory: false, filters: FILTER() });
     if (typeof path !== "string") return;
     const name = sourceName(path);

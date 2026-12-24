@@ -45,7 +45,7 @@ type ToastInput =
   | { kind: "output-restored"; device: string }
   | { kind: "unplayable"; title: string; format: string }
   /** 5D: result of a user action, optionally with Undo (INTERACTION-PATTERNS § Feedback: 5 s; delete playlist 10 s) */
-  | { kind: "info"; text: string; action?: { label: string; icon?: IconName; run: () => void }; ttl?: number };
+  | { kind: "info"; text: string; failed?: boolean; action?: { label: string; icon?: IconName; run: () => void }; ttl?: number };
 export type Toast = ToastInput & { id: number };
 
 const EMPTY: PlayerState = { state: "stopped", track: null, positionMs: 0, durationMs: 0, output: null, outputLost: false, shuffle: false, repeat: "off", outRate: null, gainDb: null };
@@ -75,8 +75,8 @@ function pushToast(t: ToastInput) {
   if (t.kind === "unplayable") setTimeout(() => dismissToast(toast.id), 8000); // S-07: closes after 8 s
 }
 
-/** A toast for the result of a user action. Replaces an earlier info toast (one at a time). */
-export function pushInfoToast(t: { text: string; action?: { label: string; icon?: IconName; run: () => void }; ttl?: number }) {
+/** A toast for the result of a user action (`failed`: warning mark, not a check). Replaces an earlier info toast. */
+export function pushInfoToast(t: { text: string; failed?: boolean; action?: { label: string; icon?: IconName; run: () => void }; ttl?: number }) {
   const toast: Toast = { kind: "info", ...t, id: ++toastId };
   toasts = [...toasts.filter((x) => x.kind !== "info"), toast];
   emit();

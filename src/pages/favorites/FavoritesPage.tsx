@@ -77,7 +77,9 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
     document.getElementById(`fv-tab-${TABS[i]}`)?.focus();
   };
 
-  const nothing = sum !== null && sum.all === 0;
+  // no loved or rated track; Overview still shows loved albums and artists
+  const noTracks = sum !== null && sum.all === 0;
+  const nothing = noTracks && !sum.recentlyLoved.length && !sum.lovedArtists.length;
   const header = () => <Header sum={sum} />;
   // R1: Overview and Habits show tabs only; Loved & rated adds filter, Show and Sort (Quality waits for Rust, see STATUS)
   const tabs = (
@@ -96,7 +98,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   const fitKey = `${tab}${document.documentElement.lang}`;
   return (
     <div className="page fv-page" onKeyDown={onKey}>
-      {tab === "loved" && sum !== null && !nothing ? (
+      {tab === "loved" && sum !== null && !noTracks ? (
         <LovedTab entry={entry} scrollRef={scrollRef} header={header} tabs={tabs} fitKey={fitKey} />
       ) : tab === "habits" && sum !== null ? (
         <HabitsTab scrollRef={scrollRef} header={header} tabs={tabs} fitKey={fitKey} />
@@ -105,7 +107,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
           {header()}
           <CommandBar label={t("fv.tabs")} fitKey={fitKey} tabs={tabs} />
           <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-            {sum === null || tab === "habits" ? null : nothing ? <Empty /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
+            {sum === null || tab === "habits" ? null : tab === "loved" || nothing ? <Empty tracks={!nothing} /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
           </div>
         </>
       )}
@@ -336,12 +338,12 @@ function RecentTiles({ items: all, loved, onMore }: { items: LovedItem[]; loved:
   );
 }
 
-/** Nothing loved or rated: heart glyph, heading, one sentence, Go to Browse. */
-function Empty() {
+/** Nothing loved or rated: heart glyph, heading, one sentence, Go to Browse. `tracks`: only albums or artists are loved. */
+function Empty({ tracks }: { tracks: boolean }) {
   return (
     <div className="fv-empty">
       <Icon name="heart" size="lg" className="fv-empty-glyph" />
-      <p className="t-heading">{t("fv.empty.title")}</p>
+      <p className="t-heading">{t(tracks ? "fv.empty.tracks" : "fv.empty.title")}</p>
       <p className="t-body ho-muted">{t("fv.empty.body")}</p>
       <Button variant="secondary" onClick={() => navigate("browse")}>
         {t("fv.empty.action")}

@@ -24,7 +24,7 @@ async function undo(ids: number[]) {
     await invoke("library_remove", { ids });
     pushInfoToast({ text: t("rm.done", { n: ids.length }) });
   } catch {
-    pushInfoToast({ text: t("rm.failed") });
+    pushInfoToast({ text: t("rm.failed"), failed: true });
   }
 }
 
@@ -38,7 +38,7 @@ async function take(paths: string[], queue: boolean) {
   try {
     r = await invoke<DropReport>("library_drop", { paths, queue, firstRun: isFirstRun() });
   } catch {
-    pushInfoToast({ text: t("drop.failed") });
+    pushInfoToast({ text: t("drop.failed"), failed: true });
     return;
   } finally {
     stop();

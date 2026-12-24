@@ -388,7 +388,7 @@ export const ar: Catalogue = {
   // ---------- Lyrics (right panel) ----------
   "lyrics.nothing": "لا شيء قيد التشغيل",
   "lyrics.none.title": "لا كلمات لهذه الأغنية",
-  "lyrics.none.body": "أضف الكلمات إلى وسوم الملف لتظهر هنا.",
+  "lyrics.none.body": "أضف الكلمات إلى وسوم الملف، أو ضع بجانبه ملف ‎.lrc بالاسم نفسه.",
   "lyrics.synced": "كلمات متزامنة · {title}",
   "lyrics.label": "كلمات {title}",
 
@@ -916,6 +916,7 @@ export const ar: Catalogue = {
   "fv.artists.note": "حسب المقاطع المحبوبة",
   "fv.artists.loved": "{n} محبوبة",
   "fv.empty.title": "لا شيء محبوب أو مقيّم بعد",
+  "fv.empty.tracks": "لا أغاني مفضلة أو مقيّمة بعد",
   "fv.empty.body": "استخدم القلب أو النجوم على أي أغنية لتحفظها هنا.",
   "fv.empty.action": "انتقل إلى التصفح",
   "fv.filter": "تصفية المفضلة",
@@ -937,6 +938,14 @@ export const ar: Catalogue = {
   "fv.removed": "أُزيلت من المحبوبة والمقيّمة",
   "fv.noMatch": "لا توجد مفضلة تطابق هذه التصفية.",
   // ---------- 5D: playlists ----------
+  "m3u.export": "تصدير بصيغة M3U…",
+  "m3u.import": "استيراد قائمة تشغيل…",
+  "m3u.fileType": "قائمة تشغيل M3U",
+  "m3u.exported": "حُفظت باسم {name}",
+  "m3u.imported": "استُوردت {name}",
+  "m3u.importedSome": "استُوردت {name} · عُثر على {m} من {n} من الأغاني",
+  "m3u.none": "لا توجد أي أغنية من {name} في مكتبتك",
+  "m3u.empty": "لا توجد أغانٍ في {name}",
   "pl.newName": "قائمة تشغيل جديدة",
   "pl.new": "قائمة تشغيل جديدة…",
   "pl.newWith": p(tracks, "قائمة تشغيل جديدة بها {x}", "قائمة تشغيل جديدة فارغة"),
