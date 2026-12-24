@@ -2,6 +2,7 @@
 // 7 h 12 min", Play · Shuffle · Play next · Add to queue, pin, ⋯) → Rule (the conditions as chips, "match all", Sort,
 // Edit rule) → Results ("86 · updates live", P3 artwork rows: added · ♥ · plays · time). Results are worked out in Rust
 // on open and again when the library changes, the rules change, or (for play rules) a play is recorded.
+import { exportM3uEntry } from "../../library/m3u";
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { num, t } from "../../i18n";
 import { formatDate } from "../../i18n/format";
@@ -155,6 +156,7 @@ function SmartHeader({ info, onEdit }: { info: SmartInfo; onEdit: () => void }) 
   const more: MenuEntry[] = [
     { id: "edit", label: t("sm.editRule"), icon: "edit", disabled: !actions.available, onSelect: onEdit },
     { id: "rename", label: t("sm.rename"), icon: "edit", disabled: !actions.available, onSelect: onEdit },
+    exportM3uEntry("smart", info, info.tracks === 0),
     { kind: "separator", id: "s" },
     { id: "delete", label: t("sm.delete"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void deleteSmart(info) },
   ];

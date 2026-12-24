@@ -5,6 +5,7 @@
 // drag the handle. Other sorts and the filter come from Rust as a position order; drag and move are off there. Delete removes with
 // Undo. Columns: handle + # · cover + Title (artist below) · Album · Added · ♥ · Plays · Time · ⋯; when the table is
 // narrower than the workspace minimum the rows go two-line (artist · album below the title) and Album and Added drop.
+import { exportM3uEntry } from "../../library/m3u";
 import { rateMenuEntries } from "../../library/rate-menu";
 import type { GenreRef } from "../../library/browse";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
@@ -394,6 +395,7 @@ function PlaylistHeader({ info, startRename, onRenamed }: { info: PlaylistInfo; 
   const more: MenuEntry[] = [
     { id: "rename", label: t("pl.rename"), icon: "edit", disabled: !actions.available, onSelect: () => setEditing("name") },
     { id: "describe", label: t("pl.describe"), icon: "edit", disabled: !actions.available, onSelect: () => setEditing("description") },
+    exportM3uEntry("playlist", info, empty),
     { kind: "separator", id: "s" },
     { id: "delete", label: t("pl.delete"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void deletePlaylist(info) },
   ];

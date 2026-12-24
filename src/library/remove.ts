@@ -90,7 +90,7 @@ export async function removeFromLibrary(list: number[], name: string, album = fa
   try {
     await invoke("library_remove", { ids });
   } catch {
-    pushInfoToast({ text: t("rm.failed") });
+    pushInfoToast({ text: t("rm.failed"), failed: true });
     return false;
   }
   pushInfoToast({ text: t("rm.done", { n }), action: { label: t("rm.view"), icon: "fwd", run: () => navigate("removed") } });
@@ -166,7 +166,7 @@ export async function deleteFiles(list: number[], album?: string): Promise<boole
     return moved > 0;
   } catch {
     stop?.();
-    pushInfoToast({ text: t("del.failed") });
+    pushInfoToast({ text: t("del.failed"), failed: true });
     return false;
   }
 }

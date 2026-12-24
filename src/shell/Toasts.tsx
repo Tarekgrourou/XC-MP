@@ -15,7 +15,7 @@ export function Toasts({ onChooseOutput }: { onChooseOutput: () => void }) {
           <OutputLostToast key={t.id} device={t.device} onChoose={onChooseOutput} onClose={() => dismissToast(t.id)} />
         ) : t.kind === "info" ? (
           <div key={t.id} className="ls-toast" role="status">
-            <Icon name="check" size="sm" />
+            {t.failed ? <Icon name="warn" size="sm" className="ls-toast-icon" /> : <Icon name="check" size="sm" />}
             <span className="t-body">{t.text}</span>
             {t.action ? (
               <Button

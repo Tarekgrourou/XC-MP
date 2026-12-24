@@ -86,7 +86,7 @@ export function RemovedPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
       for (const p of r.notFound) gone.add(p);
       pushInfoToast({ text: [r.restored ? t("rm.restored", { n: r.restored }) : "", r.notFound.length ? t("rm.notFound", { n: r.notFound.length }) : ""].filter(Boolean).join(" ") });
     } catch {
-      pushInfoToast({ text: t("rm.restoreFailed") });
+      pushInfoToast({ text: t("rm.restoreFailed"), failed: true });
     } finally {
       setBusy(false);
     }

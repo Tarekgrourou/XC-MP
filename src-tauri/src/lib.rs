@@ -6,6 +6,7 @@ pub mod favorites;
 pub mod habits;
 pub mod home;
 pub mod lyrics;
+pub mod m3u;
 pub mod audio;
 pub mod browse;
 pub mod carry;
@@ -517,7 +518,7 @@ fn artist_albums(st: State<AppState>, id: i64) -> Res<Vec<albums::AlbumRow>> {
     st.lib.artist_albums(id).map_err(err)
 }
 
-/// Lyrics for the current track (embedded only). Off the command thread: reading tags touches the file.
+/// Lyrics for the current track (its tags or the .lrc next to it). Off the command thread: reading tags touches the file.
 #[tauri::command]
 async fn track_lyrics(st: State<'_, AppState>, id: i64) -> Res<Option<lyrics::Lyrics>> {
     let db = st.lib.db_path().to_path_buf();
@@ -900,6 +901,23 @@ fn playlist_create(app: tauri::AppHandle, st: State<AppState>, name: String, ids
     let id = st.lib.playlist_create(&name, &ids).map_err(err)?;
     collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
     Ok(id)
+}
+
+/// Export as M3U… (1.4-C): `kind` is playlist or smart.
+#[tauri::command(rename_all = "camelCase")]
+async fn playlist_export(st: State<'_, AppState>, kind: String, id: i64, path: String) -> Res<usize> {
+    let ids = if kind == "smart" { st.lib.smart_ids(id, smart::tz()) } else { st.lib.playlist_track_ids(id) }.map_err(err)?;
+    st.lib.m3u_export(&ids, std::path::Path::new(&path))
+}
+
+/// Import playlist… (1.4-C): an M3U / M3U8 becomes a playlist of the tracks that are in the library.
+#[tauri::command]
+async fn playlist_import(app: tauri::AppHandle, st: State<'_, AppState>, path: String) -> Res<m3u::Imported> {
+    let rep = st.lib.m3u_import(std::path::Path::new(&path))?;
+    if let Some(id) = rep.id {
+        collections_changed(&app, "playlists", serde_json::json!({ "id": id }));
+    }
+    Ok(rep)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -1373,7 +1391,7 @@ pub fn run() {
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
-            userdata_export, userdata_preview, userdata_restore,
+            userdata_export, userdata_preview, userdata_restore, playlist_export, playlist_import,
             smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,

@@ -1,0 +1,152 @@
+[
+  {
+    "page": "setup",
+    "check": "5 tracks scanned",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "page": "Favorites",
+    "check": "only an album loved: Overview shows it",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Favorites",
+    "check": "Loved & rated: no tracks yet, not \"nothing\"",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Favorites",
+    "check": "nothing loved at all: the old message",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Export",
+    "check": "\"Export as M3U…\" in the playlist's menu",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Export",
+    "check": "toast names the file",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Export",
+    "check": "relative paths, in order, repeats kept",
+    "ok": true,
+    "detail": "[\"../Music/Sky/01.wav\",\"../Music/Sea/01.wav\",\"../Music/Sky/#hash.wav\",\"../Music/Sky/Café.wav\",\"../Music/Sea/01.wav\"]"
+  },
+  {
+    "page": "Export",
+    "check": "length and \"Artist - Title\"",
+    "ok": true,
+    "detail": "#EXTM3U | #EXTINF:4,Ann - Sky One | ../Music/Sk"
+  },
+  {
+    "page": "Export",
+    "check": "smart playlist: the tracks it holds now",
+    "ok": true,
+    "detail": "5 of 5 · 1"
+  },
+  {
+    "page": "Import",
+    "check": "\"Import playlist…\" on the Playlists page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Import",
+    "check": "all found: opens the new playlist, says so",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Import",
+    "check": "same tracks, same order",
+    "ok": true,
+    "detail": "[\"Sky One\",\"Sea One\",\"Hash\",\"Café\",\"Sea One\"]"
+  },
+  {
+    "page": "Import",
+    "check": "older .m3u with é: 2 of 4 found, and says so",
+    "ok": true,
+    "detail": "[\"Café\",\"Sea Two\"]"
+  },
+  {
+    "page": "Import",
+    "check": "nothing was added to the library",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "page": "Import",
+    "check": "none found: a message, no empty playlist",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Import",
+    "check": "a failure shows the warning mark, not a check",
+    "ok": true,
+    "detail": "#xc-warn"
+  },
+  {
+    "page": "Lyrics",
+    "check": "Song.lrc next to the file: two timed lines",
+    "ok": true,
+    "detail": "{\"lines\":[[0,\"First line\"],[1000,\"Second line\"]],\"text\":\"First line\\nSecond line\",\"synced\":true}"
+  },
+  {
+    "page": "Lyrics",
+    "check": "no .lrc: none",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "Arabic",
+    "check": "import button translated, page is right to left",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "one",
+    "check": "no page errors (exceptions, console.error)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "page": "setup",
+    "check": "5 tracks scanned at the other path",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "page": "Import",
+    "check": "another path: all 5 found by the end of the path",
+    "ok": true,
+    "detail": "{\"id\":1,\"name\":\"Road trip\",\"total\":5,\"matched\":5}"
+  },
+  {
+    "page": "Import",
+    "check": "the right tracks (two files are named 01.wav)",
+    "ok": true,
+    "detail": "[\"Sky One\",\"Sea One\",\"Hash\",\"Café\",\"Sea One\"]"
+  },
+  {
+    "page": "Import",
+    "check": "imported twice: the second gets its own name",
+    "ok": true,
+    "detail": "Road trip 2"
+  },
+  {
+    "page": "moved",
+    "check": "no page errors (exceptions, console.error)",
+    "ok": true,
+    "detail": ""
+  }
+]

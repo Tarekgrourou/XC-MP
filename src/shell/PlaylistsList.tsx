@@ -5,6 +5,7 @@ import { pinMenuEntry } from "../library/pins";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { actions } from "../library/actions";
 import { player } from "../library/player";
+import { exportM3uEntry, importM3u } from "../library/m3u";
 import { deletePlaylist, newPlaylistWith, usePlaylists } from "../library/playlist-menu";
 import type { PlaylistInfo } from "../library/collections";
 import { usePrefs } from "../prefs/prefs";
@@ -30,6 +31,7 @@ export function playlistMenu(p: PlaylistInfo): MenuEntry[] {
     { kind: "separator", id: "s1" },
     { id: "rename", label: t("pl.rename"), icon: "edit", onSelect: () => navigate("playlist", { playlistId: p.id, rename: true }) },
     pinMenuEntry("playlist", p.id),
+    exportM3uEntry("playlist", p, p.tracks === 0),
     { kind: "separator", id: "s2" },
     { id: "delete", label: t("pl.delete"), icon: "close", destructive: true, onSelect: () => void deletePlaylist(p) },
   ];
@@ -46,6 +48,7 @@ export function smartMenu(p: SmartInfo): MenuEntry[] {
     { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: off, onSelect: () => play("queue") },
     { kind: "separator", id: "s1" },
     pinMenuEntry("smart", p.id),
+    exportM3uEntry("smart", p, p.counted && p.tracks === 0),
     { kind: "separator", id: "s2" },
     { id: "delete", label: t("sm.delete"), icon: "close", destructive: true, onSelect: () => void deleteSmart(p) },
   ];
@@ -149,6 +152,9 @@ export function PlaylistsList() {
         </Button>
         <Button variant="ghost" icon="filter" disabled={!actions.available} onClick={() => setEditor(true)}>
           {t("sm.new")}
+        </Button>
+        <Button variant="ghost" icon="folder-open" disabled={!actions.available} onClick={() => void importM3u()}>
+          {t("m3u.import")}
         </Button>
       </div>
       {/* CR-06: the Playlists page */}

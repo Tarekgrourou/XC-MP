@@ -318,3 +318,13 @@ Built 2026-12-22 on `1.4/retag`; gate `scripts/retag-14b-gate.mjs`, numbers in `
 - **Album text (`refresh_albums`):** an album found by its key kept the title, artist and year of the first file ever read, so a Picard-tagged album never showed a corrected title. The row now takes the new text when more than half of the album's tracks were read again and agree. Runs before cleanup, so an old artist name is freed.
 - **In memory:** `Library::rebuild` reloads `FavSets` (hearts, album rating averages). `collections-changed` / `pins` is sent after a scan that read files again.
 - **Export:** `albums` lists the tracks of loved and pinned albums (still format v1; older files restore as before). Restore uses the album's key when it exists, else the album holding more than half of its matched tracks. Needed for `fa:` / `dir:` keys, which contain the folder. An album or artist that is not in the library is no longer added or counted. A restore also clears the UI's per-session heart and rating overrides, which could hide what it had just restored.
+
+## 1.4 M3U playlists and .lrc lyrics (Stage 1.4-C)
+Built 2026-12-24 on `1.4/m3u-lrc`; gate `scripts/m3u-14c-gate.mjs`, numbers in `docs/verification/1.4-c/numbers.md`. No schema change or new crate (one more `windows-sys` feature, `Win32_Globalization`).
+- **Export (`m3u.rs`):** UTF-8 `.m3u8`, `#EXTINF` with length and "Artist - Title". Paths are relative (`/`) on the same drive, absolute otherwise. "Export as M3U…" is in the menus of playlists and smart playlists (sidebar, Playlists page, their own pages); a smart playlist writes the tracks it holds now.
+- **Import:** path first, then the longest shared end of the path (`pick`): artist folder + album + name is enough; album + name needs the length to agree or a name that is unique in the library; the name alone needs both. A length off by more than 2 s rules a track out. Two equal candidates match neither. Entries not in the library are skipped and counted; nothing found makes no playlist. A taken name gets a number.
+- **Reading** (`decode`, `entries`) is shared with Open with: UTF-8, UTF-16, else the Windows code page; `file://` addresses with any escape; `..` resolved.
+- **Lyrics (`lyrics.rs`):** `Song.lrc` next to `Song.flac`. Timed wins over plain; on a tie the tags win. Word times (`<00:12.34>`) are dropped.
+- **Favorites:** the "Nothing loved or rated" page shows only when no album or artist is loved either; Loved & rated then says "No loved or rated tracks yet".
+- File dialogs go through `src/library/file-dialog.ts` (gates answer them with `__xcmpGatePick`).
+- **Toasts:** `pushInfoToast({ failed: true })` shows the warning mark. All failure messages used to show the success check.

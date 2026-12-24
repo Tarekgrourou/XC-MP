@@ -374,7 +374,7 @@ export const en = {
   // ---------- Lyrics (right panel) ----------
   "lyrics.nothing": "Nothing playing",
   "lyrics.none.title": "No lyrics for this track",
-  "lyrics.none.body": "Embed lyrics in the file's tags to see them here.",
+  "lyrics.none.body": "Add lyrics to the file's tags, or put an .lrc file with the same name next to it.",
   "lyrics.synced": "Synced lyrics · {title}",
   "lyrics.label": "Lyrics of {title}",
 
@@ -880,6 +880,7 @@ export const en = {
   "fv.artists.note": "By loved tracks",
   "fv.artists.loved": "{n} loved",
   "fv.empty.title": "Nothing loved or rated yet",
+  "fv.empty.tracks": "No loved or rated tracks yet",
   "fv.empty.body": "Use the heart or the stars on any track to keep it here.",
   "fv.empty.action": "Go to Browse",
   "fv.filter": "Filter favorites",
@@ -901,6 +902,14 @@ export const en = {
   "fv.removed": "Removed from Loved & rated",
   "fv.noMatch": "No favorites match this filter.",
   // ---------- 5D: playlists ----------
+  "m3u.export": "Export as M3U…",
+  "m3u.import": "Import playlist…",
+  "m3u.fileType": "M3U playlist",
+  "m3u.exported": "Saved as {name}",
+  "m3u.imported": "Imported {name}",
+  "m3u.importedSome": "Imported {name} · {m} of {n} tracks found",
+  "m3u.none": "None of the tracks in {name} are in your library",
+  "m3u.empty": "No tracks in {name}",
   "pl.newName": "New playlist",
   "pl.new": "New playlist…",
   "pl.newWith": { one: "New playlist with {n} track", other: "New playlist with {n} tracks" },
