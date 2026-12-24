@@ -25,30 +25,13 @@ fn folder(dir: &Path) -> Vec<PathBuf> {
     v
 }
 
-/// The entries of an M3U / M3U8, relative paths against the list's folder; entries that are not files are skipped.
-pub fn playlist(path: &Path) -> Vec<PathBuf> {
-    let Ok(bytes) = std::fs::read(path) else { return vec![] };
-    let text = String::from_utf8_lossy(&bytes);
-    let base = path.parent().unwrap_or(Path::new("."));
-    text.lines()
-        .map(|l| l.trim().trim_start_matches('\u{feff}'))
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .map(|l| {
-            let l = l.strip_prefix("file:///").map(|r| r.replace("%20", " ")).unwrap_or_else(|| l.to_string());
-            let p = PathBuf::from(&l);
-            if p.is_absolute() { p } else { base.join(p) }
-        })
-        .filter(|p| p.is_file() && crate::tags::is_audio_ext(p))
-        .collect()
-}
-
 /// What to play for the opened files: (paths, start index, queue name).
 pub fn plan(files: &[PathBuf]) -> Option<(Vec<PathBuf>, usize, String)> {
     let name = |p: &Path| p.file_stem().or_else(|| p.file_name()).map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     match files {
         [] => None,
         [one] if has_ext(one, PLAYLIST_EXT) => {
-            let list = playlist(one);
+            let list = crate::m3u::files(one);
             (!list.is_empty()).then(|| (list, 0, name(one)))
         }
         [one] if crate::tags::is_audio_ext(one) => {
