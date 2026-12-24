@@ -20,15 +20,16 @@ Design freeze 1.3 · 2026-12-17 (`docs/design/v1.3/`, CR-22–CR-32), stacks on 
 ## Next (1.4, not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
 - ~~Export and restore user data; relink single moved / renamed files (R-02)~~: built in 1.4-A (merged, PR #30), with a daily database backup
-- ~~Favorites survive a retag (R-02b)~~: built in 1.4-B (`1.4/retag`)
+- ~~Favorites survive a retag (R-02b)~~: built in 1.4-B (merged, PR #31)
 - Per-quality counts in the Quality dropdown; quality filter on Loved & rated (needs Rust queries)
 - ◆ Genre / Decade About row (S6: In your library, Your listening)
 - A player "loading" state, so the taskbar card can show "Loading next"
 - ◆ History page (or keep Favorites › Habits as the answer)
 - ◆ Settings › Layout & Workspace, Settings › Keyboard; global hotkeys
-- M3U import / export; ◆ playlist folders (smart playlists: see 1.3)
+- ~~M3U import / export; sidecar `.lrc` lyrics~~: built in 1.4-C (`1.4/m3u-lrc`)
+- ◆ Playlist folders
 - ◆ Queue album headers and a format line per row; taskbar progress bar; selection footer totals
-- Sidecar `.lrc` lyrics; ◆ UI scale
+- ◆ UI scale
 
 ## Later (only with a real need)
 - Equalizer (scope in `docs/archive/ROADMAP-rev3.md` §3)
