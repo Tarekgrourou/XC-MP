@@ -173,7 +173,12 @@ export function PanelTabs<T extends string>({ label, value, onChange, tabs, idPr
 interface SliderProps {
   label: string;
   value: number; // 0..1
-  onChange: (v: number) => void;
+  /** Pointer down (`first`), every move, and keys when there is no `onCommit`. */
+  onChange: (v: number, first: boolean) => void;
+  /** Only the end result counts (seek bar): the pointer was released, or a key was pressed (`key`). */
+  onCommit?: (v: number, key: boolean) => void;
+  /** Windows took the pointer away: nothing was chosen. */
+  onCancel?: () => void;
   valueText: (v: number) => string;
   /** Keyboard step as a fraction of the range. */
   step: number;
@@ -181,18 +186,19 @@ interface SliderProps {
 }
 
 /** XC-Slider: track 4 · thumb 12 on hover/drag · hit area 24. Follows the pointer with no easing. */
-export function Slider({ label, value, onChange, valueText, step, className }: SliderProps) {
+export function Slider({ label, value, onChange, valueText, step, className, onCommit, onCancel }: SliderProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const fromPointer = (e: PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
-    onChange(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+    return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   };
+  const byKey = (v: number) => (onCommit ? onCommit(v, true) : onChange(v, true));
   const onKey = (e: KeyboardEvent) => {
     const map: Record<string, number> = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step };
-    if (e.key in map) onChange(Math.min(1, Math.max(0, value + map[e.key])));
-    else if (e.key === "Home") onChange(0);
-    else if (e.key === "End") onChange(1);
+    if (e.key in map) byKey(Math.min(1, Math.max(0, value + map[e.key])));
+    else if (e.key === "Home") byKey(0);
+    else if (e.key === "End") byKey(1);
     else return;
     e.preventDefault();
   };
@@ -213,11 +219,17 @@ export function Slider({ label, value, onChange, valueText, step, className }: S
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         setDragging(true);
-        fromPointer(e);
+        onChange(fromPointer(e), true);
       }}
-      onPointerMove={(e) => dragging && fromPointer(e)}
-      onPointerUp={() => setDragging(false)}
-      onPointerCancel={() => setDragging(false)}
+      onPointerMove={(e) => dragging && onChange(fromPointer(e), false)}
+      onPointerUp={(e) => {
+        if (dragging) onCommit?.(fromPointer(e), false);
+        setDragging(false);
+      }}
+      onPointerCancel={() => {
+        setDragging(false);
+        onCancel?.();
+      }}
     >
       <div className="xc-slider-track">
         <div className="xc-slider-fill" style={{ inlineSize: pct }} />

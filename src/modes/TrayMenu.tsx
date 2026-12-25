@@ -13,7 +13,8 @@ import { FavoriteButton } from "../ui/Favorite";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { formatTime } from "../mock/library";
-import { player, usePlayer, usePosition, useQueue, type RepeatMode } from "../library/player";
+import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
+import { useSeek } from "../library/use-seek";
 import { setPrefs, usePrefs } from "../prefs/prefs";
 import { setFavorites } from "../library/collections";
 import "./tray-menu.css";
@@ -135,7 +136,8 @@ function Panels({ layout, setLayout, sleep, sleepAt, keyboard }: { layout: Layou
 
   const next = q?.upNext[0] ?? q?.contextUpcoming[0] ?? null;
   const last = q?.history[0] ?? null;
-  const resume = () => (last ? void player.playIds([last.id], 0, last.album ?? last.title).catch(() => {}) : undefined);
+  // the queue ended: the same list again; an empty queue: the last track played
+  const resume = () => (live.canPlay ? void player.toggle() : last ? void player.playIds([last.id], 0, last.album ?? last.title).catch(() => {}) : undefined);
 
   const sleepValue =
     sleep.mode === "time"
@@ -350,18 +352,17 @@ function Panels({ layout, setLayout, sleep, sleepAt, keyboard }: { layout: Layou
 /** Elapsed · seek bar · −remaining (the only part that ticks while playing). */
 function Progress() {
   const live = usePlayer();
-  const pos = usePosition();
   const track = live.track;
   const durMs = live.durationMs || (track?.durationSec ?? 0) * 1000;
+  const seek = useSeek(durMs);
+  const pos = seek.posMs;
   const cantPlay = !!track && (track.missing || track.unsupported || track.offline);
   return (
-    <div className="trm-progress" dir="ltr" data-row data-paused={live.state !== "playing" || undefined} data-warn={cantPlay || undefined}>
+    <div className="trm-progress" dir="ltr" data-row data-paused={live.state !== "playing" || undefined} data-warn={cantPlay || undefined} ref={seek.barRef}>
       <span className="t-tech trm-time">{formatTime(pos / 1000)}</span>
       <Slider
         label={t("pb.seek")}
-        value={durMs ? Math.min(1, pos / durMs) : 0}
-        onChange={(v) => track && void player.seek(v * durMs)}
-        step={durMs ? 5000 / durMs : 0.01}
+        {...seek.slider}
         valueText={(v) => t("pb.seekValue", { pos: formatTime((v * durMs) / 1000), dur: formatTime(durMs / 1000) })}
         className="trm-slider"
       />

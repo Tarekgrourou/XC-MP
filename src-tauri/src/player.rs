@@ -29,6 +29,8 @@ pub enum ReplayGainMode {
 #[serde(rename_all = "camelCase")]
 pub struct PlayerState {
     pub state: State,
+    /// the play instance: changes with every track start, also when the same track starts again
+    pub seq: u64,
     pub track: Option<Row>,
     pub position_ms: u64,
     pub duration_ms: u64,
@@ -767,6 +769,7 @@ fn state_of(s: &Shared) -> PlayerState {
     let q = s.queue.lock().unwrap();
     PlayerState {
         can_play: q.can_play(),
+        seq: q.now.map_or(0, |n| n.seq),
         state: st.as_ref().map_or(State::Stopped, |x| x.state),
         track: if q.now.is_some() { s.now_row.lock().unwrap().clone() } else { None },
         position_ms: st.as_ref().map_or(0, |x| x.position_ms),

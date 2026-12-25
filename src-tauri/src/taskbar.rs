@@ -153,6 +153,8 @@ struct Bar {
     show: bool,
     playing: bool,
     loaded: bool,
+    /// Play has something to start (also after the queue ended, when nothing is loaded)
+    can_play: bool,
     loved: bool,
     badge: Badge,
     /// the badge Windows shows now (set only on change)
@@ -205,6 +207,7 @@ pub fn setup(app: &AppHandle, show: bool) {
             show,
             playing: false,
             loaded: false,
+            can_play: false,
             loved: false,
             badge: Badge::None,
             shown_badge: None,
@@ -348,14 +351,16 @@ fn sync() {
     with_bar(|bar| {
         let Some(list) = bar.list.as_ref() else { return };
         // hidden when the setting is off; greyed while nothing is loaded (never hidden by state)
-        let flags = if !bar.show {
-            THBF_HIDDEN
-        } else if bar.loaded {
-            THBF_ENABLED
-        } else {
-            THBF_DISABLED
+        let flags = |id: u32| {
+            if !bar.show {
+                THBF_HIDDEN
+            } else if bar.loaded || (id == ID_TOGGLE && bar.can_play) {
+                THBF_ENABLED
+            } else {
+                THBF_DISABLED
+            }
         };
-        let button = |id: u32, icon: HICON, t: &str| THUMBBUTTON { dwMask: THB_ICON | THB_TOOLTIP | THB_FLAGS, iId: id, iBitmap: 0, hIcon: icon, szTip: tip(t), dwFlags: flags };
+        let button = |id: u32, icon: HICON, t: &str| THUMBBUTTON { dwMask: THB_ICON | THB_TOOLTIP | THB_FLAGS, iId: id, iBitmap: 0, hIcon: icon, szTip: tip(t), dwFlags: flags(id) };
         let (toggle_icon, toggle_tip) = if bar.playing { (bar.icons.pause, &bar.tips[2]) } else { (bar.icons.play, &bar.tips[1]) };
         let (love_icon, love_tip) = if bar.loved { (bar.icons.loved, &bar.tips[5]) } else { (bar.icons.love, &bar.tips[4]) };
         let buttons = [
@@ -396,11 +401,12 @@ pub fn configure(show: bool, tips: Tips) {
 }
 
 /// Play/Pause swaps icon and tooltip with the play state.
-pub fn set_playing(playing: bool, loaded: bool) {
+pub fn set_playing(playing: bool, loaded: bool, can_play: bool) {
     let changed = with_bar(|bar| {
-        let c = bar.playing != playing || bar.loaded != loaded;
+        let c = bar.playing != playing || bar.loaded != loaded || bar.can_play != can_play;
         bar.playing = playing;
         bar.loaded = loaded;
+        bar.can_play = can_play;
         if c && bar.iconic {
             // the picture shows the state: redraw it if the thumbnail is open
             unsafe { DwmInvalidateIconicBitmaps(bar.hwnd) };

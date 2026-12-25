@@ -446,7 +446,7 @@ pub fn on_player(app: &AppHandle, s: &PlayerState) {
     let s2 = s.clone();
     let _ = app.run_on_main_thread(move || {
         refresh(&app2);
-        crate::taskbar::set_playing(s2.state == Play::Playing, s2.track.is_some());
+        crate::taskbar::set_playing(s2.state == Play::Playing, s2.track.is_some(), s2.can_play);
         crate::media::update(&s2, cover.as_ref(), track_changed);
     });
 }
