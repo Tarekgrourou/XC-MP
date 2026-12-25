@@ -27,7 +27,6 @@ Add one line per bug: date · what · where · steps. Fixed bugs move to the CHA
 | 2026-12-16 | Row density changes the list's style, not just its height. Compact track lists get rounded rows, no dividers, a 640 px width cap and a 24 px cover; Balanced and Comfortable keep square full-width rows with dividers. Cause: CR-18 (L1 Tight table) was built as `.tk[data-compact]` overrides in `src/ui/tracklist/tracklist.css` and `compact` branches in `TrackList.tsx`, so it only reaches R3 TrackList pages; All Music (`.tm-row`) stays square with dividers at every density, and the Album preview / Split (`.tl-row`) is rounded at every density. CR-18 asked for a Lists density setting, not the global one. | Album, Playlist, Artist, Favorites track lists | Fixed in 1.3-L (`1.3/lists`): density changes row height only; `docs/verification/1.3-l/` |
 
 ## Known limits (by design, not bugs)
-- Taskbar card "Loading next" never shows: the player has no loading state (1.2).
 - Opus can't play (R-06); AAC has a short gap between tracks (R-05).
 - Unsigned installer: Windows SmartScreen warns "unknown publisher".
 - Ratings, favorites and playlist slots are lost when a moved or renamed file can't be told apart from another (same size, length and tags; 1.4-A links only a single match), or when a file is moved and retagged between two scans.

@@ -337,3 +337,12 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Views hold track ids,** not index positions (`library.rs`, `albums.rs`, `artists.rs`), about 0.8 MB per 100k view, 4 views at most. A row that is gone comes as id 0 and is `undefined` in the frontend.
 - **Smart rules** carry `name`; the id is looked up again on each index. **Upgrades:** `db::STEPS`, one transaction per step.
 - **Scan:** `root_problem` before and after the walk; tracks under an unread folder are left as they are.
+
+## Cleanup phase 2 (2026-12-25)
+- **Loads are numbered** (`audio/engine.rs`): every play, seek and stop gets a number and the decoder's markers carry it. The control thread drops the markers of an earlier load, so a late "end" can't stop a track that has just started. `Event::Ended` also names the play it follows.
+- **Paused output** (`audio/output.rs`): a flush is taken over and `played` stored while paused; no sample is used up.
+- **One writer** (`player.rs`, `xcmp-player-saver`): counted plays, the queue (only when `queue_dirty`) and the position go through one thread and one connection. A busy library is tried again; quitting waits up to 8 s (`save_session`). Closing to the tray does not wait.
+- **Open with** (`open.rs`): `play_opened` starts the file, `fill_opened` reads the rest on the same thread and drops it when the context has changed (`Queue::is_context`). Next, or the end of a short file, before the list is in waits for it.
+- **Multi-channel check** (`channels.rs`): once per source, session key `channels:<source id>` (`done`, or the last track id checked), after the boot scan and the tag re-read. Reads audio properties only, skips MP3, resumes, waits while scanning is paused. A source that is offline is checked at a later start. Sources added now are marked done when added.
+- **Seek bar** (`library/seek.ts` rules, `library/use-seek.ts` hook): used by all four bars. `player.seek` holds the shown position until the engine confirms it, 3 s at most.
+- Gate: `node scripts/cleanup-2-gate.mjs <fixtures>`; numbers in `docs/verification/cleanup-2/numbers.md`.

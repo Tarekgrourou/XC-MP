@@ -23,7 +23,6 @@ Candidates already promised or left open. Tek picks; anything that changes UI go
 - ~~Favorites survive a retag (R-02b)~~: built in 1.4-B (merged, PR #31)
 - Per-quality counts in the Quality dropdown; quality filter on Loved & rated (needs Rust queries)
 - ◆ Genre / Decade About row (S6: In your library, Your listening)
-- A player "loading" state, so the taskbar card can show "Loading next"
 - ◆ History page (or keep Favorites › Habits as the answer)
 - ◆ Settings › Layout & Workspace, Settings › Keyboard; global hotkeys
 - ~~M3U import / export; sidecar `.lrc` lyrics~~: built in 1.4-C (`1.4/m3u-lrc`)
