@@ -41,6 +41,9 @@ async function showMini() {
     y,
     resizable: false,
     maximizable: false,
+    // no taskbar button of its own (T7), so it must not be minimised: there would be no way back
+    minimizable: false,
+    skipTaskbar: true,
     decorations: false,
     shadow: true,
     alwaysOnTop: getPrefs().miniTop,
