@@ -26,6 +26,7 @@ import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
 import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
+import { allLoved, trackStates, type TrackState } from "../library/track-state";
 import type { Narrow, SortDir, SortKey, SortSpec, TrackRow } from "../library/types";
 import { albumHeads, type GenreRef } from "../library/browse";
 import { genreEntries, trackGenres } from "./browse/genre-menu";
@@ -49,6 +50,7 @@ import { BarFilter, CommandBar } from "../ui/CommandBar";
 import { formatDate, formatKbps, formatKhz, formatSize } from "../i18n/format";
 import { isFav, toggleFavorites, useFav, useFavVersion } from "../library/collections";
 import { FavoriteButton } from "../ui/Favorite";
+import { stepFrom } from "../ui/tracklist/selection";
 import "./all-music.css";
 
 // ---------- columns (all-music-view.ts) ----------
@@ -157,12 +159,19 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   const [filter, setFilter] = useState(entry.filter ?? "");
   const restored = useRef(!entry.scrollTop);
   const [view, setView] = useState<ViewInfo | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const [sel, setSel] = useState<Selection>(EMPTY_SEL);
+  const selRef = useRef(sel);
+  selRef.current = sel;
   const [focusIndex, setFocusIndexState] = useState(-1);
   // Mirror in a ref so key repeats that arrive before a re-render still move from the latest row.
   const focusRef = useRef(-1);
+  /** where the focused row was when it left the list: arrow keys go on from there */
+  const lost = useRef(-1);
   const setFocusIndex = (i: number) => {
     focusRef.current = i;
+    if (i >= 0) lost.current = -1;
     setFocusIndexState(i);
   };
   const anchor = useRef(-1);
@@ -186,10 +195,18 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   useFavVersion(); // favorite marks re-render the rows
   useEffect(() => {
     let live = true;
+    let marks: number[] = [];
     void client.ready.then(() =>
       // The block at the current scroll position comes back with the view (one round trip).
-      client.query({ sort, filter, hideUnavailable, grouped, narrow: songs.narrow }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH)).then((v) => {
-        if (live && v) setView(v);
+      client.query({ sort, filter, hideUnavailable, grouped, narrow: songs.narrow }, restored.current ? (rangesRef.current?.get().first ?? 0) : Math.floor((entry.scrollTop ?? 0) / rowH), () => (marks = viewRef.current ? [focusRef.current, anchor.current] : [])).then((v) => {
+        if (!live || !v) return;
+        setView(v);
+        // the focused row and the Shift anchor stay on their tracks (H1), unless the user moved on meanwhile
+        if (v.marks && marks[0] === focusRef.current && marks[1] === anchor.current) {
+          if (marks[0] >= 0 && v.marks[0] < 0) lost.current = marks[0];
+          setFocusIndex(v.marks[0]);
+          anchor.current = v.marks[1];
+        }
       }),
     );
     return () => {
@@ -208,8 +225,30 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     }
     setSel(EMPTY_SEL); // a new filter means a different list
     setFocusIndex(-1);
+    anchor.current = lost.current = -1;
   }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => saveEntry(entry, { focus: focusIndex }), [entry, focusIndex]);
+
+  // "all" is all of the list it was chosen in: another genre, quality or decade is another list
+  const listKey = `${narrowKey}${hideUnavailable}`;
+  const shownKey = useRef(listKey);
+  useEffect(() => {
+    if (shownKey.current !== listKey) setSel((s) => (s.all ? EMPTY_SEL : s));
+    shownKey.current = listKey;
+  }, [listKey]);
+  // selected tracks that left the list are let go, so the count is what an action gets
+  useEffect(() => {
+    if (!view || !selRef.current.ids.size) return;
+    let live = true;
+    void client.ids(0, view.count).then((all) => {
+      if (!live) return;
+      const there = new Set(all);
+      setSel((s) => ([...s.ids].every((id) => there.has(id)) ? s : { all: s.all, ids: new Set([...s.ids].filter((id) => there.has(id))) }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, view]);
 
   const count = view?.count ?? 0;
   // Songs › Grouped: album headers sit in the same virtual list, above the first track of each album
@@ -396,8 +435,6 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   const stableClick = useCallback((e: MouseEvent, index: number, row: TrackRow) => clickRef.current(e, index, row), []);
   const [hoverIndex, setHoverIndex] = useState(-1);
   // Play within this list, in its current sort and filter order (the queue snapshots it)
-  const viewRef = useRef(view);
-  viewRef.current = view;
   const labelRef = useRef(t("allMusic.title"));
   labelRef.current = songs?.label ?? t("allMusic.title");
   const playAt = useCallback((index: number) => {
@@ -406,20 +443,12 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   }, []);
 
   // ---------- row context menu (README order) · Properties · S-06 Locate… ----------
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; opener: HTMLElement | null; row: TrackRow; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; opener: HTMLElement | null; row: TrackRow; genres: GenreRef[]; /** the tracks it acts on, as when it was opened */ rows: TrackState[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const plMenu = useMenu();
-  const selRef = useRef(sel);
-  selRef.current = sel;
   const countRef = useRef(count);
   countRef.current = count;
-  /** The context menu acts on the selection when the row is part of it, else on the row alone. */
-  const targetIds = async (row: TrackRow): Promise<number[]> => {
-    const s = selRef.current;
-    if (!isSelected(s, row.id)) return [row.id];
-    return selectionIds();
-  };
   /** Selected ids in list order (for Play N / queue actions). */
   const selectionIds = async (): Promise<number[]> => {
     const s = selRef.current;
@@ -427,11 +456,13 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     return all.filter((id) => isSelected(s, id));
   };
   const openContext = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => {
+    // the selection when the row is part of it, else the row alone
+    const targets = isSelected(selRef.current, row.id) && selectedCount > 1 ? selectionIds().then(trackStates) : Promise.resolve([row]);
     setSel((s) => (isSelected(s, row.id) ? s : { all: false, ids: new Set([row.id]) }));
     setFocusIndex(index);
     anchor.current = index;
     // Go to genre needs the track's genres as tagged (CR-12); one small lookup before the menu opens
-    void trackGenres(row.id).then((genres) => setCtx({ ...{ at, opener: opener ?? gridRef.current, row }, genres }));
+    void Promise.all([trackGenres(row.id), targets]).then(([genres, rows]) => rows.length && setCtx({ at, opener: opener ?? gridRef.current, row, genres, rows }));
   };
   const ctxRef = useRef(openContext);
   ctxRef.current = openContext;
@@ -455,21 +486,19 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   locateRef.current = locate;
   const stableLocate = useCallback((row: TrackRow) => void locateRef.current(row), []);
 
-  const contextEntries = (row: TrackRow, genres: GenreRef[]): MenuEntry[] => {
-    const n = isSelected(sel, row.id) ? Math.max(1, selectedCount) : 1;
+  const contextEntries = (row: TrackRow, genres: GenreRef[], rows: TrackState[]): MenuEntry[] => {
+    const ids = rows.map((r) => r.id);
+    const n = ids.length;
     const single = n === 1;
     const live = actions.available;
     const sep = (id: string): MenuEntry => ({ kind: "separator", id });
     return [
       ...(single ? [] : [{ kind: "heading", id: "head", label: t("ctx.heading.many", { n }) } as MenuEntry]),
       ...(single && row.missing ? [{ id: "locate", label: t("missing.locate"), icon: "folder", disabled: !live, onSelect: () => void locate(row) } as MenuEntry, sep("s0")] : []),
-      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, true)) },
-      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void targetIds(row).then((ids) => player.add(ids, false)) },
-      playlistMenuEntry(n, () => targetIds(row)),
-      ...rateMenuEntries(async () => (await targetIds(row)).map((id) => ({ id, rating: id === row.id ? row.rating : client.peek(id)?.rating })), {
-        known: single ? [row] : sel.all ? [] : [...sel.ids].map((id) => ({ id, rating: client.peek(id)?.rating })),
-        disabled: single && (row.missing || row.offline),
-      }),
+      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void player.add(ids, true) },
+      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void player.add(ids, false) },
+      playlistMenuEntry(n, ids),
+      ...rateMenuEntries(rows, { disabled: single && (row.missing || row.offline) }),
       sep("s1"),
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !row.artistId, onSelect: () => row.artistId && navigate("artist", { artistId: row.artistId }) },
@@ -478,26 +507,31 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !single || !live || row.missing, onSelect: () => void actions.reveal(row.id) },
       sep("s3"),
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !live, onSelect: () => setPropsId(row.id) },
-      ...removeMenuEntries(() => targetIds(row), row, n, () => setSel(EMPTY_SEL)),
+      ...removeMenuEntries(ids, row, n, () => setSel(EMPTY_SEL)),
     ];
   };
 
-  /** F and the selection bar: the selection when the row is part of it, else the focused row. Any loaded
-      row that is off turns them all on; otherwise all go off. */
-  const favoriteTargets = async (row: TrackRow | undefined) => {
-    const ids = row ? [row.id] : await selectionIds();
-    return ids.map((id) => ({ id, favorite: (id === row?.id ? row.favorite : client.peek(id)?.favorite) ?? true }));
+  /** F, 1–5 and 0: the selection when the focused row is part of it, else that row. After a new sort the row can be far
+      from the screen and not loaded. */
+  const keyTargets = async (i: number): Promise<TrackState[]> => {
+    const row = client.getRow(i);
+    const id = row?.id ?? (await client.ids(i, i + 1))[0];
+    if (id === undefined) return [];
+    if (selectedCount > 1 && isSelected(sel, id)) return trackStates(await selectionIds());
+    return row ? [row] : trackStates([id]);
   };
-  const favoriteSelection = (row?: TrackRow) => void favoriteTargets(row).then((items) => toggleFavorites("track", items));
+  /** The selection bar: any track that is off turns them all on; otherwise all go off. */
+  const favoriteSelection = () => void selectionIds().then(trackStates).then((items) => toggleFavorites("track", items));
 
   const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
     const k = e.key;
     const focusIndex = focusRef.current;
-    if (k === "ArrowDown") moveFocus(focusIndex + 1, e.shiftKey);
-    else if (k === "ArrowUp") moveFocus(focusIndex - 1, e.shiftKey);
-    else if (k === "PageDown") moveFocus(focusIndex + pageRows(), e.shiftKey);
-    else if (k === "PageUp") moveFocus(focusIndex - pageRows(), e.shiftKey);
+    const step = (by: number) => moveFocus(stepFrom({ focus: focusIndex, lost: lost.current }, by), e.shiftKey);
+    if (k === "ArrowDown") step(1);
+    else if (k === "ArrowUp") step(-1);
+    else if (k === "PageDown") step(pageRows());
+    else if (k === "PageUp") step(-pageRows());
     else if (k === "Home") moveFocus(0, e.shiftKey);
     else if (k === "End") moveFocus(count - 1, e.shiftKey);
     else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "a") setSel({ all: true, ids: new Set() });
@@ -515,15 +549,12 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       playAt(focusIndex);
     } else if (ratingKey(e) !== null) {
       // 1–5 / 0 (G2 06): the selection when the focused row is part of it, else the focused row
-      const row = client.getRow(focusIndex);
       const n = ratingKey(e)!;
-      if (!row || !actions.available) return;
-      if (selectedCount > 1 && isSelected(sel, row.id)) void selectionIds().then((ids) => rateTargets(n, ids.map((id) => ({ id, rating: id === row.id ? row.rating : client.peek(id)?.rating }))));
-      else if (!row.missing && !row.offline) rateTargets(n, [row]);
+      if (focusIndex < 0 || !actions.available) return;
+      void keyTargets(focusIndex).then((rows) => rateTargets(n, rows.length === 1 ? rows.filter((r) => !r.missing && !r.offline) : rows));
     } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const row = client.getRow(focusIndex);
-      if (!row || !actions.available) return;
-      favoriteSelection(selectedCount > 1 && isSelected(sel, row.id) ? undefined : row);
+      if (focusIndex < 0 || !actions.available) return;
+      void keyTargets(focusIndex).then((rows) => (rows.length ? toggleFavorites("track", rows) : undefined));
     } else if (k === "ContextMenu" || (k === "F10" && e.shiftKey)) {
       const row = client.getRow(focusIndex);
       const el = document.getElementById(`tm-row-${focusIndex}`);
@@ -609,7 +640,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
               <Button variant="secondary" icon="playlists" disabled={!actions.available} aria-haspopup="menu" onClick={(e) => plMenu.openFromButton(e.currentTarget)}>
                 {t("ctx.addToPlaylist")}
               </Button>
-              <SelectionFavorite sel={sel} count={selectedCount} disabled={!actions.available} onClick={() => favoriteSelection()} />
+              <SelectionFavorite sel={sel} count={selectedCount} states={() => selectionIds().then(trackStates)} disabled={!actions.available} onClick={() => favoriteSelection()} />
               <span className="tm-spacer" />
               <IconButton icon="close" size="sm" label={t("selection.clear")} aria-keyshortcuts="Escape" onClick={() => setSel(EMPTY_SEL)} />
             </div>
@@ -753,7 +784,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
 
       {ctx ? (
         <Menu
-          entries={contextEntries(ctx.row, ctx.genres)}
+          entries={contextEntries(ctx.row, ctx.genres, ctx.rows)}
           anchor={ctx.at}
           label={t("ctx.label", { name: ctx.row.title })}
           onClose={() => setCtx(null)}
@@ -1050,13 +1081,16 @@ function RowFavorite({ row, active }: { row: TrackRow; active: boolean }) {
 }
 
 /** Selection bar: "Add N to Favorites", or "Remove N" when every loaded selected row already is one. */
-function SelectionFavorite({ sel, count, disabled, onClick }: { sel: Selection; count: number; disabled: boolean; onClick: () => void }) {
-  useFavVersion();
-  const client = library();
-  const allOn = !sel.all && sel.ids.size > 0 && [...sel.ids].every((id) => {
-    const r = client.peek(id);
-    return r !== undefined && isFav("track", id, r.favorite);
-  });
+function SelectionFavorite({ sel, count, states, disabled, onClick }: { sel: Selection; count: number; /** every selected track, from Rust */ states: () => Promise<TrackState[]>; disabled: boolean; onClick: () => void }) {
+  const favVersion = useFavVersion();
+  const [allOn, setAllOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void allLoved(count, library().loaded().filter((r) => isSelected(sel, r.id)), (r) => isFav("track", r.id, r.favorite), states).then((on) => live && setAllOn(on));
+    return () => {
+      live = false;
+    };
+  }, [sel, count, favVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Button variant="secondary" icon={allOn ? "heartf" : "heart"} disabled={disabled} aria-keyshortcuts="F" onClick={onClick}>
       {t(allOn ? "selection.favorite.off" : "selection.favorite.on", { n: count })}

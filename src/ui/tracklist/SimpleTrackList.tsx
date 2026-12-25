@@ -1,10 +1,11 @@
 // A TrackList over rows the page already holds (Album, Artist top tracks, Favorites Top rated): plays the list in its
 // order, the shared row menu (one row or the selection), Properties, and optionally drags the rows out as tracks
 // (to a playlist in the sidebar).
-import { useState, type ReactNode, type RefObject } from "react";
+import { useMemo, useState, type ReactNode, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import type { GenreRef } from "../../library/browse";
 import { player } from "../../library/player";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { t } from "../../i18n";
 import { PropertiesDialog } from "../../pages/PropertiesDialog";
@@ -27,14 +28,17 @@ const BLOCK = 200;
 /** Rows for `ids`, loaded 200 at a time around the visible range; a new `ids` array starts over. */
 export function useIdRows(ids: number[]): IdRows {
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
+  /** the list `blocks` belongs to: rows of the list before never show under the new ids */
+  const of = useRef(ids);
   const pending = useRef(new Set<number>());
   const [version, setVersion] = useState(0);
   useEffect(() => {
     blocks.current = new Map();
+    of.current = ids;
     pending.current = new Set();
     setVersion((v) => v + 1);
   }, [ids]);
-  const getRow = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
+  const getRow = (i: number) => (of.current === ids ? blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK] : undefined);
   const onRange = (first: number, last: number) => {
     for (let b = Math.floor(Math.max(0, first - BLOCK / 4) / BLOCK); b <= Math.floor(Math.min(ids.length - 1, last + BLOCK / 2) / BLOCK); b++) {
       if (blocks.current.has(b) || pending.current.has(b)) continue;
@@ -43,9 +47,7 @@ export function useIdRows(ids: number[]): IdRows {
       const slice = ids.slice(b * BLOCK, (b + 1) * BLOCK);
       void details.rows(slice).then((rows) => {
         if (map !== blocks.current) return;
-        // by id: a track gone since the ids were read leaves a gap, not a shifted block
-        const byId = new Map(rows.map((r) => [r.id, r]));
-        map.set(b, slice.map((id) => byId.get(id)));
+        map.set(b, rows);
         setVersion((v) => v + 1);
       });
     }
@@ -71,7 +73,7 @@ export function SimpleTrackList(p: {
   heads?: { at: number; node: ReactNode }[];
   titleExtra?: (row: TrackRow) => ReactNode;
   menu?: Omit<TrackMenuOpts, "onProps" | "genres" | "done">;
-  rate?: (rows: TrackRow[], n: number) => void;
+  rate?: (rows: TrackState[], n: number) => void;
   dragOut?: boolean;
   short?: boolean;
   keep?: TLCol[];
@@ -81,19 +83,15 @@ export function SimpleTrackList(p: {
   barOf?: (row: TrackRow, i: number) => number;
   playsOf?: (row: TrackRow, i: number) => ReactNode;
 }) {
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [props, setProps] = useState<number | null>(null);
   const list = p.tracks ?? [];
   const rowAt = (k: number) => (p.source ? p.source.getRow(k) : list[k]);
-  const count = p.source ? p.source.ids.length : list.length;
+  const keys = useMemo(() => p.source?.ids ?? (p.tracks ?? []).map((x) => x.id), [p.source?.ids, p.tracks]);
   const playAt = (i: number) => {
     const r = rowAt(i);
     if (!player.available || !r || r.missing || r.unsupported || r.offline) return;
-    void player.playIds(
-      p.source ? p.source.ids : list.map((x) => x.id),
-      i,
-      p.context,
-    );
+    void player.playIds(keys, i, p.context);
   };
   return (
     <>
@@ -102,16 +100,16 @@ export function SimpleTrackList(p: {
         label={p.label}
         pattern={p.pattern}
         cols={p.cols}
-        count={count}
+        keys={keys}
         getRow={rowAt}
         version={p.source ? p.source.version : list}
         scrollRef={p.scrollRef}
         onRange={p.source?.onRange}
         onPlay={playAt}
-        onMenu={(at, ts, _i, opener) => {
-          const rows = ts.map(rowAt).filter((r): r is TrackRow => !!r);
-          if (!rows.length) return;
-          void (rows.length === 1 ? trackGenres(rows[0].id) : Promise.resolve([] as GenreRef[])).then((genres) => setCtx({ at, rows, opener, genres }));
+        onMenu={(at, ids, i, opener, ts) => {
+          const head = rowAt(i);
+          if (!head) return;
+          void Promise.all([targetStates(ids, ts.map(rowAt)), ids.length === 1 ? trackGenres(head.id) : []]).then(([rows, genres]) => rows.length && setCtx({ at, rows, head, opener, genres }));
         }}
         numberOf={p.numberOf}
         addedLabel={p.addedLabel}
@@ -126,19 +124,18 @@ export function SimpleTrackList(p: {
         playsOf={p.playsOf}
         onDragStart={
           p.dragOut
-            ? (e, ts) => {
+            ? (e, ids, i) => {
                 if (!actions.available) return;
-                const ids = ts.map((k) => rowAt(k)?.id).filter((x): x is number => x !== undefined);
-                beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (rowAt(ts[0])?.title ?? ""), ids: () => ids }));
+                beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (rowAt(i)?.title ?? ""), ids: () => ids }));
               }
             : undefined
         }
       />
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { ...p.menu, rate: p.rate, onProps: setProps, genres: ctx.genres })}
+          entries={trackMenu(ctx.rows, ctx.head, { ...p.menu, rate: p.rate, onProps: setProps, genres: ctx.genres })}
           anchor={ctx.at}
-          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
+          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.head.title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}
           returnFocus={ctx.opener}
         />

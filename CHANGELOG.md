@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Cleanup phase 1 (protect data, stop wrong-track actions)
+- **Selections follow the track (H1).** Sorting, filtering or a rescan keeps the same tracks selected, and focused, in every list; a track that left the list is no longer selected. In a playlist, a new order or a change clears the selection; rows you moved yourself stay selected. An open menu acts on the tracks it was opened on.
+- **Actions reach every selected track (H2).** Add to queue, Add to playlist, rating, drag and Remove from library used to skip rows that had not been scrolled into view.
+- **Add to / Remove from Favorites (H3)** in Songs goes by the real state of all selected tracks. Tracks not scrolled into view counted as loved, so "love all" could remove them.
+- **Smart playlists (H4)** keep their genre and artist rules by name. A rescan or a restore could point them at another genre or artist.
+- **Export (H5)** is written in full before it replaces an older file; a failed export leaves the old one alone.
+- **Database upgrades (H6)** are all or nothing per step. A library made by a newer XC-MP is refused with a message and not touched.
+- **Open lists (H7)** keep their own tracks when the library changes under them.
+- **Scans (M1):** a folder that can't be read, or a drive lost during the scan, no longer marks its tracks missing.
+- **Relink (M2)** keeps the rating, matches whole folder names, and the repair at start-up never merges tracks of an offline drive.
+
 ### Design-token gaps (merge into `tokens.json` in design v1.1)
 - `src/styles/layout.tokens.json` holds the shell dimensions that the frozen v1.0 `tokens.json` lacks: title bar and playback bar height, transport column widths, sidebar / rail / right-panel widths with their min and max, and the workspace minimum. Each value cites its source in the README, `COMPONENT-REGISTRY.md` or `INTERACTION-PATTERNS.md`. They are a gap in `tokens.json`, not new design values, and should move there in v1.1.
 - Stage 5A added to `layout.tokens.json`: `menu-w-min` 200 (registry XC-Menu), the All Music column widths for Genre, Bitrate, Sample rate, Plays, Date added, Last played, Filename, Path, Size and the Year / Time / Format minimums (all from `dmp50-logic.js` COLS). `palette-w` 640 (search palette) and `dialog-w` 520 are **build values with no design source** (kept, decided 2026-12-01); v1.1 should specify them.

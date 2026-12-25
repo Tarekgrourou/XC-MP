@@ -21,6 +21,8 @@ interface Report {
   ratings: number;
   playlists: number;
   playlistsKept: number;
+  /** genre / artist rules an older file holds only as ids: they need to be picked again */
+  rulesLost: number;
   pins: number;
   plays: number;
 }
@@ -97,6 +99,7 @@ export function RestoreRow() {
       }
       const list = [t("set.data.restore.adds", { list: added(pre) })];
       if (pre.playlistsKept > 0) list.push(t("set.data.n.kept", { n: pre.playlistsKept }));
+      if (pre.rulesLost > 0) list.push(t("set.data.n.rulesLost", { n: pre.rulesLost }));
       const ok = await confirm({
         title: t("set.data.restore.title", { name }),
         body: `${t("set.data.restore.matched", { n: pre.tracks, m: pre.matched })}. ${t("set.data.restore.safe")}`,

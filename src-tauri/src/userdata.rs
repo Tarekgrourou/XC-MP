@@ -13,6 +13,7 @@
 use crate::db;
 use crate::identity::fold;
 use crate::library::Library;
+use crate::smart::{self, Rule};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -206,7 +207,13 @@ pub fn collect(c: &Connection, app: &str) -> R<Export> {
     let mut smart_pos: HashMap<i64, usize> = HashMap::new();
     let mut smart_playlists = Vec::with_capacity(smarts.len());
     for (id, mut s, rules) in smarts {
-        s.rules = serde_json::from_str(&rules).unwrap_or(serde_json::Value::Array(Vec::new()));
+        s.rules = match serde_json::from_str::<Vec<Rule>>(&rules) {
+            Ok(mut r) => {
+                smart::add_names(&tx, &mut r)?; // ids mean nothing in another library
+                serde_json::to_value(r).unwrap_or_default()
+            }
+            Err(_) => serde_json::from_str(&rules).unwrap_or(serde_json::Value::Array(Vec::new())),
+        };
         smart_pos.insert(id, smart_playlists.len());
         smart_playlists.push(s);
     }
@@ -275,12 +282,26 @@ impl Library {
     pub fn userdata_export(&self, path: &std::path::Path, app: &str) -> Result<ExportSummary, String> {
         let c = db::open_reader(self.db_path()).map_err(|e| e.to_string())?;
         let ex = collect(&c, app).map_err(|e| e.to_string())?;
-        let part = path.with_extension("json.part");
-        let f = std::fs::File::create(&part).map_err(|e| e.to_string())?;
-        serde_json::to_writer(std::io::BufWriter::new(f), &ex).map_err(|e| e.to_string())?;
-        std::fs::rename(&part, path).map_err(|e| e.to_string())?;
+        save(path, &ex, std::fs::File::create, |f| f.sync_all()).map_err(|e| e.to_string())?;
         Ok(ex.summary())
     }
+}
+
+/// Writes `ex` next to `path`, makes sure it reached the disk, then takes the place of the old file. On any error the old
+/// file stays and the part file goes. `open` / `sync` are the file's own; a test passes a writer that fails.
+fn save<W: std::io::Write>(path: &std::path::Path, ex: &Export, open: impl FnOnce(std::path::PathBuf) -> std::io::Result<W>, sync: impl FnOnce(W) -> std::io::Result<()>) -> std::io::Result<()> {
+    let part = path.with_extension("json.part");
+    let write = |w: W| -> std::io::Result<()> {
+        let mut b = std::io::BufWriter::new(w);
+        serde_json::to_writer(&mut b, ex)?;
+        // the last buffer is written here: dropping the writer would hide its error
+        sync(b.into_inner().map_err(|e| e.into_error())?)
+    };
+    let done = open(part.clone()).and_then(write).and_then(|()| std::fs::rename(&part, path));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    done
 }
 
 /// The matching key of a track's tags: folded artist, album, title. Length is compared separately (± 1 s).
@@ -304,6 +325,9 @@ pub struct RestoreReport {
     pub playlists: usize,
     /// playlists and smart playlists left alone because one of the same name is already here
     pub playlists_kept: usize,
+    /// genre and artist rules of the added smart playlists that hold only an id (files from before names were kept):
+    /// they match nothing until picked again
+    pub rules_lost: usize,
     pub pins: usize,
     pub plays: usize,
 }
@@ -428,9 +452,23 @@ pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreRepo
             smart_ids.push(Some(have));
             continue;
         }
+        let rules = match serde_json::from_value::<Vec<Rule>>(s.rules.clone()) {
+            Ok(mut rules) => {
+                for r in rules.iter_mut().filter(|r| matches!(r.field, smart::Field::Genre | smart::Field::Artist) && r.name.is_none()) {
+                    r.value = None; // another library's id
+                    rep.rules_lost += 1;
+                }
+                // the ids of this library, where the names are in it
+                for (r, here) in rules.clone().iter().zip(rules.iter_mut()) {
+                    here.value = smart::resolve(tx, std::slice::from_ref(r))?[0].value.or(r.value);
+                }
+                smart::to_json(&rules)
+            }
+            Err(_) => s.rules.to_string(),
+        };
         tx.execute(
             "INSERT INTO smart_playlists(name, match_any, rules, sort_key, sort_dir, created_at, updated_at, played_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            params![s.name, s.match_any as i64, s.rules.to_string(), s.sort_key, s.sort_dir, s.created_at, s.updated_at, s.played_at],
+            params![s.name, s.match_any as i64, rules, s.sort_key, s.sort_dir, s.created_at, s.updated_at, s.played_at],
         )?;
         rep.playlists += 1;
         smart_ids.push(Some(tx.last_insert_rowid()));
@@ -595,6 +633,35 @@ mod tests {
         drop(tx);
         drop((a, b));
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// H5: a disk that fills up at the last write: the error comes back, the old backup is untouched, no part file stays.
+    #[test]
+    fn a_failed_export_keeps_the_old_file() {
+        struct Full(std::fs::File);
+        impl std::io::Write for Full {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("disk full"))
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                std::io::Write::flush(&mut self.0)
+            }
+        }
+        let dir = std::env::temp_dir().join(format!("xcmp-ud-save-{}", std::process::id()));
+        let c = lib(&dir, &[("D:\\Music\\1.flac", "One", 1000)]);
+        let ex = collect(&c, "test").unwrap();
+        let out = dir.join("backup.json");
+        std::fs::write(&out, "old").unwrap();
+        assert!(save(&out, &ex, |p| std::fs::File::create(p).map(Full), |_| Ok(())).is_err(), "a failed last write is an error");
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), "old");
+        assert!(!dir.join("backup.json.part").exists());
+        assert!(save(&out, &ex, std::fs::File::create, |_| Err(std::io::Error::other("sync"))).is_err());
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), "old");
+        assert!(!dir.join("backup.json.part").exists());
+        save(&out, &ex, std::fs::File::create, |f| f.sync_all()).unwrap();
+        assert_eq!(parse(&out).unwrap(), ex);
+        drop(c);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// 100k timing: XCMP_BENCH_DB=<a copy> cargo test --release --lib userdata_timing -- --ignored --nocapture

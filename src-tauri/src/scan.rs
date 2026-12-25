@@ -206,6 +206,22 @@ fn drive_present(root: &Path) -> bool {
     !base.as_os_str().is_empty() && base.exists()
 }
 
+/// Why the source's root can't be scanned now (status, issue); None: it can.
+fn root_problem(root: &Path) -> Option<(&'static str, Option<&'static str>)> {
+    match std::fs::read_dir(root) {
+        Ok(_) => None,
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Some(("cant_read", Some("permission denied"))),
+        // A3: the drive is there but the folder is not → renamed or moved ("not found"); else the drive is gone.
+        Err(_) => Some((if drive_present(root) { "not_found" } else { "offline" }, None)),
+    }
+}
+
+/// The file can be opened and read: a tag error is about its content, not about the drive or a lock.
+fn readable(path: &Path) -> bool {
+    use std::io::Read;
+    std::fs::File::open(path).and_then(|mut f| f.read(&mut [0u8; 1])).is_ok()
+}
+
 fn set_status(c: &Connection, id: i64, status: &str, issue: Option<&str>) -> rusqlite::Result<()> {
     c.execute("UPDATE sources SET status = ?2, issue = ?3 WHERE id = ?1", params![id, status, issue])?;
     Ok(())
@@ -225,20 +241,10 @@ pub fn scan_source(
     let mut st = ScanStats { source_id, ..Default::default() };
 
     // S-09 / S-08: is the root reachable and readable at all?
-    match std::fs::read_dir(root) {
-        Ok(_) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-            set_status(c, source_id, "cant_read", Some("permission denied"))?;
-            st.status = "cant_read".into();
-            return Ok(st);
-        }
-        Err(_) => {
-            // A3: the drive is there but the folder is not → renamed or moved ("not found"); else the drive is gone.
-            let status = if drive_present(root) { "not_found" } else { "offline" };
-            set_status(c, source_id, status, None)?;
-            st.status = status.into();
-            return Ok(st);
-        }
+    if let Some((status, issue)) = root_problem(root) {
+        set_status(c, source_id, status, issue)?;
+        st.status = status.into();
+        return Ok(st);
     }
     set_status(c, source_id, "scanning", None)?;
     // A4: tell the UI a scan started before the first file, so the health chip never reads "up to date" mid-scan.
@@ -266,22 +272,28 @@ pub fn scan_source(
     let mut todo: Vec<(PathBuf, i64, i64, Option<i64>, Option<(i64, Option<i64>)>)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::with_capacity(existing.len());
     let mut restore: Vec<i64> = Vec::new();
+    // folders and files the walk could not look at: nothing is known about the tracks in them
+    let mut unread: Vec<String> = Vec::new();
     for entry in walkdir::WalkDir::new(root).follow_links(false) {
         let entry = match entry {
             Ok(e) => e,
             Err(e) => {
-                if e.io_error().is_some_and(|io| io.kind() == std::io::ErrorKind::PermissionDenied) {
+                if e.io_error().is_none_or(|io| io.kind() != std::io::ErrorKind::NotFound) {
                     st.unreadable_dirs += 1;
                 }
+                unread.push(e.path().unwrap_or(root).to_string_lossy().to_string());
                 continue;
             }
         };
         if !entry.file_type().is_file() || !tags::is_audio_ext(entry.path()) {
             continue;
         }
-        let Ok(md) = entry.metadata() else { continue };
-        let (mtime, size) = file_stamp(&md);
         let path = entry.path().to_string_lossy().to_string();
+        let Ok(md) = entry.metadata() else {
+            unread.push(path);
+            continue;
+        };
+        let (mtime, size) = file_stamp(&md);
         if excluded.contains(&path) {
             continue;
         }
@@ -302,10 +314,21 @@ pub fn scan_source(
         seen.insert(path);
     }
     st.walk_ms = tw.elapsed().as_millis();
+    // the drive went away during the walk: what it did not find says nothing
+    if let Some((status, issue)) = root_problem(root) {
+        set_status(c, source_id, status, issue)?;
+        st.status = status.into();
+        return Ok(st);
+    }
+    // tracks in a part that could not be read count as seen: not missing, and not the old place of a moved file
+    if !unread.is_empty() {
+        let unknown: Vec<String> = existing.keys().filter(|p| !seen.contains(*p) && unread.iter().any(|u| crate::repair::is_within(p, u))).cloned().collect();
+        seen.extend(unknown);
+    }
 
     // ---- A9: a new file that is a track of a renamed / moved source re-uses that track's id ----
     if todo.iter().any(|t| t.3.is_none()) {
-        let orphans = crate::repair::orphans_by_size(c, Some(source_id))?;
+        let orphans = crate::repair::orphans_by_size(c, Some(source_id), true)?;
         let mut used: HashSet<i64> = HashSet::new();
         for t in todo.iter_mut().filter(|t| t.3.is_none()) {
             if let Some(o) = crate::repair::match_orphan(&orphans, &t.0.to_string_lossy(), t.2) {
@@ -339,14 +362,29 @@ pub fn scan_source(
     // ---- read + write in chunks ----
     let mut caches = Caches::load(c)?;
     let total = todo.len();
+    let mut lost = None;
     progress(Progress { source_id, phase: Phase::Reading, found: st.found, read: 0, to_read: total });
     for (ci, chunk) in todo.chunks(CHUNK).enumerate() {
         while pause.load(Ordering::Relaxed) {
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
         let tr = Instant::now();
-        let parsed: Vec<ReadResult> = chunk.par_iter().map(|(p, ..)| tags::read(p)).collect();
+        // false: the file could not be opened or read just now (drive gone, locked by another app)
+        let parsed: Vec<(ReadResult, bool)> = chunk
+            .par_iter()
+            .map(|(p, ..)| {
+                let r = tags::read(p);
+                let ok = matches!(r, ReadResult::Ok(_)) || readable(p);
+                (r, ok)
+            })
+            .collect();
         st.read_ms += tr.elapsed().as_millis();
+        if parsed.iter().any(|(_, ok)| !ok) {
+            lost = root_problem(root);
+            if lost.is_some() {
+                break; // the drive went away: this chunk and the rest wait for the next scan
+            }
+        }
         let tx_t = Instant::now();
         let gate = crate::remove::gate();
         if *gate != seen_change {
@@ -362,7 +400,10 @@ pub fn scan_source(
             }
         }
         let tx = c.transaction()?;
-        for (j, ((path, mtime, size, prev, relink), res)) in chunk.iter().zip(parsed).enumerate() {
+        for (j, ((path, mtime, size, prev, relink), (res, ok))) in chunk.iter().zip(parsed).enumerate() {
+            if !ok && prev.is_some() {
+                continue; // keeps the tags it has; the old mtime brings it back next scan
+            }
             let (mut prev, mut relink) = (*prev, *relink);
             if changed {
                 let p = path.to_string_lossy();
@@ -414,7 +455,7 @@ pub fn scan_source(
     {
         let mut miss = tx.prepare_cached("UPDATE tracks SET missing = 1 WHERE id = ?1 AND missing = 0")?;
         for (p, e) in &existing {
-            if !seen.contains(p) && !e.missing && !moved_ids.contains(&e.id) {
+            if lost.is_none() && !seen.contains(p) && !e.missing && !moved_ids.contains(&e.id) {
                 st.marked_missing += miss.execute(params![e.id])?;
             }
         }
@@ -430,6 +471,11 @@ pub fn scan_source(
     }
     tx.commit()?;
     drop(gate);
+    if let Some((status, issue)) = lost {
+        set_status(c, source_id, status, issue)?;
+        st.status = status.into();
+        return Ok(st);
+    }
     let issue = (st.unreadable_dirs > 0).then(|| st.unreadable_dirs.to_string());
     c.execute("UPDATE sources SET status = 'ok', issue = ?2, last_scan = ?3 WHERE id = ?1", params![source_id, issue, now_ms()])?;
     st.status = "ok".into();
@@ -722,21 +768,16 @@ pub fn missing(c: &Connection, limit: usize) -> rusqlite::Result<Vec<(i64, Strin
 /// Returns the source id to rescan, or an error message for the user.
 pub fn relink(c: &mut Connection, id: i64, new_path: &str) -> Result<i64, String> {
     let sources = sources(c).map_err(|e| e.to_string())?;
-    let lower = new_path.to_lowercase();
     let src = sources
         .iter()
-        .filter(|s| lower.starts_with(&s.path.to_lowercase()))
+        .filter(|s| crate::repair::is_within(new_path, &s.path))
         .max_by_key(|s| s.path.len())
         .ok_or("outside-sources")?;
+    let _gate = crate::remove::gate_for_change(); // a running scan holds ids this may take away
     let tx = c.transaction().map_err(|e| e.to_string())?;
     let dup: Option<i64> = tx.query_row("SELECT id FROM tracks WHERE path = ?1 AND id <> ?2", params![new_path, id], |r| r.get(0)).optional().map_err(|e| e.to_string())?;
     if let Some(d) = dup {
-        tx.execute("INSERT OR IGNORE INTO favorites(track_id, added_at) SELECT ?1, added_at FROM favorites WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
-        tx.execute("UPDATE play_events SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
-        tx.execute("UPDATE playlist_items SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
-        for sql in ["DELETE FROM favorites WHERE track_id = ?1", "DELETE FROM track_artists WHERE track_id = ?1", "DELETE FROM tracks_fts WHERE rowid = ?1", "DELETE FROM tracks WHERE id = ?1"] {
-            tx.execute(sql, params![d]).map_err(|e| e.to_string())?;
-        }
+        crate::repair::merge_track(&tx, id, d).map_err(|e| e.to_string())?;
     }
     // mtime 0 forces the next scan to re-read this file's tags
     tx.execute("UPDATE tracks SET path = ?2, source_id = ?3, mtime = 0, missing = 0 WHERE id = ?1", params![id, new_path, src.id]).map_err(|e| e.to_string())?;
@@ -830,6 +871,108 @@ mod tests {
         let st = scan_source(&mut c, s, &root, false, &paused, &|_| {}).unwrap();
         assert_eq!((st.moved, st.added), (0, 0));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct Lib {
+        dir: PathBuf,
+        root: PathBuf,
+        c: Connection,
+        source: i64,
+    }
+    /// A scanned library of A/01.wav "Tide" and B/02.wav "Reef".
+    fn small(name: &str) -> Lib {
+        let dir = std::env::temp_dir().join(format!("xcmp-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("lib");
+        tagged(&root.join("A").join("01.wav"), 1200, "Tide");
+        tagged(&root.join("B").join("02.wav"), 1300, "Reef");
+        let mut c = crate::db::open(&dir.join("library.db")).unwrap();
+        let source = add_source(&c, &root.to_string_lossy()).unwrap();
+        scan_source(&mut c, source, &root, true, &AtomicBool::new(false), &|_| {}).unwrap();
+        Lib { dir, root, c, source }
+    }
+    /// (title, missing) of every track, by path; the source's status.
+    fn state(l: &Lib) -> (Vec<(Option<String>, i64)>, String) {
+        let t = l.c.prepare("SELECT title, missing FROM tracks ORDER BY path").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(|r| r.unwrap()).collect();
+        (t, l.c.query_row("SELECT status FROM sources WHERE id = ?1", [l.source], |r| r.get(0)).unwrap())
+    }
+    fn both_there() -> Vec<(Option<String>, i64)> {
+        vec![(Some("Tide".into()), 0), (Some("Reef".into()), 0)]
+    }
+
+    /// M1: the source goes away between the first look and the walk: its tracks are not missing, the source is.
+    #[test]
+    fn a_source_lost_during_the_walk_marks_nothing_missing() {
+        let mut l = small("lost-walk");
+        let (root, away) = (l.root.clone(), l.dir.join("away"));
+        let st = scan_source(&mut l.c, l.source, &root, false, &AtomicBool::new(false), &|p| {
+            if p.phase == Phase::Walking && root.exists() {
+                std::fs::rename(&root, &away).unwrap();
+            }
+        })
+        .unwrap();
+        assert_eq!((state(&l), st.status.as_str()), ((both_there(), "not_found".into()), "not_found"));
+        let _ = std::fs::remove_dir_all(&l.dir);
+    }
+
+    /// M1: it goes away while tags are read: the files not read keep the tags they had, and are read next time.
+    #[test]
+    fn a_source_lost_while_reading_keeps_its_tags() {
+        let mut l = small("lost-read");
+        let (root, away) = (l.root.clone(), l.dir.join("away"));
+        let go = AtomicBool::new(false);
+        l.c.execute("UPDATE tracks SET mtime = 1", []).unwrap(); // both look changed
+        let st = scan_source(&mut l.c, l.source, &root, false, &go, &|p| {
+            if p.phase == Phase::Reading && root.exists() {
+                std::fs::rename(&root, &away).unwrap();
+            }
+        })
+        .unwrap();
+        assert_eq!((state(&l), st.status.as_str()), ((both_there(), "not_found".into()), "not_found"));
+        std::fs::rename(&away, &root).unwrap();
+        let st = scan_source(&mut l.c, l.source, &root, false, &go, &|_| {}).unwrap();
+        assert_eq!((state(&l), st.updated), ((both_there(), "ok".into()), 2));
+        let _ = std::fs::remove_dir_all(&l.dir);
+    }
+
+    /// M1: a folder that can't be listed says nothing about its files. A file gone from a readable one is missing.
+    #[test]
+    #[cfg(windows)]
+    fn tracks_in_an_unreadable_folder_are_not_missing() {
+        let mut l = small("locked");
+        let locked = l.root.join("A");
+        let icacls = |args: &[&str]| assert!(std::process::Command::new("icacls").arg(&locked).args(args).output().unwrap().status.success());
+        std::fs::remove_file(l.root.join("B").join("02.wav")).unwrap();
+        icacls(&["/deny", "*S-1-1-0:(RD)"]);
+        let st = scan_source(&mut l.c, l.source, &l.root, false, &AtomicBool::new(false), &|_| {});
+        icacls(&["/remove:d", "*S-1-1-0"]);
+        let st = st.unwrap();
+        assert_eq!(st.unreadable_dirs, 1, "{st:?}");
+        assert_eq!(state(&l), (vec![(Some("Tide".into()), 0), (Some("Reef".into()), 1)], "ok".into()));
+        let _ = std::fs::remove_dir_all(&l.dir);
+    }
+
+    /// M2: Locate on a file in "Music2" is outside the source "Music"; one the library has already is merged whole.
+    #[test]
+    fn locating_a_file_merges_everything() {
+        let mut l = small("relink");
+        let id = |c: &Connection, title: &str| -> i64 { c.query_row("SELECT id FROM tracks WHERE title = ?1", [title], |r| r.get(0)).unwrap() };
+        let (old, dup) = (id(&l.c, "Tide"), id(&l.c, "Reef"));
+        let next_door = format!("{}2\\x.wav", l.root.to_string_lossy());
+        assert_eq!(relink(&mut l.c, old, &next_door).unwrap_err(), "outside-sources");
+        l.c.execute_batch(&format!(
+            "UPDATE tracks SET rating = 4, rated_at = 77 WHERE id = {dup}; INSERT INTO favorites VALUES ({dup}, 5);
+             INSERT INTO genres(id, name, fold) VALUES (1, 'Rock', 'rock'); INSERT INTO track_genres VALUES ({dup}, 1, 0);"
+        ))
+        .unwrap();
+        let before = *crate::remove::gate();
+        relink(&mut l.c, old, &l.root.join("B").join("02.wav").to_string_lossy()).unwrap();
+        assert!(*crate::remove::gate() > before, "a running scan is told");
+        let row: (i64, i64, i64, String) = l.c.query_row("SELECT id, rating, rated_at, title FROM tracks", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap();
+        assert_eq!(row, (old, 4, 77, "Reef".into()));
+        assert_eq!(l.c.query_row("SELECT track_id FROM favorites", [], |r| r.get::<_, i64>(0)).unwrap(), old);
+        assert_eq!(l.c.query_row("SELECT group_concat(track_id) FROM track_genres", [], |r| r.get::<_, String>(0)).unwrap(), old.to_string());
+        let _ = std::fs::remove_dir_all(&l.dir);
     }
 
     /// A9: the source folder is renamed and added again under its parent. The new files re-use the old ids.

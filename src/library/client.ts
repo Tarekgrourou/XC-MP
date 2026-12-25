@@ -20,6 +20,8 @@ export interface ViewInfo {
   /** grouped views: index where each album group starts, and its album id (0 = no album) */
   groups?: number[];
   groupAlbums?: number[];
+  /** the rows asked for with `marks`, where they are in this view (-1 = gone) */
+  marks?: number[];
 }
 
 interface ViewReply extends ViewInfo {
@@ -37,8 +39,10 @@ export interface FetchSample {
 interface Backend {
   readonly ready: Promise<{ count: number; genMs?: number; rankMs?: number }>;
   query(q: ViewQuery, blockStart: number, n: number): Promise<ViewReply>;
-  rows(viewId: number, start: number, n: number): Promise<{ rows: TrackRow[]; ms: number }>;
+  rows(viewId: number, start: number, n: number): Promise<{ rows: (TrackRow | undefined)[]; ms: number }>;
   ids(viewId: number, start: number, end: number): Promise<ArrayLike<number>>;
+  /** Where rows `at` of one view are in another (-1 = not in it). */
+  follow(from: number, to: number, at: number[]): Promise<ArrayLike<number>>;
   /** Library content changed (scan progress, rescan). */
   onChanged(fn: () => void): void;
 }
@@ -100,6 +104,9 @@ export function decodeRows(buf: ArrayBuffer): TrackRow[] {
   return rows;
 }
 
+/** A window of an open view: a track that is gone since the view was made comes as id 0 and stays a gap in its place. */
+export const decodeWindow = (buf: ArrayBuffer): (TrackRow | undefined)[] => decodeRows(buf).map((r) => (r.id ? r : undefined));
+
 class TauriBackend implements Backend {
   private invoke = import("@tauri-apps/api/core").then((m) => m.invoke);
   /** Resolves once the backend has built its first in-memory index, so a page opened at start-up
@@ -122,10 +129,13 @@ class TauriBackend implements Backend {
   async rows(viewId: number, start: number, n: number) {
     const t = performance.now();
     const buf = await (await this.invoke)<ArrayBuffer>("library_rows_bin", { viewId, start, n });
-    return { rows: decodeRows(buf), ms: performance.now() - t };
+    return { rows: decodeWindow(buf), ms: performance.now() - t };
   }
   async ids(viewId: number, start: number, end: number) {
     return (await this.invoke)<number[]>("library_ids", { viewId, start, end });
+  }
+  async follow(fromView: number, toView: number, at: number[]) {
+    return (await this.invoke)<number[]>("library_follow", { fromView, toView, at });
   }
   onChanged(fn: () => void) {
     void import("@tauri-apps/api/event").then(({ listen }) => listen("library-changed", () => fn()));
@@ -174,6 +184,12 @@ class WorkerBackend implements Backend {
     this.post({ t: "ids", rid, viewId, start, end });
     return (await p).ids;
   }
+  async follow(from: number, to: number, at: number[]) {
+    const rid = ++this.id;
+    const p = this.wait<Extract<WorkerResponse, { t: "ids" }>>(rid);
+    this.post({ t: "follow", rid, from, to, at });
+    return (await p).ids;
+  }
   onChanged() {}
 }
 
@@ -182,7 +198,7 @@ class LibraryClient {
   readonly ready = this.backend.ready;
   private qid = 0;
   private viewId = 0;
-  private blocks = new Map<number, TrackRow[]>();
+  private blocks = new Map<number, (TrackRow | undefined)[]>();
   private inflight = new Set<number>();
   private listeners = new Set<() => void>();
   private changeListeners = new Set<() => void>();
@@ -204,12 +220,16 @@ class LibraryClient {
   }
 
   /** Resolves with the new view, or null if a newer query superseded it (stale results are dropped).
-      `nearIndex`: the row the user is looking at; its block comes back with the view. */
-  async query(q: ViewQuery, nearIndex = 0): Promise<ViewInfo | null> {
+      `nearIndex`: the row the user is looking at; its block comes back with the view.
+      `marks`: rows of the view shown now (focus, Shift anchor) to find again in the new one. */
+  async query(q: ViewQuery, nearIndex = 0, marks?: () => number[]): Promise<ViewInfo | null> {
     const qid = ++this.qid;
     const m = await this.backend.query(q, Math.floor(Math.max(0, nearIndex) / BLOCK) * BLOCK, BLOCK);
     if (qid !== this.qid) return null;
-    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached, groups: m.groups, groupAlbums: m.groupAlbums };
+    const at = marks?.() ?? [];
+    const found = at.some((i) => i >= 0) ? Array.from(await this.backend.follow(this.viewId, m.viewId, at)) : undefined;
+    if (qid !== this.qid) return null;
+    const info: ViewInfo = { viewId: m.viewId, count: m.count, total: m.total, ms: m.ms, sortMs: m.sortMs, filterMs: m.filterMs, sortCached: m.sortCached, groups: m.groups, groupAlbums: m.groupAlbums, marks: found };
     this.viewId = m.viewId;
     this.lastView = info;
     this.blocks.clear();
@@ -256,13 +276,9 @@ class LibraryClient {
     }
   }
 
-  /** A loaded row by track id (favorite toggles decide from the rows they can see). */
-  peek(id: number): TrackRow | undefined {
-    for (const b of this.blocks.values()) {
-      const r = b.find((x) => x.id === id);
-      if (r) return r;
-    }
-    return undefined;
+  /** Every loaded row of the view. */
+  loaded(): TrackRow[] {
+    return [...this.blocks.values()].flatMap((b) => b.filter((r): r is TrackRow => !!r));
   }
 
   /** Track ids for a view range (selection ranges over rows that may not be loaded). */

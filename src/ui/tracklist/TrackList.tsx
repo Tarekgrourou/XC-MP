@@ -9,12 +9,13 @@
 // Behaviour is the same on every list (L1.3 R7 track rows): the number or art zone plays, a click selects (Ctrl
 // toggles, Shift extends), double-click and Enter play, arrows / Home / End / Page move, Shift extends, Ctrl A
 // selects all, Esc clears, Menu or Shift F10 opens the row menu, F toggles ♥, 1–5 / 0 rate. Pages bring their data
-// (count + getRow + onRange for block loading), the play action, the menu, ratings and drag.
+// (keys + getRow + onRange for block loading), the play action, the menu, ratings and drag.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import { isFav, setFavorites, useFavVersion } from "../../library/collections";
 import { player, usePlaying } from "../../library/player";
 import { rateTargets, ratingKey, ratingOf, useRatingVersion } from "../../library/rating";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { num, t } from "../../i18n";
 import { formatDate } from "../../i18n/format";
@@ -29,6 +30,7 @@ import { Icon } from "../Icon";
 import type { MenuAnchor } from "../Menu";
 import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../quiet-virtual";
 import { RatingStars } from "../Rating";
+import { place, range, reconcile, start, stepFrom, targets as targetRows, type ListState } from "./selection";
 import "../../pages/all-music.css";
 import "./tracklist.css";
 
@@ -42,8 +44,10 @@ const KEEP: TLCol[] = ["fav", "time"];
 
 export interface TrackListApi {
   focus: () => number;
-  setFocus: (i: number) => void;
-  setSelection: (s: Set<number>) => void;
+  /** nothing selected, no focused row */
+  clear: () => void;
+  /** after the user's own move: select these keys and focus this row once the list has this `content` */
+  place: (content: readonly number[], sel: ReadonlySet<number>, focus: number) => void;
   scrollTo: (i: number) => void;
 }
 
@@ -54,7 +58,11 @@ export interface TrackListProps {
   pattern: TLPattern;
   /** the page's columns; W1 columns (P2 Rating, Last played; P3 Album, Added / Last played) follow the width */
   cols: TLCol[];
-  count: number;
+  /** One key per row, for rows not loaded yet too: the track id, or with `content` the item's position in the playlist.
+   *  The selection, the focused row and the Shift anchor follow the key when the rows change (selection.ts). */
+  keys: readonly number[];
+  /** a playlist (a track can be in it twice): the track ids by position; a change clears the selection */
+  content?: readonly number[];
   getRow: (i: number) => TrackRow | undefined;
   /** changes when rows load or change: the row layer renders again */
   version: unknown;
@@ -62,8 +70,8 @@ export interface TrackListProps {
   /** visible range (block loading, scroll memory) */
   onRange?: (first: number, last: number) => void;
   onPlay: (i: number) => void;
-  /** the row menu for `targets` (the selection when `i` is in it, else `i`) */
-  onMenu: (at: MenuAnchor, targets: number[], i: number, opener: HTMLElement | null) => void;
+  /** the row menu for the tracks `ids` in rows `targets` (the selection when `i` is in it, else `i`) */
+  onMenu: (at: MenuAnchor, ids: number[], i: number, opener: HTMLElement | null, targets: number[]) => void;
   /** the # cell (default: position) */
   numberOf?: (row: TrackRow, i: number) => ReactNode;
   /** group heads (album discs): the head is drawn above row `at` */
@@ -73,11 +81,11 @@ export interface TrackListProps {
   addedLabel?: string;
   addedOf?: (row: TrackRow) => ReactNode;
   /** rating column editable / 1–5 keys: set ratings here (default: the library rate helper) */
-  rate?: (rows: TrackRow[], n: number) => void;
+  rate?: (rows: TrackState[], n: number) => void;
   /** after the title (a format badge on mixed albums) */
   titleExtra?: (row: TrackRow) => ReactNode;
   /** pointer down on a row: start a drag (playlist reorder, tracks to a playlist) */
-  onDragStart?: (e: PointerEvent, targets: number[], i: number) => void;
+  onDragStart?: (e: PointerEvent, ids: number[], i: number, targets: number[]) => void;
   /** drag handle in the # cell (playlist Custom order) and drop targets for `dropList` */
   grip?: boolean;
   dropList?: string;
@@ -86,7 +94,6 @@ export interface TrackListProps {
   onKeyExtra?: (e: KeyboardEvent, focus: number, targets: number[]) => boolean;
   initialFocus?: number;
   onFocusChange?: (i: number) => void;
-  onSelectionChange?: (s: Set<number>) => void;
   apiRef?: MutableRefObject<TrackListApi | null>;
   /** no virtualisation needed and no head stickiness (a short list such as Top tracks) */
   short?: boolean;
@@ -185,17 +192,16 @@ export function TrackList(p: TrackListProps) {
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const [focus, setFocusState] = useState(p.initialFocus ?? -1);
-  const [sel, setSelState] = useState<Set<number>>(() => new Set());
-  const anchor = useRef(-1);
-  const setFocus = (i: number) => {
-    setFocusState(i);
-    p.onFocusChange?.(i);
-  };
-  const setSel = (s: Set<number>) => {
-    setSelState(s);
-    p.onSelectionChange?.(s);
-  };
+  const count = p.keys.length;
+  const [state, setState] = useState(() => start(p.keys, p.content, p.initialFocus));
+  // the rows changed: the selection goes with its tracks before anything is drawn
+  const st = reconcile(state, p.keys, p.content);
+  if (st !== state) setState(st);
+  const { focus, sel } = st;
+  const put = (x: Partial<ListState>) => setState((s) => ({ ...s, ...x }));
+  const focusChange = useRef(p.onFocusChange);
+  focusChange.current = p.onFocusChange;
+  useEffect(() => focusChange.current?.(focus), [focus]);
 
   // columns follow the list's own width (W1); only a change of the shown set renders again
   const lead = useMemo(() => [...(p.grip ? ["grip"] : art && !header && !ranked ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art, header, ranked]);
@@ -227,12 +233,12 @@ export function TrackList(p: TrackListProps) {
   }, [heads]);
   const top = useMemo(() => (i: number) => i * rowH + before(i) * headH, [rowH, before, headH]);
 
-  const scrollMargin = useScrollMargin(listRef, p.scrollRef, [p.count > 0, narrow]);
+  const scrollMargin = useScrollMargin(listRef, p.scrollRef, [count > 0, narrow]);
   const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const onRange = useRef(p.onRange);
   onRange.current = p.onRange;
   const virtualizer = useQuietVirtualizer(
-    { count: p.count, getScrollElement: () => p.scrollRef.current, estimateSize: (i) => rowH + (headAt.has(i) ? headH : 0), overscan: 12, scrollMargin },
+    { count, getScrollElement: () => p.scrollRef.current, estimateSize: (i) => rowH + (headAt.has(i) ? headH : 0), overscan: 12, scrollMargin },
     (v) => {
       const vi = v.getVirtualItems();
       const first = vi[0]?.index ?? 0;
@@ -244,55 +250,43 @@ export function TrackList(p: TrackListProps) {
   useEffect(() => virtualizer.measure(), [rowH, headH, headAt, virtualizer]);
   useEffect(() => {
     onRange.current?.(ranges.get().first, ranges.get().last);
-  }, [p.version, p.count, ranges]);
+  }, [p.version, count, ranges]);
 
   const scrollTo = (i: number) => scrollToIndexUnder(virtualizer, i, "auto", gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0);
-  if (p.apiRef) p.apiRef.current = { focus: () => focus, setFocus, setSelection: setSel, scrollTo };
+  if (p.apiRef) p.apiRef.current = {
+    focus: () => focus,
+    clear: () => put({ sel: new Set(), focus: -1, anchor: -1, lost: -1 }),
+    place: (content, keys, f) => setState((s) => place(s, content, keys, f)),
+    scrollTo,
+  };
 
   // ---------- selection, keys, menu ----------
-  const targets = (i: number) => (sel.has(i) ? [...sel].sort((a, b) => a - b) : [i]);
-  const rowsOf = (is: number[]) => is.map(p.getRow).filter((r): r is TrackRow => !!r);
-  const range = (a: number, b: number) => {
-    const s = new Set<number>();
-    for (let k = Math.min(a, b); k <= Math.max(a, b); k++) s.add(k);
-    return s;
-  };
+  const targets = (i: number) => targetRows(st, i);
+  const idsOf = (is: number[]) => is.map((i) => (p.content ? p.content[p.keys[i]] : p.keys[i]));
   const move = (i: number, extend: boolean) => {
-    if (!p.count) return;
-    const j = Math.max(0, Math.min(p.count - 1, i));
-    setFocus(j);
-    if (extend) setSel(range(anchor.current >= 0 ? anchor.current : j, j));
-    else {
-      anchor.current = j;
-      setSel(new Set([j]));
-    }
+    if (!count) return;
+    const j = Math.max(0, Math.min(count - 1, i));
+    if (extend) put({ focus: j, sel: range(st, st.anchor >= 0 ? st.anchor : j, j) });
+    else put({ focus: j, anchor: j, sel: new Set([p.keys[j]]) });
     scrollTo(j);
   };
   const click = (e: MouseEvent, i: number) => {
-    setFocus(i);
-    if (e.shiftKey && anchor.current >= 0) setSel(range(anchor.current, i));
+    const key = p.keys[i];
+    if (e.shiftKey && st.anchor >= 0) put({ focus: i, sel: range(st, st.anchor, i) });
     else if (e.ctrlKey || e.metaKey) {
       const s = new Set(sel);
-      if (s.has(i)) s.delete(i);
-      else s.add(i);
-      setSel(s);
-      anchor.current = i;
-    } else {
-      setSel(new Set([i]));
-      anchor.current = i;
-    }
+      if (s.has(key)) s.delete(key);
+      else s.add(key);
+      put({ focus: i, anchor: i, sel: s });
+    } else put({ focus: i, anchor: i, sel: new Set([key]) });
   };
   const menu = (at: MenuAnchor, i: number, opener: HTMLElement | null) => {
     if (!p.getRow(i)) return;
     const ts = targets(i);
-    if (!sel.has(i)) {
-      setSel(new Set([i]));
-      anchor.current = i;
-    }
-    setFocus(i);
-    p.onMenu(at, ts, i, opener ?? gridRef.current);
+    put(sel.has(p.keys[i]) ? { focus: i } : { focus: i, anchor: i, sel: new Set([p.keys[i]]) });
+    p.onMenu(at, idsOf(ts), i, opener ?? gridRef.current, ts);
   };
-  const rateRows = (rows: TrackRow[], n: number) => {
+  const rateRows = (rows: TrackState[], n: number) => {
     const ok = rows.filter((r) => !r.missing && !r.offline);
     if (!ok.length || !actions.available) return;
     if (p.rate) p.rate(ok, n);
@@ -303,19 +297,23 @@ export function TrackList(p: TrackListProps) {
     const k = e.key;
     if (p.onKeyExtra?.(e, focus, focus >= 0 ? targets(focus) : [])) return e.preventDefault();
     const n = ratingKey(e);
-    if (k === "ArrowDown") move(focus + 1, e.shiftKey);
-    else if (k === "ArrowUp") move(focus - 1, e.shiftKey);
-    else if (k === "PageDown") move(focus + pageRows(), e.shiftKey);
-    else if (k === "PageUp") move(focus - pageRows(), e.shiftKey);
+    if (k === "ArrowDown") move(stepFrom(st, 1), e.shiftKey);
+    else if (k === "ArrowUp") move(stepFrom(st, -1), e.shiftKey);
+    else if (k === "PageDown") move(stepFrom(st, pageRows()), e.shiftKey);
+    else if (k === "PageUp") move(stepFrom(st, -pageRows()), e.shiftKey);
     else if (k === "Home") move(0, e.shiftKey);
-    else if (k === "End") move(p.count - 1, e.shiftKey);
-    else if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "a") setSel(range(0, p.count - 1));
-    else if (k === "Escape" && sel.size) setSel(new Set());
+    else if (k === "End") move(count - 1, e.shiftKey);
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "a") put({ sel: new Set(p.keys) });
+    else if (k === "Escape" && sel.size) put({ sel: new Set() });
     else if (k === "Enter" && focus >= 0) p.onPlay(focus);
-    else if (n !== null && focus >= 0) rateRows(rowsOf(targets(focus)), n);
+    else if (n !== null && focus >= 0) {
+      const ts = targets(focus);
+      void targetStates(idsOf(ts), ts.map(p.getRow)).then((rows) => rateRows(rows, n));
+    }
     else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && focus >= 0) {
-      const r = p.getRow(focus);
-      if (r && actions.available && !r.offline) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
+      void targetStates(idsOf([focus]), [p.getRow(focus)]).then(([r]) => {
+        if (r && actions.available && !r.offline) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
+      });
     } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && focus >= 0) {
       const el = document.getElementById(`${p.id}-row-${focus}`);
       menu({ rect: (el ?? gridRef.current!).getBoundingClientRect(), align: "end" }, focus, gridRef.current);
@@ -332,7 +330,8 @@ export function TrackList(p: TrackListProps) {
     drag: (e, i) => {
       if (!p.onDragStart || e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
       if ((e.target as HTMLElement).closest("button, .box-play, .rt")) return;
-      p.onDragStart(e, targets(i), i);
+      const ts = targets(i);
+      p.onDragStart(e, idsOf(ts), i, ts);
     },
     rate: (r, n) => rateRows([r], n),
   };
@@ -397,12 +396,12 @@ export function TrackList(p: TrackListProps) {
         className="tm-grid"
         role="grid"
         aria-label={p.label}
-        aria-rowcount={p.count + (header ? 1 : 0)}
+        aria-rowcount={count + (header ? 1 : 0)}
         aria-multiselectable
         aria-activedescendant={focus >= 0 ? `${p.id}-row-${focus}` : undefined}
         tabIndex={0}
         onKeyDown={onKey}
-        onFocus={() => focus < 0 && p.count > 0 && setFocus(Math.max(0, ranges.get().first))}
+        onFocus={() => focus < 0 && count > 0 && put({ focus: Math.min(count - 1, Math.max(0, st.lost >= 0 ? st.lost : ranges.get().first)) })}
       >
         {header ? (
           <div className="tm-head" role="row" aria-rowindex={1}>
@@ -416,7 +415,7 @@ export function TrackList(p: TrackListProps) {
           </div>
         ) : null}
         <div ref={listRef} className="tm-list" data-drop-list={p.dropList} data-drop-accept={p.dropAccept} style={{ blockSize: virtualizer.getTotalSize() }}>
-          <Rows ranges={ranges} top={top} headAt={headAt} headH={headH} getRow={p.getRow} version={p.version} focus={focus} sel={sel} shape={shape} cb={cb} />
+          <Rows ranges={ranges} top={top} headAt={headAt} headH={headH} getRow={p.getRow} version={p.version} focus={focus} keys={p.keys} sel={sel} shape={shape} cb={cb} />
         </div>
       </div>
     </div>
@@ -457,13 +456,15 @@ interface RowsProps {
   getRow: (i: number) => TrackRow | undefined;
   version: unknown;
   focus: number;
-  sel: Set<number>;
+  keys: readonly number[];
+  /** selected keys */
+  sel: ReadonlySet<number>;
   shape: RowShape;
   cb: RowCallbacks;
 }
 
 /** Only this layer re-renders while scrolling (quiet virtualizer). */
-const Rows = memo(function Rows({ ranges, top, headAt, headH, getRow, focus, sel, shape, cb }: RowsProps) {
+const Rows = memo(function Rows({ ranges, top, headAt, headH, getRow, focus, keys, sel, shape, cb }: RowsProps) {
   const r = useSyncExternalStore(ranges.subscribe, ranges.get);
   const playing = usePlaying();
   useFavVersion();
@@ -495,7 +496,7 @@ const Rows = memo(function Rows({ ranges, top, headAt, headH, getRow, focus, sel
         y={y}
         now={now}
         focused={focus === i}
-        selected={sel.has(i)}
+        selected={sel.has(keys[i])}
         fav={isFav("track", row.id, row.favorite)}
         rating={ratingOf(row.id, row.rating)}
         shape={shape}

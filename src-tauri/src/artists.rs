@@ -152,7 +152,8 @@ impl ArtistIndex {
 #[derive(Default)]
 pub struct ArtistViews {
     next: u64,
-    map: HashMap<u64, Arc<Vec<u32>>>,
+    /// artist ids: positions would mean other artists once the index is rebuilt
+    map: HashMap<u64, Arc<Vec<i64>>>,
     order: std::collections::VecDeque<u64>,
 }
 
@@ -194,7 +195,7 @@ impl Library {
             let mut v = self.artist_views.lock().unwrap();
             v.next += 1;
             let id = v.next;
-            v.map.insert(id, view.clone());
+            v.map.insert(id, Arc::new(view.iter().map(|p| idx.rows[*p as usize].id).collect()));
             v.order.push_back(id);
             while v.order.len() > 4 {
                 let old = v.order.pop_front().unwrap();
@@ -208,15 +209,12 @@ impl Library {
         ArtistViewInfo { view_id, count: view.len(), total: idx.len(), ms: t0.elapsed().as_secs_f64() * 1000.0, rail, rows_start, rows }
     }
 
-    pub fn artists_rows(&self, view_id: u64, start: usize, n: usize) -> Vec<ArtistRow> {
+    /// One entry per place; None: that artist is gone since the view was made.
+    pub fn artists_rows(&self, view_id: u64, start: usize, n: usize) -> Vec<Option<ArtistRow>> {
         let Some(idx) = self.artist_index() else { return vec![] };
         let Some(view) = self.artist_views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
-        let end = (start + n).min(view.len());
-        if start >= end {
-            return vec![];
-        }
         let favs = self.favs.read().unwrap();
-        view[start..end].iter().map(|p| idx.at(*p as usize, &favs)).collect()
+        view.iter().skip(start).take(n).map(|a| idx.ids.binary_search(a).ok().map(|p| idx.at(p, &favs))).collect()
     }
 
     /// Sidebar tree children: an artist's own albums, oldest first (albums without a year last).

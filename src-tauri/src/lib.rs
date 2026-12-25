@@ -247,6 +247,11 @@ fn library_ids(st: State<AppState>, view_id: u64, start: usize, end: usize) -> V
     st.lib.ids(view_id, start, end)
 }
 
+#[tauri::command(rename_all = "camelCase")]
+fn library_follow(st: State<AppState>, from_view: u64, to_view: u64, at: Vec<i64>) -> Vec<i64> {
+    st.lib.follow(from_view, to_view, &at)
+}
+
 #[tauri::command]
 fn source_add(st: State<AppState>, path: String) -> Res<i64> {
     let mut c = db::open(st.lib.db_path()).map_err(err)?;
@@ -446,7 +451,7 @@ fn albums_selection(st: State<AppState>, view_id: u64, positions: Option<Vec<u32
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<albums::AlbumRow> {
+fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<Option<albums::AlbumRow>> {
     st.lib.albums_rows(view_id, start, n)
 }
 
@@ -481,6 +486,11 @@ fn tracks_rows_bin(st: State<AppState>, ids: Vec<i64>) -> Res<tauri::ipc::Respon
     st.lib.tracks_rows_bin(&ids).map(tauri::ipc::Response::new).map_err(err)
 }
 
+#[tauri::command(async)]
+fn track_states(st: State<AppState>, ids: Vec<i64>) -> Res<tauri::ipc::Response> {
+    st.lib.track_states(&ids).map(tauri::ipc::Response::new).map_err(err)
+}
+
 #[tauri::command]
 fn playlist_extra(st: State<AppState>, id: i64) -> Res<details::PlaylistExtra> {
     st.lib.playlist_extra(id).map_err(err)
@@ -504,7 +514,7 @@ fn artists_query(st: State<AppState>, sort: artists::ArtistSort, dir: i8, filter
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<artists::ArtistRow> {
+fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<Option<artists::ArtistRow>> {
     st.lib.artists_rows(view_id, start, n)
 }
 
@@ -1262,6 +1272,39 @@ fn install_panic_hook() {
     }));
 }
 
+/// Set when the library is newer than this app: no command runs (there is no library behind them), the app only shows
+/// its message and quits.
+static NEWER: AtomicBool = AtomicBool::new(false);
+
+fn known_library(run: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        if NEWER.load(Ordering::Relaxed) {
+            invoke.resolver.reject("newer-library");
+            return true;
+        }
+        run(invoke)
+    }
+}
+
+/// The message for a library from a newer version, in the interface language (the window never opens, so src/i18n is
+/// not there to ask). Arabic: draft.
+fn refuse_newer(app: &tauri::App) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    NEWER.store(true, Ordering::Relaxed);
+    let prefs = match std::env::var("XCMP_DB") {
+        Ok(_) => PathBuf::from(prefs_file()),
+        Err(_) => app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from(".")).join("prefs.json"),
+    };
+    let arabic = std::fs::read(prefs).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()).is_some_and(|v| v["prefs"]["lang"] == "ar");
+    let (title, text) = if arabic {
+        ("مكتبتك من إصدار أحدث", "فُتحت هذه المكتبة بإصدار أحدث من XC-MP، ولا يستطيع هذا الإصدار قراءتها. لم يتغير شيء فيها. ثبّت أحدث إصدار لفتحها.")
+    } else {
+        ("Your library is from a newer version", "This library was last opened with a newer version of XC-MP, and this version can't read it. Nothing in it was changed. Install the latest version to open it.")
+    };
+    let handle = app.handle().clone();
+    app.dialog().message(text).title(title).kind(MessageDialogKind::Warning).show(move |_| handle.exit(0));
+}
+
 /// Preferences file for tauri-plugin-store. A throwaway database (XCMP_DB, used by benches and gates) gets its own
 /// prefs file next to it, so test runs never change the user's real preferences.
 #[tauri::command]
@@ -1310,6 +1353,12 @@ pub fn run() {
                 let _ = std::thread::Builder::new().name("panic-test".into()).spawn(|| panic!("XCMP_TEST_PANIC"));
             }
             let path = db_path(app);
+            // a library from a newer XC-MP is left alone: say so and quit
+            if let Some(v) = db::newer(&path) {
+                log::error!("the library is version {v}, newer than this app: not opened");
+                refuse_newer(app);
+                return Ok(());
+            }
             // A1 / A9: absorb nested sources and merge duplicates of renamed / moved sources (backup first)
             if let Err(e) = repair::boot_repair(&path) {
                 log::error!("boot repair failed: {e}");
@@ -1383,7 +1432,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(known_library(tauri::generate_handler![
             prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_thumb, taskbar::taskbar_theme,
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
@@ -1395,9 +1444,9 @@ pub fn run() {
             smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
+            library_status, library_query, library_rows, library_rows_bin, library_ids, library_follow, track_states, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
             library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums, library_reveal_removed,
-            library_delete_impact, library_delete_files, library_drop])
+            library_delete_impact, library_delete_files, library_drop]))
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

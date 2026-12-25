@@ -48,9 +48,10 @@ pub struct SortSpec {
     pub dir: i8,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Row {
+    /// 0 in a view window: that track is gone since the view was made (a gap keeps the rows below in place)
     pub id: i64,
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -543,9 +544,10 @@ impl Index {
     }
 }
 
+/// Open lists by view id, as track ids: positions would mean other tracks once the index is rebuilt.
 struct Views {
     next: u64,
-    map: HashMap<u64, Arc<Vec<u32>>>,
+    map: HashMap<u64, Arc<Vec<i64>>>,
     order: VecDeque<u64>,
 }
 
@@ -572,6 +574,7 @@ impl Library {
         let favs = {
             let c = db::open(db_path)?;
             crate::collections::purge_deleted(&c)?;
+            crate::smart::name_stored_rules(&c)?;
             crate::collections::FavSets::load(&c)?
         };
         Ok(Library {
@@ -781,9 +784,10 @@ impl Library {
         let t1 = Instant::now();
         let (view, path) = self.filter(&idx, &perm, filter)?;
         let t2 = Instant::now();
-        let view_id = self.keep_view(view.clone());
+        let ids: Vec<i64> = view.iter().map(|p| idx.ids[*p as usize]).collect();
         let rows_start = if block_start < view.len() { block_start } else if view.is_empty() { 0 } else { (view.len() - 1) / n * n };
-        let rows = self.rows_for(&idx, &view, rows_start, n)?;
+        let rows = self.rows_for(&ids, rows_start, n)?;
+        let view_id = self.keep_view(ids);
         let (mut groups, mut group_albums) = (Vec::new(), Vec::new());
         if grouped {
             let mut last = i64::MIN;
@@ -813,11 +817,11 @@ impl Library {
     }
 
     /// Keeps a view for `rows` / `ids` (the last four).
-    fn keep_view(&self, view: Arc<Vec<u32>>) -> u64 {
+    fn keep_view(&self, ids: Vec<i64>) -> u64 {
         let mut v = self.views.lock().unwrap();
         let id = v.next;
         v.next += 1;
-        v.map.insert(id, view);
+        v.map.insert(id, Arc::new(ids));
         v.order.push_back(id);
         while v.order.len() > 4 {
             let old = v.order.pop_front().unwrap();
@@ -837,9 +841,10 @@ impl Library {
         let t1 = Instant::now();
         let (view, path) = self.filter(&idx, &perm, filter)?;
         let t2 = Instant::now();
-        let view_id = self.keep_view(view.clone());
+        let ids: Vec<i64> = view.iter().map(|p| idx.ids[*p as usize]).collect();
         let rows_start = if block_start < view.len() { block_start } else if view.is_empty() { 0 } else { (view.len() - 1) / n * n };
-        let rows = self.rows_for(&idx, &view, rows_start, n)?;
+        let rows = self.rows_for(&ids, rows_start, n)?;
+        let view_id = self.keep_view(ids);
         Ok(ViewInfo {
             groups: vec![],
             group_albums: vec![],
@@ -857,25 +862,43 @@ impl Library {
     }
 
     pub fn rows(&self, view_id: u64, start: usize, n: usize) -> rusqlite::Result<Vec<Row>> {
-        let Some(idx) = self.index.read().unwrap().clone() else { return Ok(vec![]) };
         let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return Ok(vec![]) };
-        self.rows_for(&idx, &view, start, n)
+        self.rows_for(&view, start, n)
     }
 
     pub fn ids(&self, view_id: u64, start: usize, end: usize) -> Vec<i64> {
-        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
         let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
         let end = end.min(view.len());
-        view[start.min(end)..end].iter().map(|p| idx.ids[*p as usize]).collect()
+        view[start.min(end)..end].to_vec()
     }
 
-    fn rows_for(&self, idx: &Index, view: &[u32], start: usize, n: usize) -> rusqlite::Result<Vec<Row>> {
+    /// H1: where rows of one view are in another (a new sort): -1 = its track is not in it.
+    pub fn follow(&self, from: u64, to: u64, at: &[i64]) -> Vec<i64> {
+        let (from, to) = {
+            let v = self.views.lock().unwrap();
+            (v.map.get(&from).cloned(), v.map.get(&to).cloned())
+        };
+        let (Some(from), Some(to)) = (from, to) else { return vec![-1; at.len()] };
+        let place = |i: &i64| {
+            let id = usize::try_from(*i).ok().and_then(|i| from.get(i))?;
+            to.iter().position(|x| x == id).map(|p| p as i64)
+        };
+        at.iter().map(|i| place(i).unwrap_or(-1)).collect()
+    }
+
+    /// One row per place in the window; a track that is gone gives a gap (`Row::id` 0), never a shifted list.
+    fn rows_for(&self, view: &[i64], start: usize, n: usize) -> rusqlite::Result<Vec<Row>> {
         let end = (start + n).min(view.len());
         if start >= end {
             return Ok(vec![]);
         }
-        let ids: Vec<i64> = view[start..end].iter().map(|p| idx.ids[*p as usize]).collect();
-        self.rows_by_ids(&ids)
+        let ids = &view[start..end];
+        let rows = self.rows_by_ids(ids)?;
+        if rows.len() == ids.len() {
+            return Ok(rows);
+        }
+        let mut rows = rows.into_iter().peekable();
+        Ok(ids.iter().map(|id| rows.next_if(|r| r.id == *id).unwrap_or_default()).collect())
     }
 
     /// Global search (palette): artists, albums and tracks, ranked name starts → word starts → contains.
@@ -958,9 +981,24 @@ impl Library {
 
     /// All track ids of a view, in view order (a play context snapshot).
     pub fn view_ids(&self, view_id: u64) -> Vec<i64> {
-        let Some(idx) = self.index.read().unwrap().clone() else { return vec![] };
-        let Some(view) = self.views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
-        view.iter().map(|p| idx.ids[*p as usize]).collect()
+        self.views.lock().unwrap().map.get(&view_id).map(|v| v.to_vec()).unwrap_or_default()
+    }
+
+    /// H2: what an action needs to know about each of its tracks, one byte per id in the given order (decoded in
+    /// track-state.ts): rating · loved 8 · missing 16 · unsupported 32 · offline 64 · in the library 128.
+    pub fn track_states(&self, ids: &[i64]) -> rusqlite::Result<Vec<u8>> {
+        let values: Rc<Vec<rusqlite::types::Value>> = Rc::new(ids.iter().map(|i| rusqlite::types::Value::Integer(*i)).collect());
+        let c = self.reader.lock().unwrap();
+        let mut st = c.prepare_cached(
+            "SELECT t.id, 128 + t.rating + 8 * (f.track_id IS NOT NULL) + 16 * (t.missing <> 0) + 32 * (t.unsupported <> 0)
+                    + 64 * (s.status IN ('offline', 'not_found'))
+             FROM tracks t
+             LEFT JOIN favorites f ON f.track_id = t.id
+             JOIN sources s ON s.id = t.source_id
+             WHERE t.id IN rarray(?1)",
+        )?;
+        let by_id = st.query_map(params![values], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)? as u8)))?.collect::<rusqlite::Result<HashMap<i64, u8>>>()?;
+        Ok(ids.iter().map(|id| by_id.get(id).copied().unwrap_or(0)).collect())
     }
 
     /// Rows for track ids, in the given order (queue panel, now playing).
@@ -1043,5 +1081,98 @@ mod tests {
         assert_eq!(r[1], r[2]); // "Á" == "a" at primary strength
         assert!(r[4] < r[3]); // numeric: a2 < a10
         assert_eq!(r[5], MISSING);
+    }
+}
+
+#[cfg(test)]
+mod view_tests {
+    use super::*;
+    use crate::albums::{AlbumSort, FormatFilter};
+    use crate::artists::ArtistSort;
+
+    /// H1: the focused row and the Shift anchor of All Music stay on their tracks in the next view.
+    #[test]
+    fn rows_are_followed_into_the_next_view() {
+        let dir = std::env::temp_dir().join(format!("xcmp-follow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let c = db::open(&dir.join("library.db")).unwrap();
+        c.execute("INSERT INTO sources(id, path, status) VALUES (1, 'C:/m', 'ok')", []).unwrap();
+        for id in 10..15 {
+            c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at) VALUES (?1, 1, 'C:/m/' || ?1, 0, 1, 't' || ?1, 0)", [id]).unwrap();
+        }
+        let lib = Library::open(&dir.join("library.db")).unwrap();
+        lib.rebuild().unwrap();
+        let view = |dir: i8| lib.query(SortSpec { key: SortKey::Title, dir }, "", false, 0, 200).unwrap().view_id;
+        let (up, down) = (view(1), view(-1));
+        assert_eq!(lib.follow(up, down, &[0, 3, -1, 99]), [4, 1, -1, -1]);
+        c.execute("DELETE FROM tracks WHERE id = 10", []).unwrap();
+        lib.rebuild().unwrap();
+        assert_eq!(lib.follow(up, view(1), &[0, 1]), [-1, 0], "a track that is gone");
+        assert_eq!(lib.follow(9999, up, &[0]), [-1], "a view that was dropped");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// H2: rating, favorite and availability of any track, loaded in a list or not.
+    #[test]
+    fn states_of_tracks() {
+        let dir = std::env::temp_dir().join(format!("xcmp-states-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let c = db::open(&dir.join("library.db")).unwrap();
+        c.execute_batch(
+            "INSERT INTO sources(id, path, status) VALUES (1, 'C:/m', 'ok'), (2, 'D:/m', 'offline');
+             INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at, rating, missing, unsupported) VALUES
+               (1, 1, 'a', 0, 1, 'a', 0, 5, 0, 0), (2, 1, 'b', 0, 1, 'b', 0, 0, 1, 1), (3, 2, 'c', 0, 1, 'c', 0, 0, 0, 0);
+             INSERT INTO favorites(track_id, added_at) VALUES (1, 0);",
+        )
+        .unwrap();
+        let lib = Library::open(&dir.join("library.db")).unwrap();
+        assert_eq!(lib.track_states(&[3, 1, 99, 2, 1]).unwrap(), [128 + 64, 128 + 5 + 8, 0, 128 + 16 + 32, 128 + 5 + 8]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// H7: an open list keeps showing its own tracks, albums and artists after the index is rebuilt: added ones don't
+    /// shift it, removed ones leave a gap in their place.
+    #[test]
+    fn an_open_view_outlives_a_rebuild() {
+        let dir = std::env::temp_dir().join(format!("xcmp-views-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let c = db::open(&dir.join("library.db")).unwrap();
+        let add = |id: i64| {
+            c.execute("INSERT INTO artists(id, name, fold) VALUES (?1, ?2, ?2)", params![id, format!("a{id:02}")]).unwrap();
+            c.execute("INSERT INTO albums(id, gkey, folder, title, album_artist_id, artist_id) VALUES (?1, ?2, 'f', ?2, ?1, ?1)", params![id, format!("a{id:02}")]).unwrap();
+            c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, album_id, added_at) VALUES (?1, 1, 'C:/m/' || ?1, 0, 1, ?2, ?1, 0)", params![id, format!("t{id:02}")]).unwrap();
+            c.execute("INSERT INTO track_artists VALUES (?1, ?1, 0)", [id]).unwrap();
+        };
+        c.execute("INSERT INTO sources(id, path, status) VALUES (1, 'C:/m', 'ok')", []).unwrap();
+        (10..20).for_each(add);
+        let lib = Library::open(&dir.join("library.db")).unwrap();
+        lib.rebuild().unwrap();
+        let v = lib.query(SortSpec { key: SortKey::Title, dir: 1 }, "", false, 0, 200).unwrap().view_id;
+        let al = lib.albums_query(AlbumSort::Title, 1, FormatFilter::All, None, 0, 60).view_id;
+        let ar = lib.artists_query(ArtistSort::Name, 1, "", 0, 60).view_id;
+        let ids = |v: serde_json::Value| -> Vec<i64> { v.as_array().unwrap().iter().map(|r| r["id"].as_i64().unwrap_or(0)).collect() };
+        let shown = || {
+            [
+                ids(serde_json::to_value(lib.rows(v, 0, 200).unwrap()).unwrap()),
+                ids(serde_json::to_value(lib.albums_rows(al, 0, 60)).unwrap()),
+                ids(serde_json::to_value(lib.artists_rows(ar, 0, 60)).unwrap()),
+            ]
+        };
+        let before: Vec<i64> = (10..20).collect();
+        assert_eq!(shown(), [before.clone(), before.clone(), before.clone()]);
+
+        add(5); // sorts before all of them
+        lib.rebuild().unwrap();
+        assert_eq!(shown(), [before.clone(), before.clone(), before.clone()]);
+        assert_eq!((lib.ids(v, 0, 10), lib.view_ids(v)), (before.clone(), before.clone()));
+        assert_eq!(lib.albums_selection(al, Some(vec![0, 9])), (vec![10, 19], vec![10, 19]));
+
+        c.execute_batch("DELETE FROM track_artists WHERE track_id > 5 AND track_id <> 15; DELETE FROM tracks WHERE id > 5 AND id <> 15; DELETE FROM albums WHERE id > 5 AND id <> 15; DELETE FROM artists WHERE id > 5 AND id <> 15;").unwrap();
+        lib.rebuild().unwrap();
+        let gaps = vec![0, 0, 0, 0, 0, 15, 0, 0, 0, 0];
+        assert_eq!(shown(), [gaps.clone(), gaps.clone(), gaps]);
+        assert_eq!(lib.albums_selection(al, None), (vec![15], vec![15]));
+        drop((c, lib));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

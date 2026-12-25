@@ -116,7 +116,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const [artBump, setArtBump] = useState(0);
   const artVersion = useArtVersion() + artBump;
   const [view, setView] = useState<AlbumView | null>(null);
-  const blocks = useRef(new Map<number, AlbumRow[]>());
+  const blocks = useRef(new Map<number, (AlbumRow | undefined)[]>());
   const pending = useRef(new Set<number>());
   const [version, bump] = useState(0);
   const [sel, setSel] = useState<Selection>(NONE);

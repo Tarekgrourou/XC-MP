@@ -169,7 +169,7 @@ function ConditionRow({ row, n, canRemove, onChange, onRemove }: { row: Row; n: 
       {opMenu.state ? <Menu entries={opEntries} anchor={opMenu.state.anchor} label={t("sm.ed.op")} onClose={opMenu.close} returnFocus={opMenu.state.opener} /> : null}
       <span className="sm-ed-value">
         {kind === "genre" || kind === "artist" ? (
-          <Picker kind={kind} id={r.value} label={row.label} onPick={(id, label) => onChange({ rule: { ...r, value: id }, label })} />
+          <Picker kind={kind} id={r.value} label={row.label} onPick={(id, label) => onChange({ rule: { ...r, value: id, name: label }, label })} />
         ) : kind === "years" ? (
           <>
             {numberField(r.value, (x) => onChange({ rule: { ...r, value: x } }), value, 1, 0, 9999)}

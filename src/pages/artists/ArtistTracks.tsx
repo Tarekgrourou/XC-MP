@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import type { GenreRef } from "../../library/browse";
 import { details, type TrackSort } from "../../library/details";
 import { player } from "../../library/player";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { t, type MessageKey } from "../../i18n";
 import { actions } from "../../library/actions";
@@ -39,7 +40,7 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
   const query = filter.trim().toLocaleLowerCase();
   const full = sort === "album" || query !== "";
   const [ids, setIds] = useState<number[]>([]);
-  const blocks = useRef(new Map<number, TrackRow[]>());
+  const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
   const pending = useRef(new Set<number>());
   const [rowsVersion, bump] = useState(0);
   const sortMenu = useMenu();
@@ -80,24 +81,25 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
     if (full && all) ensure(0, all - 1);
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const loaded = full && all > 0 && Array.from({ length: Math.ceil(all / BLOCK) }, (_, b) => blocks.current.has(b)).every(Boolean);
-  // filtered view: indexes into ids (title, album or artist contains the text)
+  // filtered view: indexes into ids (title, album or artist contains the text); the whole list until every row is in,
+  // so that a new sort never empties the list (and the selection) for a moment
   const view = useMemo(() => {
-    if (!query) return null;
+    if (!query || !loaded) return null;
     const out: number[] = [];
     for (let i = 0; i < all; i++) {
       const r = rowAt(i);
       if (r && [r.title, r.album, r.artist].some((x) => x?.toLocaleLowerCase().includes(query))) out.push(i);
     }
     return out;
-  }, [query, all, rowsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, all, loaded, rowsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = view ? view.length : all;
   const at = (i: number) => (view ? view[i] : i);
   const getRow = (i: number) => rowAt(at(i));
-  const playIds = () => (view ? view.map((k) => ids[k]) : ids);
+  const keys = useMemo(() => (view ? view.map((k) => ids[k]) : ids), [view, ids]);
   const playAt = (i: number) => {
     const r = getRow(i);
     if (!r || r.missing || r.unsupported || r.offline || !player.available) return;
-    void player.playIds(playIds(), i, name);
+    void player.playIds(keys, i, name);
   };
   // album group rows (Album order only)
   const heads = useMemo(() => {
@@ -108,12 +110,12 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
       let j = i + 1;
       while (j < count && getRow(j)?.albumId === first?.albumId) j++;
       const rows = Array.from({ length: j - i }, (_, k) => getRow(i + k)).filter((r): r is TrackRow => !!r);
-      out.push({ at: i, node: <GroupHead rows={rows} from={i} ids={playIds()} name={name} /> });
+      out.push({ at: i, node: <GroupHead rows={rows} from={i} ids={keys} name={name} /> });
       i = j;
     }
     return out;
   }, [sort, loaded, count, rowsVersion, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const sortEntries: MenuEntry[] = SORTS.map((s) => ({ id: s.key, checked: s.key === sort, label: t(s.label), onSelect: () => setSort(s.key) }));
   const sortLabel = t(SORTS.find((s) => s.key === sort)?.label ?? "artist.sort.album");
@@ -150,7 +152,7 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
         label={t("artist.allTracks", { n: total })}
         pattern="tracklist"
         cols={["album", "rating", "last", "fav", "plays", "time"]}
-        count={count}
+        keys={keys}
         getRow={getRow}
         version={rowsVersion}
         scrollRef={scrollRef}
@@ -160,22 +162,21 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
         heads={heads}
         groupHeads
         onPlay={playAt}
-        onMenu={(at, ts, i, opener) => {
-          const rows = ts.map(getRow).filter((r): r is TrackRow => !!r);
-          void (rows.length === 1 ? trackGenres(rows[0].id) : Promise.resolve([] as GenreRef[])).then((genres) => setCtx({ at, rows, opener, genres }));
-          void i;
+        onMenu={(at, picked, i, opener, ts) => {
+          const head = getRow(i);
+          if (!head) return;
+          void Promise.all([targetStates(picked, ts.map(getRow)), picked.length === 1 ? trackGenres(head.id) : []]).then(([rows, genres]) => rows.length && setCtx({ at, rows, head, opener, genres }));
         }}
-        onDragStart={(e, ts) => {
+        onDragStart={(e, tids, i) => {
           if (!actions.available) return;
-          const tids = ts.map((k) => ids[at(k)]).filter((x) => x !== undefined);
-          beginDrag(e, () => ({ kind: "tracks", label: tids.length > 1 ? t("ctx.heading.many", { n: tids.length }) : (getRow(ts[0])?.title ?? ""), ids: () => tids }));
+          beginDrag(e, () => ({ kind: "tracks", label: tids.length > 1 ? t("ctx.heading.many", { n: tids.length }) : (getRow(i)?.title ?? ""), ids: () => tids }));
         }}
       />
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { onProps: setPropsId, genres: ctx.genres, noArtist: true })}
+          entries={trackMenu(ctx.rows, ctx.head, { onProps: setPropsId, genres: ctx.genres, noArtist: true })}
           anchor={ctx.at}
-          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
+          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.head.title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}
           returnFocus={ctx.opener}
         />

@@ -10,6 +10,7 @@ import { library } from "../../library/client";
 import { actions } from "../../library/actions";
 import { player, pushInfoToast } from "../../library/player";
 import { ratingOf, restoreRatings, setRating, useRatingVersion } from "../../library/rating";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { SortKey, TrackRow } from "../../library/types";
 import { num, t, type MessageKey } from "../../i18n";
 import { formatDate } from "../../i18n/format";
@@ -58,9 +59,11 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const [filter, setFilter] = useState(entry.filter ?? "");
   const [sort, setSort] = useState<Sort>(null);
   const [view, setView] = useState<LovedView | null>(null);
+  /** every track of the view, in order */
+  const [ids, setIds] = useState<number[]>([]);
   const [counts, setCounts] = useState<ChipCounts | null>(null);
   const [ver, bump] = useState(0);
-  const blocks = useRef(new Map<number, TrackRow[]>());
+  const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
   const pending = useRef(new Set<number>());
   const [focus, setFocus] = useState(entry.focus ?? -1);
   const api = useRef<TrackListApi | null>(null);
@@ -69,8 +72,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const showMenu = useMenu();
   const pickChip = (c: LovedChip) => {
     setChip(c);
-    api.current?.setSelection(new Set());
-    api.current?.setFocus(-1);
+    api.current?.clear();
     scrollRef.current?.scrollTo({ top: 0 });
   };
   const restored = useRef(false);
@@ -93,7 +95,8 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
       () =>
         void client.ready
           .then(() => favorites.loved(chip, sort, q, 0, BLOCK, withDates))
-          .then((v) => {
+          .then(async (v) => ({ v, all: v.count ? await favorites.ids(v.viewId, 0, v.count) : [] }))
+          .then(({ v, all }) => {
             if (!live) return;
             blocks.current = new Map([[0, v.rows]]);
             pending.current.clear();
@@ -102,6 +105,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
               setDates(new Map(v.dates.map(([id, at, loved]) => [id, [at, loved]])));
             }
             setView(v);
+            setIds(all);
             setCounts(v.counts);
             bump((x) => x + 1);
           }),
@@ -154,14 +158,13 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   }, []);
 
   // ---------- actions ----------
-  const allIds = () => (view && count ? favorites.ids(view.viewId, 0, count) : Promise.resolve([] as number[]));
   const playAt = (i: number) => {
     const r = getRow(i);
     if (!r || r.missing || r.unsupported || r.offline || !player.available) return;
-    void allIds().then((ids) => ids.length && player.playIds(ids, i, t("fv.title")));
+    void player.playIds(ids, i, t("fv.title"));
   };
   /** Sets a rating; clearing one that takes rows out of the list shows Undo (10 s, like playlist delete). */
-  const rate = async (rows: TrackRow[], n: number) => {
+  const rate = async (rows: TrackState[], n: number) => {
     const ts = rows.filter((x) => ratingOf(x.id, x.rating) !== n);
     if (!ts.length || !actions.available) return;
     const leaving = n === 0 && ts.some((x) => !isFav("track", x.id, x.favorite));
@@ -177,11 +180,11 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     if (prev) pushInfoToast({ text: t("fv.removed"), action: { label: t("toast.undo"), run: () => void restoreRatings(prev) }, ttl: 10_000 });
   };
 
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
-  const openCtx = (at: MenuAnchor, ts: number[], _i: number, opener: HTMLElement | null) => {
-    const rows = ts.map(getRow).filter((r): r is TrackRow => !!r);
-    if (rows.length) setCtx({ at, rows, opener });
+  const openCtx = (at: MenuAnchor, picked: number[], i: number, opener: HTMLElement | null, ts: number[]) => {
+    const head = getRow(i);
+    if (head) void targetStates(picked, ts.map(getRow)).then((rows) => rows.length && setCtx({ at, rows, head, opener }));
   };
 
   const sortIdx = Math.max(
@@ -251,7 +254,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
           pattern="artwork"
           header
           cols={["album", "added", "rating", "fav", "plays", "time"]}
-          count={count}
+          keys={ids}
           getRow={getRow}
           version={`${view?.viewId}·${ver}·${dates.size}`}
           scrollRef={scrollRef}
@@ -264,10 +267,9 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
             return d ? t(d[1] ? "fv.cell.loved" : "fv.cell.rated", { when: shortDay(d[0]) }) : "";
           }}
           rate={(rows, n) => void rate(rows, n)}
-          onDragStart={(e, ts) => {
+          onDragStart={(e, picked, i) => {
             if (!actions.available) return;
-            const ids = ts.map((k) => getRow(k)?.id).filter((x): x is number => x !== undefined);
-            beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (getRow(ts[0])?.title ?? ""), ids: () => ids }));
+            beginDrag(e, () => ({ kind: "tracks", label: picked.length > 1 ? t("ctx.heading.many", { n: picked.length }) : (getRow(i)?.title ?? ""), ids: () => picked }));
           }}
           initialFocus={entry.focus ?? -1}
           onFocusChange={setFocus}
@@ -283,9 +285,9 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
       </div>
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { onProps: setPropsId, rate: (rows, n) => void rate(rows, n), done: () => api.current?.setSelection(new Set()) })}
+          entries={trackMenu(ctx.rows, ctx.head, { onProps: setPropsId, rate: (rows, n) => void rate(rows, n), done: () => api.current?.clear() })}
           anchor={ctx.at}
-          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
+          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.head.title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}
           returnFocus={ctx.opener}
         />

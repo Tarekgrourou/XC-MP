@@ -326,7 +326,7 @@ function RecentTiles({ items: all, loved, onMore }: { items: LovedItem[]; loved:
       ) : null}
       {ctx ? (
         <Menu
-          entries={ctx.item.kind === "album" ? albumMenu(ctx.item) : trackMenu([ctx.item], { onProps: setProps })}
+          entries={ctx.item.kind === "album" ? albumMenu(ctx.item) : trackMenu([ctx.item], ctx.item, { onProps: setProps })}
           anchor={{ x: ctx.x, y: ctx.y }}
           label={t("ctx.label", { name: ctx.item.title })}
           onClose={() => setCtx(null)}

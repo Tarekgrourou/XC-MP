@@ -165,10 +165,19 @@ function ids(rid: number, viewId: number, start: number, end: number) {
   post({ t: "ids", rid, ids: slice }, [slice.buffer]);
 }
 
+/** Library::follow: where rows of one view are in another, -1 = not in it. */
+function follow(rid: number, from: number, to: number, at: number[]) {
+  const a = views.get(from);
+  const b = views.get(to);
+  const out = Int32Array.from(at, (i) => (a && b && i >= 0 && i < a.length ? b.indexOf(a[i]) : -1));
+  post({ t: "ids", rid, ids: out }, [out.buffer]);
+}
+
 self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const m = e.data;
   if (m.t === "init") init(m.count, m.seed);
   else if (m.t === "query") query(m.qid, m.query, m.blockStart, m.n);
   else if (m.t === "rows") rows(m.rid, m.viewId, m.start, m.n);
+  else if (m.t === "follow") follow(m.rid, m.from, m.to, m.at);
   else if (m.t === "ids") ids(m.rid, m.viewId, m.start, m.end);
 };

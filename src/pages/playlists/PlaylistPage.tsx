@@ -12,7 +12,7 @@ import { genreEntries, trackGenres } from "../browse/genre-menu";
 import { beginDrag, onDrop, type DragPayload, type DropHit } from "../../ui/drag";
 import { PinButton } from "../../ui/PinButton";
 import { cssMs } from "../../ui/cssTime";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { details, type PlaylistExtra, type TrackSort } from "../../library/details";
 import { formatDate } from "../../i18n/format";
 import { AboutTiles, DetailHeader, DetailSection } from "../detail/DetailParts";
@@ -22,10 +22,12 @@ import { player, pushInfoToast } from "../../library/player";
 import { playlists, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistInfo, type PlaylistRow } from "../../library/collections";
 import { deletePlaylist, playlistMenuEntry } from "../../library/playlist-menu";
 import { library } from "../../library/client";
+import { targetStates, type TrackState } from "../../library/track-state";
 import { num, t, type MessageKey } from "../../i18n";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
+import { same } from "../../ui/tracklist/selection";
 import { TrackList, type TLCol, type TrackListApi } from "../../ui/tracklist/TrackList";
 import { BarFilter } from "../../ui/CommandBar";
 import { ToolButton } from "../TableControls";
@@ -65,8 +67,12 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const restored = useRef(!entry.scrollTop);
   const [sort, setSort] = useState<PlSort>("custom");
   const sortDir = SORTS.find((x) => x.key === sort)?.dir ?? 1;
-  /** display index → playlist position (null in Custom order) */
-  const [order, setOrder] = useState<number[] | null>(null);
+  /** the track of every item by playlist position, and display index → position (null in Custom order) */
+  const [list, setList] = useState<{ all: number[]; order: number[] | null } | null>(null);
+  const order = list?.order ?? null;
+  const all = list?.all;
+  /** a move is on its way: positions are old until the new list is here */
+  const moving = useRef(false);
   const [extra, setExtra] = useState<PlaylistExtra | null>(null);
   const custom = sort === "custom";
   // CR-26 filter on the Tracks heading (title, artists, album); debounced into the order query
@@ -94,19 +100,26 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const itemsKey = items.id === id ? items.n : 0;
   useEffect(() => {
     let live = true;
-    const reset = (o: number[] | null) => {
-      if (!live) return;
-      blocks.current = new Map();
-      pending.current.clear();
-      setOrder(o);
-      bump((x) => x + 1);
-    };
-    if (sort === "custom" && !q) reset(null);
-    else void details.playlistOrder(id, sort === "custom" ? null : sort, sortDir, q).then(reset);
+    void client.ready
+      .then(() => Promise.all([actions.groupIds("playlist", id), sort === "custom" && !q ? null : details.playlistOrder(id, sort === "custom" ? null : sort, sortDir, q)]))
+      .then(([all, order]) => {
+        if (!live) return;
+        blocks.current = new Map();
+        pending.current.clear();
+        moving.current = false;
+        setList({ all, order });
+        bump((x) => x + 1);
+      });
     return () => {
       live = false;
     };
-  }, [id, changed, itemsKey, sort, sortDir, q]);
+  }, [client, id, changed, itemsKey, sort, sortDir, q]);
+  // an open row menu names items by position: it closes when the items change under it
+  const shownAll = useRef(all);
+  useEffect(() => {
+    if (all && shownAll.current && !same(all, shownAll.current)) setCtx(null);
+    shownAll.current = all;
+  }, [all]);
   useEffect(() => {
     let live = true;
     void client.ready
@@ -118,7 +131,9 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     };
   }, [client, id, changed, itemsKey]);
 
-  const count = order ? order.length : (info?.tracks ?? 0);
+  /** each row's position in the playlist: its key in the list (one track can be in a playlist twice) */
+  const keys = useMemo(() => order ?? (all ?? []).map((_, i) => i), [order, all]);
+  const count = keys.length;
   const posOf = (i: number) => (order ? (order[i] ?? i) : i);
   const getRow = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = (from: number, to: number) => {
@@ -141,39 +156,46 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     if (restored.current && scrollRef.current) saveEntry(entry, { scrollTop: scrollRef.current.scrollTop });
   };
   useLayoutEffect(() => {
-    if (restored.current || !info || !scrollRef.current) return;
+    if (restored.current || !info || !list || !scrollRef.current) return;
     restored.current = true;
     scrollRef.current.scrollTop = entry.scrollTop ?? 0;
   });
   useEffect(() => saveEntry(entry, { focus }), [entry, focus]);
 
   // ---------- actions ----------
-  const allIds = () => actions.groupIds("playlist", id);
   const playAt = (i: number) => {
     const r = getRow(i);
-    if (!r || r.missing || r.unsupported || r.offline || !player.available) return;
-    void allIds().then((ids) => player.playIds(order ? order.map((p) => ids[p]) : ids, i, info?.name ?? ""));
+    if (!all || !r || r.missing || r.unsupported || r.offline || !player.available) return;
+    void player.playIds(order ? order.map((p) => all[p]) : all, i, info?.name ?? "");
     void playlists.played(id);
   };
   const remove = async (positions: number[]) => {
     if (!info || !positions.length) return;
     const removed = await playlists.remove(id, positions);
-    api.current?.setSelection(new Set());
+    api.current?.clear();
     pushInfoToast({
       text: t("pl.removed", { n: removed.length, name: info.name }),
       action: { label: t("toast.undo"), run: () => void playlists.restore(id, removed) },
     });
   };
+  /** Moves the items at `from` before position `to`; the moved rows stay selected. Returns the first one's new position. */
+  const moveRows = (from: number[], to: number, focused: number): number | null => {
+    if (!all || moving.current) return null;
+    const out = new Set(from);
+    const first = to - from.filter((p) => p < to).length;
+    const next = all.filter((_, p) => !out.has(p));
+    next.splice(first, 0, ...from.map((p) => all[p]));
+    moving.current = true;
+    api.current?.place(next, new Set(from.map((_, k) => first + k)), first + Math.max(0, from.indexOf(focused)));
+    void playlists.move(id, from, to).catch(() => (moving.current = false));
+    return first;
+  };
   /** Alt ↑ / Alt ↓: the focused row (or the selected rows) one step. */
-  const step = async (dir: -1 | 1, from: number[]) => {
+  const step = (dir: -1 | 1, from: number[]) => {
     if (!reorder || from[0] + dir < 0 || from[from.length - 1] + dir >= count) return;
     const to = dir < 0 ? from[0] - 1 : from[from.length - 1] + 2;
-    const first = await playlists.move(id, from, to);
-    const moved = new Set(from.map((_, k) => first + k));
-    api.current?.setSelection(from.length > 1 ? moved : new Set([first + from.indexOf(focus)]));
-    const f = first + from.indexOf(focus);
-    api.current?.setFocus(f);
-    api.current?.scrollTo(f);
+    const first = moveRows(from, to, focus);
+    if (first !== null) api.current?.scrollTo(first + from.indexOf(focus));
   };
 
   // ---------- drag and drop: reorder rows, or insert tracks dragged from elsewhere ----------
@@ -183,10 +205,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     if (p.kind === "rows" && p.positions?.length) {
       const first = p.positions[0];
       if (p.positions.length === 1 && (hit.index === first || hit.index === first + 1)) return;
-      void playlists.move(id, p.positions, hit.index).then((at) => {
-        api.current?.setSelection(new Set(p.positions!.map((_, k) => at + k)));
-        api.current?.setFocus(at);
-      });
+      moveRows(p.positions, hit.index, first);
     } else if (p.kind === "tracks") {
       const at = hit.index;
       void Promise.resolve(p.ids?.() ?? []).then((ids) => {
@@ -195,12 +214,11 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     }
   };
   useEffect(() => onDrop("pl", (p, h) => dropRef.current(p, h)), []);
-  const startRowDrag = (e: React.PointerEvent, positions: number[], i: number) => {
+  const startRowDrag = (e: React.PointerEvent, ids: number[], i: number, positions: number[]) => {
     if (!actions.available) return;
     const row = getRow(i);
     if (!reorder) {
       // sorted or filtered: the rows go out as tracks (to another playlist in the sidebar)
-      const ids = positions.map((p) => getRow(p)?.id).filter((x): x is number => x !== undefined);
       return beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (row?.title ?? ""), ids: () => ids }));
     }
     beginDrag(e, () => ({
@@ -208,22 +226,23 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       list: "pl",
       positions,
       label: positions.length > 1 ? t("ctx.heading.many", { n: positions.length }) : (row?.title ?? ""),
-      ids: () => positions.map((p) => getRow(p)?.id).filter((x): x is number => x !== undefined),
+      ids: () => ids,
     }));
   };
 
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; i: number; ts: number[]; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; positions: number[]; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
-  const openCtx = (at: MenuAnchor, ts: number[], i: number, opener: HTMLElement | null) => {
+  const openCtx = (at: MenuAnchor, ids: number[], i: number, opener: HTMLElement | null, ts: number[]) => {
     const row = getRow(i);
     if (!row) return;
-    void trackGenres(row.id).then((genres) => setCtx({ at, i, ts, row, opener, genres }));
+    const positions = ts.map(posOf).sort((a, b) => a - b);
+    void Promise.all([targetStates(ids, ts.map(getRow)), trackGenres(row.id)]).then(([rows, genres]) => rows.length && setCtx({ at, rows, positions, row, opener, genres }));
   };
   /** Alt ↑↓ (Custom order) and Delete: the playlist's own keys before the list's. */
   const onKeyExtra = (e: KeyboardEvent, f: number, ts: number[]) => {
     const k = e.key;
     if (e.altKey && (k === "ArrowUp" || k === "ArrowDown")) {
-      if (f >= 0 && actions.available) void step(k === "ArrowUp" ? -1 : 1, ts);
+      if (f >= 0 && actions.available) step(k === "ArrowUp" ? -1 : 1, ts);
       return true;
     }
     if ((k === "Delete" || k === "Backspace") && f >= 0 && actions.available) {
@@ -233,20 +252,19 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     return false;
   };
 
-  const rated = (pos: number[]) => pos.map((p) => getRow(p)).filter((r): r is PlaylistRow => !!r).map((r) => ({ id: r.id, rating: r.rating }));
-  const ctxEntries = (c: { i: number; ts: number[]; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
-    const pos = c.ts;
-    const single = pos.length === 1;
-    const positions = pos.map(posOf).sort((a, b) => a - b);
+  const ctxEntries = (c: { rows: TrackState[]; positions: number[]; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
+    const { positions } = c;
+    const ids = c.rows.map((r) => r.id);
+    const n = ids.length;
+    const single = n === 1;
     const live = player.available && !c.row.missing && !c.row.unsupported && !c.row.offline;
-    const ids = () => Promise.all(pos.map((p) => getRow(p)?.id)).then((x) => x.filter((v): v is number => v !== undefined));
     return [
-      ...(single ? [] : [{ kind: "heading", id: "head", label: t("ctx.heading.many", { n: pos.length }) } as MenuEntry]),
+      ...(single ? [] : [{ kind: "heading", id: "head", label: t("ctx.heading.many", { n }) } as MenuEntry]),
       ...(single && c.row.missing ? [{ id: "locate", label: t("missing.locate"), icon: "folder", disabled: !actions.available, onSelect: () => void locateTrack(c.row.id, t("missing.locateTitle", { title: c.row.title }), t("audio.files"), c.row.path) } as MenuEntry, { kind: "separator", id: "s0" } as MenuEntry] : []),
-      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void ids().then((x) => player.add(x, true)) },
-      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void ids().then((x) => player.add(x, false)) },
-      playlistMenuEntry(pos.length, ids),
-      ...rateMenuEntries(rated(pos), { disabled: single && (c.row.missing || c.row.offline) }),
+      { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add(ids, true) },
+      { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add(ids, false) },
+      playlistMenuEntry(n, ids),
+      ...rateMenuEntries(c.rows, { disabled: single && (c.row.missing || c.row.offline) }),
       { kind: "separator", id: "s1" },
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !c.row.albumId, onSelect: () => c.row.albumId && navigate("album", { albumId: c.row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !c.row.artistId, onSelect: () => c.row.artistId && navigate("artist", { artistId: c.row.artistId }) },
@@ -257,8 +275,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { id: "props", label: t("ctx.properties"), icon: "info", disabled: !single || !actions.available, onSelect: () => setPropsId(c.row.id) },
       { kind: "separator", id: "s3" },
       { id: "remove", label: t("pl.remove"), icon: "close", destructive: true, disabled: !actions.available, onSelect: () => void remove(positions) },
-      // by position from the whole list: a selection can reach rows that are not loaded
-      ...removeMenuEntries(() => actions.groupIds("playlist", id).then((all) => positions.map((p) => all[p])), c.row, pos.length, () => api.current?.setSelection(new Set())),
+      ...removeMenuEntries(ids, c.row, n, () => api.current?.clear()),
     ];
   };
 
@@ -316,7 +333,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
             </>
           }
         >
-          {count === 0 && q ? (
+          {list && count === 0 && q ? (
             <p className="t-body ho-muted pl-nomatch">{t("pl.noMatch")}</p>
           ) : count > 0 ? (
             <TrackList
@@ -324,7 +341,8 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
               label={t("pl.table")}
               pattern="artwork"
               cols={cols}
-              count={count}
+              keys={keys}
+              content={all}
               getRow={getRow}
               version={rowsVersion}
               scrollRef={scrollRef}

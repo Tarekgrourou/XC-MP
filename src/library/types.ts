@@ -77,7 +77,8 @@ export type WorkerRequest =
   | { t: "init"; seed: number; count: number }
   | { t: "query"; qid: number; query: ViewQuery; /** block start whose rows come back with the view */ blockStart: number; n: number }
   | { t: "rows"; rid: number; viewId: number; start: number; n: number }
-  | { t: "ids"; rid: number; viewId: number; start: number; end: number };
+  | { t: "ids"; rid: number; viewId: number; start: number; end: number }
+  | { t: "follow"; rid: number; from: number; to: number; at: number[] };
 
 export type WorkerResponse =
   | { t: "ready"; count: number; genMs: number; rankMs: number }
