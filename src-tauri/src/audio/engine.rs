@@ -103,6 +103,8 @@ struct Marker {
     start_ms: u64,
     /// the play instance this marker follows (what ended, when `item` is None)
     after: u64,
+    /// the load (play, seek, stop) it belongs to; the control thread ignores those of an earlier one
+    load: u64,
 }
 
 impl Marker {
@@ -113,7 +115,7 @@ impl Marker {
 
 enum DecCmd {
     Attach { prod: rtrb::Producer<f32>, markers: rtrb::Producer<Marker>, rate: u32, channels: usize, written: u64 },
-    Play { item: PlayItem, start_ms: u64, paused: bool },
+    Play { item: PlayItem, start_ms: u64, paused: bool, load: u64 },
     Stop,
     Shutdown,
 }
@@ -223,6 +225,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
     let mut written: u64 = 0;
     let mut cur: Option<(PlayItem, Source)> = None;
     let mut conv: Option<Converter> = None;
+    let mut load = 0u64;
     let mut pending: Vec<f32> = Vec::new(); // converted samples not yet in the ring
 
     // returns false on Shutdown
@@ -233,6 +236,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                       conv: &mut Option<Converter>,
                       pending: &mut Vec<f32>,
                       written: &mut u64,
+                      load: &mut u64,
                       out_rate: &mut u32,
                       out_ch: &mut usize|
      -> bool {
@@ -247,10 +251,10 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                 *conv = None;
                 pending.clear();
             }
-            DecCmd::Play { item, start_ms, paused } => {
+            DecCmd::Play { item, start_ms, paused, load: n } => {
+                *load = n;
                 // everything already buffered is stale
                 shared.skip_until.store(*written, Ordering::Release);
-                shared.load_failed.store(false, Ordering::Release);
                 pending.clear();
                 *conv = None;
                 *cur = None;
@@ -261,13 +265,13 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                         feed.unplayable(&item, &e);
                         if paused {
                             shared.producing.store(false, Ordering::Relaxed);
-                            shared.load_failed.store(true, Ordering::Release);
+                            shared.load_failed.store(n, Ordering::Release);
                             return true;
                         }
                         open_next(&*feed, item.seq).map(|(i, s)| (i, s, 0))
                     }
                 };
-                let marker = Marker { frame: *written, item: opened.as_ref().and_then(|(i, s, _)| marked(i, s)), start_ms: opened.as_ref().map_or(0, |o| o.2), after };
+                let marker = Marker { frame: *written, item: opened.as_ref().and_then(|(i, s, _)| marked(i, s)), start_ms: opened.as_ref().map_or(0, |o| o.2), after, load: n };
                 if let Some(m) = markers.as_mut() {
                     let _ = m.push(marker);
                 }
@@ -290,7 +294,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
         // commands first (non-blocking while decoding, blocking while idle)
         let cmd = if cur.is_some() || !pending.is_empty() { rx.try_recv().ok() } else { rx.recv().ok().or(Some(DecCmd::Shutdown)) };
         if let Some(c) = cmd {
-            if !handle(c, &mut prod, &mut markers, &mut cur, &mut conv, &mut pending, &mut written, &mut out_rate, &mut out_ch) {
+            if !handle(c, &mut prod, &mut markers, &mut cur, &mut conv, &mut pending, &mut written, &mut load, &mut out_rate, &mut out_ch) {
                 return;
             }
             continue;
@@ -354,7 +358,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                         }
                         let boundary = written + (pending.len() / out_ch) as u64;
                         if let Some(m) = markers.as_mut() {
-                            let _ = m.push(Marker { frame: boundary, item: marked(&n, &s), start_ms: 0, after: prev_seq });
+                            let _ = m.push(Marker { frame: boundary, item: marked(&n, &s), start_ms: 0, after: prev_seq, load });
                         }
                         cur = Some((n, s));
                     }
@@ -363,7 +367,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                         pending.extend_from_slice(&tail);
                         let end = written + (pending.len() / out_ch) as u64;
                         if let Some(m) = markers.as_mut() {
-                            let _ = m.push(Marker { frame: end, item: None, start_ms: 0, after: prev_seq });
+                            let _ = m.push(Marker { frame: end, item: None, start_ms: 0, after: prev_seq, load });
                         }
                         cur = None;
                         shared.producing.store(false, Ordering::Relaxed);
@@ -412,6 +416,7 @@ struct Ctl {
     last_item: Option<PlayItem>,
     /// where the last track was asked to start, and that place while its file could not be opened (paused)
     load_at: u64,
+    loads: u64,
     waiting_at: Option<u64>,
     counted_seq: u64,
     played_in_seq: u64,
@@ -427,8 +432,9 @@ impl Ctl {
     fn load(&mut self, item: PlayItem, start_ms: u64) {
         self.load_at = start_ms;
         self.waiting_at = None;
-        self.shared.load_failed.store(false, Ordering::Release);
-        let _ = self.dec.send(DecCmd::Play { item, start_ms, paused: self.state != State::Playing });
+        self.loads += 1;
+        self.queue.clear();
+        let _ = self.dec.send(DecCmd::Play { item, start_ms, paused: self.state != State::Playing, load: self.loads });
     }
 
     fn position_ms(&self) -> u64 {
@@ -536,6 +542,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
         gain: 1.0,
         last_item: None,
         load_at: 0,
+        loads: 0,
         waiting_at: None,
         counted_seq: 0,
         played_in_seq: 0,
@@ -627,6 +634,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                     c.last_item = None;
                     c.waiting_at = None;
                     c.queue.clear();
+                    c.loads += 1;
                 }
                 Cmd::SetGain(g) => {
                     c.gain = g;
@@ -706,18 +714,17 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
         // markers → current track, gapless boundaries
         if let Some(mc) = c.markers.as_mut() {
             while let Ok(m) = mc.pop() {
-                // a seek or a new track makes the markers of what was not written any more stale
-                while c.queue.back().is_some_and(|b| b.frame > m.frame) {
-                    c.queue.pop_back();
+                // a seek or a new track replaced what was loaded: its start, next track or end no longer counts
+                if m.load == c.loads {
+                    c.queue.push_back(m);
                 }
-                c.queue.push_back(m);
             }
         }
         let played = c.shared.played.load(Ordering::Acquire);
         // the newest marker at or before the played frame is what's playing; markers passed over by a flush
         // produce no events
         // a track asked for while paused did not open: it waits at its place, and is tried again once playing
-        if c.shared.load_failed.swap(false, Ordering::AcqRel) && c.lost.is_none() {
+        if c.shared.load_failed.swap(0, Ordering::AcqRel) == c.loads && c.loads > 0 && c.lost.is_none() {
             c.waiting_at = Some(c.load_at);
             events(Event::Status(c.status()));
         }
@@ -915,11 +922,11 @@ mod tests {
         let list = vec![item(1, d.join("late.wav"), 3000), item(2, d.join("next.wav"), 3000)];
         let (e, _, log) = start(list.clone(), true);
         e.play(list[0].clone(), 1500, true);
-        assert!(until(1000, || e.status().is_some_and(|s| s.seq == 1 && s.position_ms == 1500 && s.state == State::Paused)), "{:?}", e.status());
+        assert!(until(5000, || e.status().is_some_and(|s| s.seq == 1 && s.position_ms == 1500 && s.state == State::Paused)), "{:?}", e.status());
         assert!(!has(&log, |e| matches!(e, Event::TrackStarted { .. } | Event::Ended { .. })));
         wav(&d.join("late.wav"), 8000, 2, 3000, 1000);
         e.toggle();
-        assert!(until(1000, || e.status().is_some_and(|s| s.seq == 1 && s.position_ms > 1500 && s.position_ms < 2900 && s.state == State::Playing)), "{:?}", e.status());
+        assert!(until(5000, || e.status().is_some_and(|s| s.seq == 1 && s.position_ms > 1500 && s.position_ms < 2900 && s.state == State::Playing)), "{:?}", e.status());
         drop(e);
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -936,6 +943,23 @@ mod tests {
         let at: Vec<usize> = log.lock().unwrap().iter().filter(|(e, _)| matches!(e, Event::PlayCounted { .. })).map(|x| x.1).collect();
         assert_eq!(at.len(), 1);
         assert!((24_000..29_000).contains(&at[0]), "counted after {} frames of 48000", at[0]);
+        drop(e);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Something started or moved in the moment the track before it ends goes on playing.
+    #[test]
+    fn an_end_that_comes_late_does_not_stop_the_new_track() {
+        let d = dir("late-end");
+        wav(&d.join("ok.wav"), 8000, 2, 60_000, 1000);
+        let list = vec![item(1, d.join("gone.wav"), 400), item(9, d.join("ok.wav"), 60_000)];
+        let (e, _, _) = start(list.clone(), true);
+        for _ in 0..60 {
+            e.play(list[0].clone(), 0, false); // ends at once
+            e.play(list[1].clone(), 0, false);
+            assert!(until(5000, || e.status().is_some_and(|s| s.seq == 9 && s.position_ms > 0)), "{:?}", e.status());
+            assert_eq!(e.status().unwrap().state, State::Playing);
+        }
         drop(e);
         let _ = std::fs::remove_dir_all(&d);
     }

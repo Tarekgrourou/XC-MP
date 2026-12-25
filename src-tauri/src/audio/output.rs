@@ -19,7 +19,8 @@ pub struct Shared {
     pub producing: AtomicBool,
     pub underruns: AtomicU64,
     /// A track asked for while paused could not be opened: it keeps its place, and is tried again on Play.
-    pub load_failed: AtomicBool,
+    /// Holds the number of that load (0 = none).
+    pub load_failed: AtomicU64,
     /// Set by the cpal error callback (device lost / failed).
     pub device_error: AtomicBool,
 }

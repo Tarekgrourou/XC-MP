@@ -930,10 +930,10 @@ mod tests {
             wav(&d.join("2.wav"), 8000, 1, 3000, 500);
             p.play_ids(vec![1, 2, 3], 0, "L".into());
             if repeat != Repeat::One {
-                assert!(playing(&p, 2), "{repeat:?}");
+                assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.engine.status());
             }
             p.play_ids(vec![1, 2, 3], 1, "L".into());
-            assert!(playing(&p, 2), "{repeat:?}");
+            assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.engine.status());
             drop(p);
             let _ = std::fs::remove_dir_all(&d);
         }
