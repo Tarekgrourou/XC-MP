@@ -77,6 +77,8 @@ struct Resolver {
     temp: Mutex<HashMap<i64, Row>>,
     /// tracks whose files are being deleted: not playable meanwhile
     blocked: Mutex<HashSet<i64>>,
+    /// tracks whose files did not open: passed over until another track starts, or the user asks to play again
+    failed: Mutex<HashSet<i64>>,
 }
 
 static TEMP_ID: AtomicI64 = AtomicI64::new(-1);
@@ -112,7 +114,7 @@ impl Resolver {
     }
 
     fn playable(&self, id: i64) -> bool {
-        !self.blocked.lock().unwrap().contains(&id) && self.file(id).is_some_and(|f| f.playable)
+        !self.blocked.lock().unwrap().contains(&id) && !self.failed.lock().unwrap().contains(&id) && self.file(id).is_some_and(|f| f.playable)
     }
 
     fn album_of(&self, id: Option<i64>) -> Option<i64> {
@@ -270,6 +272,7 @@ impl Feed for QueueFeed {
 
     fn unplayable(&self, item: &PlayItem, _reason: &str) {
         let s = &self.0;
+        s.resolver.failed.lock().unwrap().insert(item.track_id);
         let row = s.rows(&[item.track_id]).into_iter().next();
         let format = row.as_ref().and_then(|r| r.format.clone()).or_else(|| item.path.extension().map(|e| e.to_string_lossy().to_uppercase())).unwrap_or_default();
         let codec = format.split(' ').next().unwrap_or("").to_string();
@@ -288,13 +291,17 @@ pub struct Player {
 
 impl Player {
     pub fn start(lib: Arc<Library>, output_device: Option<String>, ui: Box<dyn Fn(UiEvent) + Send + Sync>) -> rusqlite::Result<Player> {
+        Self::start_with(lib, Sink::Device(output_device), ui)
+    }
+
+    fn start_with(lib: Arc<Library>, sink: Sink, ui: Box<dyn Fn(UiEvent) + Send + Sync>) -> rusqlite::Result<Player> {
         let db_path = lib.db_path().to_path_buf();
         let conn = db::open_reader(&db_path)?;
         let s = Arc::new(Shared {
             queue: Mutex::new(Queue::new()),
             stop_after: Mutex::new(StopAfter::None),
             stop_fired: Mutex::new(false),
-            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()) },
+            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()), failed: Mutex::new(HashSet::new()) },
             lib,
             db_path,
             last_status: Mutex::new(None),
@@ -304,7 +311,7 @@ impl Player {
             ui,
         });
         let ev_shared = s.clone();
-        let engine = Engine::start(Sink::Device(output_device), Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
+        let engine = Engine::start(sink, Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
         let p = Player { engine, s, volume: Mutex::new((1.0, false)) };
         p.restore_session();
         // persist the session every few seconds when it changed (and on exit, via `save_session`)
@@ -349,6 +356,7 @@ impl Player {
     }
 
     pub fn play_ids(&self, ids: Vec<i64>, index: usize, name: String) {
+        self.s.resolver.failed.lock().unwrap().clear();
         // Play skips missing / unsupported / offline tracks: start at the first playable one from `index`
         let start = (index..ids.len()).find(|i| self.s.resolver.playable(ids[*i]));
         let Some(start) = start else { return };
@@ -674,6 +682,7 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
             (s.ui)(UiEvent::State(state_of(s)));
         }
         Event::TrackStarted { seq, track_id } => {
+            s.resolver.failed.lock().unwrap().clear();
             let advanced = s.queue.lock().unwrap().advance_to(seq);
             set_now_row(s, track_id);
             if advanced {
@@ -681,7 +690,9 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
                 (s.ui)(UiEvent::QueueChanged);
             }
         }
-        Event::Ended => {
+        // the user already started something else: that one goes on
+        Event::Ended { after } if s.queue.lock().unwrap().now.is_some_and(|n| n.seq != after) => {}
+        Event::Ended { .. } => {
             let fired = std::mem::take(&mut *s.stop_fired.lock().unwrap());
             if fired {
                 let mode = std::mem::take(&mut *s.stop_after.lock().unwrap());
@@ -741,5 +752,75 @@ mod tests {
         // clipping guard: +6 dB on a 0.8 peak is capped to 1 / 0.8
         let loud = RgTags { track_gain: Some(6.0), track_peak: Some(0.8), ..Default::default() };
         assert!((choose_gain(ReplayGainMode::Track, &loud, false) - 1.25).abs() < 1e-6);
+    }
+
+    // ---------- a player on a library of small WAV files, without a sound card ----------
+    use crate::audio::testkit::{dir, until, wav};
+
+    type Log = Arc<Mutex<Vec<String>>>;
+
+    /// Tracks 1..=n, `ms` long; their files are `<id>.wav` in `d`.
+    fn library(d: &Path, n: i64, ms: u32) -> Arc<Library> {
+        let c = db::open(&d.join("library.db")).unwrap();
+        c.execute("INSERT INTO sources(id, path, status) VALUES (1, ?1, 'ok')", [d.to_string_lossy()]).unwrap();
+        for id in 1..=n {
+            let p = d.join(format!("{id}.wav"));
+            wav(&p, 8000, 1, ms, 500);
+            c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at) VALUES (?1, 1, ?2, 0, 1, ?1, ?3, 0)", params![id, p.to_string_lossy(), ms]).unwrap();
+        }
+        let lib = Arc::new(Library::open(&d.join("library.db")).unwrap());
+        lib.rebuild().unwrap();
+        lib
+    }
+
+    fn player(lib: &Arc<Library>) -> (Player, Log) {
+        let log: Log = Default::default();
+        let l = log.clone();
+        let sink = Sink::Capture { rate: 8000, channels: 2, out: Default::default(), realtime: true };
+        let ui = move |e: UiEvent| {
+            let line = match e {
+                UiEvent::PlayRecorded(id) => format!("played {id}"),
+                UiEvent::State(s) if s.state == State::Stopped => "stopped".into(),
+                _ => return,
+            };
+            l.lock().unwrap().push(line);
+        };
+        (Player::start_with(lib.clone(), sink, Box::new(ui)).unwrap(), log)
+    }
+    fn now(p: &Player) -> i64 {
+        p.s.queue.lock().unwrap().now.map_or(0, |n| n.track_id)
+    }
+    fn playing(p: &Player, id: i64) -> bool {
+        until(3000, || p.s.last_status.lock().unwrap().as_ref().is_some_and(|s| s.track_id == id && s.state == State::Playing) && now(p) == id)
+    }
+    fn stopped(p: &Player) -> bool {
+        until(3000, || p.s.last_status.lock().unwrap().as_ref().is_some_and(|s| s.state == State::Stopped))
+    }
+
+    /// H9: no file opens: playback stops, whatever repeat says; one that opens plays.
+    #[test]
+    fn missing_files_never_leave_a_silent_player() {
+        for repeat in [Repeat::Off, Repeat::All, Repeat::One] {
+            let d = dir(&format!("gone-{repeat:?}"));
+            let lib = library(&d, 3, 3000);
+            for id in 1..=3 {
+                std::fs::remove_file(d.join(format!("{id}.wav"))).unwrap();
+            }
+            let (p, _) = player(&lib);
+            p.set_repeat(repeat);
+            p.play_ids(vec![1, 2, 3], 0, "L".into());
+            std::thread::sleep(Duration::from_millis(100));
+            assert!(stopped(&p), "{repeat:?}");
+            // the file is back: playing it works again
+            wav(&d.join("2.wav"), 8000, 1, 3000, 500);
+            p.play_ids(vec![1, 2, 3], 0, "L".into());
+            if repeat != Repeat::One {
+                assert!(playing(&p, 2), "{repeat:?}");
+            }
+            p.play_ids(vec![1, 2, 3], 1, "L".into());
+            assert!(playing(&p, 2), "{repeat:?}");
+            drop(p);
+            let _ = std::fs::remove_dir_all(&d);
+        }
     }
 }

@@ -63,8 +63,8 @@ pub enum Event {
     Status(Status),
     /// Playback crossed into a new track (gapless boundary or user action).
     TrackStarted { seq: u64, track_id: i64 },
-    /// The queue ran out.
-    Ended,
+    /// The queue ran out after play instance `after`.
+    Ended { after: u64 },
     /// The play-count rule was met for this play (50 % of duration or 4 minutes).
     PlayCounted { track_id: i64 },
     OutputLost { device: String },
@@ -101,6 +101,8 @@ struct Marker {
     frame: u64,
     item: Option<Arc<PlayItem>>,
     start_ms: u64,
+    /// the play instance this marker follows (what ended, when `item` is None)
+    after: u64,
 }
 
 impl Marker {
@@ -252,6 +254,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                 pending.clear();
                 *conv = None;
                 *cur = None;
+                let after = item.seq;
                 let opened = match open_at(&item, start_ms) {
                     Ok(src) => Some((item, src, start_ms)),
                     Err(e) => {
@@ -264,7 +267,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                         open_next(&*feed, item.seq).map(|(i, s)| (i, s, 0))
                     }
                 };
-                let marker = Marker { frame: *written, item: opened.as_ref().and_then(|(i, s, _)| marked(i, s)), start_ms: opened.as_ref().map_or(0, |o| o.2) };
+                let marker = Marker { frame: *written, item: opened.as_ref().and_then(|(i, s, _)| marked(i, s)), start_ms: opened.as_ref().map_or(0, |o| o.2), after };
                 if let Some(m) = markers.as_mut() {
                     let _ = m.push(marker);
                 }
@@ -351,7 +354,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                         }
                         let boundary = written + (pending.len() / out_ch) as u64;
                         if let Some(m) = markers.as_mut() {
-                            let _ = m.push(Marker { frame: boundary, item: marked(&n, &s), start_ms: 0 });
+                            let _ = m.push(Marker { frame: boundary, item: marked(&n, &s), start_ms: 0, after: prev_seq });
                         }
                         cur = Some((n, s));
                     }
@@ -360,7 +363,7 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                         pending.extend_from_slice(&tail);
                         let end = written + (pending.len() / out_ch) as u64;
                         if let Some(m) = markers.as_mut() {
-                            let _ = m.push(Marker { frame: end, item: None, start_ms: 0 });
+                            let _ = m.push(Marker { frame: end, item: None, start_ms: 0, after: prev_seq });
                         }
                         cur = None;
                         shared.producing.store(false, Ordering::Relaxed);
@@ -736,7 +739,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                         c.state = State::Stopped;
                         c.shared.paused.store(true, Ordering::Relaxed);
                         c.last_item = None;
-                        events(Event::Ended);
+                        events(Event::Ended { after: m.after });
                     }
                 }
                 Some(item) => {
@@ -894,11 +897,11 @@ mod tests {
         let (e, _, log) = start(list.clone(), true);
         e.play(list[0].clone(), 0, false);
         assert!(until(2000, || has(&log, |e| matches!(e, Event::TrackStarted { seq: 3, .. }))), "moved on to the playable one");
-        assert!(until(3000, || has(&log, |e| matches!(e, Event::Ended))));
+        assert!(until(3000, || has(&log, |e| matches!(e, Event::Ended { .. }))));
         // after the end: a bad file alone ends again
         log.lock().unwrap().clear();
         e.play(list[3].clone(), 0, false);
-        assert!(until(2000, || has(&log, |e| matches!(e, Event::Ended))), "stops when nothing is left");
+        assert!(until(2000, || has(&log, |e| matches!(e, Event::Ended { .. }))), "stops when nothing is left");
         assert_eq!(e.status().unwrap().state, State::Stopped);
         drop(e);
         let _ = std::fs::remove_dir_all(&d);
@@ -913,7 +916,7 @@ mod tests {
         let (e, _, log) = start(list.clone(), true);
         e.play(list[0].clone(), 1500, true);
         assert!(until(1000, || e.status().is_some_and(|s| s.seq == 1 && s.position_ms == 1500 && s.state == State::Paused)), "{:?}", e.status());
-        assert!(!has(&log, |e| matches!(e, Event::TrackStarted { .. } | Event::Ended)));
+        assert!(!has(&log, |e| matches!(e, Event::TrackStarted { .. } | Event::Ended { .. })));
         wav(&d.join("late.wav"), 8000, 2, 3000, 1000);
         e.toggle();
         assert!(until(1000, || e.status().is_some_and(|s| s.seq == 1 && s.position_ms > 1500 && s.position_ms < 2900 && s.state == State::Playing)), "{:?}", e.status());
@@ -929,7 +932,7 @@ mod tests {
         let it = item(1, d.join("a.wav"), 0);
         let (e, _, log) = start(vec![it.clone()], false);
         e.play(it, 0, false);
-        assert!(until(4000, || has(&log, |e| matches!(e, Event::Ended))));
+        assert!(until(4000, || has(&log, |e| matches!(e, Event::Ended { .. }))));
         let at: Vec<usize> = log.lock().unwrap().iter().filter(|(e, _)| matches!(e, Event::PlayCounted { .. })).map(|x| x.1).collect();
         assert_eq!(at.len(), 1);
         assert!((24_000..29_000).contains(&at[0]), "counted after {} frames of 48000", at[0]);

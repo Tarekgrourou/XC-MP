@@ -89,7 +89,7 @@ fn render(paths: &[PathBuf], rate: u32) -> Vec<f32> {
     let (e, rx) = engine(Sink::Capture { rate, channels: 2, out: buf.clone(), realtime: false }, items(paths, 20_000));
     e.set_volume(1.0, false);
     e.play(items(paths, 20_000)[0].clone(), 0, false);
-    let ended = wait_for(&rx, Duration::from_secs(60), |ev| matches!(ev, Event::Ended));
+    let ended = wait_for(&rx, Duration::from_secs(60), |ev| matches!(ev, Event::Ended { .. }));
     assert!(ended, "engine did not reach the end");
     drop(e);
     let v = buf.lock().unwrap().clone();
@@ -319,7 +319,7 @@ fn loopback(fx: &Path) -> Value {
     let (e, rx) = engine(Sink::Device(None), list.clone());
     e.set_volume(0.35, false);
     e.play(list[0].clone(), 0, false);
-    let ended = wait_for(&rx, Duration::from_secs(30), |ev| matches!(ev, Event::Ended));
+    let ended = wait_for(&rx, Duration::from_secs(30), |ev| matches!(ev, Event::Ended { .. }));
     let underruns = e.status().map(|s| s.underruns);
     std::thread::sleep(Duration::from_millis(300));
     drop(stream);
@@ -372,7 +372,7 @@ fn playcount(fx: &Path) -> Value {
         while t0.elapsed() < Duration::from_secs(20) {
             match rx.recv_timeout(Duration::from_millis(20)) {
                 Ok(Event::PlayCounted { .. }) => counted_at = Some(buf.lock().unwrap().len() / 2),
-                Ok(Event::Ended) => break,
+                Ok(Event::Ended { .. }) => break,
                 _ => {}
             }
         }
