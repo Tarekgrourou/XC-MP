@@ -165,7 +165,6 @@ CREATE TRIGGER tracks_floor AFTER DELETE ON tracks BEGIN
   UPDATE track_id_floor SET v = OLD.id WHERE v < OLD.id;
 END;
 ALTER TABLE sources ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder';
-PRAGMA user_version = 9;
 "#;
 
 /// v11 (1.3 Stage S, CR-27 smart playlists): a rule set, never its tracks (results are worked out when shown).
@@ -265,8 +264,83 @@ fn configure(c: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// The library was written by a newer XC-MP (its version): this one neither reads nor changes it.
+#[derive(Debug)]
+pub struct Newer(pub i32);
+impl std::fmt::Display for Newer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "newer-library: version {}, this app knows {SCHEMA_VERSION}", self.0)
+    }
+}
+impl std::error::Error for Newer {}
+
+/// The library's version when it is newer than this app knows. Reads only: the file is not changed.
+pub fn newer(path: &Path) -> Option<i32> {
+    if !path.exists() {
+        return None;
+    }
+    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?;
+    c.busy_timeout(std::time::Duration::from_secs(5)).ok()?;
+    let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0)).ok()?;
+    (v > SCHEMA_VERSION).then_some(v)
+}
+
+/// The upgrade steps in order: (the version it makes, its SQL).
+const STEPS: [(i32, &str); SCHEMA_VERSION as usize] = [
+    (1, SCHEMA_V1),
+    (2, SCHEMA_V2),
+    (3, SCHEMA_V3),
+    (4, SCHEMA_V4),
+    (5, SCHEMA_V5),
+    (6, SCHEMA_V6),
+    (7, SCHEMA_V7),
+    (8, SCHEMA_V8),
+    (9, SCHEMA_V9),
+    (10, SCHEMA_V10),
+    (11, SCHEMA_V11),
+];
+
+/// One upgrade step as one transaction that holds its own version number: after a crash the step is there or it is not.
+/// `existing`: the library is older than this start (not a new one being created).
+fn step(c: &Connection, to: i32, sql: &str, existing: bool) -> rusqlite::Result<()> {
+    let run = || -> rusqlite::Result<()> {
+        let tx = rusqlite::Transaction::new_unchecked(c, rusqlite::TransactionBehavior::Immediate)?;
+        tx.execute_batch(sql)?;
+        if to == 6 {
+            let broken: i64 = tx.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))?;
+            if broken > 0 {
+                log::error!("v6 migration: {broken} foreign key problems after the genres rebuild");
+            }
+            crate::repair::refresh_album_artists(&tx)?;
+            // only a library that existed before 1.1 needs its tags read again (a new one is read in full by its scan)
+            if existing {
+                tx.execute("INSERT OR REPLACE INTO session(key, value) VALUES (?1, 'pending')", [RETAG_FLAG])?;
+            }
+        }
+        tx.pragma_update(None, "user_version", to)?;
+        tx.commit()
+    };
+    if to != 6 {
+        return run();
+    }
+    // rebuilding `genres` follows SQLite's table-rebuild recipe: foreign keys off around the transaction (the PRAGMA
+    // does nothing inside one; ids are kept, so every reference stays valid), then checked
+    let fk: i32 = c.pragma_query_value(None, "foreign_keys", |r| r.get(0))?;
+    c.pragma_update(None, "foreign_keys", 0)?;
+    let done = run();
+    c.pragma_update(None, "foreign_keys", fk)?;
+    done
+}
+
 /// Opens (and if needed creates / migrates) the library database.
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
+    open_with(path, &STEPS)
+}
+
+fn open_with(path: &Path, steps: &[(i32, &str)]) -> rusqlite::Result<Connection> {
+    if let Some(v) = newer(path) {
+        return Err(rusqlite::Error::ToSqlConversionFailure(Box::new(Newer(v))));
+    }
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -277,55 +351,8 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     if v >= 1 && v < SCHEMA_VERSION {
         crate::repair::backup(&c, path)?;
     }
-    if v < 1 {
-        c.execute_batch(SCHEMA_V1)?;
-    }
-    if v < 2 {
-        c.execute_batch(SCHEMA_V2)?;
-    }
-    if v < 3 {
-        c.execute_batch(SCHEMA_V3)?;
-    }
-    if v < 4 {
-        c.execute_batch(SCHEMA_V4)?;
-    }
-    if v < 5 {
-        c.execute_batch(SCHEMA_V5)?;
-    }
-    if v < 6 {
-        // rebuilding `genres` follows SQLite's table-rebuild recipe: foreign keys off around the transaction
-        // (ids are kept, so every reference stays valid), then checked
-        let fk: i32 = c.pragma_query_value(None, "foreign_keys", |r| r.get(0))?;
-        c.pragma_update(None, "foreign_keys", 0)?;
-        c.execute_batch(&format!("BEGIN; {SCHEMA_V6} COMMIT;"))?;
-        let broken: i64 = c.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))?;
-        if broken > 0 {
-            log::error!("v6 migration: {broken} foreign key problems after the genres rebuild");
-        }
-        c.pragma_update(None, "foreign_keys", fk)?;
-        crate::repair::refresh_album_artists(&c)?;
-        // only a library that existed before 1.1 needs its tags read again (a new one is read in full by its scan)
-        if v >= 1 {
-            c.execute("INSERT OR REPLACE INTO session(key, value) VALUES (?1, 'pending')", [RETAG_FLAG])?;
-        }
-    }
-    if v < 7 {
-        c.execute_batch(SCHEMA_V7)?;
-    }
-    if v < 8 {
-        c.execute_batch(SCHEMA_V8)?;
-    }
-    if v < 9 {
-        c.execute_batch(&format!("BEGIN; {SCHEMA_V9} COMMIT;"))?;
-    }
-    if v < 10 {
-        c.execute_batch(&format!("BEGIN; {SCHEMA_V10} COMMIT;"))?;
-    }
-    if v < 11 {
-        c.execute_batch(&format!("BEGIN; {SCHEMA_V11} COMMIT;"))?;
-    }
-    if v < SCHEMA_VERSION {
-        c.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    for (to, sql) in steps.iter().filter(|s| s.0 > v) {
+        step(&c, *to, sql, v >= 1)?;
     }
     Ok(c)
 }
@@ -396,6 +423,78 @@ mod tests {
         c.execute("INSERT INTO genres(name, fold) VALUES ('rock', 'rock')", []).unwrap();
         assert!(c.execute("UPDATE tracks SET rating = 6 WHERE id = 1", []).is_err(), "rating is 0–5");
         drop(c);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// H6: an upgrade cut short inside any step leaves the version before it, whole; the next start finishes the job.
+    #[test]
+    fn an_upgrade_cut_short_can_be_finished() {
+        let dir = std::env::temp_dir().join(format!("xcmp-cut-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let schema = |c: &Connection| -> Vec<(String, String)> {
+            c.prepare("SELECT name, COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(|r| r.unwrap()).collect()
+        };
+        let full = schema(&open(&dir.join("new.db")).unwrap());
+        for cut in 1..=SCHEMA_VERSION {
+            let path = dir.join(format!("cut{cut}.db"));
+            // a library at the version before `cut`
+            if cut > 1 {
+                let c = Connection::open(&path).unwrap();
+                configure(&c).unwrap();
+                for (to, sql) in STEPS.iter().filter(|s| s.0 < cut) {
+                    step(&c, *to, sql, false).unwrap();
+                    if *to == 1 {
+                        c.execute_batch(
+                            "INSERT INTO sources(id, path) VALUES (1, 'D:/m');
+                             INSERT INTO artists(id, name, fold) VALUES (1, 'Ann', 'ann');
+                             INSERT INTO genres(id, name, fold) VALUES (7, 'Rock', 'rock');
+                             INSERT INTO albums(id, gkey, title, album_artist_id, folder) VALUES (1, 'aa:x', 'Post', 1, 'D:/m/a');
+                             INSERT INTO tracks(id, source_id, path, mtime, size, album_id, genre_id, added_at) VALUES (1, 1, 'D:/m/a/1.flac', 0, 0, 1, 7, 0);
+                             INSERT INTO favorites VALUES (1, 5);",
+                        )
+                        .unwrap();
+                    }
+                    if *to == 2 {
+                        c.execute("INSERT INTO play_events VALUES (1, 9)", []).unwrap();
+                    }
+                }
+                c.pragma_update(None, "user_version", cut - 1).unwrap();
+            }
+            let broken: Vec<(i32, String)> = STEPS.iter().map(|(to, sql)| (*to, if *to == cut { format!("{sql}; SELECT * FROM cut_short;") } else { sql.to_string() })).collect();
+            let broken: Vec<(i32, &str)> = broken.iter().map(|(to, sql)| (*to, sql.as_str())).collect();
+            assert!(open_with(&path, &broken).is_err());
+            let c = open(&path).unwrap_or_else(|e| panic!("step {cut} cut short: the library no longer opens: {e}"));
+            let v: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+            assert_eq!(v, SCHEMA_VERSION);
+            assert_eq!(schema(&c), full, "step {cut}");
+            if cut > 1 {
+                let q = |sql: &str| -> i64 { c.query_row(sql, [], |r| r.get(0)).unwrap() };
+                assert_eq!((q("SELECT COUNT(*) FROM tracks"), q("SELECT track_id FROM favorites"), q("SELECT genre_id FROM track_genres")), (1, 1, 7), "step {cut}");
+                assert_eq!(q("SELECT COUNT(*) FROM play_events"), i64::from(cut > 2));
+                assert_eq!(q("SELECT artist_id FROM albums"), 1, "step {cut}: album artists filled in");
+                if cut <= 6 {
+                    assert_eq!(q(&format!("SELECT COUNT(*) FROM session WHERE key = '{RETAG_FLAG}'")), 1, "step {cut}: tags are read again");
+                }
+                assert_eq!(q("PRAGMA foreign_keys"), 1);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// H6: a library from a newer version is refused, and not one byte of it changes.
+    #[test]
+    fn a_newer_library_is_left_alone() {
+        let dir = std::env::temp_dir().join(format!("xcmp-newer-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("library.db");
+        open(&path).unwrap().pragma_update(None, "user_version", SCHEMA_VERSION + 1).unwrap();
+        let before = std::fs::read(&path).unwrap();
+        assert_eq!(newer(&path), Some(SCHEMA_VERSION + 1));
+        assert!(open(&path).unwrap_err().to_string().contains("newer-library"));
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".bak-")).count(), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
