@@ -511,10 +511,17 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     ];
   };
 
-  /** F and the selection bar: the selection when the row is part of it, else the focused row. Any track that is off
-      turns them all on; otherwise all go off. */
-  const favoriteTargets = async (row: TrackRow | undefined): Promise<TrackState[]> => (row ? [row] : selectionIds().then(trackStates));
-  const favoriteSelection = (row?: TrackRow) => void favoriteTargets(row).then((items) => toggleFavorites("track", items));
+  /** F, 1–5 and 0: the selection when the focused row is part of it, else that row. After a new sort the row can be far
+      from the screen and not loaded. */
+  const keyTargets = async (i: number): Promise<TrackState[]> => {
+    const row = client.getRow(i);
+    const id = row?.id ?? (await client.ids(i, i + 1))[0];
+    if (id === undefined) return [];
+    if (selectedCount > 1 && isSelected(sel, id)) return trackStates(await selectionIds());
+    return row ? [row] : trackStates([id]);
+  };
+  /** The selection bar: any track that is off turns them all on; otherwise all go off. */
+  const favoriteSelection = () => void selectionIds().then(trackStates).then((items) => toggleFavorites("track", items));
 
   const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
   const onGridKey = (e: KeyboardEvent) => {
@@ -542,15 +549,12 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       playAt(focusIndex);
     } else if (ratingKey(e) !== null) {
       // 1–5 / 0 (G2 06): the selection when the focused row is part of it, else the focused row
-      const row = client.getRow(focusIndex);
       const n = ratingKey(e)!;
-      if (!row || !actions.available) return;
-      if (selectedCount > 1 && isSelected(sel, row.id)) void selectionIds().then(trackStates).then((rows) => rateTargets(n, rows));
-      else if (!row.missing && !row.offline) rateTargets(n, [row]);
+      if (focusIndex < 0 || !actions.available) return;
+      void keyTargets(focusIndex).then((rows) => rateTargets(n, rows.length === 1 ? rows.filter((r) => !r.missing && !r.offline) : rows));
     } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const row = client.getRow(focusIndex);
-      if (!row || !actions.available) return;
-      favoriteSelection(selectedCount > 1 && isSelected(sel, row.id) ? undefined : row);
+      if (focusIndex < 0 || !actions.available) return;
+      void keyTargets(focusIndex).then((rows) => (rows.length ? toggleFavorites("track", rows) : undefined));
     } else if (k === "ContextMenu" || (k === "F10" && e.shiftKey)) {
       const row = client.getRow(focusIndex);
       const el = document.getElementById(`tm-row-${focusIndex}`);

@@ -311,8 +311,9 @@ export function TrackList(p: TrackListProps) {
       void targetStates(idsOf(ts), ts.map(p.getRow)).then((rows) => rateRows(rows, n));
     }
     else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && focus >= 0) {
-      const r = p.getRow(focus);
-      if (r && actions.available && !r.offline) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
+      void targetStates(idsOf([focus]), [p.getRow(focus)]).then(([r]) => {
+        if (r && actions.available && !r.offline) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
+      });
     } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && focus >= 0) {
       const el = document.getElementById(`${p.id}-row-${focus}`);
       menu({ rect: (el ?? gridRef.current!).getBoundingClientRect(), align: "end" }, focus, gridRef.current);
