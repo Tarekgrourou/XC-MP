@@ -77,7 +77,7 @@ export const albums = {
     invoke<AlbumView>("favorite_albums_query", { sort, dir, blockStart, n, locate }),
   query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: [number | null, number | null], scope?: AlbumScope) =>
     invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate, scope }),
-  rows: (viewId: number, start: number, n: number) => invoke<AlbumRow[]>("albums_rows", { viewId, start, n }),
+  rows: (viewId: number, start: number, n: number) => invoke<(AlbumRow | null)[]>("albums_rows", { viewId, start, n }).then((rows) => rows.map((r) => r ?? undefined)),
   /** a selection in a view (positions), or every album when positions is null: album ids and their tracks */
   selection: (viewId: number, positions: number[] | null) => invoke<{ albums: number[]; tracks: number[] }>("albums_selection", { viewId, positions }),
   detail: (id: number) => invoke<AlbumDetail | null>("album_detail", { id }),

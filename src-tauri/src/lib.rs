@@ -446,7 +446,7 @@ fn albums_selection(st: State<AppState>, view_id: u64, positions: Option<Vec<u32
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<albums::AlbumRow> {
+fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<Option<albums::AlbumRow>> {
     st.lib.albums_rows(view_id, start, n)
 }
 
@@ -504,7 +504,7 @@ fn artists_query(st: State<AppState>, sort: artists::ArtistSort, dir: i8, filter
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<artists::ArtistRow> {
+fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<Option<artists::ArtistRow>> {
     st.lib.artists_rows(view_id, start, n)
 }
 

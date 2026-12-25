@@ -53,7 +53,7 @@ export function ArtistsPage({ entry, scrollRef, scope }: { entry: NavEntry; scro
   const favKey = scope ? favVersion : 0;
   const [filter, setFilter] = useState(entry.filter ?? "");
   const [view, setView] = useState<ArtistView | null>(null);
-  const blocks = useRef(new Map<number, ArtistRow[]>());
+  const blocks = useRef(new Map<number, (ArtistRow | undefined)[]>());
   const pending = useRef(new Set<number>());
   const [, bump] = useState(0);
   const [focus, setFocus] = useState(entry.focus ?? 0);

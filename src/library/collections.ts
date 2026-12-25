@@ -2,7 +2,7 @@
 // The backend owns the data; this module sends commands, shows the toast with Undo, and keeps a small override
 // map so every cached row (table blocks, tracklists, shelves, the play bar) shows a change at once.
 import { useSyncExternalStore } from "react";
-import { decodeRows, usingRealLibrary } from "./client";
+import { decodeRows, decodeWindow, usingRealLibrary } from "./client";
 import { pushInfoToast } from "./player";
 import { t } from "../i18n";
 import type { TrackRow } from "./types";
@@ -219,7 +219,7 @@ export const favorites = {
   /** `sort` null = loved or rated, newest first */
   loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number, withDates: boolean) =>
     invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n, withDates }),
-  rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeRows),
+  rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeWindow),
   ids: (viewId: number, start: number, end: number) => invoke<number[]>("library_ids", { viewId, start, end }),
   playIds: (from: PlayFrom) => invoke<number[]>("favorites_play_ids", { from }),
 };

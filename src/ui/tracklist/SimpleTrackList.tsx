@@ -43,9 +43,7 @@ export function useIdRows(ids: number[]): IdRows {
       const slice = ids.slice(b * BLOCK, (b + 1) * BLOCK);
       void details.rows(slice).then((rows) => {
         if (map !== blocks.current) return;
-        // by id: a track gone since the ids were read leaves a gap, not a shifted block
-        const byId = new Map(rows.map((r) => [r.id, r]));
-        map.set(b, slice.map((id) => byId.get(id)));
+        map.set(b, rows);
         setVersion((v) => v + 1);
       });
     }

@@ -371,7 +371,8 @@ pub(crate) fn letter(name: Option<&str>) -> String {
 
 pub struct AlbumViews {
     next: u64,
-    map: HashMap<u64, Arc<Vec<u32>>>,
+    /// album ids: positions would mean other albums once the index is rebuilt
+    map: HashMap<u64, Arc<Vec<i64>>>,
     order: std::collections::VecDeque<u64>,
 }
 
@@ -431,7 +432,7 @@ impl Library {
             let mut v = self.album_views.lock().unwrap();
             let id = v.next;
             v.next += 1;
-            v.map.insert(id, view.clone());
+            v.map.insert(id, Arc::new(view.iter().map(|p| idx.ids[*p as usize]).collect()));
             v.order.push_back(id);
             while v.order.len() > 4 {
                 let old = v.order.pop_front().unwrap();
@@ -457,9 +458,9 @@ impl Library {
             Some(mut ps) => {
                 ps.sort_unstable();
                 ps.dedup();
-                ps.iter().filter_map(|i| view.get(*i as usize)).map(|p| aidx.ids[*p as usize]).collect()
+                ps.iter().filter_map(|i| view.get(*i as usize)).copied().filter(|a| aidx.pos_of.contains_key(a)).collect()
             }
-            None => view.iter().map(|p| aidx.ids[*p as usize]).collect(),
+            None => view.iter().copied().filter(|a| aidx.pos_of.contains_key(a)).collect(),
         };
         let Some(idx) = self.index.read().unwrap().clone() else { return (album_ids, vec![]) };
         let slot: HashMap<i64, usize> = album_ids.iter().enumerate().map(|(i, a)| (*a, i)).collect();
@@ -473,10 +474,12 @@ impl Library {
         (album_ids, per.concat())
     }
 
-    pub fn albums_rows(&self, view_id: u64, start: usize, n: usize) -> Vec<AlbumRow> {
+    /// One entry per place; None: that album is gone since the view was made.
+    pub fn albums_rows(&self, view_id: u64, start: usize, n: usize) -> Vec<Option<AlbumRow>> {
         let Some(idx) = self.album_index() else { return vec![] };
         let Some(view) = self.album_views.lock().unwrap().map.get(&view_id).cloned() else { return vec![] };
-        rows_at(&idx, &view, start, n, &self.favs.read().unwrap())
+        let favs = self.favs.read().unwrap();
+        view.iter().skip(start).take(n).map(|a| idx.pos_of.get(a).map(|p| idx.at(*p as usize, &favs))).collect()
     }
 
     /// Album page / preview: header facts and the tracklist in album order (disc → track).

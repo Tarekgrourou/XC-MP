@@ -60,7 +60,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const [view, setView] = useState<LovedView | null>(null);
   const [counts, setCounts] = useState<ChipCounts | null>(null);
   const [ver, bump] = useState(0);
-  const blocks = useRef(new Map<number, TrackRow[]>());
+  const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
   const pending = useRef(new Set<number>());
   const [focus, setFocus] = useState(entry.focus ?? -1);
   const api = useRef<TrackListApi | null>(null);

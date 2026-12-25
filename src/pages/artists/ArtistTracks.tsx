@@ -39,7 +39,7 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
   const query = filter.trim().toLocaleLowerCase();
   const full = sort === "album" || query !== "";
   const [ids, setIds] = useState<number[]>([]);
-  const blocks = useRef(new Map<number, TrackRow[]>());
+  const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
   const pending = useRef(new Set<number>());
   const [rowsVersion, bump] = useState(0);
   const sortMenu = useMenu();

@@ -312,7 +312,7 @@ fn search(dbp: &Path) -> Value {
         let rows = lib.albums_rows(av.view_id, start, 60);
         album_rows.push(t.elapsed().as_secs_f64() * 1000.0);
         if i < 100 {
-            if let Some(a) = rows.first() {
+            if let Some(Some(a)) = rows.first() {
                 let t = Instant::now();
                 lib.album_detail(a.id).unwrap();
                 album_detail.push(t.elapsed().as_secs_f64() * 1000.0);

@@ -44,7 +44,7 @@ export const artists = {
   available: usingRealLibrary,
   query: (sort: ArtistSortKey, dir: 1 | -1, filter: string, blockStart: number, n: number) =>
     invoke<ArtistView>("artists_query", { sort, dir, filter, blockStart, n }),
-  rows: (viewId: number, start: number, n: number) => invoke<ArtistRow[]>("artists_rows", { viewId, start, n }),
+  rows: (viewId: number, start: number, n: number) => invoke<(ArtistRow | null)[]>("artists_rows", { viewId, start, n }).then((rows) => rows.map((r) => r ?? undefined)),
   detail: (id: number) => invoke<ArtistDetail | null>("artist_detail", { id }),
   albums: (id: number) => invoke<AlbumRow[]>("artist_albums", { id }),
 };

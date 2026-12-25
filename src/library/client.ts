@@ -37,7 +37,7 @@ export interface FetchSample {
 interface Backend {
   readonly ready: Promise<{ count: number; genMs?: number; rankMs?: number }>;
   query(q: ViewQuery, blockStart: number, n: number): Promise<ViewReply>;
-  rows(viewId: number, start: number, n: number): Promise<{ rows: TrackRow[]; ms: number }>;
+  rows(viewId: number, start: number, n: number): Promise<{ rows: (TrackRow | undefined)[]; ms: number }>;
   ids(viewId: number, start: number, end: number): Promise<ArrayLike<number>>;
   /** Library content changed (scan progress, rescan). */
   onChanged(fn: () => void): void;
@@ -100,6 +100,9 @@ export function decodeRows(buf: ArrayBuffer): TrackRow[] {
   return rows;
 }
 
+/** A window of an open view: a track that is gone since the view was made comes as id 0 and stays a gap in its place. */
+export const decodeWindow = (buf: ArrayBuffer): (TrackRow | undefined)[] => decodeRows(buf).map((r) => (r.id ? r : undefined));
+
 class TauriBackend implements Backend {
   private invoke = import("@tauri-apps/api/core").then((m) => m.invoke);
   /** Resolves once the backend has built its first in-memory index, so a page opened at start-up
@@ -122,7 +125,7 @@ class TauriBackend implements Backend {
   async rows(viewId: number, start: number, n: number) {
     const t = performance.now();
     const buf = await (await this.invoke)<ArrayBuffer>("library_rows_bin", { viewId, start, n });
-    return { rows: decodeRows(buf), ms: performance.now() - t };
+    return { rows: decodeWindow(buf), ms: performance.now() - t };
   }
   async ids(viewId: number, start: number, end: number) {
     return (await this.invoke)<number[]>("library_ids", { viewId, start, end });
@@ -182,7 +185,7 @@ class LibraryClient {
   readonly ready = this.backend.ready;
   private qid = 0;
   private viewId = 0;
-  private blocks = new Map<number, TrackRow[]>();
+  private blocks = new Map<number, (TrackRow | undefined)[]>();
   private inflight = new Set<number>();
   private listeners = new Set<() => void>();
   private changeListeners = new Set<() => void>();
@@ -259,7 +262,7 @@ class LibraryClient {
   /** A loaded row by track id (favorite toggles decide from the rows they can see). */
   peek(id: number): TrackRow | undefined {
     for (const b of this.blocks.values()) {
-      const r = b.find((x) => x.id === id);
+      const r = b.find((x) => x?.id === id);
       if (r) return r;
     }
     return undefined;

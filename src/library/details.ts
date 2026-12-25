@@ -112,7 +112,12 @@ export const details = {
   /** every credited track id of the artist in the asked order */
   artistTracks: (id: number, sort: TrackSort, dir: 1 | -1) => invoke<number[]>("artist_tracks_sorted", { id, sort, dir }),
   /** compact rows for ids (the scroll path), in the given order */
-  rows: (ids: number[]) => invoke<ArrayBuffer>("tracks_rows_bin", { ids }).then(decodeRows),
+  /** one entry per id: a track that is gone leaves a gap, not a shifted list */
+  rows: (ids: number[]) =>
+    invoke<ArrayBuffer>("tracks_rows_bin", { ids }).then((buf) => {
+      const byId = new Map(decodeRows(buf).map((r) => [r.id, r]));
+      return ids.map((id) => byId.get(id));
+    }),
   playlist: (id: number) => invoke<PlaylistExtra>("playlist_extra", { id }),
   /** item positions in the asked order (sorts other than Custom order) */
   /** `sort` null = Playlist order; `filter` keeps tracks whose title, artists or album hold every word (1.3 CR-26) */
