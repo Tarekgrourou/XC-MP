@@ -275,12 +275,26 @@ impl Library {
     pub fn userdata_export(&self, path: &std::path::Path, app: &str) -> Result<ExportSummary, String> {
         let c = db::open_reader(self.db_path()).map_err(|e| e.to_string())?;
         let ex = collect(&c, app).map_err(|e| e.to_string())?;
-        let part = path.with_extension("json.part");
-        let f = std::fs::File::create(&part).map_err(|e| e.to_string())?;
-        serde_json::to_writer(std::io::BufWriter::new(f), &ex).map_err(|e| e.to_string())?;
-        std::fs::rename(&part, path).map_err(|e| e.to_string())?;
+        save(path, &ex, std::fs::File::create, |f| f.sync_all()).map_err(|e| e.to_string())?;
         Ok(ex.summary())
     }
+}
+
+/// Writes `ex` next to `path`, makes sure it reached the disk, then takes the place of the old file. On any error the old
+/// file stays and the part file goes. `open` / `sync` are the file's own; a test passes a writer that fails.
+fn save<W: std::io::Write>(path: &std::path::Path, ex: &Export, open: impl FnOnce(std::path::PathBuf) -> std::io::Result<W>, sync: impl FnOnce(W) -> std::io::Result<()>) -> std::io::Result<()> {
+    let part = path.with_extension("json.part");
+    let write = |w: W| -> std::io::Result<()> {
+        let mut b = std::io::BufWriter::new(w);
+        serde_json::to_writer(&mut b, ex)?;
+        // the last buffer is written here: dropping the writer would hide its error
+        sync(b.into_inner().map_err(|e| e.into_error())?)
+    };
+    let done = open(part.clone()).and_then(write).and_then(|()| std::fs::rename(&part, path));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    done
 }
 
 /// The matching key of a track's tags: folded artist, album, title. Length is compared separately (± 1 s).
@@ -595,6 +609,35 @@ mod tests {
         drop(tx);
         drop((a, b));
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// H5: a disk that fills up at the last write: the error comes back, the old backup is untouched, no part file stays.
+    #[test]
+    fn a_failed_export_keeps_the_old_file() {
+        struct Full(std::fs::File);
+        impl std::io::Write for Full {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("disk full"))
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                std::io::Write::flush(&mut self.0)
+            }
+        }
+        let dir = std::env::temp_dir().join(format!("xcmp-ud-save-{}", std::process::id()));
+        let c = lib(&dir, &[("D:\\Music\\1.flac", "One", 1000)]);
+        let ex = collect(&c, "test").unwrap();
+        let out = dir.join("backup.json");
+        std::fs::write(&out, "old").unwrap();
+        assert!(save(&out, &ex, |p| std::fs::File::create(p).map(Full), |_| Ok(())).is_err(), "a failed last write is an error");
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), "old");
+        assert!(!dir.join("backup.json.part").exists());
+        assert!(save(&out, &ex, std::fs::File::create, |_| Err(std::io::Error::other("sync"))).is_err());
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), "old");
+        assert!(!dir.join("backup.json.part").exists());
+        save(&out, &ex, std::fs::File::create, |f| f.sync_all()).unwrap();
+        assert_eq!(parse(&out).unwrap(), ex);
+        drop(c);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// 100k timing: XCMP_BENCH_DB=<a copy> cargo test --release --lib userdata_timing -- --ignored --nocapture
