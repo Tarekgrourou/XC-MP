@@ -572,6 +572,7 @@ impl Library {
         let favs = {
             let c = db::open(db_path)?;
             crate::collections::purge_deleted(&c)?;
+            crate::smart::name_stored_rules(&c)?;
             crate::collections::FavSets::load(&c)?
         };
         Ok(Library {

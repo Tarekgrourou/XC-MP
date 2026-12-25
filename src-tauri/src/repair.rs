@@ -295,6 +295,7 @@ pub struct RepairReport {
 /// Boot repair. Writes (after a backup) only when there is something to repair.
 pub fn boot_repair(db: &Path) -> rusqlite::Result<RepairReport> {
     let mut c = crate::db::open(db)?;
+    crate::smart::name_stored_rules(&c)?; // the cleanup below can remove a genre or artist a rule names
     let mut rep = RepairReport::default();
     let nested = nested_pairs(&source_rows(&c)?);
     let dups = duplicate_pairs(&c)?;

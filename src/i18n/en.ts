@@ -1182,6 +1182,7 @@ export const en = {
   "set.data.n.playlists": { one: "{n} playlist", other: "{n} playlists" },
   "set.data.n.pins": { one: "{n} pin", other: "{n} pins" },
   "set.data.n.plays": { one: "{n} play", other: "{n} plays" },
+  "set.data.n.rulesLost": { one: "{n} smart playlist rule needs its genre or artist picked again", other: "{n} smart playlist rules need their genre or artist picked again" },
   "set.data.n.kept": { one: "{n} playlist of the same name kept as it is", other: "{n} playlists of the same name kept as they are" },
   "set.data.fileType": "XC-MP export",
   "set.data.fileName": "XC-MP data {date}.json",

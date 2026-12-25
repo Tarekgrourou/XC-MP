@@ -4,8 +4,9 @@
 //! counts / last plays (the index's play columns are only as new as its last rebuild).
 
 use crate::db::now_ms;
+use crate::identity::fold;
 use crate::library::{Index, Library, SortKey, SortSpec, MISSING};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
@@ -35,6 +36,72 @@ pub struct Rule {
     pub value: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value2: Option<i64>,
+    /// genre / artist rules: the name behind the id. Ids change with a restore and can be used again after a cleanup, so
+    /// the name decides: an id that no longer has it is looked up again (`resolve`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+impl Rule {
+    fn named(&self) -> bool {
+        matches!(self.field, Field::Genre | Field::Artist)
+    }
+}
+
+fn name_of(c: &Connection, field: Field, id: i64) -> R<Option<String>> {
+    let sql = if field == Field::Genre { "SELECT name FROM genres WHERE id = ?1" } else { "SELECT name FROM artists WHERE id = ?1" };
+    c.prepare_cached(sql)?.query_row([id], |r| r.get(0)).optional()
+}
+
+/// The rules with each genre / artist id as it is in this library now; None: not in it, the rule matches nothing.
+/// Genres are kept as tagged ("rock" and "Rock" are two): the same spelling first, then the same folded name.
+pub(crate) fn resolve(c: &Connection, rules: &[Rule]) -> R<Vec<Rule>> {
+    let mut out = rules.to_vec();
+    for r in out.iter_mut().filter(|r| r.named()) {
+        let Some(name) = r.name.as_deref() else { continue }; // not stored yet (the rule editor's live count)
+        let key = fold(name);
+        let here = match r.value {
+            Some(id) => name_of(c, r.field, id)?.is_some_and(|n| fold(&n) == key),
+            None => false,
+        };
+        if !here {
+            let sql = if r.field == Field::Genre { "SELECT id FROM genres WHERE fold = ?1 ORDER BY name = ?2 DESC, id LIMIT 1" } else { "SELECT id FROM artists WHERE fold = ?1 AND ?2 IS NOT NULL" };
+            r.value = c.prepare_cached(sql)?.query_row(params![key, name], |r| r.get(0)).optional()?;
+        }
+    }
+    Ok(out)
+}
+
+/// Puts the name beside each genre / artist id that has none. An id that is not in this library is dropped: it could
+/// come to mean something else. Returns whether anything changed.
+pub(crate) fn add_names(c: &Connection, rules: &mut [Rule]) -> R<bool> {
+    let mut changed = false;
+    for r in rules.iter_mut().filter(|r| r.named() && r.name.is_none()) {
+        if let Some(id) = r.value {
+            r.name = name_of(c, r.field, id)?;
+            if r.name.is_none() {
+                r.value = None;
+            }
+            changed = true;
+        }
+    }
+    Ok(changed)
+}
+
+/// Stored rules from before names were kept get theirs, before any cleanup can take the genre or artist away.
+pub(crate) fn name_stored_rules(c: &Connection) -> R<()> {
+    let all: Vec<(i64, String)> = c.prepare("SELECT id, rules FROM smart_playlists")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<R<_>>()?;
+    for (id, json) in all {
+        let Ok(mut rules) = serde_json::from_str::<Vec<Rule>>(&json) else { continue };
+        if add_names(c, &mut rules)? {
+            c.execute("UPDATE smart_playlists SET rules = ?2 WHERE id = ?1", params![id, to_json(&rules)])?;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn to_json(rules: &[Rule]) -> String {
+    serde_json::to_string(rules).unwrap_or_else(|_| "[]".into())
 }
 
 /// v1 fields (Tek, 20 Dec). Values: genre / artist = id; year = a year (decade: its first year); days, stars,
@@ -170,12 +237,16 @@ impl Library {
         if rules.is_empty() {
             return Ok(vec![]);
         }
+        let rules = &resolve(&self.reader(), rules)?[..];
         let ex = self.extra(idx, rules)?;
         let now = now_ms();
         let year_start = crate::lists::year_start(now, tz_min);
         let secs2000 = |ms: i64| (ms / 1000 - EPOCH_2000).max(0) as u32;
         let test = |k: usize, r: &Rule, i: usize| -> bool {
             let id = idx.ids[i];
+            if r.named() && r.value.is_none() {
+                return false; // not in this library: nothing matches, "is not" included
+            }
             let v = r.value.unwrap_or(0);
             match (r.field, r.op) {
                 (Field::Genre, op) => {
@@ -272,14 +343,7 @@ impl Library {
     /// Chip names for genre and artist rules (a deleted genre or artist: None, the chip says so).
     fn labels(&self, rules: &[Rule]) -> R<Vec<Option<String>>> {
         let c = self.reader();
-        rules
-            .iter()
-            .map(|r| match r.field {
-                Field::Genre => c.query_row("SELECT name FROM genres WHERE id = ?1", params![r.value.unwrap_or(0)], |x| x.get(0)).optional(),
-                Field::Artist => c.query_row("SELECT name FROM artists WHERE id = ?1", params![r.value.unwrap_or(0)], |x| x.get(0)).optional(),
-                _ => Ok(None),
-            })
-            .collect()
+        resolve(&c, rules)?.iter().map(|r| if r.named() { name_of(&c, r.field, r.value.unwrap_or(0)) } else { Ok(None) }).collect()
     }
 
     pub fn smart_detail(&self, id: i64, tz_min: i32) -> R<Option<SmartInfo>> {
@@ -329,12 +393,13 @@ impl Library {
     }
 
     pub fn smart_create(&self, name: &str, match_any: bool, rules: &[Rule], sort: SortSpec) -> R<i64> {
-        let rules = serde_json::to_string(rules).unwrap_or_else(|_| "[]".into());
+        let mut rules = rules.to_vec();
         let key = serde_json::to_value(sort.key).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| "added".into());
         self.write(|tx| {
+            add_names(tx, &mut rules)?;
             tx.execute(
                 "INSERT INTO smart_playlists(name, match_any, rules, sort_key, sort_dir, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
-                params![name.trim(), match_any, rules, key, sort.dir as i64, now_ms()],
+                params![name.trim(), match_any, to_json(&rules), key, sort.dir as i64, now_ms()],
             )?;
             Ok(tx.last_insert_rowid())
         })
@@ -342,9 +407,10 @@ impl Library {
 
     /// Name, match and rules from the editor; the sort keeps its own command (the Results Sort menu).
     pub fn smart_update(&self, id: i64, name: &str, match_any: bool, rules: &[Rule]) -> R<()> {
-        let rules = serde_json::to_string(rules).unwrap_or_else(|_| "[]".into());
+        let mut rules = rules.to_vec();
         self.write(|tx| {
-            tx.execute("UPDATE smart_playlists SET name = ?2, match_any = ?3, rules = ?4, updated_at = ?5 WHERE id = ?1", params![id, name.trim(), match_any, rules, now_ms()])?;
+            add_names(tx, &mut rules)?;
+            tx.execute("UPDATE smart_playlists SET name = ?2, match_any = ?3, rules = ?4, updated_at = ?5 WHERE id = ?1", params![id, name.trim(), match_any, to_json(&rules), now_ms()])?;
             Ok(())
         })
     }
@@ -383,7 +449,6 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rusqlite::Connection;
 
     /// 6 tracks: genre Drone on 1–3, Hi-Res 1–2, years 1971 / 1975 / 1980 / 1999 / none / 2001, ratings, a love,
     /// plays (track 2 twice, one of them long ago), a credited artist.
@@ -433,7 +498,7 @@ mod tests {
     }
 
     fn rule(field: Field, op: Op, value: Option<i64>) -> Rule {
-        Rule { field, op, value, value2: None }
+        Rule { field, op, value, value2: None, name: None }
     }
 
     fn ids(lib: &Library, any: bool, rules: &[Rule]) -> Vec<i64> {
@@ -451,7 +516,7 @@ mod tests {
         assert_eq!(ids(&lib, false, &[rule(Field::Format, Op::Lossless, None)]), [3, 6]);
         assert_eq!(ids(&lib, false, &[rule(Field::Format, Op::Lossy, None)]), [4, 5]);
         assert_eq!(ids(&lib, false, &[rule(Field::Added, Op::Within, Some(7))]), [1, 2, 5, 6]);
-        assert_eq!(ids(&lib, false, &[Rule { field: Field::Year, op: Op::Between, value: Some(1999), value2: Some(1975) }]), [2, 3, 4]);
+        assert_eq!(ids(&lib, false, &[Rule { field: Field::Year, op: Op::Between, value: Some(1999), value2: Some(1975), name: None }]), [2, 3, 4]);
         assert_eq!(ids(&lib, false, &[rule(Field::Year, Op::Decade, Some(1970))]), [1, 2]);
         assert_eq!(ids(&lib, false, &[rule(Field::Year, Op::Is, Some(2001))]), [6]);
         assert_eq!(ids(&lib, false, &[rule(Field::Rating, Op::AtLeast, Some(4))]), [1, 2]);
@@ -499,6 +564,103 @@ mod tests {
         lib.pin_set("smart", id, true).unwrap();
         assert_eq!(lib.pins().unwrap().iter().map(|p| (p.kind.as_str(), p.id)).collect::<Vec<_>>(), [("smart", id)]);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn parse(json: &str) -> Vec<Rule> {
+        serde_json::from_str(json).unwrap()
+    }
+    const ADDED: SortSpec = SortSpec { key: SortKey::Title, dir: 1 };
+    fn sorted(mut v: Vec<i64>) -> Vec<i64> {
+        v.sort();
+        v
+    }
+
+    /// H4: a genre that is gone matches nothing (also for "is not"), even when its id now belongs to another genre;
+    /// when it comes back under another id, the rule finds it again.
+    #[test]
+    fn a_rule_follows_the_name_not_the_id() {
+        let (lib, dir) = lib();
+        let is = lib.smart_create("is", false, &parse(r#"[{"field":"genre","op":"is","value":1}]"#), ADDED).unwrap();
+        let not = lib.smart_create("not", false, &parse(r#"[{"field":"genre","op":"isNot","value":1}]"#), ADDED).unwrap();
+        let any = lib.smart_create("any", true, &parse(r#"[{"field":"genre","op":"isNot","value":1},{"field":"loved","op":"yes"}]"#), ADDED).unwrap();
+        assert_eq!(sorted(lib.smart_ids(not, 0).unwrap()), [4, 5, 6]);
+        let c = crate::db::open(&dir.join("library.db")).unwrap();
+        c.execute_batch("DELETE FROM track_genres WHERE genre_id = 1; DELETE FROM genres WHERE id = 1; INSERT INTO genres(id, name, fold) VALUES (1, 'Jazz', 'jazz'); INSERT INTO track_genres VALUES (5, 1, 0);").unwrap();
+        lib.rebuild().unwrap();
+        assert!(lib.smart_ids(is, 0).unwrap().is_empty(), "the id is Jazz now");
+        assert!(lib.smart_ids(not, 0).unwrap().is_empty(), "unknown: is not matches nothing either");
+        assert_eq!(lib.smart_ids(any, 0).unwrap(), [3], "the other condition still counts");
+        assert_eq!(lib.smart_detail(is, 0).unwrap().unwrap().labels, [None]);
+        c.execute_batch("INSERT INTO genres(id, name, fold) VALUES (9, 'drone', 'drone'); INSERT INTO track_genres VALUES (6, 9, 0);").unwrap();
+        lib.rebuild().unwrap();
+        assert_eq!(lib.smart_ids(is, 0).unwrap(), [6]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// H4: rules stored before names were kept get them when the library opens; one whose id is gone lets go of it.
+    #[test]
+    fn older_rules_get_their_names() {
+        let (lib, dir) = lib();
+        drop(lib);
+        let path = dir.join("library.db");
+        let c = crate::db::open(&path).unwrap();
+        c.execute(
+            "INSERT INTO smart_playlists(id, name, rules, created_at, updated_at) VALUES (1, 'x', ?1, 0, 0)",
+            [r#"[{"field":"genre","op":"is","value":2},{"field":"artist","op":"is","value":1},{"field":"genre","op":"is","value":77},{"field":"year","op":"is","value":1999}]"#],
+        )
+        .unwrap();
+        let _lib = Library::open(&path).unwrap();
+        let rules: serde_json::Value = c.query_row("SELECT rules FROM smart_playlists", [], |r| r.get::<_, String>(0)).map(|s| serde_json::from_str(&s).unwrap()).unwrap();
+        assert_eq!((rules[0]["name"].as_str(), rules[1]["name"].as_str()), (Some("Pop"), Some("Ann")));
+        assert!(rules[2]["value"].is_null() && rules[3]["name"].is_null() && rules[3]["value"] == 1999, "{rules}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// H4: restore into a library with other ids: the rules find their genre and artist by name. A file from before
+    /// names holds only ids: its playlist is kept, those rules match nothing and are counted.
+    #[test]
+    fn restored_rules_find_their_names() {
+        let (a, dir_a) = lib();
+        a.smart_create("drone", false, &parse(r#"[{"field":"genre","op":"is","value":1}]"#), ADDED).unwrap();
+        a.smart_create("ann", false, &parse(r#"[{"field":"artist","op":"is","value":1}]"#), ADDED).unwrap();
+        let file = dir_a.join("out.json");
+        a.userdata_export(&file, "test").unwrap();
+        let other = || {
+            let (b, dir) = lib();
+            let c = crate::db::open(&dir.join("library.db")).unwrap();
+            c.execute_batch(
+                "UPDATE genres SET name = 'x' WHERE id = 1; UPDATE genres SET name = 'Drone', fold = 'drone' WHERE id = 2; UPDATE genres SET name = 'Pop', fold = 'pop' WHERE id = 1;
+                 UPDATE artists SET fold = 'x' WHERE id = 1; UPDATE artists SET name = 'Ann', fold = 'ann' WHERE id = 2; UPDATE artists SET name = 'Bob', fold = 'bob' WHERE id = 1;",
+            )
+            .unwrap();
+            b.rebuild().unwrap();
+            (b, dir)
+        };
+        let of = |l: &Library, name: &str| sorted(l.smart_ids(l.smart_list(0).unwrap().iter().find(|p| p.name == name).unwrap().id, 0).unwrap());
+        let (b, dir_b) = other();
+        let rep = serde_json::to_value(b.userdata_restore(&file).unwrap()).unwrap();
+        assert_eq!((of(&b, "drone"), of(&b, "ann")), (vec![3, 4], vec![4, 5, 6]));
+        assert_eq!(rep["rulesLost"], 0);
+
+        let mut old: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        for p in old["smartPlaylists"].as_array_mut().unwrap() {
+            for r in p["rules"].as_array_mut().unwrap() {
+                r.as_object_mut().unwrap().remove("name");
+            }
+        }
+        std::fs::write(&file, old.to_string()).unwrap();
+        let (b, dir_c) = other();
+        let pre = serde_json::to_value(b.userdata_preview(&file).unwrap()).unwrap();
+        assert_eq!((&pre["playlists"], &pre["rulesLost"]), (&2.into(), &2.into()));
+        b.userdata_restore(&file).unwrap();
+        assert_eq!((of(&b, "drone"), of(&b, "ann")), (vec![], vec![]));
+        drop(b);
+        let b = Library::open(&dir_c.join("library.db")).unwrap();
+        b.rebuild().unwrap();
+        assert!(of(&b, "drone").is_empty(), "the next start does not guess either");
+        for d in [dir_a, dir_b, dir_c] {
+            let _ = std::fs::remove_dir_all(d);
+        }
     }
 
     /// 100k: `XCMP_BENCH_DB=<copy> cargo test --release --lib smart_timing -- --ignored --nocapture`.

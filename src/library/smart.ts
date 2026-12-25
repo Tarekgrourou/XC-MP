@@ -22,6 +22,8 @@ export interface Rule {
   /** genre / artist id · year (decade: its first year) · days · stars · plays · minutes */
   value?: number;
   value2?: number;
+  /** genre / artist: the name behind the id; the backend finds the rule's genre or artist by it */
+  name?: string;
 }
 
 export interface SmartInfo {
