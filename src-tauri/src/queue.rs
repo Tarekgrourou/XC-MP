@@ -83,7 +83,16 @@ pub struct Queue {
 
 const HISTORY_MAX: usize = 500;
 
+/// A seed from the system, different every time and never 0 (the generator below would stay at 0).
+fn system_seed() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    std::collections::hash_map::RandomState::new().build_hasher().finish().max(1)
+}
+
 fn permutation(n: usize, first: usize, seed: &mut u64) -> Vec<u32> {
+    if *seed == 0 {
+        *seed = system_seed(); // a new queue, or one restored from the last session (the seed is not saved)
+    }
     let mut rest: Vec<u32> = (0..n as u32).filter(|i| *i as usize != first).collect();
     for i in (1..rest.len()).rev() {
         *seed ^= *seed << 13;
@@ -102,7 +111,7 @@ fn permutation(n: usize, first: usize, seed: &mut u64) -> Vec<u32> {
 
 impl Queue {
     pub fn new() -> Queue {
-        Queue { next_seq: 1, shuffle_seed: 0x2545F4914F6CDD1D, ..Default::default() }
+        Queue { next_seq: 1, ..Default::default() }
     }
 
     fn seq(&mut self) -> u64 {
@@ -535,6 +544,24 @@ mod tests {
             seen.sort();
             assert_eq!(seen, vec![4, 5, 6, 9]);
         }
+    }
+
+    /// H8: every session shuffles in its own order, also after the queue was saved and restored.
+    #[test]
+    fn shuffle_differs_between_sessions() {
+        let ids: Vec<i64> = (1..=40).collect();
+        let order = |mut q: Queue| {
+            q.set_shuffle(true);
+            q.play_context("L".into(), ids.clone(), 0).unwrap();
+            q.context.unwrap().order
+        };
+        assert_ne!(order(Queue::new()), order(Queue::new()), "two sessions");
+        let restored = || serde_json::from_str::<Queue>(&serde_json::to_string(&Queue::new()).unwrap()).unwrap();
+        let (a, b) = (order(restored()), order(restored()));
+        assert_ne!(a, b, "two restored sessions");
+        // the old generator was stuck at 0 here: every swap took the first entry (2, 3, 4 … in order)
+        let in_a_row = a.windows(2).filter(|w| w[1] == w[0] + 1).count();
+        assert!(in_a_row < 15, "{in_a_row} of 39 neighbours still in order");
     }
 
     #[test]
