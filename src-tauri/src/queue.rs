@@ -30,7 +30,7 @@ pub enum Origin {
     Repeat,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Now {
     pub seq: u64,
@@ -47,6 +47,9 @@ pub struct Context {
     pub order: Vec<u32>,
     /// position in `order` of the last context track that played
     pub cur: usize,
+    /// files opened from Windows (Open with): Previous goes to the file before, whatever played earlier
+    #[serde(default)]
+    pub opened: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -79,6 +82,17 @@ pub struct Queue {
     prepared: VecDeque<Prepared>,
     #[serde(skip)]
     shuffle_seed: u64,
+    /// changes with every new context
+    #[serde(skip)]
+    context_no: u64,
+    /// the decoder was told that nothing follows
+    #[serde(skip)]
+    told_end: bool,
+    /// Open with: the rest of the list is still being read, and Next or the track's end is waiting for it
+    #[serde(skip)]
+    filling: bool,
+    #[serde(skip)]
+    waiting: bool,
 }
 
 const HISTORY_MAX: usize = 500;
@@ -130,8 +144,9 @@ impl Queue {
     }
 
     fn invalidate(&mut self) -> bool {
-        let had = !self.prepared.is_empty();
+        let had = !self.prepared.is_empty() || self.told_end;
         self.prepared.clear();
+        self.told_end = false;
         had
     }
 
@@ -147,11 +162,81 @@ impl Queue {
             self.push_history(n.track_id);
         }
         let track_id = ids[start];
-        self.context = Some(Context { name, ids, order, cur });
+        self.context_no += 1;
+        (self.filling, self.waiting) = (false, false);
+        self.context = Some(Context { name, ids, order, cur, opened: false });
         self.invalidate();
         let now = Now { seq: self.seq(), track_id, origin: Origin::Context(cur) };
         self.now = Some(now);
         Some(now)
+    }
+
+    /// Open with: the file plays now, the rest of its list comes later (`fill`). Returns the context's number for that.
+    pub fn play_opened(&mut self, name: String, id: i64) -> Option<(Now, u64)> {
+        let now = self.play_context(name, vec![id], 0)?;
+        self.context.as_mut()?.opened = true;
+        self.filling = true;
+        Some((now, self.context_no))
+    }
+
+    /// Is context `no` still the one that plays?
+    pub fn is_context(&self, no: u64) -> bool {
+        self.context_no == no
+    }
+
+    /// The rest of an opened list: the files before and after the first one, in folder order. Returns whether the engine
+    /// must reload its look-ahead, or the track to play now when Next or the end of the track was waiting for the list.
+    pub fn fill(&mut self, no: u64, before: Vec<i64>, after: Vec<i64>, playable: &dyn Fn(i64) -> bool) -> (bool, Option<Now>) {
+        if self.context_no != no {
+            return (false, None);
+        }
+        let waiting = std::mem::take(&mut self.waiting);
+        self.filling = false;
+        let Some(c) = self.context.as_mut() else { return (false, None) };
+        let at = before.len();
+        let n = at + c.ids.len() + after.len();
+        c.ids = before.into_iter().chain(c.ids.drain(..)).chain(after).collect();
+        // the opened file is the only one so far (or gone: then the place where it was)
+        let first = at.min(n.saturating_sub(1));
+        c.order = if self.shuffle { permutation(n, first, &mut self.shuffle_seed) } else { (0..n as u32).collect() };
+        c.cur = c.order.iter().position(|i| *i as usize == first).unwrap_or(0);
+        let cur = c.cur;
+        if let Some(now) = self.now.as_mut().filter(|n| matches!(n.origin, Origin::Context(_))) {
+            now.origin = Origin::Context(cur);
+        }
+        let reload = self.invalidate();
+        let next = if waiting { self.context_from(cur + 1, playable) } else { None };
+        (reload, next.and_then(|(p, id)| self.jump(p, id)))
+    }
+
+    /// Next or the end of the track while the list is still being read: it goes on when the list is there.
+    pub fn wait_for_fill(&mut self) -> bool {
+        self.waiting = self.filling;
+        self.filling
+    }
+
+    /// The first playable context track at or after `from` in play order.
+    fn context_from(&self, from: usize, playable: &dyn Fn(i64) -> bool) -> Option<(usize, i64)> {
+        let c = self.context.as_ref()?;
+        (from..c.order.len()).map(|p| (p, c.ids[c.order[p] as usize])).find(|(_, id)| playable(*id))
+    }
+
+    /// Play after the queue ended: the same list again from its first track (in the same shuffled order), or the last
+    /// track when there is no list.
+    pub fn restart(&mut self, playable: &dyn Fn(i64) -> bool) -> Option<Now> {
+        self.now = None;
+        if let Some((p, id)) = self.context_from(0, playable) {
+            return self.jump(p, id);
+        }
+        let track_id = self.history.last().copied().filter(|id| playable(*id))?;
+        self.invalidate();
+        self.now = Some(Now { seq: self.seq(), track_id, origin: Origin::History });
+        self.now
+    }
+
+    /// Play has something to start, also when nothing is loaded.
+    pub fn can_play(&self) -> bool {
+        self.now.is_some() || !self.history.is_empty() || self.context.as_ref().is_some_and(|c| !c.ids.is_empty())
     }
 
     fn push_history(&mut self, id: i64) {
@@ -204,6 +289,12 @@ impl Queue {
 
     /// The decoder asks what follows play instance `seq`. Unplayable tracks are skipped.
     pub fn next_after(&mut self, seq: u64, playable: &dyn Fn(i64) -> bool) -> Option<(u64, i64)> {
+        let next = self.look_ahead(seq, playable);
+        self.told_end = next.is_none();
+        next
+    }
+
+    fn look_ahead(&mut self, seq: u64, playable: &dyn Fn(i64) -> bool) -> Option<(u64, i64)> {
         // drop look-ahead beyond `seq` (it is being asked again)
         if let Some(pos) = self.prepared.iter().position(|p| p.seq == seq) {
             self.prepared.truncate(pos + 1);
@@ -315,9 +406,19 @@ impl Queue {
         Some(now)
     }
 
-    /// User pressed Previous: restart when more than 3 s in, else go back in history.
-    pub fn previous(&mut self, position_ms: u64) -> Option<Now> {
+    /// User pressed Previous: restart when more than 3 s in, else go back in history. In files opened from Windows: the
+    /// file before this one; the first one restarts.
+    pub fn previous(&mut self, position_ms: u64, playable: &dyn Fn(i64) -> bool) -> Option<Now> {
         let now = self.now?;
+        if let (Some(c), Origin::Context(at)) = (self.context.as_ref().filter(|c| c.opened), now.origin) {
+            let back = (0..at).rev().map(|p| (p, c.ids[c.order[p] as usize])).find(|(_, id)| playable(*id));
+            if let Some((p, id)) = back.filter(|_| position_ms <= 3000) {
+                return self.jump(p, id);
+            }
+            self.invalidate();
+            self.now = Some(Now { seq: self.seq(), ..now });
+            return self.now;
+        }
         if position_ms > 3000 || self.history.is_empty() {
             self.invalidate();
             let again = Now { seq: self.seq(), ..now };
@@ -620,8 +721,82 @@ mod tests {
         let now = q.play_context("L".into(), vec![1, 2], 0).unwrap();
         let (s, _) = q.next_after(now.seq, ALL).unwrap();
         q.advance_to(s);
-        assert_eq!(q.previous(5000).unwrap().track_id, 2); // restart
-        assert_eq!(q.previous(1000).unwrap().track_id, 1); // back
+        assert_eq!(q.previous(5000, ALL).unwrap().track_id, 2); // restart
+        assert_eq!(q.previous(1000, ALL).unwrap().track_id, 1); // back
         assert_eq!(q.up_next.front(), Some(&2));
+    }
+
+    /// T6: the opened file plays alone, then the rest of its folder comes in around it.
+    #[test]
+    fn an_opened_file_gets_its_folder_later() {
+        let open = |q: &mut Queue| {
+            q.play_context("Old".into(), vec![90, 91], 0);
+            q.play_opened("Folder".into(), 3).unwrap()
+        };
+        let mut q = Queue::new();
+        let (now, no) = open(&mut q);
+        assert!(q.next_after(now.seq, ALL).is_none(), "nothing follows yet");
+        let (reload, jump) = q.fill(no, vec![1, 2], vec![4, 5], ALL);
+        assert!(reload, "the decoder was told that nothing follows");
+        assert!(jump.is_none());
+        assert_eq!(q.now.unwrap(), Now { origin: Origin::Context(2), ..now }, "the same play goes on");
+        assert_eq!(q.next_after(now.seq, ALL).unwrap().1, 4);
+        // Previous: the file before, not what played before the folder; then Next comes back
+        assert_eq!(q.previous(1000, ALL).unwrap().track_id, 2);
+        assert_eq!(q.skip(ALL).unwrap().track_id, 3);
+        assert_eq!(q.previous(1000, &|id| id != 2).unwrap().track_id, 1, "one that can't play is passed over");
+        assert_eq!(q.previous(1000, ALL).unwrap().track_id, 1, "the first file restarts");
+        assert!(q.up_next.is_empty());
+
+        // something else was started meanwhile: the list is dropped
+        let mut q = Queue::new();
+        let (_, no) = open(&mut q);
+        q.play_context("New".into(), vec![7, 8], 0);
+        assert_eq!(q.fill(no, vec![1, 2], vec![4], ALL), (false, None));
+        assert_eq!(q.context.as_ref().unwrap().ids, [7, 8]);
+
+        // Next, or a short file's end, before the list is in
+        for ended in [false, true] {
+            let mut q = Queue::new();
+            let (_, no) = open(&mut q);
+            assert!(q.skip(ALL).is_none() && q.wait_for_fill());
+            if ended {
+                q.ended();
+            }
+            assert_eq!(q.fill(no, vec![1, 2], vec![4, 5], &|id| id != 4).1.unwrap().track_id, 5);
+        }
+
+        // shuffle: the opened file first, then all the others once
+        let mut q = Queue::new();
+        q.set_shuffle(true);
+        let (now, no) = open(&mut q);
+        q.fill(no, vec![1, 2], vec![4, 5], ALL);
+        let (mut seq, mut seen) = (now.seq, vec![]);
+        while let Some((s, t)) = q.next_after(seq, ALL) {
+            q.advance_to(s);
+            seen.push(t);
+            seq = s;
+        }
+        seen.sort();
+        assert_eq!(seen, [1, 2, 4, 5]);
+    }
+
+    /// Play after the queue ended starts the same list again from its first track.
+    #[test]
+    fn restart_plays_the_same_list() {
+        let mut q = Queue::new();
+        assert!(!q.can_play() && q.restart(ALL).is_none());
+        q.set_shuffle(true);
+        q.play_context("L".into(), (1..=9).collect(), 4).unwrap();
+        let order = q.context.as_ref().unwrap().order.clone();
+        while q.skip(ALL).is_some() {}
+        q.ended();
+        assert!(q.now.is_none() && q.can_play());
+        assert_eq!(q.restart(ALL).unwrap().track_id, 5);
+        assert_eq!(q.context.as_ref().unwrap().order, order);
+        assert_eq!(q.restart(&|id| id != 5).unwrap().origin, Origin::Context(1), "the first one that can play");
+        // no list, only what played
+        let mut q = Queue { history: vec![3, 4], ..Queue::new() };
+        assert_eq!(q.restart(ALL).unwrap().track_id, 4);
     }
 }

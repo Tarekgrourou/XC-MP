@@ -63,11 +63,20 @@ pub fn open(app: &AppHandle, args: Vec<String>) {
     let app = app.clone();
     std::thread::spawn(move || {
         let Some((paths, start, name)) = plan(&files) else { return };
-        if let Some(st) = app.try_state::<crate::AppState>() {
-            st.player.play_paths(&paths, start, name);
-        }
         let a2 = app.clone();
-        let _ = app.run_on_main_thread(move || crate::desktop::show_window(&a2));
+        let show = move || {
+            let a3 = a2.clone();
+            let _ = a2.run_on_main_thread(move || crate::desktop::show_window(&a3));
+        };
+        let Some(st) = app.try_state::<crate::AppState>() else { return };
+        // the chosen file plays first, the window comes forward, then the rest of the list is read
+        if let Some(no) = st.player.play_opened(&paths, start, &name) {
+            show();
+            st.player.fill_opened(no, &paths, start);
+        } else {
+            st.player.play_paths(&paths, start, name);
+            show();
+        }
     });
 }
 

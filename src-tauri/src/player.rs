@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -40,6 +40,8 @@ pub struct PlayerState {
     /// ReplayGain applied to the playing track in dB (None = no gain).
     pub out_rate: Option<u32>,
     pub gain_db: Option<f32>,
+    /// Play has something to start, also when no track is loaded (the queue ended)
+    pub can_play: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -226,6 +228,8 @@ enum Save {
 struct Shared {
     /// to the saver thread, the player's only writer
     saver: Sender<Save>,
+    /// set right after start
+    engine: OnceLock<Engine>,
     queue: Mutex<Queue>,
     stop_after: Mutex<StopAfter>,
     /// the look-ahead was refused because of `stop_after`: the engine ends after the current track
@@ -267,6 +271,27 @@ fn stops_after(s: &Shared, q: &mut Queue, seq: u64) -> bool {
 }
 
 impl Shared {
+    fn engine(&self) -> &Engine {
+        self.engine.get().expect("engine started")
+    }
+
+    fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
+        let (prev, following) = {
+            let q = self.queue.lock().unwrap();
+            (q.history.last().copied(), q.peek_after(now.seq, &|id| self.resolver.playable(id)))
+        };
+        if let Some(item) = self.resolver.item(now.seq, now.track_id, prev, following) {
+            set_now_row(self, now.track_id);
+            self.engine().play(item, start_ms, paused);
+        }
+    }
+
+    fn queue_changed(&self) {
+        self.queue_dirty.store(true, Ordering::Release);
+        (self.ui)(UiEvent::QueueChanged);
+        (self.ui)(UiEvent::State(state_of(self)));
+    }
+
     /// Library rows plus temporary entries, in the order asked (unknown ids dropped).
     fn rows(&self, ids: &[i64]) -> Vec<Row> {
         if !ids.iter().any(|i| *i < 0) {
@@ -310,7 +335,6 @@ impl Feed for QueueFeed {
 }
 
 pub struct Player {
-    engine: Engine,
     s: Arc<Shared>,
     /// the volume the UI last set (the sleep timer fades from it and puts it back)
     volume: Mutex<(f32, bool)>,
@@ -327,6 +351,7 @@ impl Player {
         let (saver, saves) = channel();
         let s = Arc::new(Shared {
             saver,
+            engine: OnceLock::new(),
             queue: Mutex::new(Queue::new()),
             stop_after: Mutex::new(StopAfter::None),
             stop_fired: Mutex::new(false),
@@ -341,35 +366,23 @@ impl Player {
         });
         let ev_shared = s.clone();
         let engine = Engine::start(sink, Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
-        let p = Player { engine, s, volume: Mutex::new((1.0, false)) };
+        let _ = s.engine.set(engine);
+        let p = Player { s, volume: Mutex::new((1.0, false)) };
         p.restore_session();
         let shared = p.s.clone();
         std::thread::Builder::new().name("xcmp-player-saver".into()).spawn(move || saver_thread(&shared, saves)).expect("spawn saver thread");
         Ok(p)
     }
 
-    fn emit_state(&self) {
-        (self.s.ui)(UiEvent::State(state_of(&self.s)));
-    }
-
     fn changed(&self, reload: bool) {
         if reload {
-            self.engine.reload();
+            self.s.engine().reload();
         }
-        self.s.queue_dirty.store(true, Ordering::Release);
-        (self.s.ui)(UiEvent::QueueChanged);
-        self.emit_state();
+        self.s.queue_changed();
     }
 
     fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
-        let (prev, following) = {
-            let q = self.s.queue.lock().unwrap();
-            (q.history.last().copied(), q.peek_after(now.seq, &|id| self.s.resolver.playable(id)))
-        };
-        if let Some(item) = self.s.resolver.item(now.seq, now.track_id, prev, following) {
-            set_now_row(&self.s, now.track_id);
-            self.engine.play(item, start_ms, paused);
-        }
+        self.s.start_now(now, start_ms, paused);
     }
 
     /// Double-click / Enter / row Play: play a library view from `index` (the view is snapshotted).
@@ -390,10 +403,63 @@ impl Player {
         self.changed(false);
     }
 
-    /// Open with (CR-15): play `paths` in order from `start`, named `name`. Library files play as themselves; any
-    /// other file becomes a temporary entry (tags read here, so call this off the main thread).
+    /// Open with (CR-15): play `paths[start]` now, in a queue named `name`; `fill` brings the others in. Library files play
+    /// as themselves; any other file becomes a temporary entry. None when that file can't play.
+    pub fn play_opened(&self, paths: &[PathBuf], start: usize, name: &str) -> Option<u64> {
+        self.s.resolver.failed.lock().unwrap().clear();
+        let id = self.id_of(paths.get(start)?);
+        if !self.s.resolver.playable(id) {
+            return None;
+        }
+        let (now, no) = self.s.queue.lock().unwrap().play_opened(name.to_string(), id)?;
+        self.start_now(now, 0, false);
+        self.changed(false);
+        Some(no)
+    }
+
+    /// The other files of an opened list, in order around the one that plays. Reading their tags takes a while: call it off
+    /// the main thread. Dropped when the user starts something else meanwhile.
+    pub fn fill_opened(&self, no: u64, paths: &[PathBuf], start: usize) {
+        let mut ids = Vec::with_capacity(paths.len());
+        for (i, p) in paths.iter().enumerate() {
+            if !self.s.queue.lock().unwrap().is_context(no) {
+                return self.drop_temp(&ids);
+            }
+            if i != start {
+                ids.push(self.id_of(p));
+            }
+        }
+        let after = ids.split_off(start.min(ids.len()));
+        let all = [&ids[..], &after[..]].concat();
+        let (reload, now) = {
+            let mut q = self.s.queue.lock().unwrap();
+            if !q.is_context(no) {
+                drop(q);
+                return self.drop_temp(&all);
+            }
+            q.fill(no, ids, after, &|id| self.s.resolver.playable(id))
+        };
+        match now {
+            Some(now) => {
+                self.start_now(now, 0, false);
+                self.changed(false);
+            }
+            None => self.changed(reload),
+        }
+    }
+
+    fn drop_temp(&self, ids: &[i64]) {
+        let mut t = self.s.resolver.temp.lock().unwrap();
+        ids.iter().filter(|i| **i < 0).for_each(|i| drop(t.remove(i)));
+    }
+
+    fn id_of(&self, path: &Path) -> i64 {
+        self.s.resolver.id_by_path(path).unwrap_or_else(|| self.temp_entry(path))
+    }
+
+    /// Opened files, the list read in full first (the chosen file can't play: the next one that can).
     pub fn play_paths(&self, paths: &[PathBuf], start: usize, name: String) {
-        let ids: Vec<i64> = paths.iter().map(|p| self.s.resolver.id_by_path(p).unwrap_or_else(|| self.temp_entry(p))).collect();
+        let ids: Vec<i64> = paths.iter().map(|p| self.id_of(p)).collect();
         self.play_ids(ids, start, name);
     }
 
@@ -465,20 +531,22 @@ impl Player {
     }
 
     pub fn toggle(&self) {
-        self.engine.toggle();
+        self.s.engine().toggle();
     }
     pub fn set_paused(&self, p: bool) {
-        self.engine.set_paused(p);
+        self.s.engine().set_paused(p);
     }
     pub fn seek(&self, ms: u64) {
-        self.engine.seek(ms);
+        self.s.engine().seek(ms);
     }
     pub fn next(&self) {
         let playing = self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing);
         let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
         match now {
             Some(n) => self.start_now(n, 0, !playing),
-            None => self.engine.stop(),
+            // the rest of an opened folder is still being read: Next follows when it is there
+            None if self.s.queue.lock().unwrap().wait_for_fill() => return,
+            None => self.s.engine().stop(),
         }
         self.changed(false);
     }
@@ -498,7 +566,7 @@ impl Player {
         let st = self.s.last_status.lock().unwrap().clone();
         let pos = st.as_ref().map_or(0, |s| s.position_ms);
         let playing = st.as_ref().is_some_and(|s| s.state == State::Playing);
-        let now = self.s.queue.lock().unwrap().previous(pos);
+        let now = self.s.queue.lock().unwrap().previous(pos, &|id| self.s.resolver.playable(id));
         if let Some(n) = now {
             self.start_now(n, 0, !playing);
         }
@@ -506,12 +574,12 @@ impl Player {
     }
     pub fn set_volume(&self, volume: f32, muted: bool) {
         *self.volume.lock().unwrap() = (volume, muted);
-        self.engine.set_volume(volume, muted);
+        self.s.engine().set_volume(volume, muted);
     }
     /// Sleep timer fade: scales the output without changing the volume the UI set.
     pub fn fade(&self, factor: f32) {
         let (v, m) = *self.volume.lock().unwrap();
-        self.engine.set_volume(v * factor.clamp(0.0, 1.0), m);
+        self.s.engine().set_volume(v * factor.clamp(0.0, 1.0), m);
     }
     pub fn is_playing(&self) -> bool {
         self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing)
@@ -528,7 +596,7 @@ impl Player {
     pub fn set_stop_after(&self, m: StopAfter) {
         *self.s.stop_after.lock().unwrap() = m;
         *self.s.stop_fired.lock().unwrap() = false;
-        self.engine.reload();
+        self.s.engine().reload();
     }
     pub fn stop_after(&self) -> StopAfter {
         *self.s.stop_after.lock().unwrap()
@@ -550,7 +618,7 @@ impl Player {
             Some(n) => self.start_now(n, 0, true),
             None => {
                 self.s.queue.lock().unwrap().ended();
-                self.engine.stop();
+                self.s.engine().stop();
             }
         }
         self.changed(false);
@@ -608,7 +676,7 @@ impl Player {
         self.changed(false);
     }
     pub fn set_output(&self, id: Option<String>) {
-        self.engine.set_output(id);
+        self.s.engine().set_output(id);
     }
     pub fn outputs(&self) -> Vec<DeviceInfo> {
         output::list_devices()
@@ -617,7 +685,7 @@ impl Player {
         *self.s.resolver.rg.lock().unwrap() = mode;
     }
     pub fn simulate_device_loss(&self) {
-        self.engine.simulate_device_loss();
+        self.s.engine().simulate_device_loss();
     }
 
     pub fn state(&self) -> PlayerState {
@@ -682,6 +750,7 @@ impl Drop for Player {
     fn drop(&mut self) {
         self.save_session();
         let _ = self.s.saver.send(Save::Quit);
+        self.s.engine().shutdown();
     }
 }
 
@@ -697,6 +766,7 @@ fn state_of(s: &Shared) -> PlayerState {
     let st = s.last_status.lock().unwrap().clone();
     let q = s.queue.lock().unwrap();
     PlayerState {
+        can_play: q.can_play(),
         state: st.as_ref().map_or(State::Stopped, |x| x.state),
         track: if q.now.is_some() { s.now_row.lock().unwrap().clone() } else { None },
         position_ms: st.as_ref().map_or(0, |x| x.position_ms),
@@ -822,7 +892,11 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
                 }
                 (s.ui)(UiEvent::StopReached { resume_next: false });
             }
-            s.queue.lock().unwrap().ended();
+            {
+                let mut q = s.queue.lock().unwrap();
+                q.wait_for_fill();
+                q.ended();
+            }
             s.queue_dirty.store(true, Ordering::Release);
             (s.ui)(UiEvent::QueueChanged);
             (s.ui)(UiEvent::State(state_of(s)));
@@ -830,7 +904,16 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
         Event::PlayCounted { track_id } if track_id >= 0 => {
             let _ = s.saver.send(Save::Play(track_id, db::now_ms()));
         }
-        Event::PlayCounted { .. } | Event::NothingLoaded => {}
+        Event::PlayCounted { .. } => {}
+        // Play after the queue ended (or after Next on its last track): the same list again
+        Event::NothingLoaded => {
+            s.resolver.failed.lock().unwrap().clear();
+            let now = s.queue.lock().unwrap().restart(&|id| s.resolver.playable(id));
+            if let Some(now) = now {
+                s.start_now(now, 0, false);
+                s.queue_changed();
+            }
+        }
         Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
         Event::OutputRestored { device } => (s.ui)(UiEvent::OutputRestored(device)),
     }
@@ -930,10 +1013,10 @@ mod tests {
             wav(&d.join("2.wav"), 8000, 1, 3000, 500);
             p.play_ids(vec![1, 2, 3], 0, "L".into());
             if repeat != Repeat::One {
-                assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.engine.status());
+                assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.s.engine().status());
             }
             p.play_ids(vec![1, 2, 3], 1, "L".into());
-            assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.engine.status());
+            assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.s.engine().status());
             drop(p);
             let _ = std::fs::remove_dir_all(&d);
         }
@@ -1017,6 +1100,57 @@ mod tests {
         assert_eq!(c.query_row("SELECT COUNT(*) FROM play_events", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
         assert_eq!(*log.lock().unwrap(), ["played 1"]);
         drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// T6: the opened file plays before the rest of its folder is read; Previous works once the list is in.
+    #[test]
+    fn open_with_plays_first_and_reads_later() {
+        let d = dir("open");
+        let lib = library(&d, 1, 100);
+        let paths: Vec<PathBuf> = ["a", "b", "c", "d"].iter().map(|n| d.join(format!("{n}.wav"))).collect();
+        paths.iter().for_each(|p| wav(p, 8000, 1, 60_000, 500));
+        let (p, _) = player(&lib);
+        let title = |p: &Player| p.state().track.map(|t| t.title).unwrap_or_default();
+        let no = p.play_opened(&paths, 2, "Folder").unwrap();
+        assert!(until(3000, || title(&p) == "c" && p.is_playing()));
+        assert_eq!(p.s.resolver.temp.lock().unwrap().len(), 1, "only its own tags are read");
+        let seq = p.s.queue.lock().unwrap().now.unwrap().seq;
+        p.fill_opened(no, &paths, 2);
+        assert_eq!(p.queue_view().context_upcoming.iter().map(|r| r.title.clone()).collect::<Vec<_>>(), ["d"]);
+        assert_eq!(p.s.queue.lock().unwrap().now.unwrap().seq, seq, "the file plays on");
+        p.previous();
+        assert!(until(3000, || title(&p) == "b" && p.is_playing()));
+
+        // another file is opened while the first folder is read
+        let no = p.play_opened(&paths, 0, "Folder").unwrap();
+        p.play_ids(vec![1], 0, "Other".into());
+        let before = p.s.resolver.temp.lock().unwrap().len();
+        p.fill_opened(no, &paths, 0);
+        assert_eq!((p.queue_view().context_name.as_deref(), p.s.resolver.temp.lock().unwrap().len()), (Some("Other"), before));
+        drop(p);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Play after the queue ended, and after Next on the last track: the list starts again.
+    #[test]
+    fn play_after_the_end_starts_again() {
+        let d = dir("again");
+        let lib = library(&d, 2, 300);
+        let (p, _) = player(&lib);
+        assert!(!p.state().can_play);
+        p.toggle(); // nothing to play: nothing happens
+        p.play_ids(vec![1, 2], 1, "L".into());
+        assert!(until(5000, || now(&p) == 0));
+        assert!(stopped(&p) && p.state().can_play && p.state().track.is_none());
+        p.toggle();
+        assert!(until(3000, || now(&p) == 1));
+        p.play_ids(vec![1, 2], 1, "L".into());
+        p.next();
+        assert!(stopped(&p));
+        p.toggle();
+        assert!(until(3000, || now(&p) == 1));
+        drop(p);
         let _ = std::fs::remove_dir_all(&d);
     }
 }
