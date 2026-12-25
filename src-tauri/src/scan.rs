@@ -328,7 +328,7 @@ pub fn scan_source(
 
     // ---- A9: a new file that is a track of a renamed / moved source re-uses that track's id ----
     if todo.iter().any(|t| t.3.is_none()) {
-        let orphans = crate::repair::orphans_by_size(c, Some(source_id))?;
+        let orphans = crate::repair::orphans_by_size(c, Some(source_id), true)?;
         let mut used: HashSet<i64> = HashSet::new();
         for t in todo.iter_mut().filter(|t| t.3.is_none()) {
             if let Some(o) = crate::repair::match_orphan(&orphans, &t.0.to_string_lossy(), t.2) {
@@ -768,21 +768,16 @@ pub fn missing(c: &Connection, limit: usize) -> rusqlite::Result<Vec<(i64, Strin
 /// Returns the source id to rescan, or an error message for the user.
 pub fn relink(c: &mut Connection, id: i64, new_path: &str) -> Result<i64, String> {
     let sources = sources(c).map_err(|e| e.to_string())?;
-    let lower = new_path.to_lowercase();
     let src = sources
         .iter()
-        .filter(|s| lower.starts_with(&s.path.to_lowercase()))
+        .filter(|s| crate::repair::is_within(new_path, &s.path))
         .max_by_key(|s| s.path.len())
         .ok_or("outside-sources")?;
+    let _gate = crate::remove::gate_for_change(); // a running scan holds ids this may take away
     let tx = c.transaction().map_err(|e| e.to_string())?;
     let dup: Option<i64> = tx.query_row("SELECT id FROM tracks WHERE path = ?1 AND id <> ?2", params![new_path, id], |r| r.get(0)).optional().map_err(|e| e.to_string())?;
     if let Some(d) = dup {
-        tx.execute("INSERT OR IGNORE INTO favorites(track_id, added_at) SELECT ?1, added_at FROM favorites WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
-        tx.execute("UPDATE play_events SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
-        tx.execute("UPDATE playlist_items SET track_id = ?1 WHERE track_id = ?2", params![id, d]).map_err(|e| e.to_string())?;
-        for sql in ["DELETE FROM favorites WHERE track_id = ?1", "DELETE FROM track_artists WHERE track_id = ?1", "DELETE FROM tracks_fts WHERE rowid = ?1", "DELETE FROM tracks WHERE id = ?1"] {
-            tx.execute(sql, params![d]).map_err(|e| e.to_string())?;
-        }
+        crate::repair::merge_track(&tx, id, d).map_err(|e| e.to_string())?;
     }
     // mtime 0 forces the next scan to re-read this file's tags
     tx.execute("UPDATE tracks SET path = ?2, source_id = ?3, mtime = 0, missing = 0 WHERE id = ?1", params![id, new_path, src.id]).map_err(|e| e.to_string())?;
@@ -954,6 +949,29 @@ mod tests {
         let st = st.unwrap();
         assert_eq!(st.unreadable_dirs, 1, "{st:?}");
         assert_eq!(state(&l), (vec![(Some("Tide".into()), 0), (Some("Reef".into()), 1)], "ok".into()));
+        let _ = std::fs::remove_dir_all(&l.dir);
+    }
+
+    /// M2: Locate on a file in "Music2" is outside the source "Music"; one the library has already is merged whole.
+    #[test]
+    fn locating_a_file_merges_everything() {
+        let mut l = small("relink");
+        let id = |c: &Connection, title: &str| -> i64 { c.query_row("SELECT id FROM tracks WHERE title = ?1", [title], |r| r.get(0)).unwrap() };
+        let (old, dup) = (id(&l.c, "Tide"), id(&l.c, "Reef"));
+        let next_door = format!("{}2\\x.wav", l.root.to_string_lossy());
+        assert_eq!(relink(&mut l.c, old, &next_door).unwrap_err(), "outside-sources");
+        l.c.execute_batch(&format!(
+            "UPDATE tracks SET rating = 4, rated_at = 77 WHERE id = {dup}; INSERT INTO favorites VALUES ({dup}, 5);
+             INSERT INTO genres(id, name, fold) VALUES (1, 'Rock', 'rock'); INSERT INTO track_genres VALUES ({dup}, 1, 0);"
+        ))
+        .unwrap();
+        let before = *crate::remove::gate();
+        relink(&mut l.c, old, &l.root.join("B").join("02.wav").to_string_lossy()).unwrap();
+        assert!(*crate::remove::gate() > before, "a running scan is told");
+        let row: (i64, i64, i64, String) = l.c.query_row("SELECT id, rating, rated_at, title FROM tracks", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap();
+        assert_eq!(row, (old, 4, 77, "Reef".into()));
+        assert_eq!(l.c.query_row("SELECT track_id FROM favorites", [], |r| r.get::<_, i64>(0)).unwrap(), old);
+        assert_eq!(l.c.query_row("SELECT group_concat(track_id) FROM track_genres", [], |r| r.get::<_, String>(0)).unwrap(), old.to_string());
         let _ = std::fs::remove_dir_all(&l.dir);
     }
 

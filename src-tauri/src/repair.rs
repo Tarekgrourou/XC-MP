@@ -160,13 +160,14 @@ pub struct Orphan {
 }
 
 /// Orphans keyed by size: candidates for re-linking a file found elsewhere. `except_source` is left out.
-pub fn orphans_by_size(c: &Connection, except_source: Option<i64>) -> rusqlite::Result<HashMap<i64, Vec<Orphan>>> {
+/// `offline`: also tracks of a source whose drive is gone (it may come back with its files).
+pub fn orphans_by_size(c: &Connection, except_source: Option<i64>, offline: bool) -> rusqlite::Result<HashMap<i64, Vec<Orphan>>> {
     let mut q = c.prepare(
         "SELECT t.id, t.path, s.path, t.size, t.duration_ms FROM tracks t JOIN sources s ON s.id = t.source_id
-         WHERE (t.missing = 1 OR s.status IN ('offline', 'not_found')) AND s.id IS NOT ?1",
+         WHERE (t.missing = 1 OR s.status IN ('offline', 'not_found')) AND s.id IS NOT ?1 AND (?2 OR s.status <> 'offline')",
     )?;
     let mut out: HashMap<i64, Vec<Orphan>> = HashMap::new();
-    for r in q.query_map(params![except_source], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?, r.get::<_, Option<i64>>(4)?)))? {
+    for r in q.query_map(params![except_source, offline], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?, r.get::<_, Option<i64>>(4)?)))? {
         let (id, path, root, size, duration_ms) = r?;
         let (p, root) = (norm(&path), norm(&root));
         let rel = if p.starts_with(&root) { p[root.len()..].to_string() } else { format!("\\{}", p.rsplit('\\').next().unwrap_or(&p)) };
@@ -197,7 +198,10 @@ pub fn merge_track(c: &Connection, keep: i64, drop: i64) -> rusqlite::Result<()>
     c.execute("DELETE FROM track_genres WHERE track_id = ?1", params![keep])?;
     c.execute("UPDATE track_genres SET track_id = ?1 WHERE track_id = ?2", params![keep, drop])?;
     // a rating survives the merge (the higher one when both have one)
-    c.execute("UPDATE tracks SET rating = max(rating, (SELECT rating FROM tracks WHERE id = ?2)) WHERE id = ?1", params![keep, drop])?;
+    c.execute(
+        "UPDATE tracks SET rating = d.rating, rated_at = d.rated_at FROM (SELECT rating, rated_at FROM tracks WHERE id = ?2) d WHERE tracks.id = ?1 AND d.rating > tracks.rating",
+        params![keep, drop],
+    )?;
     c.execute("DELETE FROM tracks_fts WHERE rowid IN (?1, ?2)", params![keep, drop])?;
     let row: Option<Vec<rusqlite::types::Value>> = c
         .query_row(
@@ -258,9 +262,10 @@ pub fn cleanup(c: &Connection) -> rusqlite::Result<()> {
 }
 
 /// Existing duplicates: (old orphan id, new available id) for the same file (same size and duration, and the old
-/// path relative to its source root ends the new path).
+/// path relative to its source root ends the new path). Never from an offline source: with the drive back, its
+/// tracks are a second copy, not the old place of this one.
 pub fn duplicate_pairs(c: &Connection) -> rusqlite::Result<Vec<(i64, i64)>> {
-    let mut orphans = orphans_by_size(c, None)?;
+    let mut orphans = orphans_by_size(c, None, false)?;
     if orphans.is_empty() {
         return Ok(vec![]);
     }
@@ -383,11 +388,28 @@ mod tests {
         assert!(!is_within(r"E:\v3", r"E:\v31"));
     }
 
+    /// M2: an unplugged drive comes back with its files: its tracks are not duplicates of a copy elsewhere.
+    #[test]
+    fn an_offline_source_is_never_merged() {
+        let (c, db) = lib();
+        let off = src(&c, r"F:\Music", "offline");
+        let on = src(&c, r"E:\Copy", "ok");
+        let gone = track(&c, off, r"F:\Music\A\02.flac", 200, 2000);
+        c.execute("UPDATE tracks SET missing = 1 WHERE id = ?1", [gone]).unwrap();
+        track(&c, off, r"F:\Music\A\01.flac", 100, 1000);
+        track(&c, on, r"E:\Copy\A\01.flac", 100, 1000);
+        track(&c, on, r"E:\Copy\A\02.flac", 200, 2000);
+        drop(c);
+        assert_eq!(boot_repair(&db).unwrap().merged_tracks, 0);
+        let c = crate::db::open(&db).unwrap();
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM tracks", [], |r| r.get::<_, i64>(0)).unwrap(), 4);
+    }
+
     #[test]
     fn renamed_source_duplicates_merge_into_old_ids() {
         let (c, db) = lib();
         // the old source was the album folder itself; the new one is its renamed parent
-        let old = src(&c, r"E:\v3\A Hundred Days Off (2002)", "offline");
+        let old = src(&c, r"E:\v3\A Hundred Days Off (2002)", "not_found");
         let new = src(&c, r"E:\v31", "ok");
         let a = track(&c, old, r"E:\v3\A Hundred Days Off (2002)\01.flac", 100, 1000);
         let b = track(&c, old, r"E:\v3\A Hundred Days Off (2002)\02.flac", 200, 2000);
@@ -418,7 +440,7 @@ mod tests {
         let (c, db) = lib();
         let parent = src(&c, r"F:\Music", "ok");
         let child = src(&c, r"F:\Music\Album", "scanning"); // stuck child (A1)
-        let gone = src(&c, r"F:\Old\Album", "offline");
+        let gone = src(&c, r"F:\Old\Album", "not_found");
         let t = track(&c, parent, r"F:\Music\Album\01.flac", 100, 1000);
         let o = track(&c, gone, r"F:\Old\Album\01.flac", 100, 1000);
         drop(c);
