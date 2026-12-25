@@ -1111,6 +1111,11 @@ fn queue_view(st: State<AppState>) -> player::QueueView {
 fn queue_add(st: State<AppState>, ids: Vec<i64>, next: bool) {
     st.player.add(&ids, next);
 }
+/// Play the context track at place `at` of the play order ("Then from" row); false when another track is there now.
+#[tauri::command(rename_all = "camelCase")]
+fn queue_jump(st: State<AppState>, at: usize, track_id: i64) -> bool {
+    st.player.jump(at, track_id)
+}
 #[tauri::command]
 fn queue_remove(st: State<AppState>, index: usize) {
     st.player.remove_up_next(index);
@@ -1436,7 +1441,7 @@ pub fn run() {
             prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_thumb, taskbar::taskbar_theme,
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
-            queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
+            queue_view, queue_jump, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,

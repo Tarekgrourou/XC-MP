@@ -34,7 +34,11 @@ export interface QueueView {
   upNext: TrackRow[];
   contextName: string | null;
   contextUpcoming: TrackRow[];
+  /** place of the first of them in the play order (for `jump`) */
+  contextStart: number;
   contextRemaining: number;
+  /** length of everything still to come; tracks of unknown length are left out */
+  remainingMs: number;
   history: TrackRow[];
   shuffle: boolean;
   repeat: RepeatMode;
@@ -179,6 +183,8 @@ export const player = {
   outputs: () => invoke<OutputDevice[]>("player_outputs"),
   setOutput: (id: string | null) => invoke("player_set_output", { id }),
   add: (ids: number[], next: boolean) => invoke("queue_add", { ids, next }),
+  /** Play the context track at `at` in the play order now; false when another track is there by now. */
+  jump: (at: number, trackId: number) => invoke<boolean>("queue_jump", { at, trackId }),
   removeUpNext: (index: number) => invoke("queue_remove", { index }),
   /** Up next: the entry at `from` goes before the one now at `to` (5D, Alt ↑ / Alt ↓). */
   moveUpNext: (from: number, to: number) => invoke("queue_move", { from, to }),

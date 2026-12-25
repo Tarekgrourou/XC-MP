@@ -48,7 +48,11 @@ pub struct QueueView {
     pub up_next: Vec<Row>,
     pub context_name: Option<String>,
     pub context_upcoming: Vec<Row>,
+    /// place of the first of them in the play order (`jump` takes this + the row number)
+    pub context_start: usize,
     pub context_remaining: usize,
+    /// length of everything still to come, Up next and the whole context (tracks of unknown length left out)
+    pub remaining_ms: u64,
     pub history: Vec<Row>,
     pub shuffle: bool,
     pub repeat: Repeat,
@@ -456,6 +460,18 @@ impl Player {
         }
         self.changed(false);
     }
+    /// "Then from" row: play the context track at place `at` now. False when another track is there or it can't play.
+    pub fn jump(&self, at: usize, track_id: i64) -> bool {
+        self.s.resolver.failed.lock().unwrap().clear();
+        if !self.s.resolver.playable(track_id) {
+            return false;
+        }
+        let now = self.s.queue.lock().unwrap().jump(at, track_id);
+        let Some(now) = now else { return false };
+        self.start_now(now, 0, false);
+        self.changed(false);
+        true
+    }
     pub fn previous(&self) {
         let st = self.s.last_status.lock().unwrap().clone();
         let pos = st.as_ref().map_or(0, |s| s.position_ms);
@@ -591,13 +607,20 @@ impl Player {
         let rows = |ids: &[i64]| self.s.rows(ids);
         let (upcoming, remaining) = q.upcoming_context(100);
         let history: Vec<i64> = q.history.iter().rev().take(50).copied().collect();
+        let coming = q.upcoming();
+        let temp: u64 = {
+            let t = self.s.resolver.temp.lock().unwrap();
+            coming.iter().filter(|i| **i < 0).filter_map(|i| t.get(i)).map(|r| (r.duration_sec * 1000.0) as u64).sum()
+        };
         QueueView {
             // a track removed from the library while it plays is known only from the row loaded when it started
             now: q.now.and_then(|n| rows(&[n.track_id]).into_iter().next().or_else(|| self.s.now_row.lock().unwrap().clone().filter(|r| r.id == n.track_id))),
             up_next: rows(&q.up_next.iter().copied().collect::<Vec<_>>()),
             context_name: q.context.as_ref().map(|c| c.name.clone()),
             context_upcoming: rows(&upcoming),
+            context_start: q.context.as_ref().map_or(0, |c| c.cur + 1),
             context_remaining: remaining,
+            remaining_ms: temp + self.s.lib.total_ms(&coming),
             history: rows(&history),
             shuffle: q.shuffle,
             repeat: q.repeat,
@@ -822,5 +845,31 @@ mod tests {
             drop(p);
             let _ = std::fs::remove_dir_all(&d);
         }
+    }
+
+    /// M4: the footer's time covers the whole rest of the queue, not the 100 rows shown. T4: a row's place jumps to it.
+    #[test]
+    fn queue_view_counts_every_track_to_come() {
+        let d = dir("minutes");
+        let lib = library(&d, 250, 100);
+        let c = db::open(&d.join("library.db")).unwrap();
+        c.execute_batch("UPDATE tracks SET duration_ms = 60000; UPDATE tracks SET duration_ms = NULL WHERE id IN (240, 241)").unwrap();
+        let (p, _) = player(&lib);
+        p.s.queue.lock().unwrap().play_context("L".into(), (1..=250).collect(), 0);
+        p.s.queue.lock().unwrap().add(&[5, 5], false);
+        assert_eq!(p.queue_view().remaining_ms, 249 * 100 + 200, "from the index in memory");
+        lib.rebuild().unwrap();
+        let v = p.queue_view();
+        assert_eq!((v.remaining_ms, v.context_upcoming.len(), v.context_remaining), ((247 + 2) * 60_000, 100, 249));
+        assert_eq!(p.s.lib.total_ms(&[240, 5, 5, 999]), 120_000);
+        let unread = Library::open(&d.join("library.db")).unwrap(); // no index yet
+        assert_eq!(unread.total_ms(&[240, 5, 5, 999]), 120_000);
+
+        assert!(p.jump(v.context_start + 49, v.context_upcoming[49].id));
+        assert!(playing(&p, 51));
+        assert!(!p.jump(3, 51), "another track is there");
+        assert_eq!(p.queue_view().context_upcoming[0].id, 52);
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

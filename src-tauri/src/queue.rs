@@ -298,6 +298,23 @@ impl Queue {
         self.now
     }
 
+    /// Play the context track at place `at` of the play order now ("Then from" row). Refused when another track is there
+    /// (the queue changed since the row was drawn). Up next stays, and the context goes on from the new place.
+    pub fn jump(&mut self, at: usize, track_id: i64) -> Option<Now> {
+        let c = self.context.as_mut()?;
+        if c.order.get(at).and_then(|i| c.ids.get(*i as usize)) != Some(&track_id) {
+            return None;
+        }
+        c.cur = at;
+        if let Some(n) = self.now {
+            self.push_history(n.track_id);
+        }
+        self.invalidate();
+        let now = Now { seq: self.seq(), track_id, origin: Origin::Context(at) };
+        self.now = Some(now);
+        Some(now)
+    }
+
     /// User pressed Previous: restart when more than 3 s in, else go back in history.
     pub fn previous(&mut self, position_ms: u64) -> Option<Now> {
         let now = self.now?;
@@ -400,6 +417,11 @@ impl Queue {
         let start = c.cur + 1;
         let total = c.order.len().saturating_sub(start);
         (c.order.iter().skip(start).take(limit).map(|i| c.ids[*i as usize]).collect(), total)
+    }
+
+    /// Every track still to come: Up next, then the rest of the context.
+    pub fn upcoming(&self) -> Vec<i64> {
+        self.up_next.iter().copied().chain(self.upcoming_context(usize::MAX).0).collect()
     }
 
     /// The queue ran out: nothing is playing any more (history keeps the last track).
@@ -562,6 +584,34 @@ mod tests {
         // the old generator was stuck at 0 here: every swap took the first entry (2, 3, 4 … in order)
         let in_a_row = a.windows(2).filter(|w| w[1] == w[0] + 1).count();
         assert!(in_a_row < 15, "{in_a_row} of 39 neighbours still in order");
+    }
+
+    /// T4: jump to a "Then from" row.
+    #[test]
+    fn jump_goes_on_from_the_new_place() {
+        for shuffle in [false, true] {
+            let mut q = Queue::new();
+            q.set_shuffle(shuffle);
+            let now = q.play_context("L".into(), vec![1, 2, 3, 2, 5, 6], 0).unwrap(); // 2 is there twice
+            q.add(&[9], false);
+            q.next_after(now.seq, ALL);
+            let c = q.context.as_ref().unwrap();
+            let order: Vec<i64> = c.order.iter().map(|i| c.ids[*i as usize]).collect();
+            let other = order[2];
+            assert!(q.jump(3, if order[3] == other { 77 } else { other }).is_none(), "another track is there");
+            assert!(q.jump(6, 1).is_none(), "past the end");
+            assert_eq!(q.now.unwrap().seq, now.seq, "a refused jump changes nothing");
+            let n = q.jump(3, order[3]).unwrap();
+            assert_eq!((n.track_id, q.history.clone()), (order[3], vec![1]));
+            assert_eq!(q.up_next, [9]);
+            let (mut seq, mut seen) = (n.seq, vec![]);
+            while let Some((s, t)) = q.next_after(seq, ALL) {
+                q.advance_to(s);
+                seen.push(t);
+                seq = s;
+            }
+            assert_eq!(seen, [&[9], &order[4..]].concat(), "Up next, then the rest in the same order");
+        }
     }
 
     #[test]
