@@ -1,7 +1,7 @@
 // A TrackList over rows the page already holds (Album, Artist top tracks, Favorites Top rated): plays the list in its
 // order, the shared row menu (one row or the selection), Properties, and optionally drags the rows out as tracks
 // (to a playlist in the sidebar).
-import { useState, type ReactNode, type RefObject } from "react";
+import { useMemo, useState, type ReactNode, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import type { GenreRef } from "../../library/browse";
 import { player } from "../../library/player";
@@ -27,14 +27,17 @@ const BLOCK = 200;
 /** Rows for `ids`, loaded 200 at a time around the visible range; a new `ids` array starts over. */
 export function useIdRows(ids: number[]): IdRows {
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
+  /** the list `blocks` belongs to: rows of the list before never show under the new ids */
+  const of = useRef(ids);
   const pending = useRef(new Set<number>());
   const [version, setVersion] = useState(0);
   useEffect(() => {
     blocks.current = new Map();
+    of.current = ids;
     pending.current = new Set();
     setVersion((v) => v + 1);
   }, [ids]);
-  const getRow = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
+  const getRow = (i: number) => (of.current === ids ? blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK] : undefined);
   const onRange = (first: number, last: number) => {
     for (let b = Math.floor(Math.max(0, first - BLOCK / 4) / BLOCK); b <= Math.floor(Math.min(ids.length - 1, last + BLOCK / 2) / BLOCK); b++) {
       if (blocks.current.has(b) || pending.current.has(b)) continue;
@@ -83,15 +86,11 @@ export function SimpleTrackList(p: {
   const [props, setProps] = useState<number | null>(null);
   const list = p.tracks ?? [];
   const rowAt = (k: number) => (p.source ? p.source.getRow(k) : list[k]);
-  const count = p.source ? p.source.ids.length : list.length;
+  const keys = useMemo(() => p.source?.ids ?? (p.tracks ?? []).map((x) => x.id), [p.source?.ids, p.tracks]);
   const playAt = (i: number) => {
     const r = rowAt(i);
     if (!player.available || !r || r.missing || r.unsupported || r.offline) return;
-    void player.playIds(
-      p.source ? p.source.ids : list.map((x) => x.id),
-      i,
-      p.context,
-    );
+    void player.playIds(keys, i, p.context);
   };
   return (
     <>
@@ -100,13 +99,13 @@ export function SimpleTrackList(p: {
         label={p.label}
         pattern={p.pattern}
         cols={p.cols}
-        count={count}
+        keys={keys}
         getRow={rowAt}
         version={p.source ? p.source.version : list}
         scrollRef={p.scrollRef}
         onRange={p.source?.onRange}
         onPlay={playAt}
-        onMenu={(at, ts, _i, opener) => {
+        onMenu={(at, _ids, _i, opener, ts) => {
           const rows = ts.map(rowAt).filter((r): r is TrackRow => !!r);
           if (!rows.length) return;
           void (rows.length === 1 ? trackGenres(rows[0].id) : Promise.resolve([] as GenreRef[])).then((genres) => setCtx({ at, rows, opener, genres }));
@@ -124,10 +123,9 @@ export function SimpleTrackList(p: {
         playsOf={p.playsOf}
         onDragStart={
           p.dragOut
-            ? (e, ts) => {
+            ? (e, ids, i) => {
                 if (!actions.available) return;
-                const ids = ts.map((k) => rowAt(k)?.id).filter((x): x is number => x !== undefined);
-                beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (rowAt(ts[0])?.title ?? ""), ids: () => ids }));
+                beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (rowAt(i)?.title ?? ""), ids: () => ids }));
               }
             : undefined
         }

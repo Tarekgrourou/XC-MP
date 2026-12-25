@@ -58,6 +58,8 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const [filter, setFilter] = useState(entry.filter ?? "");
   const [sort, setSort] = useState<Sort>(null);
   const [view, setView] = useState<LovedView | null>(null);
+  /** every track of the view, in order */
+  const [ids, setIds] = useState<number[]>([]);
   const [counts, setCounts] = useState<ChipCounts | null>(null);
   const [ver, bump] = useState(0);
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
@@ -69,8 +71,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const showMenu = useMenu();
   const pickChip = (c: LovedChip) => {
     setChip(c);
-    api.current?.setSelection(new Set());
-    api.current?.setFocus(-1);
+    api.current?.clear();
     scrollRef.current?.scrollTo({ top: 0 });
   };
   const restored = useRef(false);
@@ -93,7 +94,8 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
       () =>
         void client.ready
           .then(() => favorites.loved(chip, sort, q, 0, BLOCK, withDates))
-          .then((v) => {
+          .then(async (v) => ({ v, all: v.count ? await favorites.ids(v.viewId, 0, v.count) : [] }))
+          .then(({ v, all }) => {
             if (!live) return;
             blocks.current = new Map([[0, v.rows]]);
             pending.current.clear();
@@ -102,6 +104,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
               setDates(new Map(v.dates.map(([id, at, loved]) => [id, [at, loved]])));
             }
             setView(v);
+            setIds(all);
             setCounts(v.counts);
             bump((x) => x + 1);
           }),
@@ -154,11 +157,10 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   }, []);
 
   // ---------- actions ----------
-  const allIds = () => (view && count ? favorites.ids(view.viewId, 0, count) : Promise.resolve([] as number[]));
   const playAt = (i: number) => {
     const r = getRow(i);
     if (!r || r.missing || r.unsupported || r.offline || !player.available) return;
-    void allIds().then((ids) => ids.length && player.playIds(ids, i, t("fv.title")));
+    void player.playIds(ids, i, t("fv.title"));
   };
   /** Sets a rating; clearing one that takes rows out of the list shows Undo (10 s, like playlist delete). */
   const rate = async (rows: TrackRow[], n: number) => {
@@ -179,7 +181,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
 
   const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
-  const openCtx = (at: MenuAnchor, ts: number[], _i: number, opener: HTMLElement | null) => {
+  const openCtx = (at: MenuAnchor, _ids: number[], _i: number, opener: HTMLElement | null, ts: number[]) => {
     const rows = ts.map(getRow).filter((r): r is TrackRow => !!r);
     if (rows.length) setCtx({ at, rows, opener });
   };
@@ -251,7 +253,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
           pattern="artwork"
           header
           cols={["album", "added", "rating", "fav", "plays", "time"]}
-          count={count}
+          keys={ids}
           getRow={getRow}
           version={`${view?.viewId}·${ver}·${dates.size}`}
           scrollRef={scrollRef}
@@ -264,10 +266,9 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
             return d ? t(d[1] ? "fv.cell.loved" : "fv.cell.rated", { when: shortDay(d[0]) }) : "";
           }}
           rate={(rows, n) => void rate(rows, n)}
-          onDragStart={(e, ts) => {
+          onDragStart={(e, picked, i) => {
             if (!actions.available) return;
-            const ids = ts.map((k) => getRow(k)?.id).filter((x): x is number => x !== undefined);
-            beginDrag(e, () => ({ kind: "tracks", label: ids.length > 1 ? t("ctx.heading.many", { n: ids.length }) : (getRow(ts[0])?.title ?? ""), ids: () => ids }));
+            beginDrag(e, () => ({ kind: "tracks", label: picked.length > 1 ? t("ctx.heading.many", { n: picked.length }) : (getRow(i)?.title ?? ""), ids: () => picked }));
           }}
           initialFocus={entry.focus ?? -1}
           onFocusChange={setFocus}
@@ -283,7 +284,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
       </div>
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { onProps: setPropsId, rate: (rows, n) => void rate(rows, n), done: () => api.current?.setSelection(new Set()) })}
+          entries={trackMenu(ctx.rows, { onProps: setPropsId, rate: (rows, n) => void rate(rows, n), done: () => api.current?.clear() })}
           anchor={ctx.at}
           label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}

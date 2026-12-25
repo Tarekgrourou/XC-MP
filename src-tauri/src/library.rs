@@ -872,6 +872,20 @@ impl Library {
         view[start.min(end)..end].to_vec()
     }
 
+    /// H1: where rows of one view are in another (a new sort): -1 = its track is not in it.
+    pub fn follow(&self, from: u64, to: u64, at: &[i64]) -> Vec<i64> {
+        let (from, to) = {
+            let v = self.views.lock().unwrap();
+            (v.map.get(&from).cloned(), v.map.get(&to).cloned())
+        };
+        let (Some(from), Some(to)) = (from, to) else { return vec![-1; at.len()] };
+        let place = |i: &i64| {
+            let id = usize::try_from(*i).ok().and_then(|i| from.get(i))?;
+            to.iter().position(|x| x == id).map(|p| p as i64)
+        };
+        at.iter().map(|i| place(i).unwrap_or(-1)).collect()
+    }
+
     /// One row per place in the window; a track that is gone gives a gap (`Row::id` 0), never a shifted list.
     fn rows_for(&self, view: &[i64], start: usize, n: usize) -> rusqlite::Result<Vec<Row>> {
         let end = (start + n).min(view.len());
@@ -1058,6 +1072,28 @@ mod view_tests {
     use super::*;
     use crate::albums::{AlbumSort, FormatFilter};
     use crate::artists::ArtistSort;
+
+    /// H1: the focused row and the Shift anchor of All Music stay on their tracks in the next view.
+    #[test]
+    fn rows_are_followed_into_the_next_view() {
+        let dir = std::env::temp_dir().join(format!("xcmp-follow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let c = db::open(&dir.join("library.db")).unwrap();
+        c.execute("INSERT INTO sources(id, path, status) VALUES (1, 'C:/m', 'ok')", []).unwrap();
+        for id in 10..15 {
+            c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at) VALUES (?1, 1, 'C:/m/' || ?1, 0, 1, 't' || ?1, 0)", [id]).unwrap();
+        }
+        let lib = Library::open(&dir.join("library.db")).unwrap();
+        lib.rebuild().unwrap();
+        let view = |dir: i8| lib.query(SortSpec { key: SortKey::Title, dir }, "", false, 0, 200).unwrap().view_id;
+        let (up, down) = (view(1), view(-1));
+        assert_eq!(lib.follow(up, down, &[0, 3, -1, 99]), [4, 1, -1, -1]);
+        c.execute("DELETE FROM tracks WHERE id = 10", []).unwrap();
+        lib.rebuild().unwrap();
+        assert_eq!(lib.follow(up, view(1), &[0, 1]), [-1, 0], "a track that is gone");
+        assert_eq!(lib.follow(9999, up, &[0]), [-1], "a view that was dropped");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// H7: an open list keeps showing its own tracks, albums and artists after the index is rebuilt: added ones don't
     /// shift it, removed ones leave a gap in their place.

@@ -16,15 +16,15 @@ export interface ListState {
   expect?: { content: readonly number[]; sel: ReadonlySet<number>; focus: number };
 }
 
-const same = (a: readonly number[], b: readonly number[]) => a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
+export const same = (a: readonly number[], b: readonly number[]) => a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
 
 export const start = (keys: readonly number[], content?: readonly number[], focus = -1): ListState => ({ keys, content, sel: new Set(), focus, anchor: -1, lost: -1 });
 
 /** The state for the rows as they are now. The same object when nothing changed. */
 export function reconcile(s: ListState, keys: readonly number[], content?: readonly number[]): ListState {
-  if (s.keys === keys && s.content === content) return s;
+  if (same(s.keys, keys) && same(s.content ?? [], content ?? [])) return s;
   // the first rows: a focused row restored from history is waiting for them
-  if (!s.keys.length || (same(s.keys, keys) && same(s.content ?? [], content ?? []))) return { ...s, keys, content };
+  if (!s.keys.length && s.lost < 0) return { ...s, keys, content };
   if (content) {
     const e = s.expect;
     if (e && same(e.content, content)) return { keys, content, sel: e.sel, focus: e.focus, anchor: e.focus, lost: -1 };
@@ -47,4 +47,4 @@ export const place = (s: ListState, content: readonly number[], sel: ReadonlySet
   same(s.content ?? [], content) ? { ...s, sel, focus, anchor: focus, lost: -1, expect: undefined } : { ...s, expect: { content, sel, focus } };
 
 /** The row `by` steps from the focused one, or from where it was before it left the list. */
-export const stepFrom = (s: ListState, by: number): number => (s.focus >= 0 || s.lost < 0 ? s.focus + by : by > 0 ? s.lost + by - 1 : s.lost + by);
+export const stepFrom = (s: Pick<ListState, "focus" | "lost">, by: number): number => (s.focus >= 0 || s.lost < 0 ? s.focus + by : by > 0 ? s.lost + by - 1 : s.lost + by);
