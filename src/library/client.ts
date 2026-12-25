@@ -276,13 +276,9 @@ class LibraryClient {
     }
   }
 
-  /** A loaded row by track id (favorite toggles decide from the rows they can see). */
-  peek(id: number): TrackRow | undefined {
-    for (const b of this.blocks.values()) {
-      const r = b.find((x) => x?.id === id);
-      if (r) return r;
-    }
-    return undefined;
+  /** Every loaded row of the view. */
+  loaded(): TrackRow[] {
+    return [...this.blocks.values()].flatMap((b) => b.filter((r): r is TrackRow => !!r));
   }
 
   /** Track ids for a view range (selection ranges over rows that may not be loaded). */

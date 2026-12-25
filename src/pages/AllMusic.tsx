@@ -26,7 +26,7 @@ import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
 import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
-import { trackStates, type TrackState } from "../library/track-state";
+import { allLoved, trackStates, type TrackState } from "../library/track-state";
 import type { Narrow, SortDir, SortKey, SortSpec, TrackRow } from "../library/types";
 import { albumHeads, type GenreRef } from "../library/browse";
 import { genreEntries, trackGenres } from "./browse/genre-menu";
@@ -511,12 +511,9 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
     ];
   };
 
-  /** F and the selection bar: the selection when the row is part of it, else the focused row. Any loaded
-      row that is off turns them all on; otherwise all go off. */
-  const favoriteTargets = async (row: TrackRow | undefined) => {
-    const ids = row ? [row.id] : await selectionIds();
-    return ids.map((id) => ({ id, favorite: (id === row?.id ? row.favorite : client.peek(id)?.favorite) ?? true }));
-  };
+  /** F and the selection bar: the selection when the row is part of it, else the focused row. Any track that is off
+      turns them all on; otherwise all go off. */
+  const favoriteTargets = async (row: TrackRow | undefined): Promise<TrackState[]> => (row ? [row] : selectionIds().then(trackStates));
   const favoriteSelection = (row?: TrackRow) => void favoriteTargets(row).then((items) => toggleFavorites("track", items));
 
   const pageRows = () => Math.max(1, ranges.get().last - ranges.get().first - 2 * 12);
@@ -639,7 +636,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
               <Button variant="secondary" icon="playlists" disabled={!actions.available} aria-haspopup="menu" onClick={(e) => plMenu.openFromButton(e.currentTarget)}>
                 {t("ctx.addToPlaylist")}
               </Button>
-              <SelectionFavorite sel={sel} count={selectedCount} disabled={!actions.available} onClick={() => favoriteSelection()} />
+              <SelectionFavorite sel={sel} count={selectedCount} states={() => selectionIds().then(trackStates)} disabled={!actions.available} onClick={() => favoriteSelection()} />
               <span className="tm-spacer" />
               <IconButton icon="close" size="sm" label={t("selection.clear")} aria-keyshortcuts="Escape" onClick={() => setSel(EMPTY_SEL)} />
             </div>
@@ -1080,13 +1077,16 @@ function RowFavorite({ row, active }: { row: TrackRow; active: boolean }) {
 }
 
 /** Selection bar: "Add N to Favorites", or "Remove N" when every loaded selected row already is one. */
-function SelectionFavorite({ sel, count, disabled, onClick }: { sel: Selection; count: number; disabled: boolean; onClick: () => void }) {
-  useFavVersion();
-  const client = library();
-  const allOn = !sel.all && sel.ids.size > 0 && [...sel.ids].every((id) => {
-    const r = client.peek(id);
-    return r !== undefined && isFav("track", id, r.favorite);
-  });
+function SelectionFavorite({ sel, count, states, disabled, onClick }: { sel: Selection; count: number; /** every selected track, from Rust */ states: () => Promise<TrackState[]>; disabled: boolean; onClick: () => void }) {
+  const favVersion = useFavVersion();
+  const [allOn, setAllOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void allLoved(count, library().loaded().filter((r) => isSelected(sel, r.id)), (r) => isFav("track", r.id, r.favorite), states).then((on) => live && setAllOn(on));
+    return () => {
+      live = false;
+    };
+  }, [sel, count, favVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Button variant="secondary" icon={allOn ? "heartf" : "heart"} disabled={disabled} aria-keyshortcuts="F" onClick={onClick}>
       {t(allOn ? "selection.favorite.off" : "selection.favorite.on", { n: count })}
