@@ -486,6 +486,11 @@ fn tracks_rows_bin(st: State<AppState>, ids: Vec<i64>) -> Res<tauri::ipc::Respon
     st.lib.tracks_rows_bin(&ids).map(tauri::ipc::Response::new).map_err(err)
 }
 
+#[tauri::command(async)]
+fn track_states(st: State<AppState>, ids: Vec<i64>) -> Res<tauri::ipc::Response> {
+    st.lib.track_states(&ids).map(tauri::ipc::Response::new).map_err(err)
+}
+
 #[tauri::command]
 fn playlist_extra(st: State<AppState>, id: i64) -> Res<details::PlaylistExtra> {
     st.lib.playlist_extra(id).map_err(err)
@@ -1439,7 +1444,7 @@ pub fn run() {
             smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, library_follow, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
+            library_status, library_query, library_rows, library_rows_bin, library_ids, library_follow, track_states, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
             library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums, library_reveal_removed,
             library_delete_impact, library_delete_files, library_drop]))
         .run(tauri::generate_context!())

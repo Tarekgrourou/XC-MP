@@ -984,6 +984,23 @@ impl Library {
         self.views.lock().unwrap().map.get(&view_id).map(|v| v.to_vec()).unwrap_or_default()
     }
 
+    /// H2: what an action needs to know about each of its tracks, one byte per id in the given order (decoded in
+    /// track-state.ts): rating · loved 8 · missing 16 · unsupported 32 · offline 64 · in the library 128.
+    pub fn track_states(&self, ids: &[i64]) -> rusqlite::Result<Vec<u8>> {
+        let values: Rc<Vec<rusqlite::types::Value>> = Rc::new(ids.iter().map(|i| rusqlite::types::Value::Integer(*i)).collect());
+        let c = self.reader.lock().unwrap();
+        let mut st = c.prepare_cached(
+            "SELECT t.id, 128 + t.rating + 8 * (f.track_id IS NOT NULL) + 16 * (t.missing <> 0) + 32 * (t.unsupported <> 0)
+                    + 64 * (s.status IN ('offline', 'not_found'))
+             FROM tracks t
+             LEFT JOIN favorites f ON f.track_id = t.id
+             JOIN sources s ON s.id = t.source_id
+             WHERE t.id IN rarray(?1)",
+        )?;
+        let by_id = st.query_map(params![values], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)? as u8)))?.collect::<rusqlite::Result<HashMap<i64, u8>>>()?;
+        Ok(ids.iter().map(|id| by_id.get(id).copied().unwrap_or(0)).collect())
+    }
+
     /// Rows for track ids, in the given order (queue panel, now playing).
     pub fn rows_by_ids(&self, ids: &[i64]) -> rusqlite::Result<Vec<Row>> {
         if ids.is_empty() {
@@ -1092,6 +1109,24 @@ mod view_tests {
         lib.rebuild().unwrap();
         assert_eq!(lib.follow(up, view(1), &[0, 1]), [-1, 0], "a track that is gone");
         assert_eq!(lib.follow(9999, up, &[0]), [-1], "a view that was dropped");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// H2: rating, favorite and availability of any track, loaded in a list or not.
+    #[test]
+    fn states_of_tracks() {
+        let dir = std::env::temp_dir().join(format!("xcmp-states-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let c = db::open(&dir.join("library.db")).unwrap();
+        c.execute_batch(
+            "INSERT INTO sources(id, path, status) VALUES (1, 'C:/m', 'ok'), (2, 'D:/m', 'offline');
+             INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at, rating, missing, unsupported) VALUES
+               (1, 1, 'a', 0, 1, 'a', 0, 5, 0, 0), (2, 1, 'b', 0, 1, 'b', 0, 0, 1, 1), (3, 2, 'c', 0, 1, 'c', 0, 0, 0, 0);
+             INSERT INTO favorites(track_id, added_at) VALUES (1, 0);",
+        )
+        .unwrap();
+        let lib = Library::open(&dir.join("library.db")).unwrap();
+        assert_eq!(lib.track_states(&[3, 1, 99, 2, 1]).unwrap(), [128 + 64, 128 + 5 + 8, 0, 128 + 16 + 32, 128 + 5 + 8]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

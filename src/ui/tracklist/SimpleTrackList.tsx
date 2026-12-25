@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import type { GenreRef } from "../../library/browse";
 import { player } from "../../library/player";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { t } from "../../i18n";
 import { PropertiesDialog } from "../../pages/PropertiesDialog";
@@ -72,7 +73,7 @@ export function SimpleTrackList(p: {
   heads?: { at: number; node: ReactNode }[];
   titleExtra?: (row: TrackRow) => ReactNode;
   menu?: Omit<TrackMenuOpts, "onProps" | "genres" | "done">;
-  rate?: (rows: TrackRow[], n: number) => void;
+  rate?: (rows: TrackState[], n: number) => void;
   dragOut?: boolean;
   short?: boolean;
   keep?: TLCol[];
@@ -82,7 +83,7 @@ export function SimpleTrackList(p: {
   barOf?: (row: TrackRow, i: number) => number;
   playsOf?: (row: TrackRow, i: number) => ReactNode;
 }) {
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [props, setProps] = useState<number | null>(null);
   const list = p.tracks ?? [];
   const rowAt = (k: number) => (p.source ? p.source.getRow(k) : list[k]);
@@ -105,10 +106,10 @@ export function SimpleTrackList(p: {
         scrollRef={p.scrollRef}
         onRange={p.source?.onRange}
         onPlay={playAt}
-        onMenu={(at, _ids, _i, opener, ts) => {
-          const rows = ts.map(rowAt).filter((r): r is TrackRow => !!r);
-          if (!rows.length) return;
-          void (rows.length === 1 ? trackGenres(rows[0].id) : Promise.resolve([] as GenreRef[])).then((genres) => setCtx({ at, rows, opener, genres }));
+        onMenu={(at, ids, i, opener, ts) => {
+          const head = rowAt(i);
+          if (!head) return;
+          void Promise.all([targetStates(ids, ts.map(rowAt)), ids.length === 1 ? trackGenres(head.id) : []]).then(([rows, genres]) => rows.length && setCtx({ at, rows, head, opener, genres }));
         }}
         numberOf={p.numberOf}
         addedLabel={p.addedLabel}
@@ -132,9 +133,9 @@ export function SimpleTrackList(p: {
       />
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { ...p.menu, rate: p.rate, onProps: setProps, genres: ctx.genres })}
+          entries={trackMenu(ctx.rows, ctx.head, { ...p.menu, rate: p.rate, onProps: setProps, genres: ctx.genres })}
           anchor={ctx.at}
-          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
+          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.head.title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}
           returnFocus={ctx.opener}
         />

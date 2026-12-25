@@ -10,6 +10,7 @@ import { library } from "../../library/client";
 import { actions } from "../../library/actions";
 import { player, pushInfoToast } from "../../library/player";
 import { ratingOf, restoreRatings, setRating, useRatingVersion } from "../../library/rating";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { SortKey, TrackRow } from "../../library/types";
 import { num, t, type MessageKey } from "../../i18n";
 import { formatDate } from "../../i18n/format";
@@ -163,7 +164,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     void player.playIds(ids, i, t("fv.title"));
   };
   /** Sets a rating; clearing one that takes rows out of the list shows Undo (10 s, like playlist delete). */
-  const rate = async (rows: TrackRow[], n: number) => {
+  const rate = async (rows: TrackState[], n: number) => {
     const ts = rows.filter((x) => ratingOf(x.id, x.rating) !== n);
     if (!ts.length || !actions.available) return;
     const leaving = n === 0 && ts.some((x) => !isFav("track", x.id, x.favorite));
@@ -179,11 +180,11 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     if (prev) pushInfoToast({ text: t("fv.removed"), action: { label: t("toast.undo"), run: () => void restoreRatings(prev) }, ttl: 10_000 });
   };
 
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
-  const openCtx = (at: MenuAnchor, _ids: number[], _i: number, opener: HTMLElement | null, ts: number[]) => {
-    const rows = ts.map(getRow).filter((r): r is TrackRow => !!r);
-    if (rows.length) setCtx({ at, rows, opener });
+  const openCtx = (at: MenuAnchor, picked: number[], i: number, opener: HTMLElement | null, ts: number[]) => {
+    const head = getRow(i);
+    if (head) void targetStates(picked, ts.map(getRow)).then((rows) => rows.length && setCtx({ at, rows, head, opener }));
   };
 
   const sortIdx = Math.max(
@@ -284,9 +285,9 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
       </div>
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { onProps: setPropsId, rate: (rows, n) => void rate(rows, n), done: () => api.current?.clear() })}
+          entries={trackMenu(ctx.rows, ctx.head, { onProps: setPropsId, rate: (rows, n) => void rate(rows, n), done: () => api.current?.clear() })}
           anchor={ctx.at}
-          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
+          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.head.title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}
           returnFocus={ctx.opener}
         />

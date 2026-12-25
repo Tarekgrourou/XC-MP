@@ -26,6 +26,7 @@ import { useHideUnavailable } from "../library/status";
 import { player, usePlaying } from "../library/player";
 import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
+import { trackStates, type TrackState } from "../library/track-state";
 import type { Narrow, SortDir, SortKey, SortSpec, TrackRow } from "../library/types";
 import { albumHeads, type GenreRef } from "../library/browse";
 import { genreEntries, trackGenres } from "./browse/genre-menu";
@@ -442,7 +443,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   }, []);
 
   // ---------- row context menu (README order) · Properties · S-06 Locate… ----------
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; opener: HTMLElement | null; row: TrackRow; genres: GenreRef[]; /** the tracks it acts on, as when it was opened */ ids: number[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; opener: HTMLElement | null; row: TrackRow; genres: GenreRef[]; /** the tracks it acts on, as when it was opened */ rows: TrackState[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const plMenu = useMenu();
@@ -456,12 +457,12 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   };
   const openContext = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => {
     // the selection when the row is part of it, else the row alone
-    const ids = isSelected(selRef.current, row.id) && selectedCount > 1 ? selectionIds() : Promise.resolve([row.id]);
+    const targets = isSelected(selRef.current, row.id) && selectedCount > 1 ? selectionIds().then(trackStates) : Promise.resolve([row]);
     setSel((s) => (isSelected(s, row.id) ? s : { all: false, ids: new Set([row.id]) }));
     setFocusIndex(index);
     anchor.current = index;
     // Go to genre needs the track's genres as tagged (CR-12); one small lookup before the menu opens
-    void Promise.all([trackGenres(row.id), ids]).then(([genres, ids]) => setCtx({ at, opener: opener ?? gridRef.current, row, genres, ids }));
+    void Promise.all([trackGenres(row.id), targets]).then(([genres, rows]) => rows.length && setCtx({ at, opener: opener ?? gridRef.current, row, genres, rows }));
   };
   const ctxRef = useRef(openContext);
   ctxRef.current = openContext;
@@ -485,7 +486,8 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   locateRef.current = locate;
   const stableLocate = useCallback((row: TrackRow) => void locateRef.current(row), []);
 
-  const contextEntries = (row: TrackRow, genres: GenreRef[], ids: number[]): MenuEntry[] => {
+  const contextEntries = (row: TrackRow, genres: GenreRef[], rows: TrackState[]): MenuEntry[] => {
+    const ids = rows.map((r) => r.id);
     const n = ids.length;
     const single = n === 1;
     const live = actions.available;
@@ -496,10 +498,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !player.available, onSelect: () => void player.add(ids, true) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !player.available, onSelect: () => void player.add(ids, false) },
       playlistMenuEntry(n, ids),
-      ...rateMenuEntries(async () => ids.map((id) => ({ id, rating: id === row.id ? row.rating : client.peek(id)?.rating })), {
-        known: single ? [row] : sel.all ? [] : ids.map((id) => ({ id, rating: client.peek(id)?.rating })),
-        disabled: single && (row.missing || row.offline),
-      }),
+      ...rateMenuEntries(rows, { disabled: single && (row.missing || row.offline) }),
       sep("s1"),
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !row.albumId, onSelect: () => row.albumId && navigate("album", { albumId: row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !row.artistId, onSelect: () => row.artistId && navigate("artist", { artistId: row.artistId }) },
@@ -549,7 +548,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
       const row = client.getRow(focusIndex);
       const n = ratingKey(e)!;
       if (!row || !actions.available) return;
-      if (selectedCount > 1 && isSelected(sel, row.id)) void selectionIds().then((ids) => rateTargets(n, ids.map((id) => ({ id, rating: id === row.id ? row.rating : client.peek(id)?.rating }))));
+      if (selectedCount > 1 && isSelected(sel, row.id)) void selectionIds().then(trackStates).then((rows) => rateTargets(n, rows));
       else if (!row.missing && !row.offline) rateTargets(n, [row]);
     } else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const row = client.getRow(focusIndex);
@@ -784,7 +783,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
 
       {ctx ? (
         <Menu
-          entries={contextEntries(ctx.row, ctx.genres, ctx.ids)}
+          entries={contextEntries(ctx.row, ctx.genres, ctx.rows)}
           anchor={ctx.at}
           label={t("ctx.label", { name: ctx.row.title })}
           onClose={() => setCtx(null)}

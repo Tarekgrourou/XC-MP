@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import type { GenreRef } from "../../library/browse";
 import { details, type TrackSort } from "../../library/details";
 import { player } from "../../library/player";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { t, type MessageKey } from "../../i18n";
 import { actions } from "../../library/actions";
@@ -114,7 +115,7 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
     }
     return out;
   }, [sort, loaded, count, rowsVersion, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackRow[]; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const sortEntries: MenuEntry[] = SORTS.map((s) => ({ id: s.key, checked: s.key === sort, label: t(s.label), onSelect: () => setSort(s.key) }));
   const sortLabel = t(SORTS.find((s) => s.key === sort)?.label ?? "artist.sort.album");
@@ -161,9 +162,10 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
         heads={heads}
         groupHeads
         onPlay={playAt}
-        onMenu={(at, _ids, _i, opener, ts) => {
-          const rows = ts.map(getRow).filter((r): r is TrackRow => !!r);
-          void (rows.length === 1 ? trackGenres(rows[0].id) : Promise.resolve([] as GenreRef[])).then((genres) => setCtx({ at, rows, opener, genres }));
+        onMenu={(at, picked, i, opener, ts) => {
+          const head = getRow(i);
+          if (!head) return;
+          void Promise.all([targetStates(picked, ts.map(getRow)), picked.length === 1 ? trackGenres(head.id) : []]).then(([rows, genres]) => rows.length && setCtx({ at, rows, head, opener, genres }));
         }}
         onDragStart={(e, tids, i) => {
           if (!actions.available) return;
@@ -172,9 +174,9 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
       />
       {ctx ? (
         <Menu
-          entries={trackMenu(ctx.rows, { onProps: setPropsId, genres: ctx.genres, noArtist: true })}
+          entries={trackMenu(ctx.rows, ctx.head, { onProps: setPropsId, genres: ctx.genres, noArtist: true })}
           anchor={ctx.at}
-          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.rows[0].title }) : t("ctx.heading.many", { n: ctx.rows.length })}
+          label={ctx.rows.length === 1 ? t("ctx.label", { name: ctx.head.title }) : t("ctx.heading.many", { n: ctx.rows.length })}
           onClose={() => setCtx(null)}
           returnFocus={ctx.opener}
         />

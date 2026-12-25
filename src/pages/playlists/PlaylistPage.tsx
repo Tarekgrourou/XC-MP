@@ -22,6 +22,7 @@ import { player, pushInfoToast } from "../../library/player";
 import { playlists, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistInfo, type PlaylistRow } from "../../library/collections";
 import { deletePlaylist, playlistMenuEntry } from "../../library/playlist-menu";
 import { library } from "../../library/client";
+import { targetStates, type TrackState } from "../../library/track-state";
 import { num, t, type MessageKey } from "../../i18n";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
@@ -229,13 +230,13 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     }));
   };
 
-  const [ctx, setCtx] = useState<{ at: MenuAnchor; ids: number[]; ts: number[]; positions: number[]; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
+  const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; positions: number[]; row: PlaylistRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [propsId, setPropsId] = useState<number | null>(null);
   const openCtx = (at: MenuAnchor, ids: number[], i: number, opener: HTMLElement | null, ts: number[]) => {
     const row = getRow(i);
     if (!row) return;
     const positions = ts.map(posOf).sort((a, b) => a - b);
-    void trackGenres(row.id).then((genres) => setCtx({ at, ids, ts, positions, row, opener, genres }));
+    void Promise.all([targetStates(ids, ts.map(getRow)), trackGenres(row.id)]).then(([rows, genres]) => rows.length && setCtx({ at, rows, positions, row, opener, genres }));
   };
   /** Alt ↑↓ (Custom order) and Delete: the playlist's own keys before the list's. */
   const onKeyExtra = (e: KeyboardEvent, f: number, ts: number[]) => {
@@ -251,9 +252,9 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
     return false;
   };
 
-  const rated = (pos: number[]) => pos.map((p) => getRow(p)).filter((r): r is PlaylistRow => !!r).map((r) => ({ id: r.id, rating: r.rating }));
-  const ctxEntries = (c: { ids: number[]; ts: number[]; positions: number[]; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
-    const { ids, positions } = c;
+  const ctxEntries = (c: { rows: TrackState[]; positions: number[]; row: PlaylistRow; genres: GenreRef[] }): MenuEntry[] => {
+    const { positions } = c;
+    const ids = c.rows.map((r) => r.id);
     const n = ids.length;
     const single = n === 1;
     const live = player.available && !c.row.missing && !c.row.unsupported && !c.row.offline;
@@ -263,7 +264,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       { id: "next", label: t("ctx.playNext"), icon: "pnext", disabled: !live, onSelect: () => void player.add(ids, true) },
       { id: "queue", label: t("ctx.addToQueue"), icon: "addq", disabled: !live, onSelect: () => void player.add(ids, false) },
       playlistMenuEntry(n, ids),
-      ...rateMenuEntries(rated(c.ts), { disabled: single && (c.row.missing || c.row.offline) }),
+      ...rateMenuEntries(c.rows, { disabled: single && (c.row.missing || c.row.offline) }),
       { kind: "separator", id: "s1" },
       { id: "album", label: t("ctx.goToAlbum"), icon: "disc", disabled: !single || !c.row.albumId, onSelect: () => c.row.albumId && navigate("album", { albumId: c.row.albumId }) },
       { id: "artist", label: t("ctx.goToArtist"), icon: "user", disabled: !single || !c.row.artistId, onSelect: () => c.row.artistId && navigate("artist", { artistId: c.row.artistId }) },

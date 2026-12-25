@@ -7,6 +7,7 @@ import { player } from "../../library/player";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { rateMenuEntries } from "../../library/rate-menu";
 import { removeMenuEntries } from "../../library/remove";
+import type { TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { t } from "../../i18n";
 import { navigate } from "../../shell/nav";
@@ -20,16 +21,16 @@ export interface TrackMenuOpts {
   noAlbum?: boolean;
   noArtist?: boolean;
   /** rating entries rate through this (Favorites: clearing shows Undo) */
-  rate?: (rows: TrackRow[], n: number) => void;
+  rate?: (rows: TrackState[], n: number) => void;
   /** after removal from the library (clears the selection) */
   done?: () => void;
   /** page entries before the remove group (playlist: Remove from playlist) */
   extra?: MenuEntry[];
 }
 
-export function trackMenu(rows: TrackRow[], o: TrackMenuOpts): MenuEntry[] {
-  const one = rows.length === 1 ? rows[0] : null;
-  const head = rows[0];
+/** `rows`: every track the menu acts on (`targetStates`); `head`: the row it was opened on. */
+export function trackMenu(rows: TrackState[], head: TrackRow, o: TrackMenuOpts): MenuEntry[] {
+  const one = rows.length === 1 ? head : null;
   const playable = rows.filter((r) => !r.missing && !r.unsupported && !r.offline);
   const live = player.available && playable.length > 0;
   const ids = rows.map((r) => r.id);

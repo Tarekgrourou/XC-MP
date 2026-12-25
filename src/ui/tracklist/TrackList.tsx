@@ -15,6 +15,7 @@ import { actions } from "../../library/actions";
 import { isFav, setFavorites, useFavVersion } from "../../library/collections";
 import { player, usePlaying } from "../../library/player";
 import { rateTargets, ratingKey, ratingOf, useRatingVersion } from "../../library/rating";
+import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { num, t } from "../../i18n";
 import { formatDate } from "../../i18n/format";
@@ -80,7 +81,7 @@ export interface TrackListProps {
   addedLabel?: string;
   addedOf?: (row: TrackRow) => ReactNode;
   /** rating column editable / 1–5 keys: set ratings here (default: the library rate helper) */
-  rate?: (rows: TrackRow[], n: number) => void;
+  rate?: (rows: TrackState[], n: number) => void;
   /** after the title (a format badge on mixed albums) */
   titleExtra?: (row: TrackRow) => ReactNode;
   /** pointer down on a row: start a drag (playlist reorder, tracks to a playlist) */
@@ -262,7 +263,6 @@ export function TrackList(p: TrackListProps) {
   // ---------- selection, keys, menu ----------
   const targets = (i: number) => targetRows(st, i);
   const idsOf = (is: number[]) => is.map((i) => (p.content ? p.content[p.keys[i]] : p.keys[i]));
-  const rowsOf = (is: number[]) => is.map(p.getRow).filter((r): r is TrackRow => !!r);
   const move = (i: number, extend: boolean) => {
     if (!count) return;
     const j = Math.max(0, Math.min(count - 1, i));
@@ -286,7 +286,7 @@ export function TrackList(p: TrackListProps) {
     put(sel.has(p.keys[i]) ? { focus: i } : { focus: i, anchor: i, sel: new Set([p.keys[i]]) });
     p.onMenu(at, idsOf(ts), i, opener ?? gridRef.current, ts);
   };
-  const rateRows = (rows: TrackRow[], n: number) => {
+  const rateRows = (rows: TrackState[], n: number) => {
     const ok = rows.filter((r) => !r.missing && !r.offline);
     if (!ok.length || !actions.available) return;
     if (p.rate) p.rate(ok, n);
@@ -306,7 +306,10 @@ export function TrackList(p: TrackListProps) {
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "a") put({ sel: new Set(p.keys) });
     else if (k === "Escape" && sel.size) put({ sel: new Set() });
     else if (k === "Enter" && focus >= 0) p.onPlay(focus);
-    else if (n !== null && focus >= 0) rateRows(rowsOf(targets(focus)), n);
+    else if (n !== null && focus >= 0) {
+      const ts = targets(focus);
+      void targetStates(idsOf(ts), ts.map(p.getRow)).then((rows) => rateRows(rows, n));
+    }
     else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && focus >= 0) {
       const r = p.getRow(focus);
       if (r && actions.available && !r.offline) void setFavorites("track", [r.id], !isFav("track", r.id, r.favorite));
