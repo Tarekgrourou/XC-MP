@@ -7,7 +7,7 @@
 |---|---|
 | **Current version** | **1.3.0-rc.1** on `main` (PR #26 merged 2026-12-21, merge `4200cab`). Installer `XC-MP_1.3.0-rc.1_x64-setup.exe`, database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
-| **In progress** | **Cleanup before any new feature**, five phases (`docs/BUILD-PROMPTS-CLEANUP.md`). Phase 1 (protect data, stop wrong-track actions) on `cleanup/1-data`. 1.4-A, 1.4-B and 1.4-C are merged (PRs #30, #31, #32). 1.3.0 final waits for the cleanup. |
+| **In progress** | **Cleanup before any new feature**, five phases (`docs/BUILD-PROMPTS-CLEANUP.md`). Phase 1 (protect data, stop wrong-track actions) is built on `cleanup/1-data` and waits for review. 1.4-A, 1.4-B and 1.4-C are merged (PRs #30, #31, #32). 1.3.0 final waits for the cleanup. |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order

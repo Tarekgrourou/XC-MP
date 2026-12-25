@@ -328,3 +328,12 @@ Built 2026-12-24 on `1.4/m3u-lrc`; gate `scripts/m3u-14c-gate.mjs`, numbers in `
 - **Favorites:** the "Nothing loved or rated" page shows only when no album or artist is loved either; Loved & rated then says "No loved or rated tracks yet".
 - File dialogs go through `src/library/file-dialog.ts` (gates answer them with `__xcmpGatePick`).
 - **Toasts:** `pushInfoToast({ failed: true })` shows the warning mark. All failure messages used to show the success check.
+
+## Cleanup phase 1 (data safety, right tracks)
+Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers in `docs/verification/cleanup-1/numbers.md`. No schema change or new dependency.
+- **Selection (`src/ui/tracklist/selection.ts`, pure):** `TrackList` takes `keys` (one per row, loaded or not) instead of a count: the track id, or in a playlist the item position, together with `content` (track ids by position). `reconcile` runs while rendering. A page that moves its own items calls `api.place(content, keys, row)` before the change arrives.
+- **Songs (`AllMusic.tsx`)** has its own selection by id; the focused row and the Shift anchor are found again in the next view with `library_follow`.
+- **Targets of an action (`src/library/track-state.ts`):** `targetStates` uses the rows when all are loaded, else `track_states` (one byte per id). Never filter a selection by loaded rows.
+- **Views hold track ids,** not index positions (`library.rs`, `albums.rs`, `artists.rs`), about 0.8 MB per 100k view, 4 views at most. A row that is gone comes as id 0 and is `undefined` in the frontend.
+- **Smart rules** carry `name`; the id is looked up again on each index. **Upgrades:** `db::STEPS`, one transaction per step.
+- **Scan:** `root_problem` before and after the walk; tracks under an unread folder are left as they are.
