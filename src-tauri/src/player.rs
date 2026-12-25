@@ -704,7 +704,7 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
                 }
             }
         }
-        Event::PlayCounted { .. } => {}
+        Event::PlayCounted { .. } | Event::NothingLoaded => {}
         Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
         Event::OutputRestored { device } => (s.ui)(UiEvent::OutputRestored(device)),
     }
