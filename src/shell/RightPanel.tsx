@@ -163,7 +163,7 @@ function LiveNowPlaying() {
 }
 
 /** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
-    selects; double-click plays. "Then from" rows jump to their place in the list. */
+    selects; double-click plays. A context row jumps to its place in the list. */
 function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
   const [hot, setHot] = useState(false);
   const playable = !!play && !track.missing && !track.unsupported && !track.offline;
