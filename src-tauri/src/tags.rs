@@ -45,6 +45,27 @@ pub struct Parsed {
     pub sample_rate: Option<u32>,
     pub bit_depth: Option<u8>,
     pub bitrate: Option<u32>,
+    pub channels: Option<u8>,
+}
+
+/// More than stereo is not in v1 (no downmix): such a file is known, but can't play (M5).
+pub const MAX_CHANNELS: u8 = 2;
+
+impl Parsed {
+    pub fn too_many_channels(&self) -> bool {
+        self.channels.is_some_and(|n| n > MAX_CHANNELS)
+    }
+}
+
+/// The channel count alone (audio properties, no tags). None when the file can't be read.
+pub fn channels(path: &Path) -> Option<u8> {
+    std::panic::catch_unwind(|| {
+        let opts = ParseOptions::new().read_cover_art(false).read_tags(false).parsing_mode(ParsingMode::Relaxed);
+        let probe = Probe::open(path).ok()?.options(opts).guess_file_type().ok()?;
+        probe.read().ok()?.properties().channels()
+    })
+    .ok()
+    .flatten()
 }
 
 #[derive(Debug)]
@@ -227,6 +248,7 @@ fn read_inner(path: &Path) -> ReadResult {
         sample_rate: props.sample_rate(),
         bit_depth: props.bit_depth(),
         bitrate: props.audio_bitrate(),
+        channels: props.channels(),
         ..Default::default()
     };
     p.codec = codec_for(&tagged.file_type(), p.bit_depth);

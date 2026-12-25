@@ -10,6 +10,7 @@ pub mod m3u;
 pub mod audio;
 pub mod browse;
 pub mod carry;
+pub mod channels;
 pub mod classify;
 pub mod db;
 pub mod desktop;
@@ -48,7 +49,7 @@ enum ScanJob {
     /// Boot / manual rescan of every source (incremental unless `cold`).
     All { cold: bool },
     Source { id: i64, cold: bool },
-    /// 1.1: the one-time tag re-read after the v6 migration (no-op when not pending).
+    /// 1.1: the one-time tag re-read after the v6 migration, then the one-time channel check (no-ops when done).
     Retag,
 }
 
@@ -1147,6 +1148,17 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                     if lib.rebuild().is_ok() {
                         let _ = app.emit("library-changed", lib.total());
                     }
+                }
+                let t = Instant::now();
+                match channels::run(&mut c, &paused) {
+                    Ok((0, _)) => {}
+                    Ok((looked, marked)) => {
+                        log::info!("channel check in {:?}: {looked} files, {marked} can't play", t.elapsed());
+                        if marked > 0 && lib.rebuild().is_ok() {
+                            let _ = app.emit("library-changed", lib.total());
+                        }
+                    }
+                    Err(e) => log::error!("channel check failed, resumes next start: {e}"),
                 }
                 continue;
             }

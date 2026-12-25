@@ -400,7 +400,11 @@ impl Player {
     fn temp_entry(&self, path: &Path) -> i64 {
         let id = TEMP_ID.fetch_sub(1, Ordering::Relaxed);
         let (parsed, unsupported, codec) = match crate::tags::read(path) {
-            crate::tags::ReadResult::Ok(p) => (p, false, None),
+            crate::tags::ReadResult::Ok(p) => {
+                let wide = p.too_many_channels();
+                let codec = p.codec.clone();
+                (p, wide, codec)
+            }
             crate::tags::ReadResult::Unsupported { codec, .. } => (Default::default(), true, codec),
         };
         let p: crate::tags::Parsed = parsed;
@@ -953,6 +957,7 @@ mod tests {
         let unread = Library::open(&d.join("library.db")).unwrap(); // no index yet
         assert_eq!(unread.total_ms(&[240, 5, 5, 999]), 120_000);
 
+        wav(&d.join("51.wav"), 8000, 1, 5000, 500); // long enough to be seen playing
         assert!(p.jump(v.context_start + 49, v.context_upcoming[49].id));
         assert!(playing(&p, 51));
         assert!(!p.jump(3, 51), "another track is there");
