@@ -1427,7 +1427,9 @@ pub fn run() {
         .on_window_event(|w, e| {
             // keep the queue and position on exit (restored paused)
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
-                if let Some(st) = w.try_state::<AppState>() {
+                let to_tray = w.label() != "main" || desktop::config().close_to_tray();
+                // the app goes on (tray, or only the mini player closes): the player's own timer saves
+                if let Some(st) = w.try_state::<AppState>().filter(|_| !to_tray) {
                     st.player.save_session();
                 }
                 // Close button = Minimize to tray (CR-14): the main window hides; Quit in the tray menu exits

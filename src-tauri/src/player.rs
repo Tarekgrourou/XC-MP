@@ -8,11 +8,12 @@ use crate::library::{Library, Row};
 use crate::queue::{Now, Queue, Repeat};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -203,7 +204,28 @@ pub enum StopAfter {
     Queue,
 }
 
+/// The session is saved this often while it changes.
+#[cfg(not(test))]
+const SAVE_EVERY: Duration = Duration::from_secs(3);
+#[cfg(test)]
+const SAVE_EVERY: Duration = Duration::from_millis(150);
+
+/// A write that found the library busy is tried again after this.
+const RETRY: Duration = Duration::from_millis(500);
+/// Quitting waits at most this long for a busy library.
+const FLUSH_MAX: Duration = Duration::from_secs(8);
+
+enum Save {
+    /// a counted play: (track, when)
+    Play(i64, i64),
+    /// write everything now, then answer
+    Flush(Sender<()>),
+    Quit,
+}
+
 struct Shared {
+    /// to the saver thread, the player's only writer
+    saver: Sender<Save>,
     queue: Mutex<Queue>,
     stop_after: Mutex<StopAfter>,
     /// the look-ahead was refused because of `stop_after`: the engine ends after the current track
@@ -214,7 +236,8 @@ struct Shared {
     last_status: Mutex<Option<Status>>,
     now_row: Mutex<Option<Row>>,
     shown_formats: Mutex<HashSet<String>>,
-    session_dirty: Mutex<bool>,
+    /// the queue changed since it was last saved
+    queue_dirty: AtomicBool,
     ui: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
@@ -301,7 +324,9 @@ impl Player {
     fn start_with(lib: Arc<Library>, sink: Sink, ui: Box<dyn Fn(UiEvent) + Send + Sync>) -> rusqlite::Result<Player> {
         let db_path = lib.db_path().to_path_buf();
         let conn = db::open_reader(&db_path)?;
+        let (saver, saves) = channel();
         let s = Arc::new(Shared {
+            saver,
             queue: Mutex::new(Queue::new()),
             stop_after: Mutex::new(StopAfter::None),
             stop_fired: Mutex::new(false),
@@ -311,21 +336,15 @@ impl Player {
             last_status: Mutex::new(None),
             now_row: Mutex::new(None),
             shown_formats: Mutex::new(HashSet::new()),
-            session_dirty: Mutex::new(false),
+            queue_dirty: AtomicBool::new(false),
             ui,
         });
         let ev_shared = s.clone();
         let engine = Engine::start(sink, Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
         let p = Player { engine, s, volume: Mutex::new((1.0, false)) };
         p.restore_session();
-        // persist the session every few seconds when it changed (and on exit, via `save_session`)
-        let saver = p.s.clone();
-        std::thread::spawn(move || loop {
-            std::thread::sleep(Duration::from_secs(3));
-            if std::mem::take(&mut *saver.session_dirty.lock().unwrap()) {
-                save_session(&saver);
-            }
-        });
+        let shared = p.s.clone();
+        std::thread::Builder::new().name("xcmp-player-saver".into()).spawn(move || saver_thread(&shared, saves)).expect("spawn saver thread");
         Ok(p)
     }
 
@@ -337,7 +356,7 @@ impl Player {
         if reload {
             self.engine.reload();
         }
-        *self.s.session_dirty.lock().unwrap() = true;
+        self.s.queue_dirty.store(true, Ordering::Release);
         (self.s.ui)(UiEvent::QueueChanged);
         self.emit_state();
     }
@@ -449,7 +468,6 @@ impl Player {
     }
     pub fn seek(&self, ms: u64) {
         self.engine.seek(ms);
-        *self.s.session_dirty.lock().unwrap() = true;
     }
     pub fn next(&self) {
         let playing = self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing);
@@ -627,8 +645,13 @@ impl Player {
         }
     }
 
+    /// Before the app quits: counted plays, the queue and the position are written when this returns (it gives up on a
+    /// library that stays busy).
     pub fn save_session(&self) {
-        save_session(&self.s);
+        let (tx, rx) = channel();
+        if self.s.saver.send(Save::Flush(tx)).is_ok() {
+            let _ = rx.recv_timeout(FLUSH_MAX + Duration::from_secs(2));
+        }
     }
 
     /// On restore, playback is paused (CLAUDE.md § Playback).
@@ -653,7 +676,8 @@ impl Player {
 
 impl Drop for Player {
     fn drop(&mut self) {
-        save_session(&self.s);
+        self.save_session();
+        let _ = self.s.saver.send(Save::Quit);
     }
 }
 
@@ -682,11 +706,83 @@ fn state_of(s: &Shared) -> PlayerState {
     }
 }
 
-fn save_session(s: &Shared) {
-    let json = { serde_json::to_string(&*s.queue.lock().unwrap()).unwrap_or_default() };
-    let pos = s.last_status.lock().unwrap().as_ref().map_or(0, |x| x.position_ms);
-    if let Ok(c) = db::open(&s.db_path) {
-        let _ = c.execute("INSERT OR REPLACE INTO session(key, value) VALUES ('queue', ?1), ('position_ms', ?2)", params![json, pos.to_string()]);
+/// Writes counted plays, the queue (when it changed) and the position (when it moved) over one connection, so neither
+/// playback nor the UI waits for the library. What finds it busy is tried again.
+struct Saver<'a> {
+    s: &'a Shared,
+    conn: Option<Connection>,
+    plays: VecDeque<(i64, i64)>,
+    position: Option<u64>,
+}
+
+impl Saver<'_> {
+    fn conn(&mut self) -> rusqlite::Result<&Connection> {
+        if self.conn.is_none() {
+            let c = db::open(&self.s.db_path)?;
+            c.busy_timeout(Duration::from_secs(1))?;
+            self.conn = Some(c);
+        }
+        Ok(self.conn.as_ref().expect("opened"))
+    }
+
+    fn write_plays(&mut self) -> rusqlite::Result<()> {
+        while let Some((track, at)) = self.plays.front().copied() {
+            self.conn()?.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track, at])?;
+            self.plays.pop_front();
+            (self.s.ui)(UiEvent::PlayRecorded(track));
+        }
+        Ok(())
+    }
+
+    fn write_session(&mut self) -> rusqlite::Result<()> {
+        const SET: &str = "INSERT OR REPLACE INTO session(key, value) VALUES (?1, ?2)";
+        if self.s.queue_dirty.swap(false, Ordering::AcqRel) {
+            let json = serde_json::to_string(&*self.s.queue.lock().unwrap()).unwrap_or_default();
+            if let Err(e) = self.conn().and_then(|c| c.execute(SET, params!["queue", json])) {
+                self.s.queue_dirty.store(true, Ordering::Release);
+                return Err(e);
+            }
+        }
+        let pos = self.s.last_status.lock().unwrap().as_ref().filter(|x| x.track_id != 0).map(|x| x.position_ms);
+        if let Some(ms) = pos.filter(|_| pos != self.position) {
+            self.conn()?.execute(SET, params!["position_ms", ms.to_string()])?;
+            self.position = pos;
+        }
+        Ok(())
+    }
+}
+
+fn saver_thread(s: &Shared, rx: Receiver<Save>) {
+    let mut w = Saver { s, conn: None, plays: VecDeque::new(), position: None };
+    let mut due = Instant::now() + SAVE_EVERY;
+    loop {
+        let wait = due.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(if w.plays.is_empty() { wait } else { wait.min(RETRY) }) {
+            Ok(Save::Play(track, at)) => w.plays.push_back((track, at)),
+            Ok(Save::Flush(done)) => {
+                let t = Instant::now();
+                while let Err(e) = w.write_plays().and_then(|_| w.write_session()) {
+                    if t.elapsed() > FLUSH_MAX {
+                        log::error!("session not saved, {} plays lost: {e}", w.plays.len());
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                let _ = done.send(());
+                continue;
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Ok(Save::Quit) | Err(RecvTimeoutError::Disconnected) => return,
+        }
+        if let Err(e) = w.write_plays() {
+            log::debug!("play not stored yet: {e}");
+        }
+        if Instant::now() >= due {
+            if let Err(e) = w.write_session() {
+                log::debug!("session not saved yet: {e}");
+            }
+            due = Instant::now() + SAVE_EVERY;
+        }
     }
 }
 
@@ -697,10 +793,6 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
             if track_changed && st.track_id != 0 {
                 set_now_row(s, st.track_id);
             }
-            // the position is part of the session: saved every few seconds while it moves
-            if st.state == State::Playing {
-                *s.session_dirty.lock().unwrap() = true;
-            }
             *s.last_status.lock().unwrap() = Some(st);
             (s.ui)(UiEvent::State(state_of(s)));
         }
@@ -709,7 +801,7 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
             let advanced = s.queue.lock().unwrap().advance_to(seq);
             set_now_row(s, track_id);
             if advanced {
-                *s.session_dirty.lock().unwrap() = true;
+                s.queue_dirty.store(true, Ordering::Release);
                 (s.ui)(UiEvent::QueueChanged);
             }
         }
@@ -727,16 +819,12 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
                 (s.ui)(UiEvent::StopReached { resume_next: false });
             }
             s.queue.lock().unwrap().ended();
-            *s.session_dirty.lock().unwrap() = true;
+            s.queue_dirty.store(true, Ordering::Release);
             (s.ui)(UiEvent::QueueChanged);
             (s.ui)(UiEvent::State(state_of(s)));
         }
         Event::PlayCounted { track_id } if track_id >= 0 => {
-            if let Ok(c) = db::open(&s.db_path) {
-                if c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track_id, db::now_ms()]).is_ok() {
-                    (s.ui)(UiEvent::PlayRecorded(track_id));
-                }
-            }
+            let _ = s.saver.send(Save::Play(track_id, db::now_ms()));
         }
         Event::PlayCounted { .. } | Event::NothingLoaded => {}
         Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
@@ -869,6 +957,60 @@ mod tests {
         assert!(playing(&p, 51));
         assert!(!p.jump(3, 51), "another track is there");
         assert_eq!(p.queue_view().context_upcoming[0].id, 52);
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// H10: while a track plays only the position is saved; the queue only when it changed.
+    #[test]
+    fn the_queue_is_saved_only_when_it_changed() {
+        let d = dir("save");
+        let lib = library(&d, 3, 60_000);
+        let (p, _) = player(&lib);
+        let c = db::open(&d.join("library.db")).unwrap();
+        let get = |k: &str| c.query_row("SELECT value FROM session WHERE key = ?1", [k], |r| r.get::<_, String>(0)).optional().unwrap();
+        p.play_ids(vec![1, 2, 3], 0, "L".into());
+        assert!(playing(&p, 1));
+        assert!(until(3000, || get("queue").is_some() && get("position_ms").is_some_and(|v| v != "0")));
+        std::thread::sleep(SAVE_EVERY * 2);
+        c.execute("DELETE FROM session WHERE key = 'queue'", []).unwrap();
+        let pos = get("position_ms");
+        assert!(until(3000, || get("position_ms") != pos), "the position goes on being saved");
+        std::thread::sleep(SAVE_EVERY * 3);
+        assert_eq!(get("queue"), None, "an unchanged queue is not written again");
+        p.set_repeat(Repeat::All);
+        assert!(until(3000, || get("queue").is_some_and(|q| q.contains("\"repeat\":\"all\""))));
+        // quitting saves both, paused at the place it was moved to
+        p.set_paused(true);
+        p.seek(42_000);
+        assert!(until(2000, || p.state().position_ms == 42_000));
+        p.add(&[2], false);
+        drop(p);
+        assert_eq!(get("position_ms").as_deref(), Some("42000"));
+        let (p, _) = player(&lib);
+        assert!(until(2000, || { let s = p.state(); s.position_ms == 42_000 && s.state == State::Paused }), "{:?}", p.state());
+        assert_eq!((now(&p), p.queue_view().up_next.len()), (1, 1));
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// M3: a counted play is not lost, and playback does not wait, while something else writes to the library.
+    #[test]
+    fn a_play_waits_for_a_busy_library() {
+        let d = dir("busy");
+        let lib = library(&d, 1, 1000);
+        let (p, log) = player(&lib);
+        let c = db::open(&d.join("library.db")).unwrap();
+        c.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let t = std::time::Instant::now();
+        on_engine_event(&p.s, Event::PlayCounted { track_id: 1 });
+        assert!(t.elapsed() < Duration::from_millis(500), "the audio control thread waited {:?}", t.elapsed());
+        std::thread::sleep(Duration::from_millis(1500)); // longer than one try
+        assert!(log.lock().unwrap().is_empty());
+        c.execute_batch("COMMIT").unwrap();
+        p.save_session();
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM play_events", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+        assert_eq!(*log.lock().unwrap(), ["played 1"]);
         drop((p, c));
         let _ = std::fs::remove_dir_all(&d);
     }
