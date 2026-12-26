@@ -3,7 +3,7 @@
 // pointer in text.secondary and the tooltip names the value and its key. Clicking the current value clears it.
 // Keyboard on the group: ← → move the preview, Enter sets, 0 clears, 1–5 set, Esc cancels.
 // Mixed (multi-selection): outlines plus the word "Mixed". Disabled: dashed outlines, no hover, tooltip says why.
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
 import "./rating.css";
@@ -29,6 +29,12 @@ export function RatingStars({ value, onSet, mixed = false, disabled = false, rea
   const set = (v: number) => {
     setPreview(null);
     if (!disabled) onSet(v);
+  };
+  const at = useRef<number | null>(null); // the star under the pointer: a click on it is not undone by the next small move
+  const over = (n: number | null) => {
+    if (disabled || at.current === n) return;
+    at.current = n;
+    setPreview(n);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -65,7 +71,7 @@ export function RatingStars({ value, onSet, mixed = false, disabled = false, rea
       dir="ltr"
       onKeyDown={onKey}
       onBlur={() => setPreview(null)}
-      onPointerLeave={() => setPreview(null)}
+      onPointerLeave={() => over(null)}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
@@ -75,7 +81,8 @@ export function RatingStars({ value, onSet, mixed = false, disabled = false, rea
           className="rt-star"
           data-on={n <= shown || undefined}
           title={disabled ? undefined : t("rating.tip", { n })}
-          onPointerEnter={() => !disabled && setPreview(n)}
+          // move, not enter: a row that slides under a still pointer (scroll, a new order) must keep showing its own rating
+          onPointerMove={() => over(n)}
           onClick={() => !disabled && set(n === value && !mixed ? 0 : n)}
         >
           <Icon name={n <= shown ? "star-f" : "star"} size="md" />
