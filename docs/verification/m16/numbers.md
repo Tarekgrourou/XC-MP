@@ -20,7 +20,7 @@ p95 is the median over the runs; the mean is over all runs. In ms.
 | 8,000 px/s | 33.4 | 33.4 | 19.49 | 20.07 |
 | Flings | 16.9 | 16.9 | 17.64 | 18.27 |
 
-**The stop rule.** The plan said: five runs each, and stop if the new list's median p95 is a frame or more worse. After the first five flat runs the flings were: new 33.4, 33.3, 16.8, 16.9, 33.3 (median **33.3**); old 33.4, 33.4, 17.0, 16.9, 16.8 (median **17.0**). That meets the rule. The mean frame was level (new 18.03, old 18.11), so five more runs each were added **after seeing this**; over all ten the medians are equal. Grouped means are 2 to 6 % higher on the new list; its last run was slow at every speed and makes most of that.
+**The stop rule.** The plan said: five runs each, and stop if the new list's median p95 is a frame or more worse. After the first five flat runs the flings were: new 33.4, 33.3, 16.8, 16.9, 33.3 (median **33.3**); old 33.4, 33.4, 17.0, 16.9, 16.8 (median **17.0**). That meets the rule. The mean frame was level (new 18.03, old 18.11), so five more runs each were added **after seeing this**; over all ten the medians are equal. Grouped means are 2 to 6 % higher on the new list. Round 5 was slow for both lists, more so for the new one; over rounds 1 to 4 the difference is about 2.5 % at 3,000 px/s and under 1 % at the other speeds.
 
 ## Scrolling, normal speed
 p95 16.8 to 16.9 and mean 16.7 for every list, speed and view: no late frames to speak of.
