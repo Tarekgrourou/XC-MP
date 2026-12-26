@@ -1,11 +1,12 @@
 // Favorites › Loved & rated (1.1 CR-17, G6 03–04; 1.3 CR-28): one list of loved ∪ rated tracks. Command bar (R1): tabs ·
-// filter (Ctrl F) · count · Show dropdown with counts (All · Loved · 5★ · 4★ and up · Rated · Not rated) · Sort (default
+// filter (Ctrl F) · count · Quality · Show dropdown with counts (All · Loved · 5★ · 4★ and up · Rated · Not rated) · Sort (default
 // Loved or rated, newest first). The page header plays favorites (From menu); this tab adds no play buttons. Artwork
 // rows + H1 header: # · cover · title / artist · Album · "loved yesterday" / "rated Dec 10" · Rating · ♥ · Plays · Time · ⋯; narrow: the album
 // joins the second line and Album and the date drop. Rating is always on here. Clearing the rating of a track that is not
 // loved removes it (Undo, 10 s); un-loving a rated track keeps it.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { favorites, isFav, useFavVersion, type ChipCounts, type LovedChip, type LovedView } from "../../library/collections";
+import type { Quality } from "../../library/browse";
 import { library } from "../../library/client";
 import { BlockLoads } from "../../library/loads";
 import { actions } from "../../library/actions";
@@ -23,7 +24,7 @@ import { TrackList, type TrackListApi } from "../../ui/tracklist/TrackList";
 import { beginDrag } from "../../ui/drag";
 import { PropertiesDialog } from "../PropertiesDialog";
 import { ToolButton } from "../TableControls";
-import { BarFilter, CommandBar } from "../../ui/CommandBar";
+import { BarFilter, CommandBar, QualityMenu } from "../../ui/CommandBar";
 import { dayKind } from "./FavoritesPage";
 import "../all-music.css";
 import "../browse/browse.css";
@@ -32,6 +33,7 @@ import "./favorites.css";
 
 const BLOCK = 200;
 const CHIPS: LovedChip[] = ["all", "loved", "five", "fourUp", "rated", "notRated"];
+const QUALITIES: MessageKey[] = ["browse.chip.all", "browse.chip.lossless", "browse.chip.hires", "browse.chip.lossy"];
 type Sort = { key: SortKey; dir: 1 | -1 } | null;
 const SORTS: { key: SortKey | null; label: MessageKey; dir: 1 | -1 }[] = [
   { key: null, label: "fv.sort.lovedRated", dir: -1 },
@@ -57,12 +59,12 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const favVersion = useFavVersion();
   const ratingVersion = useRatingVersion();
   const [chip, setChip] = useState<LovedChip>(CHIPS.includes(entry.chip as LovedChip) ? (entry.chip as LovedChip) : "all");
+  const [quality, setQuality] = useState<Quality>(entry.lovedQuality ?? 0);
   const [filter, setFilter] = useState(entry.filter ?? "");
   const [sort, setSort] = useState<Sort>(null);
   const [view, setView] = useState<LovedView | null>(null);
   /** every track of the view, in order */
   const [ids, setIds] = useState<number[]>([]);
-  const [counts, setCounts] = useState<ChipCounts | null>(null);
   const [ver, bump] = useState(0);
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
   const loads = useRef(new BlockLoads());
@@ -71,21 +73,28 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const filterRef = useRef<HTMLInputElement>(null);
   const sortMenu = useMenu();
   const showMenu = useMenu();
-  const pickChip = (c: LovedChip) => {
-    setChip(c);
+  const toStart = () => {
     api.current?.clear();
     scrollRef.current?.scrollTo({ top: 0 });
   };
+  const pickChip = (c: LovedChip) => {
+    setChip(c);
+    toStart();
+  };
+  const pickQuality = (v: Quality) => {
+    setQuality(v);
+    toStart();
+  };
   const restored = useRef(false);
 
-  // the query: the chip, the filter (debounced), the sort; ratings and hearts change membership
+  // the query: the chip, the quality, the filter (debounced), the sort; ratings and hearts change membership
   const [q, setQ] = useState(filter);
   useEffect(() => {
     const h = setTimeout(() => setQ(filter), 120);
     saveEntry(entry, { filter: filter || undefined });
     return () => clearTimeout(h);
   }, [filter, entry]);
-  // the loved / rated dates are the same for every chip, sort and filter: fetched again only when membership may change
+  // the loved / rated dates are the same for every chip, quality, sort and filter: fetched again only when membership may change
   const [dates, setDates] = useState<Map<number, [number, boolean]>>(() => new Map());
   const membership = `${changed}·${favVersion}·${ratingVersion}`;
   const datesFor = useRef("");
@@ -95,7 +104,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     const h = setTimeout(
       () =>
         void client.ready
-          .then(() => favorites.loved(chip, sort, q, 0, BLOCK, withDates))
+          .then(() => favorites.loved(chip, quality, sort, q, 0, BLOCK, withDates))
           .then(async (v) => ({ v, all: v.count ? await favorites.ids(v.viewId, 0, v.count) : [] }))
           .then(({ v, all }) => {
             if (!live) return;
@@ -107,7 +116,6 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
             }
             setView(v);
             setIds(all);
-            setCounts(v.counts);
             bump((x) => x + 1);
           }),
       view && withDates ? 200 : 0, // a run of rating keys becomes one query; sort, chip and filter go at once
@@ -116,8 +124,8 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
       live = false;
       clearTimeout(h);
     };
-  }, [client, membership, chip, sort, q]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => saveEntry(entry, { chip, focus }), [entry, chip, focus]);
+  }, [client, membership, chip, quality, sort, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => saveEntry(entry, { chip, lovedQuality: quality, focus }), [entry, chip, quality, focus]);
 
   const count = view?.count ?? 0;
   const getRow = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
@@ -199,8 +207,9 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
     label: t(s.label),
     onSelect: () => (s.key === null ? setSort(i === sortIdx ? sort : null) : setSort({ key: s.key, dir: i === sortIdx ? (sortDir === 1 ? -1 : 1) : s.dir })),
   }));
-  const filtered = chip !== "all" || q !== "";
-  const total = counts?.all ?? 0;
+  const filtered = chip !== "all" || quality !== 0 || q !== "";
+  const counts: ChipCounts | undefined = view?.counts;
+  const total = view?.all ?? 0;
 
   return (
     <>
@@ -217,6 +226,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
             </span>
           ) : null
         }
+        quality={<QualityMenu<Quality> value={quality} all={0} options={QUALITIES.map((label, i) => ({ value: i as Quality, label: t(label), count: view?.qualityCounts[i] }))} onChange={pickQuality} />}
         extras={
           <>
             <ToolButton onOpen={(el) => showMenu.openFromButton(el, "start")} expanded={!!showMenu.state}>
