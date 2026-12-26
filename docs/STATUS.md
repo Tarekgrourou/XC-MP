@@ -1,23 +1,21 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-26 (1.3.0-rc.3 built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-26 (1.3.0 built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.3.0-rc.3** on `cleanup/5-release` (PR #37); `main` is at PR #36, `ce98a72`. Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
+| **Current version** | **1.3.0**, built on `cleanup/5-release` (PR #37, waits for the merge). Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
-| **In progress** | **Cleanup before any new feature**, five phases (`docs/archive/BUILD-PROMPTS-CLEANUP.md`). Phases 1 to 4 are merged (PRs #33 to #36). Phase 5 (docs, repository, release) is on PR #37: 1.3.0-rc.3 is built and waits for Tek's checks. 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). All Music on the shared list (M16) comes after 1.3.0 (decided 2026-12-26): `docs/PLAN-M16.md`. |
+| **In progress** | **Cleanup before any new feature**, five phases (`docs/archive/BUILD-PROMPTS-CLEANUP.md`). Phases 1 to 4 are merged (PRs #33 to #36). Phase 5 (docs, repository, release) is on PR #37 and ends the cleanup: all 15 checks passed on rc.3 (2026-12-26). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). All Music on the shared list (M16) comes after 1.3.0 (decided 2026-12-26): `docs/PLAN-M16.md`. |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Back up `%APPDATA%\com.xcmp.desktop`, install 1.3.0-rc.3 and run **`docs/verification/1.3.0/checklist.md`** (15 checks, riskiest first; it replaces every older list) | Tek |
-| 2 | Read the Arabic texts: `docs/i18n/ar-1.1-review.md`, `ar-1.2-review.md`, `ar-1.3-review.md` (1.3 and 1.4) | Tek |
-| 3 | Fix what the checks find, bump to 1.3.0, CHANGELOG, installer, on PR #37 | Claude Code |
-| 4 | Merge PR #37; then the tag `v1.3.0` on the merge | Tek, then Claude Code |
-| 5 | M16: All Music on the shared list (`docs/PLAN-M16.md`) | Claude Code |
+| 1 | Merge PR #37 and install 1.3.0 | Tek |
+| 2 | Tag `v1.3.0` on the merge | Claude Code |
+| 3 | M16: All Music on the shared list (`docs/PLAN-M16.md`) | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

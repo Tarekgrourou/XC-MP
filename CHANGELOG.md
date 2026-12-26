@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.3.0 · 2026-12-26
+
+The final 1.3.0: the same app as 1.3.0-rc.3 with a new version number, after all 15 checks passed. New since 1.2: one list system, detail pages, album versions, the Favorites redesign, playlist pages, Most played, Recently added, smart playlists, the Removed page, export and restore, favorites that follow moved and retagged files, M3U playlists and `.lrc` lyrics, and the five cleanup phases. The details are under the 1.3.0-rc entries below.
+
 ## 1.3.0-rc.3 · 2026-12-26
 
 Cleanup phases 3, 4 and 5. Release candidate: 1.3.0 follows after the checks in `docs/verification/1.3.0/checklist.md`. Back up `%APPDATA%\com.xcmp.desktop` before installing.

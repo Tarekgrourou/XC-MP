@@ -10,12 +10,10 @@ Updated 2026-12-26. What's tested, what's waiting, and what's broken. Results li
 | Layout L1–L5 | `verification/layout-*` | Page-by-page review | Accepted 2026-12-15 |
 | Remove, Delete file, Drop | `verification/remove`, `delete`, `drop` | Quick checks with rc.2 | Done 2026-12-14/15; rc.2 drop gate 20 of 20 |
 | 1.2.0-rc.1, 1.3.0-rc.1, rc.2 | `verification/1.2/`, `verification/1.3/`, `1.3-*`, `1.4-*` | Their checklists were never run | Replaced by the 1.3.0 checklist |
-| **1.3.0-rc.3** | `verification/1.3.0/numbers.md` | **`verification/1.3.0/checklist.md`** (15 checks) | **Waiting on Tek** |
+| **1.3.0** (checked as rc.3) | `verification/1.3.0/numbers.md` | `verification/1.3.0/checklist.md`: 15 of 15 | Accepted 2026-12-26 |
 
 ## Waiting on Tek
-1. 1.3.0-rc.3: install and run the one checklist (above). It holds the unplug test (R-07) and every older check that still matters.
-2. Arabic native review: `docs/i18n/ar-1.1-review.md`, `ar-1.2-review.md`, `ar-1.3-review.md`.
-3. Clean-machine install, when a second PC is at hand: `verification/stage-6/numbers.md`.
+1. Clean-machine install, when a second PC is at hand: `verification/stage-6/numbers.md`.
 
 ## Open bugs
 Add one line per bug: date · what · where · steps. Fixed bugs move to the CHANGELOG.
@@ -41,5 +39,5 @@ Full history: `docs/archive/RISKS-detail.md`.
 | R-04 | First scan of the 100k test library on a hard disk: 637 s (target 45 s); nothing changed: 0.7 s | Open, target missed on a hard disk; Tek decides. Nearly all of it is the disk reading the files. The real library (5,423 tracks, two SSDs and a hard disk), nothing cached: about 46 s, 34 s of it the hard disk |
 | R-05 | AAC gapless | Accepted |
 | R-06 | Opus not playable | Accepted; reopen if the library has `.opus` |
-| R-07 | Physical device loss unverified | Open until the unplug test |
+| R-07 | Physical device loss | Closed 2026-12-26: the unplug check passed on 1.3.0-rc.3 |
 | R-08 | Now-playing bars GPU cost | Mitigated (7.8 % GPU while playing) |

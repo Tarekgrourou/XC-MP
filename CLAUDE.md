@@ -20,7 +20,7 @@ When two goals conflict, the higher one wins.
 Read `docs/STATUS.md` first: current version, next actions, where everything lives. Then `docs/BUILD-NOTES.md` for engineering detail. Update STATUS at the end of any task that changes it.
 
 ## Design source of truth
-**Current version: 1.3.0-rc.3** (`main`; one short-lived branch per task). Design packages stack as deltas: **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
+**Current version: 1.3.0** (`main`; one short-lived branch per task). Design packages stack as deltas: **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
 
 Built differently from the packages, by decision (`docs/DECISIONS.md`, `docs/LAYOUT-RULES.md`):
 - The drawn taskbar card of CR-21 is dropped (B-04): Windows shows its own live preview. The buttons, badge and window title stay.
