@@ -16,6 +16,15 @@ export const formatKbps = (kbps: number) => t("unit.kbps", { n: west(kbps) });
 export const formatKhz = (hz: number) => t("unit.khz", { n: dec1.format(hz / 1000) });
 export const formatBits = (bits: number) => t("unit.bits", { n: west(bits) });
 
+/** Track and list time, 3:49 or 1:02:03: always Western digits, read left to right. */
+export function formatTime(sec: number) {
+  const s = Math.max(0, Math.round(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+}
+
 // Formatters are cached per locale state (lang · digits · order); the app remounts when these change.
 const cache = new Map<string, { parts: Intl.DateTimeFormat; iso: Intl.NumberFormat; time: Intl.DateTimeFormat }>();
 function fmts() {

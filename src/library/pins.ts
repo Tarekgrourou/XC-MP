@@ -6,10 +6,9 @@ import { t } from "../i18n";
 import type { MenuEntry } from "../ui/Menu";
 import { actions, type GroupMode } from "./actions";
 import { getPlayerState, usePlaying, useQueue } from "./player";
-import { mockPins } from "../mock/pins";
 import { latest } from "./latest";
 
-let cache: PinInfo[] = usingRealLibrary || !import.meta.env.DEV ? [] : mockPins();
+let cache: PinInfo[] = [];
 
 const newest = latest();
 const local = new Set<(l: PinInfo[]) => void>();
@@ -22,14 +21,13 @@ const show = (l: PinInfo[]) => {
 const change = (next: PinInfo[], save: () => Promise<void>) => {
   const before = cache;
   show(next);
-  if (!usingRealLibrary) return;
   return save().catch((e) => {
     if (cache === next) show(before);
     throw e;
   });
 };
 
-/** New pin order. The mock library only keeps it in memory. */
+/** New pin order. */
 export const reorderPins = (next: PinInfo[]) => change(next, () => pins.reorder(next.map((p) => [p.kind, p.id] as [PinInfo["kind"], number])));
 
 /** The Pinned section, kept current (pins change, a pinned playlist is renamed or deleted). */
@@ -73,7 +71,7 @@ export function movePin(list: PinInfo[], i: number, dir: -1 | 1) {
   return reorderPins(next);
 }
 
-/** Unpins `list[i]` (the mock library only drops it from memory). */
+/** Unpins `list[i]`. */
 export function unpin(list: PinInfo[], i: number) {
   const p = list[i];
   if (!p) return;

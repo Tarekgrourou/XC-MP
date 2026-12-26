@@ -5,8 +5,7 @@ import { actions, type Properties } from "../library/actions";
 import { Dialog } from "../ui/Dialog";
 import { Button } from "../ui/controls";
 import { t, num, type MessageKey } from "../i18n";
-import { formatBits, formatDateTime, formatKbps, formatKhz, formatSize } from "../i18n/format";
-import { formatTime } from "../mock/library";
+import { formatBits, formatDateTime, formatKbps, formatKhz, formatSize, formatTime } from "../i18n/format";
 import "./properties.css";
 
 type Field = [MessageKey, string | number | null | undefined, ("ltr" | "auto")?];

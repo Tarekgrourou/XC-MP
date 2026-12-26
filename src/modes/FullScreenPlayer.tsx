@@ -10,7 +10,7 @@ import { FavoriteButton } from "../ui/Favorite";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { LyricsTab } from "../shell/LyricsTab";
-import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/library";
+import { formatTime } from "../i18n/format";
 import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { useBreakpoint } from "../shell/breakpoints";
@@ -54,18 +54,17 @@ export function FullScreenPlayer() {
 function FullScreen() {
   const { panel } = useFullScreen();
   const live = usePlayer();
-  const real = player.available;
   const ref = useRef<HTMLDialogElement>(null);
   const [idle, setIdle] = useState(false);
   const timer = useRef(0);
   const narrow = useBreakpoint().transport === "narrow"; // np-title under 1280 (tokens.json)
 
-  const track = real ? live.track : { id: 0, title: NOW_PLAYING.title, artist: NOW_PLAYING.artist, album: NOW_PLAYING.album, durationSec: NOW_PLAYING.durationSec, format: formatLabel(NOW_PLAYING.format), favorite: true, missing: false, albumId: undefined, year: undefined };
-  const durMs = real ? live.durationMs || (track?.durationSec ?? 0) * 1000 : NOW_PLAYING.durationSec * 1000;
+  const { track, shuffle, repeat } = live;
+  const durMs = live.durationMs || (track?.durationSec ?? 0) * 1000;
   const seek = useSeek(durMs);
-  const posMs = real ? seek.posMs : durMs * 0.38;
-  const playing = real ? live.state === "playing" : false;
-  const device = real ? (live.outputLost ? t("pb.noOutput") : (live.output?.name ?? t("pb.systemDefault"))) : OUTPUT_DEVICE;
+  const { posMs } = seek;
+  const playing = live.state === "playing";
+  const device = live.outputLost ? t("pb.noOutput") : (live.output?.name ?? t("pb.systemDefault"));
 
   // modal, focus in, focus back to the opener on exit
   useEffect(() => {
@@ -78,8 +77,8 @@ function FullScreen() {
   }, []);
   // nothing left to show (queue ended and cleared): leave full screen
   useEffect(() => {
-    if (real && !live.track) exitFullScreen();
-  }, [real, live.track]);
+    if (!live.track) exitFullScreen();
+  }, [live.track]);
 
   // idle: controls fade after 3 s without pointer or key input; never while a side panel is open
   const wake = () => {
@@ -108,8 +107,6 @@ function FullScreen() {
 
   if (!track) return null;
   const meta = [track.artist, track.album, track.year ? String(track.year) : ""].filter(Boolean);
-  const shuffle = real ? live.shuffle : false;
-  const repeat = real ? live.repeat : "off";
 
   return (
     <dialog
@@ -148,7 +145,7 @@ function FullScreen() {
             {meta.length ? <p className="t-title-2 fs-sub" dir="auto">{meta.join(" · ")}</p> : null}
             {track.format ? (
               <p className="t-meta fs-muted fs-quality">
-                <span className="fs-dot" data-lost={(real && live.outputLost) || undefined} aria-hidden />
+                <span className="fs-dot" data-lost={live.outputLost || undefined} aria-hidden />
                 <span dir="ltr">{t("fs.quality", { quality: track.format, device })}</span>
               </p>
             ) : null}
@@ -158,16 +155,16 @@ function FullScreen() {
               <Slider
                 className="fs-seek-slider"
                 label={t("pb.seek")}
-                {...(real ? seek.slider : { value: 0.38, step: 0.01, onChange: () => {} })}
+                {...seek.slider}
                 valueText={(v) => t("pb.seekValue", { pos: formatTime((v * durMs) / 1000), dur: formatTime(durMs / 1000) })}
               />
               <span className="t-tech fs-time">{formatTime(durMs / 1000)}</span>
             </div>
             <div className="fs-transport fs-chrome" dir="ltr">
-              <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" className="fs-btn" pressed={shuffle} onClick={() => real && void player.setShuffle(!shuffle)} />
-              <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" className="fs-btn" onClick={() => real && void player.previous()} />
-              <IconButton icon={playing ? "pause" : "play"} label={t(playing ? "pb.pause" : "pb.play")} shortcut="Space" size="lg" look="solid-round" className="fs-play" onClick={() => real && void player.toggle()} />
-              <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" className="fs-btn" onClick={() => real && void player.next()} />
+              <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" className="fs-btn" pressed={shuffle} onClick={() => void player.setShuffle(!shuffle)} />
+              <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" className="fs-btn" onClick={() => void player.previous()} />
+              <IconButton icon={playing ? "pause" : "play"} label={t(playing ? "pb.pause" : "pb.play")} shortcut="Space" size="lg" look="solid-round" className="fs-play" onClick={() => void player.toggle()} />
+              <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" className="fs-btn" onClick={() => void player.next()} />
               <IconButton
                 icon="repeat"
                 label={t(`pb.repeat.${repeat}`)}
@@ -175,10 +172,10 @@ function FullScreen() {
                 size="md"
                 className={`fs-btn${repeat === "one" ? " repeat-one" : ""}`}
                 pressed={repeat !== "off"}
-                onClick={() => real && void player.setRepeat(NEXT_REPEAT[repeat])}
+                onClick={() => void player.setRepeat(NEXT_REPEAT[repeat])}
               />
               <span className="fs-spacer" />
-              {track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="md" disabled={!real} /> : null}
+              {track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="md" /> : null}
             </div>
           </div>
         </div>

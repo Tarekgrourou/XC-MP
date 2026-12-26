@@ -8,7 +8,7 @@ import { beginDrag, onDrop } from "../ui/drag";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr, num } from "../i18n";
-import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz } from "../i18n/format";
+import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz, formatTime } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
 import { useQuietVirtualizer, useScrollMargin } from "../ui/quiet-virtual";
 import { LyricsTab } from "./LyricsTab";
@@ -20,15 +20,6 @@ import { player, usePlayer, usePosition, useQueue } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { BoxArt, BoxText, EqBars } from "../ui/box";
 import { usePlayHistory } from "../library/lists";
-import {
-  CONTEXT_NAME,
-  FROM_CONTEXT,
-  NOW_PLAYING,
-  UP_NEXT,
-  formatLabel,
-  formatTime,
-  type MockTrack,
-} from "../mock/library";
 
 function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
   return (
@@ -48,95 +39,7 @@ function Thumb({ artId, size }: { artId?: number; size: "xs" | "sm" }) {
   );
 }
 
-function NowPlayingCard() {
-  return (
-    <div className="np-card" aria-live="polite">
-      <ArtPlaceholder size="sm" />
-      <div className="np-text">
-        <span className="t-heading np-title meta" dir="auto">{NOW_PLAYING.title}</span>
-        <span className="t-meta np-artist meta" dir="auto">{NOW_PLAYING.artist}</span>
-        <span className="t-meta np-state">
-          <Icon name="pause" size="xs" />
-          {tr("np.paused")} · <span dir="ltr">0:00 / {formatTime(NOW_PLAYING.durationSec)}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function QueueRow({ track, position, of, from }: { track: MockTrack; position: number; of?: number; from?: string }) {
-  const label = from
-    ? tr("q.posContext", { title: track.title, context: from, i: position })
-    : tr("q.posUpNext", { title: track.title, i: position, n: of ?? 0 });
-  return (
-    <li className="queue-row" aria-label={label}>
-      <ArtPlaceholder size="xs" />
-      <div className="queue-text">
-        <span className="t-body meta" dir="auto">{track.title}</span>
-        <span className="t-meta queue-sub meta" dir="auto">{track.artist}</span>
-      </div>
-      <span className="t-tech queue-time" dir="ltr">{formatTime(track.durationSec)}</span>
-    </li>
-  );
-}
-
-function QueueTab() {
-  const [historyOpen, setHistoryOpen] = useState(false);
-  return (
-    <>
-      <div className="rp-scroll">
-        <NowPlayingCard />
-        <section className="q-section" aria-labelledby="q-next">
-          <div className="q-head">
-            <h3 id="q-next" className="t-caption q-caption">{tr("q.upNext")}</h3>
-            <span className="t-tech q-count">{UP_NEXT.length}</span>
-            <Button variant="ghost" className="q-action">{tr("q.clear")}</Button>
-          </div>
-          <p className="t-meta q-note">{tr("q.addedBefore", { context: CONTEXT_NAME })}</p>
-          <ol className="q-list">
-            {UP_NEXT.map((t, i) => (
-              <QueueRow key={t.id} track={t} position={i + 1} of={UP_NEXT.length} />
-            ))}
-          </ol>
-        </section>
-        <section className="q-section" aria-labelledby="q-from">
-          <div className="q-head">
-            <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
-            <span className="t-tech q-count">{FROM_CONTEXT.length}</span>
-          </div>
-          <p className="t-meta q-note q-context">
-            <Icon name="disc" size="sm" />
-            <span dir="auto">{CONTEXT_NAME}</span>
-          </p>
-          <ol className="q-list">
-            {FROM_CONTEXT.map((t, i) => (
-              <QueueRow key={t.id} track={t} position={i + 1} from={CONTEXT_NAME} />
-            ))}
-          </ol>
-        </section>
-        <section className="q-section">
-          <button type="button" className="q-head q-toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
-            <Icon name={historyOpen ? "down" : "chev"} size="xs" className={historyOpen ? undefined : "mirror"} />
-            <span className="t-caption q-caption">{tr("q.history")}</span>
-            <span className="t-tech q-count">0</span>
-          </button>
-          {historyOpen ? <p className="t-meta q-note">{tr("q.historyEmpty")}</p> : null}
-        </section>
-      </div>
-      <footer className="rp-footer">
-        <Button variant="secondary" icon="plus">{tr("q.save")}</Button>
-        <span className="t-meta rp-footer-meta">
-          {tr("q.minutes", { n: UP_NEXT.length + FROM_CONTEXT.length, m: Math.round([...UP_NEXT, ...FROM_CONTEXT].reduce((s, t) => s + t.durationSec, 0) / 60) })}
-        </span>
-        <IconButton icon="more" label={tr("q.more")} size="sm" />
-      </footer>
-    </>
-  );
-}
-
-// ---------- live queue (Rust engine) ----------
-
-function LiveNowPlaying() {
+function NowPlaying() {
   const p = usePlayer();
   const pos = usePosition();
   if (!p.track) {
@@ -167,7 +70,7 @@ function LiveNowPlaying() {
 
 /** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
     selects; double-click plays. A context row jumps to its place in the list. */
-function LiveRow({ track, label, style, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
+function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
   const [hot, setHot] = useState(false);
   const playable = !!play && !track.missing && !track.unsupported && !track.offline;
   return (
@@ -299,7 +202,7 @@ function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefO
     <>
       <ol ref={listRef} className="q-list" onKeyDown={onKey} data-drop-list="upnext" data-virtual={virtual || undefined} style={virtual ? { blockSize: n * rowH } : undefined}>
         {drawnRows(n, range[0], range[1], f).map((i) => [tracks[i], i] as const).map(([t, i]) => (
-          <LiveRow
+          <QueueRow
             key={`${t.id}-${i}`}
             track={t}
             style={virtual ? { transform: `translateY(${i * rowH}px)` } : undefined}
@@ -324,7 +227,7 @@ function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefO
   );
 }
 
-function LiveQueueTab() {
+function QueueTab() {
   const q = useQueue();
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = usePlayHistory(historyOpen);
@@ -335,7 +238,7 @@ function LiveQueueTab() {
     <>
       <div ref={scrollRef} className="rp-scroll" data-drop="queue">
         <h3 className="t-caption q-caption q-now">{tr("q.nowPlaying")}</h3>
-        <LiveNowPlaying />
+        <NowPlaying />
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
             <div className="q-head">
@@ -355,7 +258,7 @@ function LiveQueueTab() {
             </div>
             <ol className="q-list">
               {q.contextUpcoming.map((t, i) => (
-                <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} play={() => void player.jump(q.contextStart + i, t.id)} />
+                <QueueRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} play={() => void player.jump(q.contextStart + i, t.id)} />
               ))}
             </ol>
             {q.contextRemaining > q.contextUpcoming.length ? (
@@ -373,7 +276,7 @@ function LiveQueueTab() {
             history === null ? null : history.length ? (
               <ol className="q-list">
                 {history.map((t, i) => (
-                  <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.played", { title: t.title })} play={() => void player.playIds(history.map((h) => h.id), i, tr("q.history"))} />
+                  <QueueRow key={`${t.id}-${i}`} track={t} label={tr("q.played", { title: t.title })} play={() => void player.playIds(history.map((h) => h.id), i, tr("q.history"))} />
                 ))}
               </ol>
             ) : (
@@ -472,7 +375,7 @@ function CopyPath({ path }: { path: string }) {
   );
 }
 
-function LiveInfoTab() {
+function InfoTab() {
   const p = usePlayer();
   const t = p.track;
   const [props, setProps] = useState<Properties | null>(null);
@@ -496,7 +399,7 @@ function LiveInfoTab() {
   const f = props;
   return (
     <div className="rp-scroll">
-      <LiveNowPlaying />
+      <NowPlaying />
       {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
       {t.id >= 0 ? <LibraryGroup track={t} props={f} /> : null}
       <FactGroup
@@ -528,36 +431,6 @@ function LiveInfoTab() {
   );
 }
 
-function InfoTab() {
-  const t = NOW_PLAYING;
-  const f = t.format;
-  // Show only metadata the library has: absent fields are dropped, never "Unknown".
-  const rows: [string, string | undefined, boolean?][] = [
-    [tr("info.title"), t.title],
-    [tr("info.artist"), t.artist],
-    [tr("info.album"), t.album],
-    [tr("info.duration"), formatTime(t.durationSec), true],
-    [tr("info.format"), formatLabel(f), true],
-    [tr("info.sampleRate"), f?.sampleRateKhz ? `${f.sampleRateKhz} kHz` : undefined, true],
-    [tr("info.bitDepth"), f?.bitDepth ? formatBits(f.bitDepth) : undefined, true],
-  ];
-  return (
-    <div className="rp-scroll">
-      <NowPlayingCard />
-      <dl className="kv">
-        {rows
-          .filter(([, v]) => v)
-          .map(([k, v, tech]) => (
-            <div key={k} className="kv-row">
-              <dt className="t-meta kv-key">{k}</dt>
-              <dd className={`${tech ? "t-tech" : "t-body"} kv-val meta`} dir={tech ? "ltr" : "auto"}>{v}</dd>
-            </div>
-          ))}
-      </dl>
-    </div>
-  );
-}
-
 export function RightPanel({ onClose }: { onClose: () => void }) {
   const { panelTab } = usePrefs();
   const q = useQueue();
@@ -571,7 +444,7 @@ export function RightPanel({ onClose }: { onClose: () => void }) {
           value={panelTab}
           onChange={(v) => setPrefs({ panelTab: v })}
           tabs={[
-            { value: "queue", label: tr("rp.tab.queue"), icon: "queue", count: player.available ? queueCount : UP_NEXT.length + FROM_CONTEXT.length },
+            { value: "queue", label: tr("rp.tab.queue"), icon: "queue", count: queueCount },
             { value: "info", label: tr("rp.tab.info"), icon: "info" },
             { value: "lyrics", label: tr("rp.tab.lyrics"), icon: "lyrics" },
           ]}
@@ -579,7 +452,7 @@ export function RightPanel({ onClose }: { onClose: () => void }) {
         <IconButton icon="close" label={tr("rp.hide")} size="sm" onClick={onClose} />
       </div>
       <div className="rp-body" role="tabpanel" id="rp-panel" aria-labelledby={`rp-tab-${panelTab}`}>
-        {panelTab === "queue" ? (player.available ? <LiveQueueTab /> : <QueueTab />) : panelTab === "info" ? (player.available ? <LiveInfoTab /> : <InfoTab />) : <LyricsTab />}
+        {panelTab === "queue" ? <QueueTab /> : panelTab === "info" ? <InfoTab /> : <LyricsTab />}
       </div>
     </>
   );

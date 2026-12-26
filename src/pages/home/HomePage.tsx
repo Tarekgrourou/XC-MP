@@ -12,7 +12,7 @@ import { usePlayRecorded } from "../../library/lists";
 import type { TrackRow } from "../../library/types";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
 import { t, num } from "../../i18n";
-import { formatTime } from "../../mock/library";
+import { formatTime } from "../../i18n/format";
 import { drawerKey } from "../../shell/drawer";
 import { navigate, type NavEntry } from "../../shell/nav";
 import { setPrefs } from "../../prefs/prefs";

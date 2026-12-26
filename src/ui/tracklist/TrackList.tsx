@@ -18,9 +18,8 @@ import { rateTargets, ratingKey, ratingOf, useRatingVersion } from "../../librar
 import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { num, t } from "../../i18n";
-import { formatDate } from "../../i18n/format";
+import { formatDate, formatTime } from "../../i18n/format";
 import { relative } from "../../i18n/relative";
-import { formatTime } from "../../mock/library";
 import { usePrefs } from "../../prefs/prefs";
 import { AlbumArtLive, CoverPlaceholder } from "../../pages/albums/AlbumArt";
 import { BoxArt, EqBars } from "../box";
