@@ -727,6 +727,42 @@ fn mosaic(c: &Connection, id: i64) -> R<Vec<i64>> {
 #[cfg(test)]
 mod tests {
     use super::move_block;
+    use crate::library::Library;
+    use rusqlite::params;
+
+    /// H11: a rating or a favorite while a scan writes waits for its turn; it used to fail with "database is locked".
+    #[test]
+    fn a_change_during_a_scan_waits() {
+        let dir = std::env::temp_dir().join(format!("xcmp-scanbusy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("library.db");
+        let lib = Library::open(&db).unwrap();
+        let mut scan = crate::db::open(&db).unwrap();
+        scan.execute("INSERT INTO sources(id, path, status) VALUES (1, 'X:', 'ok')", []).unwrap();
+        for id in 1..=20 {
+            scan.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at) VALUES (?1, 1, ?1, 0, 1, 't', 0)", params![id]).unwrap();
+        }
+        let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop = done.clone();
+        let (go, started) = std::sync::mpsc::channel();
+        let writer = std::thread::spawn(move || {
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                let tx = scan.transaction().unwrap();
+                tx.execute("UPDATE tracks SET size = size + 1", []).unwrap();
+                let _ = go.send(());
+                std::thread::sleep(std::time::Duration::from_millis(40));
+                tx.commit().unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        });
+        started.recv().unwrap();
+        let results: Vec<_> = (1..=20).map(|id| (lib.rating_set(&[id], 4).err(), lib.fav_set(super::FavKind::Track, &[id], true).err())).collect();
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        writer.join().unwrap();
+        assert!(results.iter().all(|r| r.0.is_none() && r.1.is_none()), "{results:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn moves() {

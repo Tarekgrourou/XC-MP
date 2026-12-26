@@ -460,7 +460,11 @@ function LiveInfoTab() {
   const [props, setProps] = useState<Properties | null>(null);
   useEffect(() => {
     setProps(null);
-    if (t) void actions.properties(t.id).then(setProps).catch(() => setProps(null));
+    let live = true;
+    if (t) void actions.properties(t.id).then((x) => live && setProps(x)).catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [t?.id]);
   if (!t) {
     return (

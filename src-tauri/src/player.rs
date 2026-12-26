@@ -277,7 +277,7 @@ impl Shared {
         self.engine.get().expect("engine started")
     }
 
-    fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
+    fn start_now(&self, now: Now, start_ms: u64, paused: impl Into<Option<bool>>) {
         let (prev, following) = {
             let q = self.queue.lock().unwrap();
             (q.history.last().copied(), q.peek_after(now.seq, &|id| self.resolver.playable(id)))
@@ -383,7 +383,7 @@ impl Player {
         self.s.queue_changed();
     }
 
-    fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
+    fn start_now(&self, now: Now, start_ms: u64, paused: impl Into<Option<bool>>) {
         self.s.start_now(now, start_ms, paused);
     }
 
@@ -542,10 +542,9 @@ impl Player {
         self.s.engine().seek(ms);
     }
     pub fn next(&self) {
-        let playing = self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing);
         let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
         match now {
-            Some(n) => self.start_now(n, 0, !playing),
+            Some(n) => self.start_now(n, 0, None),
             // the rest of an opened folder is still being read: Next follows when it is there
             None if self.s.queue.lock().unwrap().wait_for_fill() => return,
             None => self.s.engine().stop(),
@@ -566,11 +565,13 @@ impl Player {
     }
     pub fn previous(&self) {
         let st = self.s.last_status.lock().unwrap().clone();
-        let pos = st.as_ref().map_or(0, |s| s.position_ms);
-        let playing = st.as_ref().is_some_and(|s| s.state == State::Playing);
-        let now = self.s.queue.lock().unwrap().previous(pos, &|id| self.s.resolver.playable(id));
+        let mut q = self.s.queue.lock().unwrap();
+        // the engine may still report the track before a quick Next: its place says nothing about this one
+        let pos = st.filter(|s| q.now.is_some_and(|n| n.seq == s.seq)).map_or(0, |s| s.position_ms);
+        let now = q.previous(pos, &|id| self.s.resolver.playable(id));
+        drop(q);
         if let Some(n) = now {
-            self.start_now(n, 0, !playing);
+            self.start_now(n, 0, None);
         }
         self.changed(false);
     }
@@ -1049,6 +1050,53 @@ mod tests {
         assert!(!p.jump(3, 51), "another track is there");
         assert_eq!(p.queue_view().context_upcoming[0].id, 52);
         drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// H11: player commands given quickly one after another are carried out in that order, off the window's thread; the
+    /// volume goes straight to the engine.
+    #[test]
+    fn quick_commands_end_in_the_right_state() {
+        let d = dir("quick");
+        let lib = library(&d, 6, 60_000);
+        let p = Arc::new(player(&lib).0);
+        let line = crate::lanes::Line::start("test-player");
+        let send = |f: fn(&Player)| {
+            let p = p.clone();
+            line.post(move || f(&p));
+        };
+        for round in 0..5 {
+            let t = std::time::Instant::now();
+            send(|p| p.play_ids((1..=6).collect(), 0, "L".into()));
+            for i in 1..=4 {
+                send(|p| p.next());
+                send(|p| p.seek(5_000));
+                p.set_volume(i as f32 / 10.0, false);
+            }
+            send(|p| p.set_paused(true));
+            send(|p| p.set_paused(false));
+            send(|p| p.set_paused(true));
+            send(|p| p.seek(30_000));
+            p.set_volume(0.5, false);
+            assert!(t.elapsed() < Duration::from_millis(50), "giving the commands took {:?}", t.elapsed());
+            assert!(line.drain(Duration::from_secs(10)));
+            assert!(
+                until(3000, || p.s.last_status.lock().unwrap().as_ref().is_some_and(|s| (s.track_id, s.state, s.position_ms) == (5, State::Paused, 30_000))),
+                "round {round}: {:?}",
+                p.s.last_status.lock().unwrap()
+            );
+            assert_eq!((now(&p), *p.volume.lock().unwrap()), (5, (0.5, false)));
+        }
+        // Play and Next at once: the next track plays; a seek or a queue change right after moves that one
+        send(|p| p.play_ids((1..=6).collect(), 0, "L".into()));
+        send(|p| p.next());
+        send(|p| p.seek(20_000));
+        send(|p| p.set_shuffle(true));
+        send(|p| p.add(&[6], true));
+        assert!(line.drain(Duration::from_secs(10)));
+        assert!(playing(&p, 2), "{:?}", p.s.last_status.lock().unwrap());
+        assert!(until(3000, || p.s.engine().status().is_some_and(|s| s.track_id == 2 && s.position_ms >= 20_000)));
+        drop(p);
         let _ = std::fs::remove_dir_all(&d);
     }
 

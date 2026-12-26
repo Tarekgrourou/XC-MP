@@ -43,7 +43,7 @@ pub fn run(c: &mut Connection, pause: &AtomicBool) -> rusqlite::Result<(usize, u
             while pause.load(Ordering::Relaxed) {
                 std::thread::sleep(std::time::Duration::from_millis(200));
             }
-            let wide: Vec<i64> = chunk.par_iter().filter(|(_, p)| tags::channels(p).is_some_and(|n| n > tags::MAX_CHANNELS)).map(|(id, _)| *id).collect();
+            let wide: Vec<i64> = crate::scan::pool().install(|| chunk.par_iter().filter(|(_, p)| tags::channels(p).is_some_and(|n| n > tags::MAX_CHANNELS)).map(|(id, _)| *id).collect());
             let _gate = crate::remove::gate();
             let tx = c.transaction()?;
             for id in wide {

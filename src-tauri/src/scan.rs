@@ -231,6 +231,13 @@ fn set_status(c: &Connection, id: i64, status: &str, issue: Option<&str>) -> rus
     Ok(())
 }
 
+/// Reading music files has threads of its own: in rayon's shared ones a search would wait behind files that are still to
+/// be read from the disk (seconds, during a scan).
+pub fn pool() -> &'static rayon::ThreadPool {
+    static POOL: std::sync::OnceLock<rayon::ThreadPool> = std::sync::OnceLock::new();
+    POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().thread_name(|i| format!("xcmp-files-{i}")).build().expect("file reading threads"))
+}
+
 /// Scans one source. `cold` re-reads every file; otherwise only new / changed ones.
 /// `pause` is polled between chunks (S-02 Pause / Resume).
 pub fn scan_source(
@@ -374,14 +381,16 @@ pub fn scan_source(
         }
         let tr = Instant::now();
         // false: the file could not be opened or read just now (drive gone, locked by another app)
-        let parsed: Vec<(ReadResult, bool)> = chunk
-            .par_iter()
-            .map(|(p, ..)| {
-                let r = tags::read(p);
-                let ok = matches!(r, ReadResult::Ok(_)) || readable(p);
-                (r, ok)
-            })
-            .collect();
+        let parsed: Vec<(ReadResult, bool)> = pool().install(|| {
+            chunk
+                .par_iter()
+                .map(|(p, ..)| {
+                    let r = tags::read(p);
+                    let ok = matches!(r, ReadResult::Ok(_)) || readable(p);
+                    (r, ok)
+                })
+                .collect()
+        });
         st.read_ms += tr.elapsed().as_millis();
         if parsed.iter().any(|(_, ok)| !ok) {
             lost = root_problem(root);

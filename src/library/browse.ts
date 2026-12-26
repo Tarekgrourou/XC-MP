@@ -79,6 +79,8 @@ const heads = new Map<number, AlbumHead>();
 const pending = new Set<number>();
 let queued: number[] = [];
 let headVersion = 0;
+/** grows when the library changed */
+let era = 0;
 const headListeners = new Set<() => void>();
 
 export const albumHeads = {
@@ -90,7 +92,9 @@ export const albumHeads = {
     if (!queued.length) return;
     const batch = queued;
     queued = [];
+    const asked = era;
     void invoke<AlbumHead[]>("album_heads", { ids: batch }).then((list) => {
+      if (asked !== era) return; // from before the library changed: asked again since
       for (const h of list) heads.set(h.id, h);
       for (const id of batch) pending.delete(id);
       headVersion++;
@@ -98,7 +102,9 @@ export const albumHeads = {
     });
   },
   clear() {
+    era++;
     heads.clear();
+    pending.clear();
     headVersion++;
     headListeners.forEach((l) => l());
   },

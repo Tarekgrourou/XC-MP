@@ -22,8 +22,11 @@ export function usePlaylists(): PlaylistInfo[] {
       return;
     }
     void playlists.list().then((l) => {
-      cache = l;
-      loadedAt = version;
+      // versions only grow: a late reply to an older one does not replace a newer list
+      if (version >= loadedAt) {
+        cache = l;
+        loadedAt = version;
+      }
       if (live) setList(l);
     });
     return () => {

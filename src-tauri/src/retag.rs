@@ -55,7 +55,7 @@ pub fn run(c: &mut Connection, pause: &AtomicBool, progress: &dyn Fn(usize, usiz
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
         let tr = Instant::now();
-        let parsed: Vec<ReadResult> = chunk.par_iter().map(|(_, p)| tags::read(p)).collect();
+        let parsed: Vec<ReadResult> = crate::scan::pool().install(|| chunk.par_iter().map(|(_, p)| tags::read(p)).collect());
         st.read_ms += tr.elapsed().as_millis();
         let tw = Instant::now();
         let gate = crate::remove::gate();

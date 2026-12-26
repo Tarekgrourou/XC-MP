@@ -82,7 +82,8 @@ pub enum Sink {
 }
 
 enum Cmd {
-    Play { item: PlayItem, start_ms: u64, paused: bool },
+    /// `paused` None: goes on as it is (Next while paused stays paused)
+    Play { item: PlayItem, start_ms: u64, paused: Option<bool> },
     Toggle,
     SetPaused(bool),
     Seek(u64),
@@ -133,7 +134,9 @@ impl Engine {
             .expect("spawn audio control thread");
         Engine { tx }
     }
-    pub fn play(&self, item: PlayItem, start_ms: u64, paused: bool) {
+    /// `paused` None: plays on when something plays, else stays paused.
+    pub fn play(&self, item: PlayItem, start_ms: u64, paused: impl Into<Option<bool>>) {
+        let paused = paused.into();
         let _ = self.tx.send(Cmd::Play { item, start_ms, paused });
     }
     pub fn toggle(&self) {
@@ -416,6 +419,8 @@ struct Ctl {
     last_item: Option<PlayItem>,
     /// where the last track was asked to start, and that place while its file could not be opened (paused)
     load_at: u64,
+    /// it has not started to sound: `last_item` at `load_at` is what was asked for
+    pending: bool,
     loads: u64,
     waiting_at: Option<u64>,
     counted_seq: u64,
@@ -431,6 +436,7 @@ impl Ctl {
     /// Hands a track to the decoder.
     fn load(&mut self, item: PlayItem, start_ms: u64) {
         self.load_at = start_ms;
+        self.pending = true;
         self.waiting_at = None;
         self.loads += 1;
         self.queue.clear();
@@ -449,6 +455,15 @@ impl Ctl {
             Some(m) if m.item.is_some() => m.start_ms + played.saturating_sub(m.frame) * 1000 / self.rate.max(1) as u64,
             _ => 0,
         }
+    }
+
+    /// The track the last command asked for and its place, also while the one before it still sounds: Seek right after
+    /// Next moves the new track.
+    fn asked_for(&self) -> Option<(PlayItem, u64)> {
+        if self.pending && self.lost.is_none() {
+            return self.last_item.clone().map(|i| (i, self.load_at));
+        }
+        self.playing_item().map(|i| (**i).clone()).or_else(|| self.last_item.clone()).map(|i| (i, self.position_ms()))
     }
 
     fn status(&self) -> Status {
@@ -542,6 +557,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
         gain: 1.0,
         last_item: None,
         load_at: 0,
+        pending: false,
         loads: 0,
         waiting_at: None,
         counted_seq: 0,
@@ -565,6 +581,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                     return;
                 }
                 Cmd::Play { item, start_ms, paused } => {
+                    let paused = paused.unwrap_or(c.state != State::Playing);
                     if c.output.is_none() && c.capture_renderer.is_none() && c.lost.is_none() {
                         if let Err(e) = c.open_sink() {
                             // the chosen device isn't there: S-10 instead of falling back to another one
@@ -610,8 +627,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                     }
                 }
                 Cmd::Seek(ms) => {
-                    let item = c.playing_item().map(|i| (**i).clone()).or_else(|| c.last_item.clone());
-                    if let Some(item) = item {
+                    if let Some((item, _)) = c.asked_for() {
                         let ms = if item.duration_ms > 0 { ms.min(item.duration_ms.saturating_sub(1)) } else { ms };
                         if c.lost.is_some() {
                             c.lost_position = ms;
@@ -621,8 +637,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                     }
                 }
                 Cmd::Reload => {
-                    if let Some(item) = c.playing_item().map(|i| (**i).clone()) {
-                        let pos = c.position_ms();
+                    if let Some((item, pos)) = c.asked_for().filter(|_| c.pending || c.playing_item().is_some()) {
                         c.load(item, pos);
                     }
                 }
@@ -633,6 +648,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                     c.current = None;
                     c.last_item = None;
                     c.waiting_at = None;
+                    c.pending = false;
                     c.queue.clear();
                     c.loads += 1;
                 }
@@ -642,8 +658,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                 }
                 Cmd::SetOutput(id) => {
                     c.want_device = id;
-                    let resume_at = if c.lost.is_some() { c.lost_position } else { c.position_ms() };
-                    let item = c.playing_item().map(|i| (**i).clone()).or_else(|| c.last_item.clone());
+                    let asked = c.asked_for();
                     // choosing an output after S-10 does not start playback by itself
                     let keep_paused = c.state != State::Playing || c.lost.is_some();
                     let lost = c.lost.take();
@@ -653,7 +668,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                             if keep_paused && c.state == State::Playing {
                                 c.state = State::Paused;
                             }
-                            if let Some(item) = item {
+                            if let Some((item, resume_at)) = asked {
                                 c.load(item, resume_at);
                             }
                         }
@@ -740,6 +755,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
         if let Some(m) = newest {
             let new_track = c.current.as_ref().is_none_or(|cur| cur.seq() != m.seq());
             c.current = Some(m.clone());
+            c.pending = false;
             match &m.item {
                 None => {
                     if c.state != State::Stopped {
@@ -777,7 +793,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
 
         // S-10: device lost → pause, keep the position, never switch devices
         if c.shared.device_error.swap(false, Ordering::AcqRel) && c.output.is_some() {
-            c.lost_position = c.position_ms();
+            c.lost_position = c.asked_for().map_or(0, |a| a.1);
             let dev = c.output.take().map(|o| o.device);
             let _ = c.dec.send(DecCmd::Stop);
             c.shared.paused.store(true, Ordering::Relaxed);

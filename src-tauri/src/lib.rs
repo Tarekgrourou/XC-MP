@@ -18,6 +18,7 @@ pub mod media;
 pub mod taskbar;
 pub mod details;
 pub mod identity;
+pub mod lanes;
 pub mod library;
 pub mod player;
 pub mod queue;
@@ -368,10 +369,11 @@ fn library_drop(app: tauri::AppHandle, st: State<AppState>, paths: Vec<PathBuf>,
     })
     .map_err(err)?;
     // before the index is rebuilt (most of a second at 100k): the player reads the database itself
+    let (ids, name) = (rep.ids.clone(), rep.name.clone());
     if queue {
-        st.player.add(&rep.ids, false);
-    } else if !rep.ids.is_empty() {
-        st.player.play_ids(rep.ids.clone(), 0, rep.name.clone());
+        lanes::player(&app, move |p| p.add(&ids, false));
+    } else if !ids.is_empty() {
+        lanes::player(&app, move |p| p.play_ids(ids, 0, name));
     }
     if !rep.added.is_empty() {
         st.lib.rebuild().map_err(err)?;
@@ -687,11 +689,16 @@ fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, i
         "shuffle" => st.player.shuffle_ids(ids, name),
         _ => st.player.play_ids(ids, 0, name),
     }
-    if kind == "playlist" && matches!(mode.as_str(), "play" | "shuffle") {
-        mark_playlist_played(&app, &st, id);
-    }
-    if kind == "smart" && matches!(mode.as_str(), "play" | "shuffle") {
-        let _ = st.lib.smart_played(id);
+    // "Last played" is written in its own line: the next player command does not wait for a busy library
+    if matches!(mode.as_str(), "play" | "shuffle") && matches!(kind.as_str(), "playlist" | "smart") {
+        lanes::write(move || {
+            let st = app.state::<AppState>();
+            if kind == "playlist" {
+                mark_playlist_played(&app, &st, id);
+            } else {
+                let _ = st.lib.smart_played(id);
+            }
+        });
     }
     Ok(())
 }
@@ -1294,12 +1301,13 @@ fn install_panic_hook() {
 static NEWER: AtomicBool = AtomicBool::new(false);
 
 fn known_library(run: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    let run: Arc<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> = Arc::new(run);
     move |invoke| {
         if NEWER.load(Ordering::Relaxed) {
             invoke.resolver.reject("newer-library");
             return true;
         }
-        run(invoke)
+        lanes::dispatch(invoke, &run)
     }
 }
 
@@ -1442,6 +1450,7 @@ pub fn run() {
                 let to_tray = w.label() != "main" || desktop::config().close_to_tray();
                 // the app goes on (tray, or only the mini player closes): the player's own timer saves
                 if let Some(st) = w.try_state::<AppState>().filter(|_| !to_tray) {
+                    lanes::finish();
                     st.player.save_session();
                 }
                 // Close button = Minimize to tray (CR-14): the main window hides; Quit in the tray menu exits

@@ -311,17 +311,15 @@ pub fn add_paths(c: &mut Connection, paths: &[PathBuf]) -> R<Vec<Added>> {
     let mut out = Vec::with_capacity(paths.len());
     for chunk in paths.chunks(CHUNK) {
         // read outside the gate: a slow disk must not hold up a scan
-        let read: Vec<Result<(i64, i64, ReadResult), Added>> = chunk
-            .par_iter()
-            .map(|p| {
-                let md = std::fs::metadata(p).ok().filter(|m| m.is_file()).ok_or(Added::NotFound)?;
-                if !tags::is_audio_ext(p) {
-                    return Err(Added::NotAudio);
-                }
-                let (mtime, size) = scan::file_stamp(&md);
-                Ok((mtime, size, tags::read(p)))
-            })
-            .collect();
+        let look = |p: &PathBuf| {
+            let md = std::fs::metadata(p).ok().filter(|m| m.is_file()).ok_or(Added::NotFound)?;
+            if !tags::is_audio_ext(p) {
+                return Err(Added::NotAudio);
+            }
+            let (mtime, size) = scan::file_stamp(&md);
+            Ok((mtime, size, tags::read(p)))
+        };
+        let read: Vec<Result<(i64, i64, ReadResult), Added>> = scan::pool().install(|| chunk.par_iter().map(look).collect());
         let _g = gate_for_change();
         let tx = c.transaction()?;
         let mut caches = Caches::load(&tx)?;
@@ -587,7 +585,7 @@ pub fn scan_loose(c: &mut Connection) -> R<bool> {
         .prepare("SELECT path, id, mtime, size, missing FROM tracks WHERE source_id = ?1")?
         .query_map([source], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))))?
         .collect::<R<_>>()?;
-    let found: Vec<(&String, i64, Found)> = known
+    let found: Vec<(&String, i64, Found)> = scan::pool().install(|| known
         .par_iter()
         .filter_map(|(p, (id, mtime, size, missing))| match std::fs::metadata(p) {
             Err(_) => (!missing).then_some((p, *id, Found::Gone)),
@@ -600,7 +598,7 @@ pub fn scan_loose(c: &mut Connection) -> R<bool> {
                 }
             }
         })
-        .collect();
+        .collect());
     if found.is_empty() {
         return Ok(false);
     }

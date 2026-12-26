@@ -237,6 +237,7 @@ fn toggle_window(app: &AppHandle) {
 
 pub fn quit(app: &AppHandle) {
     if let Some(st) = app.try_state::<crate::AppState>() {
+        crate::lanes::finish();
         st.player.save_session();
     }
     app.exit(0);
@@ -264,9 +265,7 @@ fn sleep_changed(app: &AppHandle) {
 }
 
 fn player_stop_after(app: &AppHandle, m: StopAfter) {
-    if let Some(st) = app.try_state::<crate::AppState>() {
-        st.player.set_stop_after(m);
-    }
+    crate::lanes::player(app, move |p| p.set_stop_after(m));
 }
 
 /// Starts (or replaces) the timer: a length in minutes, or an end-of point.
@@ -305,7 +304,7 @@ fn start_sleep(app: &AppHandle, mode: SleepMode, min: u32) {
                 _ => st.player.playing_times().filter(|_| st.player.ends_with_current()).map(|(pos, dur)| Duration::from_millis(dur.saturating_sub(pos))),
             };
             if mode == SleepMode::Time && left.is_some_and(|l| l.is_zero()) {
-                st.player.set_paused(true);
+                crate::lanes::player(&app, |p| p.set_paused(true));
                 std::thread::sleep(Duration::from_millis(400)); // let the output drain before the volume comes back
                 st.player.fade(1.0);
                 faded = false;
@@ -350,7 +349,7 @@ pub fn on_stop_reached(app: &AppHandle, resume_next: bool) {
     let _ = std::thread::Builder::new().name("sleep-stop".into()).spawn(move || {
         if let Some(st) = app.try_state::<crate::AppState>() {
             if resume_next {
-                st.player.resume_after_stop();
+                crate::lanes::player(&app, |p| p.resume_after_stop());
             }
             std::thread::sleep(Duration::from_millis(400));
             st.player.fade(1.0);

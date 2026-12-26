@@ -27,16 +27,15 @@ pub fn setup(app: &AppHandle) {
     };
     let handle = app.clone();
     let attached = controls.attach(move |e: MediaControlEvent| {
-        let Some(st) = handle.try_state::<crate::AppState>() else { return };
-        match e {
-            MediaControlEvent::Play => st.player.set_paused(false),
-            MediaControlEvent::Pause | MediaControlEvent::Stop => st.player.set_paused(true),
-            MediaControlEvent::Toggle => st.player.toggle(),
-            MediaControlEvent::Next => st.player.next(),
-            MediaControlEvent::Previous => st.player.previous(),
-            MediaControlEvent::SetPosition(MediaPosition(d)) => st.player.seek(d.as_millis() as u64),
+        crate::lanes::player(&handle, move |p| match e {
+            MediaControlEvent::Play => p.set_paused(false),
+            MediaControlEvent::Pause | MediaControlEvent::Stop => p.set_paused(true),
+            MediaControlEvent::Toggle => p.toggle(),
+            MediaControlEvent::Next => p.next(),
+            MediaControlEvent::Previous => p.previous(),
+            MediaControlEvent::SetPosition(MediaPosition(d)) => p.seek(d.as_millis() as u64),
             _ => {}
-        }
+        });
     });
     if let Err(e) = attached {
         log::warn!("media controls: {e:?}");

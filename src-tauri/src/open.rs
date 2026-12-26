@@ -70,7 +70,12 @@ pub fn open(app: &AppHandle, args: Vec<String>) {
         };
         let Some(st) = app.try_state::<crate::AppState>() else { return };
         // the chosen file plays first, the window comes forward, then the rest of the list is read
-        if let Some(no) = st.player.play_opened(&paths, start, &name) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (list, called) = (paths.clone(), name.clone());
+        crate::lanes::player(&app, move |p| {
+            let _ = tx.send(p.play_opened(&list, start, &called));
+        });
+        if let Some(no) = rx.recv().ok().flatten() {
             show();
             st.player.fill_opened(no, &paths, start);
         } else {
@@ -86,7 +91,7 @@ mod tests {
 
     #[test]
     fn folder_and_playlist() {
-        let dir = std::env::temp_dir().join(format!("xcmp-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("xcmp-openplan-{}", std::process::id()));
         let sub = dir.join("sub");
         std::fs::create_dir_all(&sub).unwrap();
         for n in ["b.flac", "A.mp3", "c.txt", "sub/d.flac"] {

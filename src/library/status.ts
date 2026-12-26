@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs } from "../prefs/prefs";
+import { latest } from "./latest";
 
 /** offline: the drive is gone (S-09). not_found: the drive is there, the folder is not (renamed or moved). */
 export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
@@ -57,11 +58,14 @@ const emit = () => listeners.forEach((l) => l());
 
 const invoke = () => import("@tauri-apps/api/core").then((m) => m.invoke);
 
+const newest = latest();
 export async function refreshStatus() {
   if (!usingRealLibrary) return;
-  const s = await (await invoke())<Omit<LibraryStatus, "loaded">>("library_status");
-  state = { ...s, loaded: true };
-  emit();
+  const asked = invoke().then((i) => i<Omit<LibraryStatus, "loaded">>("library_status"));
+  await newest(asked, (s) => {
+    state = { ...s, loaded: true };
+    emit();
+  });
 }
 
 let started = false;
