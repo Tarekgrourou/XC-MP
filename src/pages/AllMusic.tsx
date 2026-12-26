@@ -23,7 +23,6 @@ import { Dialog } from "../ui/Dialog";
 import { actions, locateTrack } from "../library/actions";
 import { removeMenuEntries } from "../library/remove";
 import { t } from "../i18n";
-import { AllMusic as OldSongs } from "./AllMusicOld";
 import { PropertiesDialog } from "./PropertiesDialog";
 import { updateCurrent, useAllMusicView } from "./all-music-view";
 import { SongsHead, songLabel, songTitle, useSongColumns } from "./songs-columns";
@@ -70,12 +69,7 @@ interface SongsMode {
   label: string;
 }
 
-/** M16, until the old list is removed: a bench build can show it, to measure both in one program. */
-export function AllMusic(p: Props) {
-  return import.meta.env.VITE_BENCH && localStorage.getItem("xcmp.oldSongs") ? <OldSongs {...p} /> : <Songs {...p} />;
-}
-
-function Songs({ entry, scrollRef, songs }: Props) {
+export function AllMusic({ entry, scrollRef, songs }: Props) {
   const client = library();
   const viewState = useAllMusicView();
   const cfg = viewState.current;
