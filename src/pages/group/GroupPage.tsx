@@ -115,8 +115,10 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
       ]}
     />
   );
+  // counts of what the tab lists: albums or tracks
+  const qualityCounts = view === "albums" ? albumView?.qualityCounts : info?.qualityCounts;
   const qualityMenu = (
-    <QualityMenu<Quality> value={quality} all={0} options={QUALITY_NAMES.map((label, q) => ({ value: q as Quality, label: t(label) }))} onChange={setQuality} />
+    <QualityMenu<Quality> value={quality} all={0} options={QUALITY_NAMES.map((label, q) => ({ value: q as Quality, label: t(label), count: qualityCounts?.[q] }))} onChange={setQuality} />
   );
   const header = <GroupHeader kind={kind} groupKey={key} name={name} info={info} />;
   const fitKey = `${view}${document.documentElement.lang}`;

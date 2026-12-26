@@ -331,7 +331,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
             </span>
           ) : null
         }
-        quality={group ? group.quality : <QualityMenu<FormatFilter> value={format} all="all" options={QUALITIES.map((q) => ({ value: q.key, label: t(q.short) }))} onChange={setFormat} />}
+        quality={group ? group.quality : <QualityMenu<FormatFilter> value={format} all="all" options={QUALITIES.map((q, i) => ({ value: q.key, label: t(q.short), count: view?.qualityCounts[i] }))} onChange={setFormat} />}
         extras={
           group ? (
             group.extras

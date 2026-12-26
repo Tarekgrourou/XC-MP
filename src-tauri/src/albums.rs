@@ -95,6 +95,9 @@ pub struct AlbumViewInfo {
     pub view_id: u64,
     pub count: usize,
     pub total: usize,
+    /// Quality dropdown (R1): albums of this scope and source per class, whatever the active one: all, lossless,
+    /// hi-res, lossy. An album is in every class it has a track of, so the classes can add up to more than all.
+    pub quality_counts: [u32; 4],
     pub ms: f64,
     /// "letters" | "decades" | "years" (Year sort on a decade page) | "none"
     pub rail_kind: &'static str,
@@ -399,7 +402,7 @@ impl Library {
     pub fn albums_query_locating(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, scope: AlbumScope, block_start: usize, n: usize, locate: &[Option<i64>]) -> AlbumViewInfo {
         let t0 = Instant::now();
         let Some(idx) = self.album_index() else {
-            return AlbumViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail_kind: "none", rail: vec![], rows_start: 0, rows: vec![], positions: vec![] };
+            return AlbumViewInfo { view_id: 0, count: 0, total: 0, quality_counts: [0; 4], ms: 0.0, rail_kind: "none", rail: vec![], rows_start: 0, rows: vec![], positions: vec![] };
         };
         let perm = idx.sorted(key, dir);
         let favs = self.favs.read().unwrap();
@@ -417,17 +420,20 @@ impl Library {
             }
             _ => None,
         };
-        let keep = |p: usize| {
-            (!favorites || favs.albums.contains(&idx.gkey[p])) &&
-            member.as_ref().is_none_or(|m| m[p]) &&
-            (match format {
-                FormatFilter::All => true,
-                FormatFilter::Lossless => idx.lossless[p],
-                FormatFilter::HiRes => idx.hires[p],
-                FormatFilter::Lossy => idx.lossy[p],
-            }) && source.is_none_or(|s| idx.source[p] == s)
+        let in_scope = |p: usize| (!favorites || favs.albums.contains(&idx.gkey[p])) && member.as_ref().is_none_or(|m| m[p]) && source.is_none_or(|s| idx.source[p] == s);
+        let in_class = |p: usize| match format {
+            FormatFilter::All => true,
+            FormatFilter::Lossless => idx.lossless[p],
+            FormatFilter::HiRes => idx.hires[p],
+            FormatFilter::Lossy => idx.lossy[p],
         };
-        let view: Arc<Vec<u32>> = if format == FormatFilter::All && source.is_none() && scope == AlbumScope::All { perm } else { Arc::new(perm.iter().copied().filter(|p| keep(*p as usize)).collect()) };
+        let mut quality_counts = [0u32; 4];
+        for p in (0..idx.len()).filter(|p| in_scope(*p)) {
+            for (n, hit) in quality_counts.iter_mut().zip([true, idx.lossless[p], idx.hires[p], idx.lossy[p]]) {
+                *n += hit as u32;
+            }
+        }
+        let view: Arc<Vec<u32>> = if format == FormatFilter::All && source.is_none() && scope == AlbumScope::All { perm } else { Arc::new(perm.iter().copied().filter(|p| in_class(*p as usize) && in_scope(*p as usize)).collect()) };
         let (rail_kind, rail) = idx.rail(key, &view, matches!(scope, AlbumScope::Decade(_)));
         let view_id = {
             let mut v = self.album_views.lock().unwrap();
@@ -450,7 +456,7 @@ impl Library {
                 view.iter().position(|p| p == slot)
             })
             .collect();
-        AlbumViewInfo { view_id, count: view.len(), total: idx.len(), ms: t0.elapsed().as_secs_f64() * 1000.0, rail_kind, rail, rows_start, rows, positions }
+        AlbumViewInfo { view_id, count: view.len(), total: idx.len(), quality_counts, ms: t0.elapsed().as_secs_f64() * 1000.0, rail_kind, rail, rows_start, rows, positions }
     }
 
     /// Album ids and their track ids for a selection in an album view (grid / list Select all, Ctrl / Shift
