@@ -23,6 +23,9 @@ pub struct Shared {
     pub load_failed: AtomicU64,
     /// Set by the cpal error callback (device lost / failed).
     pub device_error: AtomicBool,
+    /// how often the engine's threads woke up
+    #[cfg(test)]
+    pub wakes: AtomicU64,
 }
 
 impl Shared {

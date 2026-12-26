@@ -53,6 +53,8 @@ pub struct Status {
     /// S-10: the output device was lost; playback is paused until the user acts.
     pub output_lost: bool,
     pub underruns: u64,
+    #[cfg(test)]
+    pub wakes: u64,
     /// Signal path (Settings › Audio): the shared-mode stream rate (0 = no stream) and the playing item's ReplayGain factor.
     pub out_rate: u32,
     pub gain: f32,
@@ -197,6 +199,19 @@ fn open_at(item: &PlayItem, start_ms: u64) -> Result<Source, String> {
     Ok(src)
 }
 
+/// M12: listing the devices costs a few ms, so at rest it is done less often. A device that fails while its stream is
+/// open reports that itself, within `REST`.
+fn device_check_every(state: State, lost: bool) -> Duration {
+    Duration::from_secs(if state == State::Playing || lost { 2 } else { 10 })
+}
+
+/// How long the engine sleeps at rest (nothing plays or loads); a command wakes it at once.
+const REST: Duration = Duration::from_secs(1);
+/// The decoder looks this often whether a full buffer has room again, and at rest `DECODER_REST` (the buffer holds a
+/// second, so it is back in time).
+const DECODER_WAIT: Duration = Duration::from_millis(5);
+const DECODER_REST: Duration = Duration::from_millis(250);
+
 /// The next track after `seq` that opens. The feed leaves out the ones that did not, so this ends (repeat included).
 fn open_next(feed: &dyn Feed, seq: u64) -> Option<(PlayItem, Source)> {
     let mut next = feed.next_after(seq);
@@ -293,9 +308,14 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
         true
     };
 
+    // a command that came while the buffer was full; since when it is full
+    let mut early: Option<DecCmd> = None;
+    let mut full: Option<Instant> = None;
     loop {
+        #[cfg(test)]
+        shared.wakes.fetch_add(1, Ordering::Relaxed);
         // commands first (non-blocking while decoding, blocking while idle)
-        let cmd = if cur.is_some() || !pending.is_empty() { rx.try_recv().ok() } else { rx.recv().ok().or(Some(DecCmd::Shutdown)) };
+        let cmd = if early.is_some() { early.take() } else if cur.is_some() || !pending.is_empty() { rx.try_recv().ok() } else { rx.recv().ok().or(Some(DecCmd::Shutdown)) };
         if let Some(c) = cmd {
             if !handle(c, &mut prod, &mut markers, &mut cur, &mut conv, &mut pending, &mut written, &mut load, &mut out_rate, &mut out_ch) {
                 return;
@@ -314,8 +334,16 @@ fn decoder_thread(rx: Receiver<DecCmd>, shared: Arc<Shared>, feed: Arc<dyn Feed>
                 written += (n / out_ch) as u64;
                 pending.drain(..n);
             }
+            if n > 0 {
+                full = None;
+            }
             if !pending.is_empty() {
-                std::thread::sleep(Duration::from_millis(5));
+                // half a second: a seek while paused still empties the buffer first
+                let rest = full.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(500) && shared.paused.load(Ordering::Relaxed);
+                early = match rx.recv_timeout(if rest { DECODER_REST } else { DECODER_WAIT }) {
+                    Err(RecvTimeoutError::Disconnected) => Some(DecCmd::Shutdown),
+                    r => r.ok(),
+                };
             }
             continue;
         }
@@ -479,6 +507,8 @@ impl Ctl {
             device: self.output.as_ref().map(|o| o.device.clone()).or_else(|| self.lost.clone()),
             output_lost: self.lost.is_some(),
             underruns: self.shared.underruns.load(Ordering::Relaxed),
+            #[cfg(test)]
+            wakes: self.shared.wakes.load(Ordering::Relaxed),
             out_rate: if self.output.is_some() { self.rate } else { 0 },
             gain: it.map_or(1.0, |i| i.gain),
         }
@@ -571,8 +601,11 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
     let mut capture_rendered: u64 = 0;
 
     loop {
-        let tick = if c.capture.is_some() { Duration::from_millis(0) } else { Duration::from_millis(25) };
+        let rests = c.state != State::Playing && (!c.pending || c.waiting_at.is_some());
+        let tick = if rests { REST } else { Duration::from_millis(if c.capture.is_some() { 0 } else { 25 }) };
         let got = rx.recv_timeout(tick);
+        #[cfg(test)]
+        shared.wakes.fetch_add(1, Ordering::Relaxed);
         let state_cmd = matches!(&got, Ok(Cmd::Play { .. } | Cmd::Toggle | Cmd::SetPaused(_) | Cmd::Seek(_) | Cmd::Stop | Cmd::Reload));
         match got {
             Ok(cmd) => match cmd {
@@ -806,7 +839,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
             events(Event::OutputLost { device: name });
             events(Event::Status(c.status()));
         }
-        if c.capture.is_none() && last_device_check.elapsed() >= Duration::from_secs(2) {
+        if c.capture.is_none() && last_device_check.elapsed() >= device_check_every(c.state, c.lost.is_some()) {
             last_device_check = Instant::now();
             let devices = output::list_devices();
             if let Some(o) = c.output.as_ref() {
@@ -869,6 +902,41 @@ mod tests {
     }
     fn has(log: &Log, f: impl Fn(&Event) -> bool) -> bool {
         log.lock().unwrap().iter().any(|(e, _)| f(e))
+    }
+
+    /// M12: a paused engine sleeps, and still answers at once.
+    #[test]
+    fn a_paused_engine_rests() {
+        let d = dir("rest");
+        wav(&d.join("a.wav"), 8000, 2, 60_000, 1000);
+        let it = item(1, d.join("a.wav"), 60_000);
+        let (e, out, _) = start(vec![it.clone()], true);
+        e.play(it, 0, false);
+        assert!(until(3000, || !out.lock().unwrap().is_empty()));
+        e.set_paused(true);
+        std::thread::sleep(Duration::from_millis(1000));
+        let before = e.status().unwrap().wakes;
+        std::thread::sleep(Duration::from_millis(1000));
+        let woke = e.status().unwrap().wakes - before;
+        assert!(woke <= 12, "woke {woke} times in a second");
+        // a seek, then Play, straight out of the rest
+        let t = Instant::now();
+        e.seek(30_000);
+        assert!(until(2000, || e.status().is_some_and(|s| s.position_ms == 30_000 && s.state == State::Paused)));
+        e.set_paused(false);
+        assert!(until(2000, || e.status().is_some_and(|s| s.position_ms > 30_000)));
+        assert!(t.elapsed() < Duration::from_millis(400), "{:?}", t.elapsed());
+        drop(e);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// M12: the devices are looked at every 2 s while music plays (S-10) or a lost one is waited for, else less often.
+    #[test]
+    fn devices_are_checked_less_often_at_rest() {
+        assert_eq!(device_check_every(State::Playing, false), Duration::from_secs(2));
+        assert_eq!(device_check_every(State::Paused, true), Duration::from_secs(2));
+        assert_eq!(device_check_every(State::Paused, false), Duration::from_secs(10));
+        assert_eq!(device_check_every(State::Stopped, false), Duration::from_secs(10));
     }
 
     /// T5a: the callback takes a seek over while paused, and plays nothing past it.

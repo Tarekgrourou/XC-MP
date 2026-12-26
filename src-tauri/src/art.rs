@@ -25,7 +25,7 @@ use rusqlite::{params, OptionalExtension};
 use std::collections::{HashMap, VecDeque};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Instant, UNIX_EPOCH};
 
@@ -89,6 +89,10 @@ pub struct ArtService {
     cv: Condvar,
     loose: Mutex<HashMap<i64, Loose>>,
     pub stats: Stats,
+    /// M12: connections not in use now; opening one for every cover costs more than the lookup
+    readers: Mutex<Vec<rusqlite::Connection>>,
+    writer: Mutex<Option<rusqlite::Connection>>,
+    opened: AtomicUsize,
 }
 
 /// A file outside the library, by its temporary queue id.
@@ -122,6 +126,24 @@ fn fnv(s: &str) -> u64 {
     h
 }
 
+/// A borrowed connection; it goes back when dropped.
+struct Reader<'a>(&'a ArtService, Option<rusqlite::Connection>);
+
+impl std::ops::Deref for Reader<'_> {
+    type Target = rusqlite::Connection;
+    fn deref(&self) -> &rusqlite::Connection {
+        self.1.as_ref().expect("connection")
+    }
+}
+
+impl Drop for Reader<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut free) = self.0.readers.lock() {
+            free.extend(self.1.take());
+        }
+    }
+}
+
 /// Waits for a job: newest first, the cards the user is looking at now.
 fn next(queue: &Mutex<VecDeque<Job>>, cv: &Condvar) -> Job {
     let mut q = queue.lock().unwrap();
@@ -136,7 +158,7 @@ fn next(queue: &Mutex<VecDeque<Job>>, cv: &Condvar) -> Job {
 impl ArtService {
     pub fn start(lib: Arc<Library>, dir: PathBuf, scanning: Arc<dyn Fn() -> bool + Send + Sync>) -> Arc<ArtService> {
         let _ = std::fs::create_dir_all(&dir);
-        let s = Arc::new(ArtService { lib, dir, scanning, looks: Mutex::new(VecDeque::new()), look_cv: Condvar::new(), queue: Mutex::new(VecDeque::new()), cv: Condvar::new(), loose: Mutex::new(HashMap::new()), stats: Stats::default() });
+        let s = Arc::new(ArtService { lib, dir, scanning, looks: Mutex::new(VecDeque::new()), look_cv: Condvar::new(), queue: Mutex::new(VecDeque::new()), cv: Condvar::new(), loose: Mutex::new(HashMap::new()), stats: Stats::default(), readers: Mutex::new(Vec::new()), writer: Mutex::new(None), opened: Default::default() });
         for i in 0..WORKERS {
             let s2 = s.clone();
             std::thread::Builder::new().name(format!("art-{i}")).spawn(move || s2.work()).expect("art worker");
@@ -209,8 +231,20 @@ impl ArtService {
         }
     }
 
+    fn reader(&self) -> Option<Reader<'_>> {
+        let free = self.readers.lock().unwrap().pop();
+        let c = match free {
+            Some(c) => c,
+            None => {
+                self.opened.fetch_add(1, Ordering::Relaxed);
+                db::open_reader(self.lib.db_path()).ok()?
+            }
+        };
+        Some(Reader(self, Some(c)))
+    }
+
     fn cached(&self, album: i64, px: u32) -> Option<Reply> {
-        let c = db::open_reader(self.lib.db_path()).ok()?;
+        let c = self.reader()?;
         let row: (String, Option<String>, Option<i64>, Option<i64>, i64) = c
             .query_row("SELECT kind, src_path, src_size, src_mtime, probe FROM album_art WHERE album_id = ?1", params![album], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
@@ -277,7 +311,7 @@ impl ArtService {
     }
 
     fn make(&self, album: i64, px: u32) -> Reply {
-        let Ok(c) = db::open_reader(self.lib.db_path()) else { return Reply::Later };
+        let Some(c) = self.reader() else { return Reply::Later };
         let probe = self.probe(&c, album);
         let folder: Option<String> = c.query_row("SELECT folder FROM albums WHERE id = ?1", params![album], |r| r.get(0)).ok();
         let Some(folder) = folder else { return Reply::None };
@@ -352,7 +386,12 @@ impl ArtService {
     }
 
     fn record(&self, album: i64, src: Option<&Source>, probe: i64) {
-        let Ok(c) = db::open(self.lib.db_path()) else { return };
+        let mut w = self.writer.lock().unwrap();
+        if w.is_none() {
+            self.opened.fetch_add(1, Ordering::Relaxed);
+            *w = db::open(self.lib.db_path()).ok();
+        }
+        let Some(c) = w.as_ref() else { return };
         let _ = match src {
             Some(s) => c.execute(
                 "INSERT OR REPLACE INTO album_art(album_id, kind, src_path, src_size, src_mtime, probe) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -530,6 +569,30 @@ mod tests {
             Reply::None => None,
             Reply::Later => panic!("later"),
         }
+    }
+
+    /// M12: covers reuse a few database connections; each request used to open its own.
+    #[test]
+    fn covers_share_a_few_connections() {
+        let root = std::env::temp_dir().join(format!("xcmp-artconn-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::write(root.join("a/cover.jpg"), jpeg(60, 60)).unwrap();
+        let lib = Arc::new(Library::open(&root.join("library.db")).unwrap());
+        let c = db::open(lib.db_path()).unwrap();
+        for id in 1..=20 {
+            c.execute("INSERT INTO albums(id, gkey, title, folder) VALUES (?1, 'k' || ?1, 'In', ?2)", params![id, root.join("a").to_string_lossy()]).unwrap();
+        }
+        let s = ArtService::start(lib.clone(), root.join("art"), Arc::new(|| false));
+        for _ in 0..2 {
+            for id in 1..=20 {
+                assert_eq!(width(ask(&s, id)), Some(60));
+            }
+        }
+        let n = s.opened.load(Ordering::Relaxed);
+        assert!(n <= WORKERS * 2 + 1, "{n} connections opened");
+        drop(c);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// H11: asking for a cover only hands the work over, also when its thumbnail is there already. The lookup reads the
