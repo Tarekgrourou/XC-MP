@@ -22,6 +22,7 @@ import { player, pushInfoToast } from "../../library/player";
 import { playlists, usePlaylistItemsChanged, usePlaylistsVersion, type PlaylistInfo, type PlaylistRow } from "../../library/collections";
 import { deletePlaylist, playlistMenuEntry } from "../../library/playlist-menu";
 import { library } from "../../library/client";
+import { BlockLoads } from "../../library/loads";
 import { targetStates, type TrackState } from "../../library/track-state";
 import { num, t, type MessageKey } from "../../i18n";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
@@ -61,7 +62,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const items = usePlaylistItemsChanged();
   const [info, setInfo] = useState<PlaylistInfo | null | undefined>(undefined);
   const blocks = useRef(new Map<number, PlaylistRow[]>());
-  const pending = useRef(new Set<number>());
+  const loads = useRef(new BlockLoads());
   const [rowsVersion, bump] = useState(0);
   const [focus, setFocus] = useState(entry.focus ?? -1);
   const restored = useRef(!entry.scrollTop);
@@ -105,7 +106,7 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
       .then(([all, order]) => {
         if (!live) return;
         blocks.current = new Map();
-        pending.current.clear();
+        loads.current.clear(); // items changed meanwhile: replies for the old list are dropped
         moving.current = false;
         setList({ all, order });
         bump((x) => x + 1);
@@ -138,16 +139,15 @@ export function PlaylistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef:
   const getRow = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = (from: number, to: number) => {
     for (let b = Math.floor(Math.max(0, from) / BLOCK); b <= Math.floor(Math.min(count - 1, to) / BLOCK); b++) {
-      if (blocks.current.has(b) || pending.current.has(b)) continue;
-      pending.current.add(b);
-      const map = blocks.current;
-      const load = order ? details.playlistRowsAt(id, order.slice(b * BLOCK, (b + 1) * BLOCK)) : playlists.rows(id, b * BLOCK, BLOCK);
-      void load.then((rows) => {
-        pending.current.delete(b);
-        if (map !== blocks.current) return; // items changed meanwhile
-        map.set(b, rows);
-        bump((x) => x + 1);
-      });
+      if (blocks.current.has(b)) continue;
+      loads.current.load(
+        b,
+        () => (order ? details.playlistRowsAt(id, order.slice(b * BLOCK, (b + 1) * BLOCK)) : playlists.rows(id, b * BLOCK, BLOCK)),
+        (rows) => {
+          blocks.current.set(b, rows);
+          bump((x) => x + 1);
+        },
+      );
     }
   };
   const api = useRef<TrackListApi | null>(null);

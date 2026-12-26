@@ -18,9 +18,8 @@ import { rateTargets, ratingKey, ratingOf, useRatingVersion } from "../../librar
 import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { num, t } from "../../i18n";
-import { formatDate } from "../../i18n/format";
+import { formatDate, formatTime } from "../../i18n/format";
 import { relative } from "../../i18n/relative";
-import { formatTime } from "../../mock/library";
 import { usePrefs } from "../../prefs/prefs";
 import { AlbumArtLive, CoverPlaceholder } from "../../pages/albums/AlbumArt";
 import { BoxArt, EqBars } from "../box";
@@ -51,7 +50,7 @@ export interface TrackListApi {
   scrollTo: (i: number) => void;
 }
 
-export interface TrackListProps {
+interface TrackListProps {
   /** DOM id prefix (row ids `${id}-row-${i}`) */
   id: string;
   label: string;
@@ -156,7 +155,7 @@ const W1_MID = 760;
 const W1_WIDE = 1100;
 
 /** The columns shown at `width` (pure: W1 thresholds, then drop from the right until the title fits). */
-export function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead: string[], px: (name: string) => number, keep: readonly TLCol[] = []): TLCol[] {
+function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead: string[], px: (name: string) => number, keep: readonly TLCol[] = []): TLCol[] {
   const dateCol: TLCol = cols.includes("added") ? "added" : "last";
   const gated: [number, TLCol][] =
     pattern === "tracklist" ? [[W1_MID, "rating"], [W1_MID, "last"]] : pattern === "artwork" ? [[W1_MID, "album"], [W1_WIDE, dateCol]] : [];

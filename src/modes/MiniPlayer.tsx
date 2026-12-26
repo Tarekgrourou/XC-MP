@@ -8,7 +8,7 @@ import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
-import { formatTime } from "../mock/library";
+import { formatTime } from "../i18n/format";
 import { player, usePlayer } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { setPrefs, usePrefs } from "../prefs/prefs";

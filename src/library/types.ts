@@ -23,8 +23,6 @@ export interface ViewQuery {
   filter: string;
   /** S-09 "Hide unavailable": leave out tracks whose source is offline. */
   hideUnavailable?: boolean;
-  /** Favorites → Tracks (5D) */
-  scope?: "favorites";
   /** Browse › Songs (CR-03): album groups; sort key albumArtist, album or year */
   grouped?: boolean;
   narrow?: Narrow;

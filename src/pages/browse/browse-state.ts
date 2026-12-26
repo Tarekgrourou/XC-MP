@@ -15,7 +15,7 @@ export interface GroupSortSpec {
   dir: SortDir;
 }
 
-export interface BrowseMemory {
+interface BrowseMemory {
   tab: BrowseTab;
   /** Songs: grouped by album (default) or the 1.0 flat table; the flat sort lives in the All Music view config */
   songsGrouped: boolean;

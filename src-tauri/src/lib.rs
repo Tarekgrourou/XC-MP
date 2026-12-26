@@ -36,7 +36,7 @@ pub mod versions;
 pub mod lists;
 pub mod smart;
 
-use library::{Library, Row, SortSpec, ViewInfo};
+use library::{Library, SortSpec, ViewInfo};
 use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
 use scan::{Progress, SourceInfo};
 use std::path::{Path, PathBuf};
@@ -81,7 +81,7 @@ static ART: std::sync::OnceLock<Arc<art::ArtService>> = std::sync::OnceLock::new
 
 /// `xcart://localhost/album/<id>?s=<px>` (WebView2: `http://xcart.localhost/album/<id>?s=<px>`).
 /// A negative id is a file outside the library (temporary queue entry).
-/// 200 JPEG Â· 404 no art (disc placeholder) Â· 503 not now (scan running / queue full: ask again later).
+/// 200 JPEG · 404 no art (disc placeholder) · 503 not now (scan running / queue full: ask again later).
 fn art_protocol(req: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
     let uri = req.uri();
     let id = uri.path().trim_end_matches('/').rsplit('/').next().and_then(|s| s.parse::<i64>().ok());
@@ -146,13 +146,13 @@ fn art_stats() -> Option<ArtStats> {
     })
 }
 
-/// Settings â€º Library â€º Artwork cache: bytes on disk.
+/// Settings › Library › Artwork cache: bytes on disk.
 #[tauri::command]
 async fn art_cache_size() -> u64 {
     tauri::async_runtime::spawn_blocking(|| ART.get().map(|a| a.cache_bytes()).unwrap_or(0)).await.unwrap_or(0)
 }
 
-/// Settings â€º Library â€º Clear artwork cache: bytes freed.
+/// Settings › Library › Clear artwork cache: bytes freed.
 #[tauri::command]
 async fn art_cache_clear() -> u64 {
     tauri::async_runtime::spawn_blocking(|| ART.get().map(|a| a.clear_cache()).unwrap_or(0)).await.unwrap_or(0)
@@ -162,7 +162,6 @@ struct AppState {
     lib: Arc<Library>,
     player: player::Player,
     jobs: Sender<ScanJob>,
-    paused: Arc<AtomicBool>,
     progress: Arc<Mutex<Option<Progress>>>,
 }
 
@@ -177,20 +176,10 @@ struct Status {
     total: usize,
     sources: Vec<SourceInfo>,
     scanning: Option<Progress>,
-    paused: bool,
     /// playable tracks that lie in no library folder (dropped files)
     loose: i64,
     /// rc2-3: the dropped-files source as a Sources row (Rescan, Remove), while it holds tracks
     dropped: Option<SourceInfo>,
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct RowsReply {
-    view_id: u64,
-    start: usize,
-    rows: Vec<Row>,
-    ms: f64,
 }
 
 #[tauri::command]
@@ -202,7 +191,6 @@ fn library_status(st: State<AppState>) -> Res<Status> {
         sources: scan::sources(&c).map_err(err)?,
         dropped: scan::dropped(&c).map_err(err)?,
         scanning: st.progress.lock().unwrap().clone(),
-        paused: st.paused.load(Ordering::Relaxed),
     })
 }
 
@@ -254,13 +242,6 @@ fn track_genres(st: State<AppState>, track_id: i64) -> Res<Vec<browse::GenreRef>
     st.lib.track_genres(track_id).map_err(err)
 }
 
-#[tauri::command(rename_all = "camelCase")]
-fn library_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Res<RowsReply> {
-    let t = Instant::now();
-    let rows = st.lib.rows(view_id, start, n).map_err(err)?;
-    Ok(RowsReply { view_id, start, rows, ms: t.elapsed().as_secs_f64() * 1000.0 })
-}
-
 /// Binary row window for the scroll path (see Library::rows_bin).
 #[tauri::command(rename_all = "camelCase")]
 fn library_rows_bin(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Res<tauri::ipc::Response> {
@@ -310,7 +291,7 @@ fn source_impact(st: State<AppState>, id: i64) -> Res<(i64, i64, i64)> {
     .map_err(err)
 }
 
-/// Settings â€º Library â€º Rescan (one source).
+/// Settings › Library › Rescan (one source).
 #[tauri::command]
 fn source_rescan(st: State<AppState>, id: i64) -> Res<()> {
     st.jobs.send(ScanJob::Source { id, cold: false }).map_err(err)
@@ -452,11 +433,6 @@ fn source_relocate(st: State<AppState>, id: i64, new_path: String) -> Res<()> {
 }
 
 #[tauri::command]
-fn scan_pause(st: State<AppState>, paused: bool) {
-    st.paused.store(paused, Ordering::Relaxed);
-}
-
-#[tauri::command]
 fn rescan(st: State<AppState>) -> Res<()> {
     st.jobs.send(ScanJob::All { cold: false }).map_err(err)
 }
@@ -465,8 +441,8 @@ fn rescan(st: State<AppState>) -> Res<()> {
 
 #[tauri::command(rename_all = "camelCase")]
 #[allow(clippy::too_many_arguments)]
-fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>, scope: Option<albums::AlbumScope>) -> albums::AlbumViewInfo {
-    st.lib.albums_query_locating(sort, dir, format, source, scope.unwrap_or_default(), block_start, n, locate.unwrap_or_default())
+fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<Vec<Option<i64>>>, scope: Option<albums::AlbumScope>) -> albums::AlbumViewInfo {
+    st.lib.albums_query_locating(sort, dir, format, source, scope.unwrap_or_default(), block_start, n, &locate.unwrap_or_default())
 }
 
 /// Selected albums in an album view (Select all, Ctrl / Shift clicks): their ids and track ids.
@@ -539,11 +515,6 @@ fn artists_query(st: State<AppState>, sort: artists::ArtistSort, dir: i8, filter
     st.lib.artists_query(sort, dir, &filter, block_start, n)
 }
 
-#[tauri::command(rename_all = "camelCase")]
-fn artists_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec<Option<artists::ArtistRow>> {
-    st.lib.artists_rows(view_id, start, n)
-}
-
 #[tauri::command]
 fn artist_detail(st: State<AppState>, id: i64) -> Res<Option<artists::ArtistDetail>> {
     st.lib.artist_detail(id).map_err(err)
@@ -573,7 +544,7 @@ fn library_ready(st: State<AppState>) -> Option<usize> {
     st.lib.ready()
 }
 
-/// Favorites â€º Habits (CR-17): `tz_min` = Date.getTimezoneOffset() for the When you listen grid.
+/// Favorites › Habits (CR-17): `tz_min` = Date.getTimezoneOffset() for the When you listen grid.
 /// Async (with Home and Favorites below): these read the whole play history, so they run off the UI thread.
 #[tauri::command]
 async fn habits(st: State<'_, AppState>, period: habits::Period, tz_min: i32) -> Res<habits::Habits> {
@@ -608,7 +579,7 @@ async fn home_data(st: State<'_, AppState>, tz_min: i32) -> Res<home::HomeData> 
     st.lib.home(tz_min).map_err(err)
 }
 
-/// Home â€º Rediscover â€º Refresh: a new shuffle for the rest of the day.
+/// Home › Rediscover › Refresh: a new shuffle for the rest of the day.
 #[tauri::command]
 fn home_rediscover_refresh(st: State<AppState>, tz_min: i32) -> Res<()> {
     st.lib.home_rediscover_refresh(tz_min).map_err(err)
@@ -671,7 +642,7 @@ fn library_missing(st: State<AppState>, limit: usize) -> Res<Vec<MissingTrack>> 
     Ok(scan::missing(&c, limit).map_err(err)?.into_iter().map(|(id, title, artist, path)| MissingTrack { id, title, artist, path }).collect())
 }
 
-/// S-06 Locateâ€¦: relink a missing track to a file the user picked; the source is then rescanned.
+/// S-06 Locate…: relink a missing track to a file the user picked; the source is then rescanned.
 #[tauri::command(rename_all = "camelCase")]
 fn library_relink(app: tauri::AppHandle, st: State<AppState>, id: i64, path: String) -> Res<()> {
     let mut c = db::open(st.lib.db_path()).map_err(err)?;
@@ -777,48 +748,22 @@ fn fav_restore(app: tauri::AppHandle, st: State<AppState>, kind: collections::Fa
 
 #[tauri::command(rename_all = "camelCase")]
 fn favorites_overview(st: State<AppState>) -> Res<collections::FavOverview> {
-    // prototype shelves: 6 recently favorited Â· 5 most played Â· 8 albums Â· 6 artists
+    // prototype shelves: 6 recently favorited · 5 most played · 8 albums · 6 artists
     st.lib.favorites_overview(6, 5, 8, 6).map_err(err)
 }
 
-/// Favorites â€º Overview (CR-17, G6 01â€“02): 8 top rated Â· 8 recently loved Â· 8 loved artists.
+/// Favorites › Overview (CR-17, G6 01–02): 8 top rated · 8 recently loved · 8 loved artists.
 #[tauri::command(rename_all = "camelCase")]
 async fn favorites_summary(st: State<'_, AppState>) -> Res<favorites::FavSummary> {
     st.lib.favorites_summary(5, 8, 8).map_err(err)
 }
 
-/// Favorites â€º Loved & rated (G6 03â€“04): `sort` none = loved or rated, newest first.
+/// Favorites › Loved & rated (G6 03–04): `sort` none = loved or rated, newest first.
 #[tauri::command(rename_all = "camelCase")]
 async fn favorites_loved(st: State<'_, AppState>, chip: favorites::Chip, sort: Option<SortSpec>, filter: String, block_start: usize, n: usize, with_dates: bool) -> Res<favorites::LovedView> {
     st.lib.loved_query(chip, sort, &filter, block_start, n, with_dates).map_err(err)
 }
 
-/// Play favorites â€º From: the track ids to play.
-#[tauri::command(rename_all = "camelCase")]
-fn favorites_play_ids(st: State<AppState>, from: favorites::PlayFrom) -> Res<Vec<i64>> {
-    st.lib.favorites_play_ids(from).map_err(err)
-}
-
-/// Favorites â†’ Tracks: a track view scoped to favorites (same sort / filter / rows API as All Music).
-#[tauri::command(rename_all = "camelCase")]
-fn favorites_query(st: State<AppState>, sort: SortSpec, filter: String, block_start: usize, n: usize) -> Res<ViewInfo> {
-    let scope: std::collections::HashSet<i64> = st.lib.favorite_track_ids().map_err(err)?.into_iter().collect();
-    st.lib.query_scoped(sort, &filter, false, Some(&scope), block_start, n).map_err(err)
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn favorite_albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>) -> albums::AlbumViewInfo {
-    st.lib.albums_query_locating(sort, dir, albums::FormatFilter::All, None, albums::AlbumScope::Favorites, block_start, n, locate.unwrap_or_default())
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn favorite_artists(st: State<AppState>) -> Res<Vec<artists::ArtistRow>> {
-    st.lib.favorite_artists().map_err(err)
-}
-
-// ---------- 1.3 CR-27 smart playlists ----------
-
-/// Async since 1.3-Q: every smart playlist runs its rules here, so it stays off the UI thread.
 // ---------- 1.4-A: export and restore user data ----------
 
 /// Writes favorites, ratings, playlists, smart playlists, pins and play history to `path` (JSON).
@@ -842,6 +787,9 @@ async fn userdata_restore(app: tauri::AppHandle, st: State<'_, AppState>, path: 
     Ok(rep)
 }
 
+// ---------- 1.3 CR-27 smart playlists ----------
+
+/// Async since 1.3-Q: every smart playlist runs its rules here, so it stays off the UI thread.
 #[tauri::command(rename_all = "camelCase")]
 async fn smart_list(st: State<'_, AppState>, tz_min: i32) -> Res<Vec<smart::SmartInfo>> {
     smart::set_tz(tz_min);
@@ -897,24 +845,11 @@ fn smart_update(app: tauri::AppHandle, st: State<AppState>, id: i64, name: Strin
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn smart_rename(app: tauri::AppHandle, st: State<AppState>, id: i64, name: String) -> Res<()> {
-    st.lib.smart_rename(id, &name).map_err(err)?;
-    collections_changed(&app, "smart", serde_json::json!({ "id": id }));
-    collections_changed(&app, "pins", serde_json::Value::Null);
-    Ok(())
-}
-
-#[tauri::command(rename_all = "camelCase")]
 fn smart_delete(app: tauri::AppHandle, st: State<AppState>, id: i64, deleted: bool) -> Res<()> {
     st.lib.smart_delete(id, deleted).map_err(err)?;
     collections_changed(&app, "smart", serde_json::json!({ "id": id }));
     collections_changed(&app, "pins", serde_json::Value::Null);
     Ok(())
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn smart_played(st: State<AppState>, id: i64) {
-    let _ = st.lib.smart_played(id);
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -1129,11 +1064,6 @@ fn player_set_output(st: State<AppState>, id: Option<String>) {
 fn player_set_replaygain(st: State<AppState>, mode: player::ReplayGainMode) {
     st.player.set_replaygain(mode);
 }
-/// Test hook for the S-10 path (gate test); runs exactly what a real device error runs.
-#[tauri::command]
-fn player_simulate_loss(st: State<AppState>) {
-    st.player.simulate_device_loss();
-}
 #[tauri::command]
 fn queue_view(st: State<AppState>) -> player::QueueView {
     st.player.queue_view()
@@ -1162,10 +1092,11 @@ fn queue_clear(st: State<AppState>) {
 }
 
 /// Scan worker: owns the writer connection, runs jobs in order, rebuilds the index and notifies the UI.
-fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBool>, progress: Arc<Mutex<Option<Progress>>>) -> Sender<ScanJob> {
+fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, progress: Arc<Mutex<Option<Progress>>>) -> Sender<ScanJob> {
     let (tx, rx) = channel::<ScanJob>();
     std::thread::spawn(move || {
         let Ok(mut c) = db::open(lib.db_path()) else { return };
+        let paused = AtomicBool::new(false); // nothing pauses a scan now
         let mut watchers: Vec<(Watched, Option<Watcher>)> = Vec::new();
         let mut waiting = VecDeque::new();
         loop {
@@ -1417,7 +1348,9 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
         .setup(|app| {
             log::info!("XC-MP {} starting", app.package_info().version);
-            // Stage 6 gate: prove a panic reaches the log and the app keeps running (a side thread dies, nothing else)
+            // Stage 6 gate: prove a panic reaches the log and the app keeps running (a side thread dies, nothing else).
+            // Debug builds only: a release build has no way to be made to panic
+            #[cfg(debug_assertions)]
             if std::env::var_os("XCMP_TEST_PANIC").is_some() {
                 let _ = std::thread::Builder::new().name("panic-test".into()).spawn(|| panic!("XCMP_TEST_PANIC"));
             }
@@ -1442,9 +1375,8 @@ pub fn run() {
                     }
                 });
             }
-            let paused = Arc::new(AtomicBool::new(false));
             let progress = Arc::new(Mutex::new(None));
-            let jobs = spawn_scanner(app.handle().clone(), lib.clone(), paused.clone(), progress.clone());
+            let jobs = spawn_scanner(app.handle().clone(), lib.clone(), progress.clone());
             let art_dir = match std::env::var("XCMP_DB") {
                 // throwaway databases get their own artwork cache next to them
                 Ok(_) => path.with_extension("art"),
@@ -1465,7 +1397,7 @@ pub fn run() {
             });
             let handle = app.handle().clone();
             let player = player::Player::start(lib.clone(), None, Box::new(move |e| emit_player(&handle, e)))?;
-            app.manage(AppState { lib, player, jobs, paused, progress });
+            app.manage(AppState { lib, player, jobs, progress });
             // Stage G: tray and Close behaviour from the prefs file, before the window shows (it starts hidden)
             let prefs_path = match std::env::var("XCMP_DB") {
                 Ok(_) => PathBuf::from(prefs_file()),
@@ -1507,16 +1439,16 @@ pub fn run() {
         .invoke_handler(known_library(tauri::generate_handler![
             prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_theme,
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
-            player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
+            player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain,
             queue_view, queue_jump, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
+            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
-            fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
+            fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_summary, favorites_loved, habits, habits_forgotten_ids,
             userdata_export, userdata_preview, userdata_restore, playlist_export, playlist_import,
-            smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_rename, smart_delete, smart_played,
+            smart_list, smart_names, smart_detail, smart_count, smart_set_sort, smart_track_ids, smart_create, smart_update, smart_delete,
             playlists_list, playlist_detail, playlist_played, playlist_rows, playlist_rows_bin, album_extra, album_files, artist_extra, artist_tracks_sorted, tracks_rows_bin, playlist_extra, playlist_order, playlist_rows_at, playlist_create, playlist_rename, playlist_delete, playlist_add, playlist_remove,
             playlist_restore, playlist_move, pins_list, pin_set, pins_reorder,
-            library_status, library_query, library_rows, library_rows_bin, library_ids, library_follow, track_states, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, scan_pause, rescan,
+            library_status, library_query, library_rows_bin, library_ids, library_follow, track_states, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, rescan,
             library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums, library_reveal_removed,
             library_delete_impact, library_delete_files, library_drop]))
         .run(tauri::generate_context!())

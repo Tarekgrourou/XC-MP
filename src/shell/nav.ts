@@ -5,11 +5,11 @@ import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs, type TopPage } from "../prefs/prefs";
 
 /** "all-music" and "artists" are 1.0 routes: navigate() sends them to Browse › Songs / Artists (CR-02). */
-export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "smart" | "playlists" | "genre" | "decade" | "genres" | "history" | "most-played" | "recently-added" | "removed";
+export type PageId = "home" | "favorites" | "browse" | "all-music" | "albums" | "album" | "artists" | "artist" | "playlist" | "smart" | "playlists" | "genre" | "decade" | "most-played" | "recently-added" | "removed";
 
 export interface AlbumGridPosition {
+  /** the album at the top of the view; `preview`: the open drawer under its row is at the top */
   anchor?: { id: number; index: number; offset: number; preview: boolean };
-  preview?: { id: number; height?: number };
 }
 
 export interface NavEntry {
@@ -137,8 +137,6 @@ const TITLE_KEYS: Record<PageId, MessageKey> = {
   playlist: "nav.playlist",
   smart: "sm.eyebrow",
   playlists: "playlists.title",
-  genres: "nav.genres",
-  history: "nav.history",
   "most-played": "mp.title",
   removed: "rb.title",
   "recently-added": "ra.title",

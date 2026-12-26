@@ -5,9 +5,10 @@ import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs } from "../prefs/prefs";
 import { latest } from "./latest";
+import { act, pushInfoToast } from "./player";
 
 /** offline: the drive is gone (S-09). not_found: the drive is there, the folder is not (renamed or moved). */
-export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
+type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
 export const isUnavailable = (s: SourceInfo) => s.status === "offline" || s.status === "not_found";
 
 export interface SourceInfo {
@@ -22,7 +23,7 @@ export interface SourceInfo {
   lastScan?: number | null;
 }
 
-export interface ScanProgress {
+interface ScanProgress {
   sourceId: number;
   phase: "walking" | "reading" | "finishing" | "done";
   found: number;
@@ -30,7 +31,7 @@ export interface ScanProgress {
   toRead: number;
 }
 
-export interface LibraryStatus {
+interface LibraryStatus {
   loaded: boolean;
   total: number;
   /** playable tracks in no library folder (dropped files) */
@@ -39,11 +40,10 @@ export interface LibraryStatus {
   /** rc2-3: the dropped-files source (files outside every library folder), listed under Sources while it holds tracks */
   dropped: SourceInfo | null;
   scanning: ScanProgress | null;
-  paused: boolean;
 }
 
 let state: LibraryStatus = usingRealLibrary
-  ? { loaded: false, total: 0, loose: 0, sources: [], dropped: null, scanning: null, paused: false }
+  ? { loaded: false, total: 0, loose: 0, sources: [], dropped: null, scanning: null }
   : {
       loaded: true,
       total: 100_000,
@@ -51,7 +51,6 @@ let state: LibraryStatus = usingRealLibrary
       dropped: null,
       sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }], // strings-ok: browser preview only
       scanning: null,
-      paused: false,
     };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -59,7 +58,7 @@ const emit = () => listeners.forEach((l) => l());
 const invoke = () => import("@tauri-apps/api/core").then((m) => m.invoke);
 
 const newest = latest();
-export async function refreshStatus() {
+async function refreshStatus() {
   if (!usingRealLibrary) return;
   const asked = invoke().then((i) => i<Omit<LibraryStatus, "loaded">>("library_status"));
   await newest(asked, (s) => {
@@ -105,6 +104,7 @@ export const firstRunOf = (s: LibraryStatus) => s.loaded && s.sources.length ===
 export const isFirstRun = () => firstRunOf(state);
 
 // ---------- actions ----------
+const run = (cmd: string, args?: Record<string, unknown>) => act(invoke().then((i) => i(cmd, args)));
 export const sourceName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 export async function pickAndAddFolder() {
@@ -119,18 +119,14 @@ export async function addFolder(path: string) {
   } catch (e) {
     // A1: a folder inside a source (or a source itself) is already in the library
     const msg = String(e);
-    const { pushInfoToast } = await import("./player");
     if (msg === "source-exists") pushInfoToast({ text: t("src.exists") });
     else if (msg.startsWith("source-inside:")) pushInfoToast({ text: t("src.inside", { parent: msg.slice("source-inside:".length) }) });
-    else throw e;
+    else {
+      pushInfoToast({ text: t("action.failed"), failed: true });
+      throw e;
+    }
   }
   await refreshStatus();
-}
-
-export async function setScanPaused(paused: boolean) {
-  await (await invoke())("scan_pause", { paused });
-  state = { ...state, paused };
-  emit();
 }
 
 /** S-08 "Remove": explicit, confirmed with the number of tracks that leave the library. */
@@ -145,13 +141,13 @@ export async function removeSource(s: SourceInfo) {
     cancelLabel: t("src.cancel"),
   });
   if (!ok) return;
-  await (await invoke())("source_remove", { id: s.id });
+  await run("source_remove", { id: s.id });
   await refreshStatus();
 }
 
 /** Settings › Library › Rescan: one source, incremental. */
 export async function rescanSource(s: SourceInfo) {
-  await (await invoke())("source_rescan", { id: s.id });
+  await run("source_rescan", { id: s.id });
   await refreshStatus();
 }
 
@@ -160,8 +156,8 @@ export async function regrantSource(s: SourceInfo) {
   const { open } = await import("@tauri-apps/plugin-dialog");
   const dir = await open({ directory: true, multiple: false, defaultPath: s.path });
   if (typeof dir !== "string") return;
-  if (dir === s.path) await (await invoke())("rescan");
-  else await (await invoke())("source_relocate", { id: s.id, newPath: dir });
+  if (dir === s.path) await run("rescan");
+  else await run("source_relocate", { id: s.id, newPath: dir });
   await refreshStatus();
 }
 

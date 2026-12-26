@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { favorites, isFav, useFavVersion, type ChipCounts, type LovedChip, type LovedView } from "../../library/collections";
 import { library } from "../../library/client";
+import { BlockLoads } from "../../library/loads";
 import { actions } from "../../library/actions";
 import { player, pushInfoToast } from "../../library/player";
 import { ratingOf, restoreRatings, setRating, useRatingVersion } from "../../library/rating";
@@ -64,7 +65,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const [counts, setCounts] = useState<ChipCounts | null>(null);
   const [ver, bump] = useState(0);
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
-  const pending = useRef(new Set<number>());
+  const loads = useRef(new BlockLoads());
   const [focus, setFocus] = useState(entry.focus ?? -1);
   const api = useRef<TrackListApi | null>(null);
   const filterRef = useRef<HTMLInputElement>(null);
@@ -99,7 +100,7 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
           .then(({ v, all }) => {
             if (!live) return;
             blocks.current = new Map([[0, v.rows]]);
-            pending.current.clear();
+            loads.current.clear();
             if (v.dates) {
               datesFor.current = membership;
               setDates(new Map(v.dates.map(([id, at, loved]) => [id, [at, loved]])));
@@ -123,15 +124,15 @@ export function LovedTab({ entry, scrollRef, header, tabs, fitKey }: { entry: Na
   const ensure = (from: number, to: number) => {
     if (!view) return;
     for (let b = Math.floor(Math.max(0, from) / BLOCK); b <= Math.floor(Math.min(count - 1, to) / BLOCK); b++) {
-      if (blocks.current.has(b) || pending.current.has(b)) continue;
-      pending.current.add(b);
-      const map = blocks.current;
-      void favorites.rows(view.viewId, b * BLOCK, BLOCK).then((rows) => {
-        pending.current.delete(b);
-        if (map !== blocks.current) return;
-        map.set(b, rows);
-        bump((x) => x + 1);
-      });
+      if (blocks.current.has(b)) continue;
+      loads.current.load(
+        b,
+        () => favorites.rows(view.viewId, b * BLOCK, BLOCK),
+        (rows) => {
+          blocks.current.set(b, rows);
+          bump((x) => x + 1);
+        },
+      );
     }
   };
   const onRange = (first: number, last: number) => {

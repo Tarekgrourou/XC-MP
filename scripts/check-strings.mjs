@@ -4,14 +4,14 @@
 //   - literal user-facing attributes:   aria-label="Close"  title="…"  placeholder="…"  alt="…"  label="…"
 //   - template literals in those:       aria-label={`Remove ${x} from the queue`}
 //   - literal labels in object fields:  label: "Artists"   text: "…"   hint: "…"
-// Metadata (titles, names) comes from the library and is never in the source. Skipped: dev tools, the mock data,
+// Metadata (titles, names) comes from the library and is never in the source. Skipped: dev tools,
 // generated files, the catalogue itself. A line ending in `// strings-ok: <reason>` is allowed (e.g. a brand name).
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const SRC = resolve(root, "src");
-const SKIP_DIRS = ["src/dev", "src/mock", "src/i18n"];
+const SKIP_DIRS = ["src/dev", "src/i18n"];
 const SKIP_FILES = new Set(["src/ui/icon-names.ts", "src/styles/token-names.ts", "src/library/generate.ts", "src/library/worker.ts"]);
 
 const files = [];

@@ -133,12 +133,12 @@ impl Queue {
         self.next_seq
     }
 
-    /// True when the decoder has already been handed a next item (the engine must reload if that changes).
     /// Tracks whose files are in use: the playing one and those the decoder already asked for.
     pub fn in_use(&self) -> Vec<i64> {
         self.now.iter().map(|n| n.track_id).chain(self.prepared.iter().map(|p| p.track_id)).collect()
     }
 
+    /// True when the decoder has already been handed a next item (the engine must reload if that changes).
     pub fn has_prepared(&self) -> bool {
         !self.prepared.is_empty()
     }

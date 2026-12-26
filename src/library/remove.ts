@@ -5,7 +5,7 @@ import type { MenuEntry } from "../ui/Menu";
 import { t } from "../i18n";
 import { usingRealLibrary } from "./client";
 import { formatSize } from "../i18n/format";
-import { pushInfoToast, pushProgressToast } from "./player";
+import { act, pushInfoToast, pushProgressToast } from "./player";
 import { navigate } from "../shell/nav";
 
 const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
@@ -17,7 +17,7 @@ interface Impact {
   playlistEntries: number;
 }
 
-export interface ExcludedFile {
+interface ExcludedFile {
   path: string;
   title?: string | null;
   artist?: string | null;
@@ -64,14 +64,14 @@ export const removed = {
   /** Tracks section, `limit` rows after the row with path `after` */
   tracks: (sort: RemovedSort, after: string | null, limit: number) => invoke<RemovedTrack[]>("library_removed_tracks", { sort, after, limit }),
   restoreAlbums: (keys: string[]) => invoke<RestoreReport>("library_restore_albums", { keys }),
-  reveal: (path: string) => invoke<void>("library_reveal_removed", { path }),
+  reveal: (path: string) => act(invoke<void>("library_reveal_removed", { path })),
 };
 
 /** `name`: the track's title (one track) or, with `album`, the album's. Resolves true when the tracks are gone. */
-export async function removeFromLibrary(list: number[], name: string, album = false): Promise<boolean> {
+async function removeFromLibrary(list: number[], name: string, album = false): Promise<boolean> {
   const ids = [...new Set(list)];
   if (!usingRealLibrary || !ids.length) return false;
-  const { tracks: n, favorites, playlistEntries } = await invoke<Impact>("library_remove_impact", { ids });
+  const { tracks: n, favorites, playlistEntries } = await act(invoke<Impact>("library_remove_impact", { ids }));
   if (!n) return false;
   const ok = await confirm({
     title: t("rm.title"),
@@ -104,7 +104,7 @@ interface DeleteImpact extends Omit<Impact, "tracks"> {
   names: string[];
 }
 
-export interface SkippedFile {
+interface SkippedFile {
   id: number;
   path: string;
   reason: "playing" | "inUse" | "denied" | "notLocal" | "noBin" | "notFound" | "failed";
@@ -123,10 +123,10 @@ export const skippedFiles = {
 };
 
 /** Moves the tracks' files to the Recycle Bin; those tracks then leave the library. Resolves true when any did. */
-export async function deleteFiles(list: number[], album?: string): Promise<boolean> {
+async function deleteFiles(list: number[], album?: string): Promise<boolean> {
   const ids = [...new Set(list)];
   if (!usingRealLibrary || !ids.length) return false;
-  const i = await invoke<DeleteImpact>("library_delete_impact", { ids });
+  const i = await act(invoke<DeleteImpact>("library_delete_impact", { ids }));
   const n = i.files;
   if (!n) {
     pushInfoToast({ text: t("del.hint") });
@@ -174,7 +174,7 @@ export async function deleteFiles(list: number[], album?: string): Promise<boole
 /** Last group of every track menu: Remove from library, then Delete file. Remove works for missing and offline tracks
     too (clearing dead entries is a main use); there is no file to delete for those. `n`: rows the menu acts on. */
 export const removeMenuEntries = (ids: number[] | (() => Promise<number[]>), row: { title: string; missing?: boolean; offline?: boolean }, n = 1, done?: () => void): MenuEntry[] => {
-  const list = async () => (typeof ids === "function" ? await ids() : ids);
+  const list = async () => (typeof ids === "function" ? await act(Promise.resolve(ids())) : ids);
   const noFile = n === 1 && !!(row.missing || row.offline);
   return [
     { kind: "separator", id: "s-rm" },
@@ -185,7 +185,7 @@ export const removeMenuEntries = (ids: number[] | (() => Promise<number[]>), row
 
 /** Last group of the album menus: every track of the album. `done`: runs when nothing of it is left. */
 export const removeAlbumMenuEntries = (album: { id: number; title: string; offline?: boolean }, done?: () => void): MenuEntry[] => {
-  const list = () => invoke<number[]>("group_track_ids", { kind: "album", id: album.id, quality: 0 });
+  const list = () => act(invoke<number[]>("group_track_ids", { kind: "album", id: album.id, quality: 0 }));
   return [
     { kind: "separator", id: "s-rm" },
     { id: "rm-library", label: t("rm.menuAlbum"), icon: "trash", destructive: true, disabled: !usingRealLibrary, onSelect: () => void list().then((l) => removeFromLibrary(l, album.title, true)).then((ok) => ok && done?.()) },

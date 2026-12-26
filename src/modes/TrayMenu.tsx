@@ -6,13 +6,12 @@
 // loss (Rust). Nothing is rendered while it is closed, so a hidden menu costs nothing during playback.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { t } from "../i18n";
-import { formatClock } from "../i18n/format";
+import { formatClock, formatTime } from "../i18n/format";
 import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
 import { FavoriteButton } from "../ui/Favorite";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
-import { formatTime } from "../mock/library";
 import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { setPrefs, usePrefs } from "../prefs/prefs";

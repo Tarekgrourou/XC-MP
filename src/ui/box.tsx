@@ -12,10 +12,10 @@ import { t } from "../i18n";
 import { Icon } from "./Icon";
 import "./box.css";
 
-export type BoxKind = "track" | "album" | "artist" | "playlist";
-export type Mods = { ctrl: boolean; shift: boolean };
+type BoxKind = "track" | "album" | "artist" | "playlist";
+type Mods = { ctrl: boolean; shift: boolean };
 
-export interface BoxActions {
+interface BoxActions {
   play?: () => void;
   open?: () => void;
   select?: (mods: Mods) => void;

@@ -41,7 +41,7 @@ interface CardRowProps {
   px?: 256 | 512;
 }
 
-export type CardMark = "playing" | "queued" | undefined;
+type CardMark = "playing" | "queued" | undefined;
 
 /** One virtual row of cards. Memoized: while scrolling only rows that enter the viewport render. */
 export const CardRow = memo(

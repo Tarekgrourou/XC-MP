@@ -30,7 +30,6 @@
   margin-block-start: var(--space-200);
 }
 
-.ls-scan,
 .ls-banner {
   display: flex;
   align-items: center;
@@ -41,10 +40,6 @@
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
   color: var(--text-secondary);
-}
-.ls-scan-count {
-  flex: 1;
-  color: var(--text-muted);
 }
 .ls-banner {
   background: var(--status-warning-bg);

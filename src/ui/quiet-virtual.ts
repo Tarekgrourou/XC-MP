@@ -4,7 +4,7 @@
 import { Virtualizer, elementScroll, observeElementOffset, observeElementRect, type VirtualizerOptions } from "@tanstack/react-virtual";
 import { useLayoutEffect, useReducer, useRef, useState, type DependencyList, type RefObject } from "react";
 
-export interface Range {
+interface Range {
   first: number;
   last: number;
   /** rendered range, widened to `chunk` boundaries */
@@ -47,7 +47,7 @@ export function createRangeStore(chunk: number) {
 }
 export type RangeStore = ReturnType<typeof createRangeStore>;
 
-export type QuietOptions = Pick<VirtualizerOptions<HTMLElement, Element>, "count" | "getScrollElement" | "estimateSize" | "overscan" | "scrollMargin" | "getItemKey" | "useAnimationFrameWithResizeObserver">;
+type QuietOptions = Pick<VirtualizerOptions<HTMLElement, Element>, "count" | "getScrollElement" | "estimateSize" | "overscan" | "scrollMargin" | "getItemKey" | "useAnimationFrameWithResizeObserver">;
 
 export function useQuietVirtualizer(options: QuietOptions, onRange: (v: Virtualizer<HTMLElement, Element>) => void) {
   const onRangeRef = useRef(onRange);
@@ -83,12 +83,12 @@ export function useRemeasure(v: Virtualizer<HTMLElement, Element>, deps: Depende
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** Height of a pinned command bar above the list (Browse only: CommandBar sticky); 0 on every other page. */
+/** Height of a pinned command bar above the list (CommandBar sticky: Browse, Genre and Decade pages); 0 on every other page. */
 export function barPad(list: HTMLElement | null): number {
   return list?.closest(".page")?.querySelector<HTMLElement>(":scope > .cmdbar-stick")?.offsetHeight ?? 0;
 }
 
-/** scrollToIndex that keeps the row clear of what sticks above the list: a table head, and on Browse the pinned
+/** scrollToIndex that keeps the row clear of what sticks above the list: a table head, and the pinned
     command bar (pass their height, see barPad; grids without either use plain scrollToIndex). */
 export function scrollToIndexUnder(v: Virtualizer<HTMLElement, Element>, index: number, align: "start" | "auto", headHeight: number) {
   v.setOptions({ ...v.options, scrollPaddingStart: headHeight });

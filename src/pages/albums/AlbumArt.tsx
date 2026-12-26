@@ -23,7 +23,7 @@ const ARTICLE = /^(the|a|an)\s+/i;
 
 /** Missing cover B: first letter of the title, uppercase, skipping a leading The / A / An (Arabic «ال» stays part
  *  of the word). Non-Latin titles use their first character. null when there is no usable character. */
-export function coverLetter(title?: string | null): string | null {
+function coverLetter(title?: string | null): string | null {
   const t = title?.trim();
   if (!t) return null;
   const rest = t.replace(ARTICLE, "");

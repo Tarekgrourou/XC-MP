@@ -1,12 +1,12 @@
 // XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · queue · volume.
-// Driven by the Rust engine (src/library/player.ts). The browser preview has no engine and shows mock data.
+// Driven by the Rust engine (src/library/player.ts). The browser preview has no engine: nothing plays there.
 // Listening modes (PB-06): the artwork opens the last mode used; the modes menu sits after the volume.
 import { t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
-import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/library";
+import { formatTime } from "../i18n/format";
 import { player, usePlayer, type OutputDevice, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { wheelNotches } from "../library/seek";
@@ -90,35 +90,27 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const prefs = usePrefs();
   const volumeRef = useVolumeWheel();
   const live = usePlayer();
-  const real = player.available;
 
-  // mock-only state (browser preview)
-  const [mockPlaying, setMockPlaying] = useState(false);
-  const [mockPos, setMockPos] = useState(0.38);
-  const [mockShuffle, setMockShuffle] = useState(false);
-  const [mockRepeat, setMockRepeat] = useState<RepeatMode>("off");
   const [showRemaining, setShowRemaining] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // volume / mute from prefs → engine
   useEffect(() => {
-    if (real) void player.setVolume(prefs.volume, prefs.muted);
-  }, [real, prefs.volume, prefs.muted]);
+    if (player.available) void player.setVolume(prefs.volume, prefs.muted);
+  }, [prefs.volume, prefs.muted]);
   // saved output device → engine (once)
   useEffect(() => {
-    if (real && prefs.outputId) void player.setOutput(prefs.outputId);
-  }, [real]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (player.available && prefs.outputId) void player.setOutput(prefs.outputId);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const track = real ? live.track : { id: 0, title: NOW_PLAYING.title, artist: NOW_PLAYING.artist, durationSec: NOW_PLAYING.durationSec, format: formatLabel(NOW_PLAYING.format), favorite: true, missing: false };
+  const { track, shuffle, repeat } = live;
   const artId = artIdOf(track);
-  const durMs = real ? live.durationMs || (track?.durationSec ?? 0) * 1000 : NOW_PLAYING.durationSec * 1000;
+  const durMs = live.durationMs || (track?.durationSec ?? 0) * 1000;
   const seek = useSeek(durMs);
-  const posMs = real ? seek.posMs : mockPos * durMs;
-  const playing = real ? live.state === "playing" : mockPlaying;
-  const shuffle = real ? live.shuffle : mockShuffle;
-  const repeat = real ? live.repeat : mockRepeat;
-  const nothing = real && !track;
-  const outputName = real ? live.output?.name : OUTPUT_DEVICE;
+  const { posMs } = seek;
+  const playing = live.state === "playing";
+  const nothing = !track;
+  const outputName = live.output?.name;
   const quality = track?.format;
 
   return (
@@ -145,14 +137,14 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           )}
         </div>
         {/* a file opened from Windows that is not in the library (negative id) takes no heart */}
-        {track && track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" disabled={!real} /> : null}
+        {track && track.id >= 0 ? <FavoriteButton kind="track" id={track.id} on={track.favorite} name={track.title} size="sm" /> : null}
       </div>
 
       {/* Transport, seek and times never mirror (README § RTL). */}
       <div className="pb-center" dir="ltr">
         <div className="pb-transport">
-          <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" pressed={shuffle} onClick={() => (real ? void player.setShuffle(!shuffle) : setMockShuffle(!shuffle))} />
-          <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" disabled={nothing} onClick={() => real && void player.previous()} />
+          <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" pressed={shuffle} onClick={() => void player.setShuffle(!shuffle)} />
+          <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" disabled={nothing} onClick={() => void player.previous()} />
           <IconButton
             icon={playing ? "pause" : "play"}
             label={t(playing ? "pb.pause" : "pb.play")}
@@ -160,9 +152,9 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             size="lg"
             look="solid-round"
             disabled={nothing && !live.canPlay}
-            onClick={() => (real ? void player.toggle() : setMockPlaying(!mockPlaying))}
+            onClick={() => void player.toggle()}
           />
-          <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" disabled={nothing} onClick={() => real && void player.next()} />
+          <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" disabled={nothing} onClick={() => void player.next()} />
           <IconButton
             icon="repeat"
             label={t(`pb.repeat.${repeat}`)}
@@ -170,7 +162,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             size="md"
             pressed={repeat !== "off"}
             className={repeat === "one" ? "repeat-one" : undefined}
-            onClick={() => (real ? void player.setRepeat(NEXT_REPEAT[repeat]) : setMockRepeat(NEXT_REPEAT[repeat]))}
+            onClick={() => void player.setRepeat(NEXT_REPEAT[repeat])}
           />
         </div>
         <div className="pb-seek" ref={seek.barRef}>
@@ -178,7 +170,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           <Slider
             className="pb-seek-slider"
             label={t("pb.seek")}
-            {...(real ? seek.slider : { value: mockPos, step: 0.01, onChange: setMockPos })}
+            {...seek.slider}
             valueText={(v) => t("pb.seekValue", { pos: formatTime((v * durMs) / 1000), dur: formatTime(durMs / 1000) })}
           />
           <button
@@ -197,15 +189,15 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           <button
             type="button"
             className="pb-output"
-            data-lost={(real && live.outputLost) || undefined}
+            data-lost={live.outputLost || undefined}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            aria-label={t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: real && live.outputLost ? t("pb.outputDisconnected") : (outputName ?? t("pb.systemDefault")), quality: quality ?? "" })}
-            onClick={() => real && setMenuOpen(!menuOpen)}
+            aria-label={t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: live.outputLost ? t("pb.outputDisconnected") : (outputName ?? t("pb.systemDefault")), quality: quality ?? "" })}
+            onClick={() => player.available && setMenuOpen(!menuOpen)}
           >
-            <Icon name={real && live.outputLost ? "warn" : "speaker"} size="md" />
+            <Icon name={live.outputLost ? "warn" : "speaker"} size="md" />
             <span className="pb-output-text">
-              <span className="t-meta pb-output-device" dir="auto">{real && live.outputLost ? t("pb.noOutput") : (outputName ?? t("pb.systemDefault"))}</span>
+              <span className="t-meta pb-output-device" dir="auto">{live.outputLost ? t("pb.noOutput") : (outputName ?? t("pb.systemDefault"))}</span>
               {quality ? <span className="t-tech pb-output-quality" dir="ltr">{quality}</span> : null}
             </span>
             <Icon name="down" size="xs" />

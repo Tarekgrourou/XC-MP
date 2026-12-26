@@ -8,7 +8,7 @@ import "./shelf.css";
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
-export interface ShelfGeometry {
+interface ShelfGeometry {
   width: number;
   cols: number;
   cardW: number;

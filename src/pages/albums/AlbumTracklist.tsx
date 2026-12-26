@@ -20,7 +20,7 @@ import { actions } from "../../library/actions";
 import { removeMenuEntries } from "../../library/remove";
 import { player, usePlaying } from "../../library/player";
 import { num, t, type MessageKey } from "../../i18n";
-import { formatTime } from "../../mock/library";
+import { formatTime } from "../../i18n/format";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { PropertiesDialog } from "../PropertiesDialog";

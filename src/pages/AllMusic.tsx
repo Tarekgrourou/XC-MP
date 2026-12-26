@@ -23,7 +23,7 @@ import {
 } from "react";
 import { library, type ViewInfo } from "../library/client";
 import { useHideUnavailable } from "../library/status";
-import { player, usePlaying } from "../library/player";
+import { act, player, usePlaying } from "../library/player";
 import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
 import { allLoved, trackStates, type TrackState } from "../library/track-state";
@@ -32,7 +32,7 @@ import { albumHeads, type GenreRef } from "../library/browse";
 import { genreEntries, trackGenres } from "./browse/genre-menu";
 import { GroupHead, GroupedSortButton, ViewSegment } from "./browse/SongsParts";
 import type { GroupedSortKey } from "./browse/browse-state";
-import { formatTime } from "../mock/library";
+import { formatDate, formatKbps, formatKhz, formatSize, formatTime } from "../i18n/format";
 import { usePrefs } from "../prefs/prefs";
 import { Icon } from "../ui/Icon";
 import { BoxArt, EqBars } from "../ui/box";
@@ -47,7 +47,6 @@ import { PropertiesDialog } from "./PropertiesDialog";
 import { COL, updateCurrent, useAllMusicView, type ColDef, type ColId, type ViewConfig } from "./all-music-view";
 import { ColumnsButton, SortButton, columnsEntries } from "./TableControls";
 import { BarFilter, CommandBar } from "../ui/CommandBar";
-import { formatDate, formatKbps, formatKhz, formatSize } from "../i18n/format";
 import { isFav, toggleFavorites, useFav, useFavVersion } from "../library/collections";
 import { FavoriteButton } from "../ui/Favorite";
 import { stepFrom } from "../ui/tracklist/selection";
@@ -110,8 +109,6 @@ interface Selection {
 const EMPTY_SEL: Selection = { all: false, ids: new Set() };
 const isSelected = (s: Selection, id: number) => (s.all ? !s.ids.has(id) : s.ids.has(id));
 
-const nf = new Intl.NumberFormat("en");
-
 interface Props {
   /** history entry: scroll, filter and focused row are restored from it (Back / Forward) */
   entry: NavEntry;
@@ -120,7 +117,7 @@ interface Props {
   songs: SongsMode;
 }
 
-export interface SongsMode {
+interface SongsMode {
   /** page header (R1), above the command bar */
   header: ReactNode;
   /** command bar slots the page owns (R1): tabs and the Quality dropdown */
@@ -131,7 +128,7 @@ export interface SongsMode {
   /** command bar fit key from the page (tab, language) */
   fitKey?: string;
   labelGroup?: string;
-  /** the bar stays pinned (Browse) */
+  /** the bar stays pinned (Browse, Genre, Decade) */
   sticky?: boolean;
   narrow: Narrow;
   grouped: boolean;
@@ -451,7 +448,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   /** Selected ids in list order (for Play N / queue actions). */
   const selectionIds = async (): Promise<number[]> => {
     const s = selRef.current;
-    const all = await client.ids(0, countRef.current);
+    const all = await act(client.ids(0, countRef.current));
     return all.filter((id) => isSelected(s, id));
   };
   const openContext = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => {
@@ -943,7 +940,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, cols, playin
     >
       <div role="gridcell" className="tm-lead">
         <BoxArt shape="row" active={active} playable={playable} play={() => onPlay(index)} label={active ? t("row.play", { title: row.title }) : ""}>
-          <span className="t-tech tm-index">{nf.format(index + 1)}</span>
+          <span className="t-tech tm-index">{num(index + 1)}</span>
         </BoxArt>
       </div>
       <div role="gridcell" className="tm-title">

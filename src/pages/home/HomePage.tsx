@@ -12,7 +12,8 @@ import { usePlayRecorded } from "../../library/lists";
 import type { TrackRow } from "../../library/types";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
 import { t, num } from "../../i18n";
-import { formatTime } from "../../mock/library";
+import { formatTime } from "../../i18n/format";
+import { drawerKey } from "../../shell/drawer";
 import { navigate, type NavEntry } from "../../shell/nav";
 import { setPrefs } from "../../prefs/prefs";
 import { Icon } from "../../ui/Icon";
@@ -83,7 +84,6 @@ const SeeAll = ({ onClick }: { onClick: () => void }) => (
 );
 
 export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
-  void entry;
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const [h, setH] = useState<HomeData | null>(null);
@@ -130,6 +130,7 @@ export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
           <AlbumGrid
             albums={h.added}
             label={t("home.added")}
+            drawer={drawerKey(entry, "added")}
             oneRow
             subOf={addedSub}
             total={Math.max(h.added.length, h.addedTotal)}
@@ -162,6 +163,7 @@ export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
           <AlbumGrid
             albums={h.rediscover}
             label={t("home.rediscover")}
+            drawer={drawerKey(entry, "rediscover")}
             oneRow
             more={{
               unit: (n) => t("browse.more.albums", { n }),

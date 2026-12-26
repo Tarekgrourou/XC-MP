@@ -101,7 +101,8 @@ pub struct AlbumViewInfo {
     pub rail: Vec<RailEntry>,
     pub rows_start: usize,
     pub rows: Vec<AlbumRow>,
-    pub positions: [Option<usize>; 2],
+    /// where the albums asked for in `locate` are in this view, in that order
+    pub positions: Vec<Option<usize>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -390,15 +391,15 @@ impl Library {
     /// `scope`: every album, Favorites → Albums, or a genre / decade page.
     #[allow(clippy::too_many_arguments)]
     pub fn albums_query_scoped(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, scope: AlbumScope, block_start: usize, n: usize) -> AlbumViewInfo {
-        self.albums_query_locating(key, dir, format, source, scope, block_start, n, [None; 2])
+        self.albums_query_locating(key, dir, format, source, scope, block_start, n, &[])
     }
 
     /// Locate saved album IDs in the same filtered and ordered snapshot as this page.
     #[allow(clippy::too_many_arguments)]
-    pub fn albums_query_locating(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, scope: AlbumScope, block_start: usize, n: usize, locate: [Option<i64>; 2]) -> AlbumViewInfo {
+    pub fn albums_query_locating(&self, key: AlbumSort, dir: i8, format: FormatFilter, source: Option<i64>, scope: AlbumScope, block_start: usize, n: usize, locate: &[Option<i64>]) -> AlbumViewInfo {
         let t0 = Instant::now();
         let Some(idx) = self.album_index() else {
-            return AlbumViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail_kind: "none", rail: vec![], rows_start: 0, rows: vec![], positions: [None; 2] };
+            return AlbumViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail_kind: "none", rail: vec![], rows_start: 0, rows: vec![], positions: vec![] };
         };
         let perm = idx.sorted(key, dir);
         let favs = self.favs.read().unwrap();
@@ -442,10 +443,13 @@ impl Library {
         };
         let rows_start = if block_start < view.len() { block_start } else { 0 };
         let rows = rows_at(&idx, &view, rows_start, n, &favs);
-        let positions = locate.map(|id| {
-            let slot = idx.pos_of.get(&id?)?;
-            view.iter().position(|p| p == slot)
-        });
+        let positions = locate
+            .iter()
+            .map(|id| {
+                let slot = idx.pos_of.get(&(*id)?)?;
+                view.iter().position(|p| p == slot)
+            })
+            .collect();
         AlbumViewInfo { view_id, count: view.len(), total: idx.len(), ms: t0.elapsed().as_secs_f64() * 1000.0, rail_kind, rail, rows_start, rows, positions }
     }
 

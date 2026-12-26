@@ -26,7 +26,7 @@ Stage A build notes (for B onwards):
 - **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). `Square*Logo.png` and `icon.icns` are still the old placeholder (Store / macOS, unused).
 
 Stage B build notes (for C onwards):
-- **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`). `AllMusic.tsx` and `ArtistsPage.tsx` stay only for the 1.0 Favorites page until Stage F.
+- **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`).
 - **Backend** (`browse.rs`, `library.rs`): per-track album, album artist (CR-04 key), quality class and genre list (CSR) in the index; grouped sorts (Album artist / Album / Year → album → disc → track) cached like other sorts; `Narrow { quality, genre, decade }` applied before the text filter; group starts returned with the view. Groups (artists, genres, decades) are aggregated in memory per (kind, quality) and cached until the next rebuild. Commands: `browse_query`, `browse_summary`, `browse_groups`, `album_heads`, `track_genres`; `player_play_group` / `group_track_ids` take `albumArtist` · `genre` · `decade` plus the chip.
 - **Songs** reuses the 1.0 table (`AllMusic.tsx`, `songs` prop): album headers are extra height on the first track of each album in the same virtual list (track indices unchanged, so selection, keys, queue and row fetch are the 1.0 code).
 - **Until Stage E:** genre and decade names, "+N more" and Go to genre open Browse › Songs narrowed to that genre / decade, with a removable pill in the toolbar.
@@ -59,7 +59,7 @@ Stage E build notes (for F onwards):
 Stage F build notes (for G onwards):
 - **DB v8:** `tracks.rated_at` (ratings from before v8 have none and sort last). Rating stays in the app DB only.
 - **Backend:** `home.rs` (`home_data`, Rediscover shuffle per day), `favorites.rs` (`favorites_summary`, `favorites_loved` with chips and `withDates`, `favorites_play_ids`), `habits.rs` (`habits(period, tzMin)`, `habits_forgotten_ids`). Habits counts plays per track first (`PC`), then joins. `home_data`, `habits*`, `favorites_summary` and `favorites_loved` are async commands (off the UI thread).
-- **Pages:** `src/pages/favorites/` (`FavoritesPage` Overview, `LovedTab`, `HabitsTab`; Ctrl 1–3). The 1.0 Favorites page is gone; `AllMusic.tsx` / `ArtistsPage.tsx` stay for Browse. Prefs: `favFrom`.
+- **Pages:** `src/pages/favorites/` (`FavoritesPage` Overview, `LovedTab`, `HabitsTab`; Ctrl 1–3). The 1.0 Favorites page is gone; `AllMusic.tsx` stays for Browse › Songs. Prefs: `favFrom`.
 - **Crash fix:** Browse genre / rail sorts were not total orders; a panic in a sync command aborts the app through WebView2. Every comparator must be a total order (`browse.rs` test `real_db` runs all sorts on a real-library copy when `XCMP_TEST_DB` is set).
 - **Numbers in strings:** digits in Arabic strings are `{n}` placeholders so they follow the Digits setting.
 
@@ -357,3 +357,14 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **At rest (`audio/engine.rs`):** the control thread sleeps up to 1 s and the decoder up to 250 ms; a command wakes both. A new flag that a callback sets must be bearable that late, or keep the engine awake.
 - **Up next** over 80 rows is virtual (`src/shell/up-next.ts`); the focused row is always drawn.
 - Gate: `node scripts/cleanup-3-gate.mjs <db copy>`; numbers: `scripts/cleanup-3-measure.mjs` and `docs/verification/cleanup-3/numbers.md`.
+
+## Cleanup phase 4 (2026-12-26)
+- **Open drawers (`src/shell/drawer.ts`):** one per page and grid, by album id, in memory. A grid takes part when it gets a `drawer` key; its last height holds the place until the album has loaded. "More by" on the album page has none.
+- **Lit sidebar item:** `navSection(page)` in `src/shell/nav-section.ts`, for the sidebar and the narrow rail.
+- **Failed loads and actions (`src/library/loads.ts`):** lists load blocks through `BlockLoads` (each block once, three retries, then the next scroll asks). A command the user asked for goes through `act` (`player.ts`): a failure shows the toast and is still thrown, so a success message after it does not run. Seek and volume are left out. Actions with their own error message don't use it.
+- **Covers offline (`art.rs`):** when the album's folder can't be reached, the thumbnail is served under the size and date it was recorded with, and "no cover" is never recorded.
+- **Browser preview (`npm run dev`):** only the generated library (`worker.ts`, `generate.ts`) is left. Nothing plays there.
+- **Saved views of Songs:** their menu left the screen in 1.1 and its code is gone now. Views already saved stay in the prefs file, unused.
+- **Pausing a scan** had no button left; the command is gone. `scan_source` still takes the flag.
+- **`XCMP_TEST_PANIC`** works in debug builds only: `stage6-gate` needs `XCMP_EXE` set to one for its panic check.
+- Gate: `node scripts/cleanup-4-gate.mjs <db copy>` (bench build).

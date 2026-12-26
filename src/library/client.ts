@@ -4,6 +4,7 @@
 // Two backends behind one interface:
 //   TauriBackend  real library (Rust: SQLite + scanner), used inside the app
 //   WorkerBackend 100k generated rows in a Web Worker (browser preview, or VITE_MOCK=1)
+import { BlockLoads } from "./loads.ts";
 import type { TrackRow, ViewQuery, WorkerRequest, WorkerResponse } from "./types";
 
 export const BLOCK = 200;
@@ -29,7 +30,7 @@ interface ViewReply extends ViewInfo {
   rows: TrackRow[];
 }
 
-export interface FetchSample {
+interface FetchSample {
   /** request → rows applied on the main thread */
   roundTrip: number;
   /** time spent building the rows in the backend */
@@ -121,7 +122,6 @@ class TauriBackend implements Backend {
   })();
 
   async query(q: ViewQuery, blockStart: number, n: number) {
-    if (q.scope === "favorites") return (await this.invoke)<ViewReply>("favorites_query", { sort: q.sort, filter: q.filter, blockStart, n });
     if (q.grouped || q.narrow)
       return (await this.invoke)<ViewReply>("browse_query", { sort: q.sort, grouped: !!q.grouped, narrow: q.narrow ?? { quality: 0 }, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
     return (await this.invoke)<ViewReply>("library_query", { sort: q.sort, filter: q.filter, hideUnavailable: !!q.hideUnavailable, blockStart, n });
@@ -199,7 +199,7 @@ class LibraryClient {
   private qid = 0;
   private viewId = 0;
   private blocks = new Map<number, (TrackRow | undefined)[]>();
-  private inflight = new Set<number>();
+  private loads = new BlockLoads();
   private listeners = new Set<() => void>();
   private changeListeners = new Set<() => void>();
   readonly fetchSamples: FetchSample[] = [];
@@ -233,7 +233,7 @@ class LibraryClient {
     this.viewId = m.viewId;
     this.lastView = info;
     this.blocks.clear();
-    this.inflight.clear();
+    this.loads.clear();
     if (m.rows.length) this.blocks.set(m.rowsStart / BLOCK, m.rows);
     this.version++;
     return info;
@@ -260,19 +260,19 @@ class LibraryClient {
         this.blocks.set(b, rows);
         continue;
       }
-      if (this.inflight.has(b)) continue;
-      this.inflight.add(b);
       const viewId = this.viewId;
       const sentAt = performance.now();
-      void this.backend.rows(viewId, b * BLOCK, BLOCK).then((r) => {
-        if (viewId !== this.viewId) return;
-        this.inflight.delete(b);
-        this.blocks.set(b, r.rows);
-        if (this.blocks.size > MAX_BLOCKS) this.blocks.delete(this.blocks.keys().next().value!);
-        this.version++;
-        this.fetchSamples.push({ roundTrip: performance.now() - sentAt, worker: r.ms });
-        this.listeners.forEach((l) => l());
-      });
+      this.loads.load(
+        b,
+        () => this.backend.rows(viewId, b * BLOCK, BLOCK),
+        (r) => {
+          this.blocks.set(b, r.rows);
+          if (this.blocks.size > MAX_BLOCKS) this.blocks.delete(this.blocks.keys().next().value!);
+          this.version++;
+          this.fetchSamples.push({ roundTrip: performance.now() - sentAt, worker: r.ms });
+          this.listeners.forEach((l) => l());
+        },
+      );
     }
   }
 

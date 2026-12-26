@@ -4,17 +4,8 @@
 import { list, t, tx } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton } from "../ui/controls";
-import {
-  pickAndAddFolder,
-  regrantSource,
-  setHideUnavailable,
-  setScanPaused,
-  sourceName,
-  useHideUnavailable,
-  useLibraryStatus,
-} from "../library/status";
+import { pickAndAddFolder, regrantSource, setHideUnavailable, sourceName, useHideUnavailable, useLibraryStatus } from "../library/status";
 import "./library-states.css";
-
 
 /** S-01: no sources. The whole window is a drop target (FileDrop). */
 export function FirstRun() {
@@ -46,26 +37,6 @@ export function NoMusicFound({ onOpenSources }: { onOpenSources: () => void }) {
         <Button variant="primary" size="md" onClick={() => void pickAndAddFolder()}>{t("s03.addAnother")}</Button>
         <Button variant="secondary" size="md" onClick={onOpenSources}>{t("s03.openSources")}</Button>
       </div>
-    </div>
-  );
-}
-
-/** S-02: progress strip above the library while a source is being read. The library stays usable. */
-export function ScanStrip() {
-  const { scanning, sources, paused } = useLibraryStatus();
-  if (!scanning) return null;
-  const src = sources.find((s) => s.id === scanning.sourceId);
-  const total = scanning.toRead || scanning.found;
-  return (
-    <div className="ls-scan" role="status">
-      <Icon name="rescan" size="sm" />
-      <span className="t-body-strong">{tx("s02.scanning", { name: <span dir="auto">{src ? sourceName(src.path) : t("s02.folder")}</span> })}</span>
-      <span className="t-meta ls-scan-count">
-        {scanning.phase === "walking"
-          ? t("s02.found", { n: scanning.found })
-          : t(scanning.toRead ? "s02.read" : "s02.readAbout", { read: scanning.read, total })}
-      </span>
-      <Button variant="ghost" onClick={() => void setScanPaused(!paused)}>{t(paused ? "scan.resume" : "scan.pause")}</Button>
     </div>
   );
 }

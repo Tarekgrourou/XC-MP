@@ -110,7 +110,6 @@ pub fn split_artists(values: impl IntoIterator<Item = String>) -> Vec<String> {
     out
 }
 
-/// Year from a date tag. Accepts "YYYY" and full dates "YYYY-MM-DD[...]". Anything else (e.g. "2023-04", "19xx") → None.
 /// Multi-value genres, kept exactly as tagged (CR-03: no merging, no case folding).
 /// Splits ID3v2.4 null separators and `;` only: `/` and `,` are common inside genre names (R&B/Soul).
 /// Exact duplicates are dropped; order is tag order.
@@ -128,6 +127,7 @@ pub fn split_genres(values: impl IntoIterator<Item = String>) -> Vec<String> {
     out
 }
 
+/// Year from a date tag. Accepts "YYYY" and full dates "YYYY-MM-DD[...]". Anything else (e.g. "2023-04", "19xx") → None.
 pub fn parse_year(s: &str) -> Option<i32> {
     let s = s.trim().trim_matches('\0');
     let b = s.as_bytes();

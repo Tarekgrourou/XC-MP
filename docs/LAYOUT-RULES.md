@@ -18,7 +18,7 @@ Tokens only. No new raw values. If a size has no token, use the nearest and note
 ### R1 · Page header and command bar (decision T4, 10 Dec 2026)
 Two rows on every list or tabbed page (Browse ×4, Albums, Artists, Playlists, Favorites, All Music, Genre and Decade pages):
 1. **Header** – h1 + muted meta; page actions pushed right. Min height `--titlebar-h`. On detail pages this is the R2 header band.
-2. **Command bar** – one strip, `--surface-raised` background, `--radius-lg`, 48 px tall. It scrolls away with the page on every page except **Browse**, where it stays pinned under the title bar (Tek, 11 Dec 2026), with a 1 px rule once pinned. Fixed slot order:
+2. **Command bar** – one strip, `--surface-raised` background, `--radius-lg`, 48 px tall. It scrolls away with the page on every page except **Browse** (Tek, 11 Dec 2026) and **Genre and Decade pages** (Albums and Songs tabs; Tek, cleanup phase 4, T8b), where it stays pinned under the title bar, with a 1 px rule once pinned. There, table heads, the letter rail and the year strip stay with it, and jumps stop below it. Fixed slot order:
    `[tabs] | [filter] [count] [Quality ▾] [page extras] ……… [Grouped | Table] [Sort ▾]`
    - **Tabs**: segment buttons with 14 px icon + label + count (11 px). Active = ink fill, white text. Overview-type tabs show no count. Pages without tabs start at the filter.
    - **Filter** 200 px. **Count** muted ("199 genres").

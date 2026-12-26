@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { library, usingRealLibrary } from "./client";
 import { useFavVersion, useSmartVersion } from "./collections";
 import { useRatingVersion } from "./rating";
-import { pushInfoToast } from "./player";
+import { act, pushInfoToast } from "./player";
 import { num, t, type MessageKey } from "../i18n";
 import type { SortKey, SortSpec } from "./types";
 
@@ -50,11 +50,10 @@ export const smart = {
   detail: (id: number) => invoke<SmartInfo | null>("smart_detail", { id, tzMin: tz() }),
   count: (matchAny: boolean, rules: Rule[]) => invoke<{ tracks: number; durationSec: number }>("smart_count", { matchAny, rules, tzMin: tz() }),
   ids: (id: number) => invoke<number[]>("smart_track_ids", { id, tzMin: tz() }),
-  setSort: (id: number, sort: SortSpec) => invoke<void>("smart_set_sort", { id, sort }),
-  create: (name: string, matchAny: boolean, rules: Rule[]) => invoke<number>("smart_create", { name, matchAny, rules }),
-  update: (id: number, name: string, matchAny: boolean, rules: Rule[]) => invoke<void>("smart_update", { id, name, matchAny, rules }),
-  rename: (id: number, name: string) => invoke<void>("smart_rename", { id, name }),
-  setDeleted: (id: number, deleted: boolean) => invoke<void>("smart_delete", { id, deleted }),
+  setSort: (id: number, sort: SortSpec) => act(invoke<void>("smart_set_sort", { id, sort })),
+  create: (name: string, matchAny: boolean, rules: Rule[]) => act(invoke<number>("smart_create", { name, matchAny, rules })),
+  update: (id: number, name: string, matchAny: boolean, rules: Rule[]) => act(invoke<void>("smart_update", { id, name, matchAny, rules })),
+  setDeleted: (id: number, deleted: boolean) => act(invoke<void>("smart_delete", { id, deleted })),
 };
 
 /** Delete with Undo, like playlists (removed for good at the next start). */
@@ -63,12 +62,12 @@ export async function deleteSmart(p: { id: number; name: string }) {
   pushInfoToast({ text: t("sm.deleted", { name: p.name }), ttl: 10_000, action: { label: t("toast.undo"), run: () => void smart.setDeleted(p.id, false) } });
 }
 
-/** Every smart playlist by name; follows edits and library changes (counts move with the library). */
 /** 1.3-Q: one counted list for the whole app (sidebar, Playlists page, palette), kept until something its rules read
     changes. A page that mounts later reuses it; the first paint uses names only, the counts follow off the UI thread. */
 let cached: { key: string; list: SmartInfo[] } | null = null;
 let loading: { key: string; done: Promise<SmartInfo[]> } | null = null;
 
+/** Every smart playlist by name; follows edits and library changes (counts move with the library). */
 export function useSmartList(): SmartInfo[] {
   const version = useSmartVersion();
   const client = library();
@@ -130,7 +129,7 @@ export const OPS: Record<Field, Op[]> = {
 };
 
 /** The value an operator needs: none, a number with a unit, two years, or a picked genre / artist. */
-export type ValueKind = "none" | "days" | "year" | "years" | "decade" | "stars" | "plays" | "minutes" | "genre" | "artist";
+type ValueKind = "none" | "days" | "year" | "years" | "decade" | "stars" | "plays" | "minutes" | "genre" | "artist";
 export function valueKind(r: Pick<Rule, "field" | "op">): ValueKind {
   switch (r.field) {
     case "genre":

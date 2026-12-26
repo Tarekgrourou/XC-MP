@@ -2,7 +2,7 @@
 // Source: README § Shell layout, INTERACTION-PATTERNS.md "Layout · shell".
 import { useSyncExternalStore } from "react";
 
-export const BREAKPOINTS = {
+const BREAKPOINTS = {
   /** ≥ 1440: both panels docked */
   dock: 1440,
   /** 1100–1439: right panel becomes an overlay drawer; < 1100: sidebar becomes the icon rail */
@@ -16,7 +16,7 @@ export const BREAKPOINTS = {
 
 export type LayoutMode = "dock" | "drawer" | "rail";
 
-export function layoutModeFor(width: number): LayoutMode {
+function layoutModeFor(width: number): LayoutMode {
   if (width >= BREAKPOINTS.dock) return "dock";
   if (width >= BREAKPOINTS.drawer) return "drawer";
   return "rail";

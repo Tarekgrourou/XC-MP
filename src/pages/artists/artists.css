@@ -24,68 +24,6 @@
   /* monogram 36 (registry) → nearest type role */
   font-size: var(--type-display-size);
 }
-
-/* ---------- list ---------- */
-.ar-filter {
-  flex: 0 1 calc(var(--album-card-min) * 1.4);
-}
-.ar-list {
-  position: relative;
-  flex: 1;
-  min-inline-size: 0;
-  outline: none;
-}
-.ar-row {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  contain: layout style;
-  display: grid;
-  grid-template-columns: var(--art-xs) minmax(0, 1fr) var(--col-format-w) var(--col-format-w);
-  align-items: center;
-  column-gap: var(--space-300);
-  block-size: var(--row-directory);
-  padding-inline: var(--space-250) var(--space-200);
-  border-radius: var(--radius-md);
-  outline: none;
-  cursor: default;
-}
-.ar-row:hover {
-  background: var(--surface-hover);
-}
-.ar-row:focus-visible {
-  outline: var(--border-2) solid var(--focus-ring);
-  outline-offset: calc(var(--border-2) * -1);
-}
-.ar-row-skel::after {
-  content: "";
-  grid-column: 2;
-  block-size: var(--space-250);
-  inline-size: 40%;
-  border-radius: var(--radius-sm);
-  background: var(--surface-skeleton);
-}
-.ar-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: match-parent;
-  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
-}
-.ar-num {
-  color: var(--text-secondary);
-  text-align: end;
-  white-space: nowrap;
-}
-
-.ar-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-300);
-}
-.ar-year + .ar-year {
-  margin-block-start: var(--space-400);
-}
 .ar-year-head {
   margin: 0 0 var(--space-200);
   color: var(--text-muted);
@@ -102,9 +40,6 @@
 .al-srow {
   padding-block-end: var(--space-400);
 }
-.tl-compact {
-  border-block-start: 0;
-}
 
 /* ---------- 1.1 artist page (CR-09, G4 04–05) ---------- */
 /* monogram 96 in the design → --art-md (nearest token, see STATUS) */
@@ -118,10 +53,6 @@
 }
 .ar-sort {
   margin-inline-start: auto;
-}
-.ar-formats {
-  display: flex;
-  flex-direction: column;
 }.ar-table .tm-head {
   background: var(--surface-workspace);
 }

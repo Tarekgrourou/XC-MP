@@ -2,9 +2,9 @@
 // Windows full screen) and the mini player (its own always-on-top window). Shortcuts: F11 full screen, Ctrl M mini.
 import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs } from "../prefs/prefs";
-import { getPlayerState, player } from "../library/player";
+import { getPlayerState } from "../library/player";
 
-export type FsPanel = "lyrics" | "queue" | null;
+type FsPanel = "lyrics" | "queue" | null;
 interface FsState {
   open: boolean;
   panel: FsPanel;
@@ -21,8 +21,8 @@ async function osFullscreen(on: boolean) {
   await getCurrentWindow().setFullscreen(on);
 }
 
-/** Something to show: the full-screen player needs a track (the browser preview always has its mock track). */
-export const canOpenModes = () => !player.available || !!getPlayerState().track;
+/** Something to show: the full-screen player needs a track. */
+const canOpenModes = () => !!getPlayerState().track;
 
 export function openFullScreen() {
   if (!canOpenModes()) return;

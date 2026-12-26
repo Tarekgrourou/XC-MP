@@ -1,6 +1,7 @@
 // Library commands added in Stage 5A (properties, reveal, missing files, relink, search, group playback).
 // The frontend only sends commands; the Rust side does the work (CLAUDE.md).
 import { usingRealLibrary } from "./client";
+import { act } from "./player";
 import type { TrackRow } from "./types";
 
 const invoke = <T>(cmd: string, args?: Record<string, unknown>) =>
@@ -49,7 +50,7 @@ export interface NamedHit {
   rank: number;
 }
 
-export type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow };
+type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow };
 
 export interface SearchResult {
   query: string;
@@ -68,16 +69,16 @@ export type GroupKind = "album" | "artist" | "playlist" | "smart" | "favorites" 
 export const actions = {
   available: usingRealLibrary,
   properties: (id: number) => invoke<Properties | null>("library_properties", { id }),
-  reveal: (id: number) => invoke<void>("library_reveal", { id }),
+  reveal: (id: number) => act(invoke<void>("library_reveal", { id })),
   missing: (limit: number) => invoke<MissingTrack[]>("library_missing", { limit }),
   relink: (id: number, path: string) => invoke<void>("library_relink", { id, path }),
   search: (query: string, perGroup: number) => invoke<SearchResult>("library_search", { query, perGroup }),
-  shuffleView: (viewId: number, name: string) => invoke<void>("player_shuffle_view", { viewId, name }),
-  /** Track ids of an album / artist / playlist / the favorites, in play order. */
-  /** Browse groups (1.1): "albumArtist" (CR-04 artist key), "genre", "decade", narrowed by the quality chip. */
+  shuffleView: (viewId: number, name: string) => act(invoke<void>("player_shuffle_view", { viewId, name })),
+  /** Track ids of an album / artist / playlist / the favorites, in play order. Browse groups (1.1): "albumArtist"
+      (CR-04 artist key), "genre", "decade", narrowed by the quality chip. */
   groupIds: (kind: GroupKind, id: number, quality = 0) => invoke<number[]>("group_track_ids", { kind, id, quality }),
   playGroup: (kind: GroupKind, id: number, name: string, mode: GroupMode, quality = 0) =>
-    invoke<void>("player_play_group", { kind, id, name, mode, quality }),
+    act(invoke<void>("player_play_group", { kind, id, name, mode, quality })),
 };
 
 /** Extensions offered by Locate… (formats the scanner reads). */

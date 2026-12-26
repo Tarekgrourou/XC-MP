@@ -12,7 +12,7 @@ import { BoxArt } from "../ui/box";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
 import { navigate } from "./nav";
-import { formatTime } from "../mock/library";
+import { formatTime } from "../i18n/format";
 import { initials } from "../pages/artists/ArtistAvatar";
 import { usePlaylists } from "../library/playlist-menu";
 import { useSmartList } from "../library/smart";

@@ -1,7 +1,7 @@
 // R1 (LAYOUT-RULES, decision T4): the page header and the command bar shared by every list or tabbed page.
 // Header: h1 + muted meta, page actions pushed to the end. Command bar: one strip in the page content. It scrolls
-// away with the page (table heads and rails stick at the workspace top), except with `sticky` (Browse only, Tarek
-// 2026-12-11): pinned at the workspace top with a 1 px rule, and Browse's heads, rails and jumps sit under it.
+// away with the page (table heads and rails stick at the workspace top), except with `sticky` (Browse, Tarek
+// 2026-12-11; Genre and Decade pages, T8b): pinned at the workspace top with a 1 px rule; heads, rails and jumps sit under it.
 // Fixed slot order
 //   [tabs] | [filter] [count] [Quality ▾] [extras] ……… [view] [sort]
 // A slot a page does not pass collapses. Nothing wraps. Shrink order when the bar is too narrow (R1): Columns
@@ -33,7 +33,7 @@ export function PageHeader({ title, meta, metaFiltered, actions, titleId }: { ti
   );
 }
 
-export interface CommandBarProps {
+interface CommandBarProps {
   /** toolbar name for assistive tech */
   label: string;
   tabs?: ReactNode;
@@ -49,7 +49,7 @@ export interface CommandBarProps {
   fitKey?: string;
   /** tab group whose labels collapse together (e.g. "browse|en"); fitKey names the tab inside it */
   labelGroup?: string;
-  /** pinned under the title bar while the page scrolls (Browse only, Tarek 2026-12-11), 1 px rule once pinned */
+  /** pinned under the title bar while the page scrolls (Browse, Genre and Decade pages), 1 px rule once pinned */
   sticky?: boolean;
 }
 
@@ -207,7 +207,7 @@ export const BarFilter = forwardRef<HTMLInputElement, { value: string; onChange:
   );
 });
 
-export interface QualityOption<T> {
+interface QualityOption<T> {
   value: T;
   label: string;
   /** tracks in this class; pages without per-quality counts leave it out */

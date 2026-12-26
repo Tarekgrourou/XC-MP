@@ -1,8 +1,10 @@
 // "Add to playlist" (README context menu order): a submenu with "New playlist with N tracks", then every playlist.
 // The playlist list is cached here (refreshed on every playlists change) because menus are built while rendering.
 import { useEffect, useState } from "react";
+import { actions } from "./actions";
+import { addedAt } from "./undo-add";
 import { playlists, usePlaylistsVersion, type PlaylistInfo } from "./collections";
-import { pushInfoToast } from "./player";
+import { act, pushInfoToast } from "./player";
 import { usingRealLibrary } from "./client";
 import { t } from "../i18n";
 import type { MenuEntry } from "../ui/Menu";
@@ -45,8 +47,14 @@ export async function addToPlaylist(p: { id: number; name: string }, ids: number
   const first = await playlists.add(p.id, ids);
   pushInfoToast({
     text: t("pl.added", { n: ids.length, name: p.name }),
-    action: { label: t("toast.undo"), run: () => void playlists.remove(p.id, ids.map((_, i) => first + i)) },
+    action: { label: t("toast.undo"), run: () => void undoAdd(p.id, first, ids) },
   });
+}
+
+/** The playlist may have changed since: only rows that still hold the added tracks go out. */
+async function undoAdd(id: number, first: number, ids: number[]) {
+  const at = addedAt(await act(actions.groupIds("playlist", id)), first, ids);
+  if (at.length) await playlists.remove(id, at);
 }
 
 /** A new playlist holding `ids` (default name; renamed on its page). */
@@ -72,9 +80,9 @@ export function playlistMenuEntry(n: number, idsOrFn: number[] | (() => Promise<
     icon: "playlists",
     disabled: disabled || !usingRealLibrary,
     submenu: [
-      { id: "pl-new", label: n > 0 ? t("pl.newWith", { n }) : t("pl.new"), icon: "plus", onSelect: () => void Promise.resolve(ids()).then(newPlaylistWith) },
+      { id: "pl-new", label: n > 0 ? t("pl.newWith", { n }) : t("pl.new"), icon: "plus", onSelect: () => void act(Promise.resolve(ids())).then(newPlaylistWith) },
       ...(list.length ? [{ kind: "separator", id: "pl-s" } as MenuEntry] : []),
-      ...list.map((p): MenuEntry => ({ id: `pl-${p.id}`, label: p.name, onSelect: () => void Promise.resolve(ids()).then((x) => addToPlaylist(p, x)) })),
+      ...list.map((p): MenuEntry => ({ id: `pl-${p.id}`, label: p.name, onSelect: () => void act(Promise.resolve(ids())).then((x) => addToPlaylist(p, x)) })),
     ],
   };
 }

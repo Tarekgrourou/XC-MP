@@ -1,12 +1,12 @@
 // Detail template (1.3 D1, CR-23; was R2): the band (DetailHeader: art 160, type label, title, byline, facts, actions),
 // stacked sections (DetailSection), the About tiles (AboutTiles) and the compact bar on scroll (CompactBar), plus the
 // older fact cards (AboutRow, DetailCard; Playlist, Genre, Decade until their stages) and small value helpers.
-import { Children, Fragment, useEffect, useState, type ReactNode, type Ref, type RefObject } from "react";
+import { Fragment, useEffect, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { t } from "../../i18n";
-import { formatClock, formatDate } from "../../i18n/format";
+
 import { useBreakpoint } from "../../shell/breakpoints";
 import { Button } from "../../ui/controls";
-import { Icon } from "../../ui/Icon";
+
 import "./detail.css";
 
 /** Header band: art slot (--art-lg; --art-md under 1100) · eyebrow · title · meta · actions | icons · optional second row.
@@ -71,77 +71,6 @@ export function DetailHeader(p: {
         {p.extra ? <div className="dh-extra">{p.extra}</div> : null}
       </div>
     </header>
-  );
-}
-
-/** "About": the page's fact cards side by side (auto-fit, --panel-w-min each), equal height in a row; stacks when narrow. */
-export function AboutRow({ id, children }: { id: string; children: ReactNode }) {
-  if (!Children.toArray(children).length) return null;
-  return (
-    <section className="dh-about" aria-labelledby={id}>
-      <h2 id={id} className="t-heading dh-about-title">
-        {t("detail.about")}
-      </h2>
-      <div className="dh-about-grid">{children}</div>
-    </section>
-  );
-}
-
-export function DetailCard({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="dt-card" aria-label={title}>
-      <h2 className="t-caption dt-card-title">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-/** Label · value rows; rows with no value are dropped (only metadata the library has). */
-export function Facts({ rows }: { rows: [string, ReactNode | undefined | null | false][] }) {
-  const shown = rows.filter(([, v]) => v !== undefined && v !== null && v !== false && v !== "");
-  if (!shown.length) return null;
-  return (
-    <dl className="dt-facts t-meta">
-      {shown.map(([k, v]) => (
-        <div key={k} className="dt-fact">
-          <dt>{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** "Today, 1:12 PM" · "Yesterday, 9:03 AM" · a date. */
-export function whenPlayed(ms: number, now = Date.now()): string {
-  const day = (x: number) => Math.floor((x - new Date(x).getTimezoneOffset() * 60_000) / 86_400_000);
-  const d = day(now) - day(ms);
-  if (d === 0) return t("detail.todayAt", { time: formatClock(ms) });
-  if (d === 1) return t("detail.yesterdayAt", { time: formatClock(ms) });
-  return formatDate(ms);
-}
-
-/** "83 · 7th in library" */
-export const playsWithRank = (plays: number, rank?: number) => (rank ? t("detail.playsRank", { plays, rank: ordinal(rank) }) : String(plays));
-
-const ordRules = new Intl.PluralRules("en", { type: "ordinal" });
-export function ordinal(n: number): string {
-  const k = ordRules.select(n);
-  return t(k === "one" ? "ord.one" : k === "two" ? "ord.two" : k === "few" ? "ord.few" : "ord.other", { n });
-}
-
-/** Average rating as five stars (filled up to the rounded average), with the count. */
-export function RatingValue({ avg, n }: { avg: number; n: number }) {
-  const full = Math.round(avg);
-  return (
-    <span className="dt-rating" aria-label={t("detail.rating.label", { avg: Math.round(avg * 10) / 10, max: 5, n })}>
-      <span className="dt-stars" aria-hidden>
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Icon key={i} name={i <= full ? "star-f" : "star"} size="xs" />
-        ))}
-      </span>
-      <span>{t("detail.rating.avg", { n })}</span>
-    </span>
   );
 }
 

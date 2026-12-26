@@ -108,11 +108,7 @@ CREATE TABLE IF NOT EXISTS pins(
 );
 "#;
 
-/// v6 (1.1 Stage A): rating (CR-08, app database only), multi-genre per track with names exactly as tagged (CR-03),
-/// release type / label / comment tags (CR-09). `genres` is rebuilt so a name is unique as written ("rock" and "Rock"
-/// are two genres; ids are kept). Existing tracks get `track_genres` from their 1.0 genre now; the one-time tag
-/// re-read (`retag::run`, flag `session.retag_v6`) fills in the rest in the background.
-/// 1.1 Stage C (CR-06): when playback last started from a playlist (unix ms; NULL = never).
+/// v7 (1.1 Stage C, CR-06): when playback last started from a playlist (unix ms; NULL = never).
 const SCHEMA_V7: &str = "ALTER TABLE playlists ADD COLUMN played_at INTEGER;";
 /// v9 (Stage R): Remove from library. `excluded` keeps scans away from a removed path and holds what the track needs to
 /// come back as itself; `excluded_slots` its playlist places; `removed_tracks` what Habits needs about plays of tracks
@@ -194,6 +190,10 @@ CREATE INDEX excluded_time ON excluded(excluded_at, path);";
 /// date (NULL): they sort last and show no date, rather than a file date that says nothing about the rating.
 const SCHEMA_V8: &str = "ALTER TABLE tracks ADD COLUMN rated_at INTEGER;";
 
+/// v6 (1.1 Stage A): rating (CR-08, app database only), multi-genre per track with names exactly as tagged (CR-03),
+/// release type / label / comment tags (CR-09). `genres` is rebuilt so a name is unique as written ("rock" and "Rock"
+/// are two genres; ids are kept). Existing tracks get `track_genres` from their 1.0 genre now; the one-time tag
+/// re-read (`retag::run`, flag `session.retag_v6`) fills in the rest in the background.
 const SCHEMA_V6: &str = r#"
 CREATE TABLE genres_v6(
   id INTEGER PRIMARY KEY,
@@ -223,7 +223,6 @@ INSERT INTO track_genres(track_id, genre_id, pos) SELECT id, genre_id, 0 FROM tr
 /// Session flag for the one-time tag re-read after the v6 migration.
 pub const RETAG_FLAG: &str = "retag_v6";
 
-/// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
 /// v4 (Stage 5C): Home looks at play history by date window.
 const SCHEMA_V4: &str = "CREATE INDEX IF NOT EXISTS play_events_time ON play_events(played_at);";
 
@@ -241,6 +240,7 @@ CREATE TABLE IF NOT EXISTS album_art(
 );
 "#;
 
+/// v2 (Stage 4): playback session (queue, position) and play events (the play-count rule).
 const SCHEMA_V2: &str = r#"
 CREATE TABLE session(
   key TEXT PRIMARY KEY,
