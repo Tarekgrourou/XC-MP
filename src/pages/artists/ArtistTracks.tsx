@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { GenreRef } from "../../library/browse";
 import { details, type TrackSort } from "../../library/details";
+import { BlockLoads } from "../../library/loads";
 import { player } from "../../library/player";
 import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
@@ -41,7 +42,7 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
   const full = sort === "album" || query !== "";
   const [ids, setIds] = useState<number[]>([]);
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
-  const pending = useRef(new Set<number>());
+  const loads = useRef(new BlockLoads());
   const [rowsVersion, bump] = useState(0);
   const sortMenu = useMenu();
   const dir = SORTS.find((s) => s.key === sort)?.dir ?? 1;
@@ -51,7 +52,7 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
     void details.artistTracks(artistId, sort, dir).then((x) => {
       if (!live) return;
       blocks.current = new Map();
-      pending.current.clear();
+      loads.current.clear();
       setIds(x);
       bump((v) => v + 1);
     });
@@ -64,15 +65,15 @@ export function ArtistTracks({ artistId, name, total, durationSec, scrollRef, ch
   const rowAt = (i: number) => blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK];
   const ensure = (from: number, to: number) => {
     for (let b = Math.floor(Math.max(0, from) / BLOCK); b <= Math.floor(Math.min(all - 1, to) / BLOCK); b++) {
-      if (blocks.current.has(b) || pending.current.has(b)) continue;
-      pending.current.add(b);
-      const map = blocks.current;
-      void details.rows(ids.slice(b * BLOCK, (b + 1) * BLOCK)).then((rows) => {
-        pending.current.delete(b);
-        if (map !== blocks.current) return;
-        map.set(b, rows);
-        bump((x) => x + 1);
-      });
+      if (blocks.current.has(b)) continue;
+      loads.current.load(
+        b,
+        () => details.rows(ids.slice(b * BLOCK, (b + 1) * BLOCK)),
+        (rows) => {
+          blocks.current.set(b, rows);
+          bump((x) => x + 1);
+        },
+      );
     }
   };
 

@@ -75,6 +75,9 @@ export function RemovedPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: 
     void removed.tracks(sort, after, PAGE).then((r) => {
       if (loading.current !== after) return;
       setRows((have) => (have[have.length - 1]?.path === after ? [...have, ...r] : have));
+    }, (e) => {
+      if (loading.current === after) loading.current = null; // the next scroll asks again
+      throw e;
     });
   };
 

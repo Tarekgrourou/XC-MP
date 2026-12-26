@@ -4,6 +4,7 @@
 import { useMemo, useState, type ReactNode, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import type { GenreRef } from "../../library/browse";
+import { BlockLoads } from "../../library/loads";
 import { player } from "../../library/player";
 import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
@@ -30,26 +31,26 @@ export function useIdRows(ids: number[]): IdRows {
   const blocks = useRef(new Map<number, (TrackRow | undefined)[]>());
   /** the list `blocks` belongs to: rows of the list before never show under the new ids */
   const of = useRef(ids);
-  const pending = useRef(new Set<number>());
+  const loads = useRef(new BlockLoads());
   const [version, setVersion] = useState(0);
   useEffect(() => {
     blocks.current = new Map();
     of.current = ids;
-    pending.current = new Set();
+    loads.current.clear();
     setVersion((v) => v + 1);
   }, [ids]);
   const getRow = (i: number) => (of.current === ids ? blocks.current.get(Math.floor(i / BLOCK))?.[i % BLOCK] : undefined);
   const onRange = (first: number, last: number) => {
     for (let b = Math.floor(Math.max(0, first - BLOCK / 4) / BLOCK); b <= Math.floor(Math.min(ids.length - 1, last + BLOCK / 2) / BLOCK); b++) {
-      if (blocks.current.has(b) || pending.current.has(b)) continue;
-      pending.current.add(b);
-      const map = blocks.current;
-      const slice = ids.slice(b * BLOCK, (b + 1) * BLOCK);
-      void details.rows(slice).then((rows) => {
-        if (map !== blocks.current) return;
-        map.set(b, rows);
-        setVersion((v) => v + 1);
-      });
+      if (blocks.current.has(b)) continue;
+      loads.current.load(
+        b,
+        () => details.rows(ids.slice(b * BLOCK, (b + 1) * BLOCK)),
+        (rows) => {
+          blocks.current.set(b, rows);
+          setVersion((v) => v + 1);
+        },
+      );
     }
   };
   return { ids, getRow, version, onRange };

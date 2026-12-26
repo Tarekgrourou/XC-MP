@@ -12,6 +12,7 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { albums, useArtVersion, type AlbumRow, type AlbumScope, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
 import { library } from "../../library/client";
+import { BlockLoads } from "../../library/loads";
 import { player, usePlayingAlbum, useQueue } from "../../library/player";
 import { useLibraryStatus } from "../../library/status";
 import { t, type MessageKey } from "../../i18n";
@@ -118,7 +119,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const artVersion = useArtVersion() + artBump;
   const [view, setView] = useState<AlbumView | null>(null);
   const blocks = useRef(new Map<number, (AlbumRow | undefined)[]>());
-  const pending = useRef(new Set<number>());
+  const loads = useRef(new BlockLoads());
   const [version, bump] = useState(0);
   const [sel, setSel] = useState<Selection>(NONE);
   const mode: AlbumsView = scope ? "grid" : prefs.albumsView;
@@ -156,7 +157,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
         restore.current = { top: entry.scrollTop ?? 0, anchor };
         saveEntry(entry, { albumGrid: { anchor } });
         blocks.current = new Map([[0, v.rows]]);
-        pending.current = new Set();
+        loads.current.clear();
         setSel(NONE);
         setView(v);
         return;
@@ -175,16 +176,16 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
     (from: number, to: number) => {
       if (!view) return;
       const cache = blocks.current;
-      const loading = pending.current;
       for (let b = Math.floor(Math.max(0, from) / BLOCK); b <= Math.floor(Math.min(view.count - 1, to) / BLOCK); b++) {
-        if (cache.has(b) || loading.has(b)) continue;
-        loading.add(b);
-        void albums.rows(view.viewId, b * BLOCK, BLOCK).then((rows) => {
-          loading.delete(b);
-          if (blocks.current !== cache) return;
-          cache.set(b, rows);
-          bump((x) => x + 1);
-        });
+        if (cache.has(b)) continue;
+        loads.current.load(
+          b,
+          () => albums.rows(view.viewId, b * BLOCK, BLOCK),
+          (rows) => {
+            cache.set(b, rows);
+            bump((x) => x + 1);
+          },
+        );
       }
     },
     [view],
