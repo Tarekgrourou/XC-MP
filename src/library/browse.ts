@@ -37,6 +37,8 @@ export interface GroupRow {
 /** Genre or decade page header (CR-10): the group's row over all qualities, the library's track count, album years. */
 export interface GroupPage extends GroupRow {
   libraryTracks: number;
+  /** Quality dropdown on Songs: the group's tracks per class (all, lossless, hi-res, lossy) */
+  qualityCounts: [number, number, number, number];
   yearFrom?: number;
   yearTo?: number;
 }

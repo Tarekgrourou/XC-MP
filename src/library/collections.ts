@@ -7,6 +7,7 @@ import { act, pushInfoToast } from "./player";
 import { t } from "../i18n";
 import type { TrackRow } from "./types";
 import type { AlbumRow } from "./albums";
+import type { Quality } from "./browse";
 import type { ArtistRow } from "./artists";
 
 const invoke = <T,>(cmd: string, args?: Record<string, unknown>) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
@@ -163,7 +164,12 @@ export interface LovedView {
   total: number;
   rowsStart: number;
   rows: TrackRow[];
+  /** every loved or rated track, whatever the chip and quality */
+  all: number;
+  /** Show menu: per chip, under the active quality */
   counts: ChipCounts;
+  /** Quality dropdown: all, lossless, hi-res, lossy, under the active chip */
+  qualityCounts: [number, number, number, number];
   /** [track id, loved-or-rated date] for every loved or rated track (any chip); undated tracks are absent.
    *  The flag is true when the date is the loved one, false for the rated one. Only when asked for (`withDates`). */
   dates?: [number, number, boolean][];
@@ -199,8 +205,8 @@ export const favorites = {
   forgottenIds: () => invoke<number[]>("habits_forgotten_ids"),
   summary: () => invoke<FavSummary>("favorites_summary"),
   /** `sort` null = loved or rated, newest first */
-  loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number, withDates: boolean) =>
-    invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n, withDates }),
+  loved: (chip: LovedChip, quality: Quality, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number, withDates: boolean) =>
+    invoke<LovedView>("favorites_loved", { chip, quality, sort, filter, blockStart, n, withDates }),
   rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeWindow),
   ids: (viewId: number, start: number, end: number) => invoke<number[]>("library_ids", { viewId, start, end }),
 };

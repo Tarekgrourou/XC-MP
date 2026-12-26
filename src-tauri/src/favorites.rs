@@ -94,9 +94,9 @@ pub struct ChipCounts {
     pub not_rated: u32,
 }
 
-pub fn counts(entries: &[Entry]) -> ChipCounts {
-    let n = |c: Chip| entries.iter().filter(|e| e.passes(c)).count() as u32;
-    ChipCounts { all: entries.len() as u32, loved: n(Chip::Loved), five: n(Chip::Five), four_up: n(Chip::FourUp), rated: n(Chip::Rated), not_rated: n(Chip::NotRated) }
+pub fn counts<'a>(entries: impl Iterator<Item = &'a Entry> + Clone) -> ChipCounts {
+    let n = |c: Chip| entries.clone().filter(|e| e.passes(c)).count() as u32;
+    ChipCounts { all: n(Chip::All), loved: n(Chip::Loved), five: n(Chip::Five), four_up: n(Chip::FourUp), rated: n(Chip::Rated), not_rated: n(Chip::NotRated) }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -104,7 +104,12 @@ pub fn counts(entries: &[Entry]) -> ChipCounts {
 pub struct LovedView {
     #[serde(flatten)]
     pub view: ViewInfo,
+    /// every loved or rated track, whatever the chip and quality (the N of "n of N")
+    pub all: u32,
+    /// Show menu: tracks per chip, under the active quality
     pub counts: ChipCounts,
+    /// Quality dropdown (R1): all, lossless, hi-res, lossy, under the active chip
+    pub quality_counts: [u32; 4],
     /// (track id, loved-or-rated date, true when the date is the loved one) for the "Loved/rated" column, every loved or rated track whatever the chip;
     /// undated tracks are left out. Sent only when asked (`with_dates`): 28k pairs cost ~50 ms a query at 100k.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,14 +191,26 @@ impl Library {
         Ok(v)
     }
 
-    /// Favorites › Loved & rated: the chip, then the sort (`None` = loved or rated, newest first), then the text
-    /// filter. Same rows / ids API as All Music.
-    pub fn loved_query(&self, chip: Chip, sort: Option<SortSpec>, filter: &str, block_start: usize, n: usize, with_dates: bool) -> R<LovedView> {
+    /// Favorites › Loved & rated: the chip and the quality (0 = all, 1 lossless, 2 hi-res, 3 lossy), then the sort
+    /// (`None` = loved or rated, newest first), then the text filter. Same rows / ids API as All Music.
+    #[allow(clippy::too_many_arguments)]
+    pub fn loved_query(&self, chip: Chip, quality: u8, sort: Option<SortSpec>, filter: &str, block_start: usize, n: usize, with_dates: bool) -> R<LovedView> {
         let t0 = std::time::Instant::now();
         let all = self.loved_entries()?;
-        let counts = counts(&all);
+        let idx = self.index.read().unwrap().clone();
+        // each track with its quality class (0 = no class: it is only under All)
+        let classed: Vec<(Entry, u8)> = all.iter().map(|e| (*e, idx.as_ref().and_then(|i| i.pos_of.get(&e.id).map(|p| i.quality[*p as usize])).unwrap_or(0))).collect();
+        let in_class = |q: u8| quality == 0 || q == quality;
+        let counts = counts(classed.iter().filter(|(_, q)| in_class(*q)).map(|(e, _)| e));
+        let mut quality_counts = [0u32; 4];
+        for (_, q) in classed.iter().filter(|(e, _)| e.passes(chip)) {
+            quality_counts[0] += 1;
+            if *q != 0 {
+                quality_counts[*q as usize] += 1;
+            }
+        }
         let dates = with_dates.then(|| all.iter().filter_map(|e| e.dated().map(|(d, loved)| (e.id, d, loved))).collect());
-        let mut scoped: Vec<Entry> = all.into_iter().filter(|e| e.passes(chip)).collect();
+        let mut scoped: Vec<Entry> = classed.into_iter().filter(|(e, q)| e.passes(chip) && in_class(*q)).map(|(e, _)| e).collect();
         let view = match sort {
             None => {
                 newest_first(&mut scoped);
@@ -209,7 +226,7 @@ impl Library {
         };
         let mut view = view;
         view.ms = t0.elapsed().as_secs_f64() * 1000.0; // the whole query, membership read included
-        Ok(LovedView { view, counts, dates })
+        Ok(LovedView { view, all: all.len() as u32, counts, quality_counts, dates })
     }
 
     /// Play favorites › From: track ids, loved or rated newest first.
@@ -348,7 +365,7 @@ mod tests {
     #[test]
     fn chips_and_newest_first() {
         let mut v = vec![e(1, Some(10), None, 0), e(2, None, None, 5), e(3, Some(5), Some(30), 4), e(4, None, Some(20), 3), e(5, None, None, 2)];
-        let c = counts(&v);
+        let c = counts(v.iter());
         assert_eq!((c.all, c.loved, c.five, c.four_up, c.rated, c.not_rated), (5, 2, 1, 2, 4, 1));
         newest_first(&mut v);
         // dated by the later of loved / rated; undated (rated before v8) last, newest id first
@@ -397,19 +414,51 @@ mod tests {
         assert_eq!(avg(&lib).rating_avg, Some(4.0));
 
         // default order: track 2 rated last (newest), then 1, then loved 3 (after both? loved later) — use dates
-        let v = lib.loved_query(Chip::All, None, "", 0, 50, true).unwrap();
+        let v = lib.loved_query(Chip::All, 0, None, "", 0, 50, true).unwrap();
         assert_eq!((v.counts.all, v.counts.loved, v.counts.five, v.counts.not_rated), (4, 1, 2, 1));
         // dates only when asked, for every loved or rated track whatever the chip; the undated pre-v8 rating has none
         assert_eq!(v.dates.as_ref().map(|d| d.len()), Some(3));
-        assert!(lib.loved_query(Chip::Five, None, "", 0, 50, false).unwrap().dates.is_none());
+        assert!(lib.loved_query(Chip::Five, 0, None, "", 0, 50, false).unwrap().dates.is_none());
         let ids: Vec<i64> = v.view.rows.iter().map(|r| r.id).collect();
         assert_eq!(ids.len(), 4);
         assert_eq!(*ids.last().unwrap(), 4, "the undated pre-v8 rating sorts last");
         assert_eq!(v.view.rows.iter().find(|r| r.id == 1).unwrap().rating, 5);
         // chips and a column sort
-        assert_eq!(lib.loved_query(Chip::Five, None, "", 0, 50, false).unwrap().view.count, 2);
-        let v = lib.loved_query(Chip::Rated, Some(SortSpec { key: SortKey::Rating, dir: 1 }), "", 0, 50, false).unwrap();
+        assert_eq!(lib.loved_query(Chip::Five, 0, None, "", 0, 50, false).unwrap().view.count, 2);
+        let v = lib.loved_query(Chip::Rated, 0, Some(SortSpec { key: SortKey::Rating, dir: 1 }), "", 0, 50, false).unwrap();
         assert_eq!((v.view.rows.iter().map(|r| r.id).collect::<Vec<_>>(), v.view.total), (vec![4, 1, 2], 3));
+        // Quality: 1 lossless, 2 hi-res, 3 lossy, 4 unknown (only under All); ratings 5 · 5 · none (loved) · 2
+        {
+            let c = crate::db::open(&db).unwrap();
+            c.execute_batch(
+                "UPDATE tracks SET codec = 'FLAC', bit_depth = 16, sample_rate = 44100 WHERE id = 1;
+                 UPDATE tracks SET codec = 'FLAC', bit_depth = 24, sample_rate = 96000, title = 'moon' WHERE id = 2;
+                 UPDATE tracks SET codec = 'MP3', sample_rate = 44100 WHERE id = 3;",
+            )
+            .unwrap();
+            crate::repair::reindex_fts(&c, 2).unwrap(); // only the scanner fills the search table
+        }
+        lib.rebuild().unwrap();
+        let by_title = Some(SortSpec { key: SortKey::Title, dir: 1 });
+        for chip in [Chip::All, Chip::Loved, Chip::Five, Chip::FourUp, Chip::Rated, Chip::NotRated] {
+            for quality in 0..=3u8 {
+                for sort in [None, by_title] {
+                    let v = lib.loved_query(chip, quality, sort, "", 0, 50, false).unwrap();
+                    let c = &v.counts;
+                    let shown = [c.all, c.loved, c.five, c.four_up, c.rated, c.not_rated][chip as usize];
+                    // both menus count what choosing that entry lists; N never moves
+                    assert_eq!((shown, v.quality_counts[quality as usize], v.all), (v.view.count as u32, v.view.count as u32, 4), "{chip:?} {quality}");
+                }
+            }
+        }
+        let v = lib.loved_query(Chip::Five, 2, None, "", 0, 50, false).unwrap();
+        assert_eq!((v.view.rows.iter().map(|r| r.id).collect::<Vec<_>>(), v.quality_counts, v.counts.all, v.counts.rated), (vec![2], [2, 1, 1, 0], 1, 1));
+        assert_eq!(lib.loved_query(Chip::All, 0, None, "", 0, 50, false).unwrap().quality_counts, [4, 1, 1, 1]);
+        // with the text filter: it narrows the list, not the counts
+        let v = lib.loved_query(Chip::Five, 2, None, "moon", 0, 50, false).unwrap();
+        assert_eq!((v.view.count, v.quality_counts), (1, [2, 1, 1, 0]));
+        let v = lib.loved_query(Chip::Five, 1, None, "moon", 0, 50, false).unwrap();
+        assert_eq!((v.view.count, v.quality_counts), (0, [2, 1, 1, 0]));
         // From sets
         assert_eq!(lib.favorites_play_ids(PlayFrom::Five).unwrap().len(), 2);
         assert_eq!(lib.favorites_play_ids(PlayFrom::LovedFourUp).unwrap().len(), 3);
@@ -418,7 +467,7 @@ mod tests {
         assert_eq!(s.loved_artists.first().map(|a| (a.artist.id, a.loved)), Some((1, 1)));
         // clearing a rating
         lib.rating_set(&[1, 2, 4], 0).unwrap();
-        assert_eq!(lib.loved_query(Chip::All, None, "", 0, 50, false).unwrap().counts.all, 1);
+        assert_eq!(lib.loved_query(Chip::All, 0, None, "", 0, 50, false).unwrap().counts.all, 1);
         assert_eq!(avg(&lib).rating_avg, None);
 
         // Home: no plays → first run, newest album known, Rediscover from never-played albums

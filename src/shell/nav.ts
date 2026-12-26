@@ -34,6 +34,8 @@ export interface NavEntry {
   tab?: string;
   /** Favorites › Loved & rated: the filter chip (all | loved | five | fourUp | rated | notRated) */
   chip?: string;
+  /** Favorites › Loved & rated: the quality (0 all · 1 lossless · 2 hi-res · 3 lossy); Browse keeps its own */
+  lovedQuality?: 0 | 1 | 2 | 3;
   /** genre page (0 = No genre tag) / decade page (-1 = Unknown year), CR-10 */
   genre?: number;
   decade?: number;

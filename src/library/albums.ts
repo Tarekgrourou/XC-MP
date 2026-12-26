@@ -45,6 +45,8 @@ export interface AlbumView {
   viewId: number;
   count: number;
   total: number;
+  /** Quality dropdown: albums of this scope and source per class (all, lossless, hi-res, lossy), whatever the active one */
+  qualityCounts: [number, number, number, number];
   ms: number;
   railKind: "letters" | "decades" | "years" | "none";
   rail: RailEntry[];

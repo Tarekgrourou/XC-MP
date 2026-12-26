@@ -760,8 +760,9 @@ async fn favorites_summary(st: State<'_, AppState>) -> Res<favorites::FavSummary
 
 /// Favorites › Loved & rated (G6 03–04): `sort` none = loved or rated, newest first.
 #[tauri::command(rename_all = "camelCase")]
-async fn favorites_loved(st: State<'_, AppState>, chip: favorites::Chip, sort: Option<SortSpec>, filter: String, block_start: usize, n: usize, with_dates: bool) -> Res<favorites::LovedView> {
-    st.lib.loved_query(chip, sort, &filter, block_start, n, with_dates).map_err(err)
+#[allow(clippy::too_many_arguments)]
+async fn favorites_loved(st: State<'_, AppState>, chip: favorites::Chip, quality: u8, sort: Option<SortSpec>, filter: String, block_start: usize, n: usize, with_dates: bool) -> Res<favorites::LovedView> {
+    st.lib.loved_query(chip, quality, sort, &filter, block_start, n, with_dates).map_err(err)
 }
 
 // ---------- 1.4-A: export and restore user data ----------

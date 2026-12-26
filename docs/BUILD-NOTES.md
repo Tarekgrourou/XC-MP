@@ -93,8 +93,7 @@ Spec and stage prompts: `docs/LAYOUT-RULES.md` (R1–R5); targets in `docs/layou
 L1 notes:
 - **L1.3 ▶ sizes:** R7's 36 / 30 px play circles map to `control-md` 32 (cards), `control-sm` 28 (tiles, avatars) and `control-xs` 24 (rows, 32 px covers). New token `art-hover-dim` (R7). Album-card inline preview restored in fix 2 (R7 exception 3); Split view keeps "text click shows the album in the pane". Playlist tiles have no playing mark (no signal for it yet).
 - **New layout tokens (Tarek, 2026-12-11):** `cmdbar-h` 48 and `cmdbar-filter-w` 200 (R1 sizes with no token). R5 gaps `gap-page`, `gap-header-bar`, `gap-bar-content`, `gap-section`, `gap-section-title` point at space tokens; page CSS uses only these for vertical rhythm.
-- **Follow-up (needs Rust):** per-quality counts in the Quality dropdown on Albums, Loved & rated and the Genre / Decade pages (and a quality filter for Loved & rated, see below). L1 lists the names without counts there; Browse keeps its counts. Playlists has no Quality slot (nothing to filter by yet).
-- Loved & rated has no Quality slot in L1: `favorites_loved` takes no quality argument, so a dropdown there would do nothing. Its Show dropdown + filter + sort are in the bar.
+- **Quality counts and the Loved & rated filter** were left out of L1; built 2026-12-26 (last section). Playlists has no Quality slot (nothing to filter by yet).
 - Shrink order (Tarek 2026-12-11): Columns icon → sort value truncates (92) → filter 200 → 140 → tab labels (Browse: together, measured against Songs) → count → Quality / Sort words. `cmdbar-filter-min` and `cmdbar-sort-max` are aliases of existing tokens (`home-card-min` 140, `col-rate-w` 92), no new values.
 - **L2 deviation from S6 (Tarek, 2026-12-15):** Genre and Decade pages get the header band but **no About row**. S6 draws In your library / Your listening cards there, but those pages have no such cards or data yet (new queries = a change request).
 - **L2 Favorites band:** the header band sits above the tabs on all three tabs (Tarek, 2026-12-15; R2 names only Overview). On Loved & rated its actions are that tab's Play n · Add to queue (current filter) and the From menu is hidden; Overview and Habits show Play favorites · Shuffle · Play next · Add to queue + From. Nothing loved or rated keeps the plain page header.
@@ -102,7 +101,6 @@ L1 notes:
 - **L5 deviation from S7 (Tarek, 2026-12-15):** the Favorites header has no "| ♥ pin ⋯" after the actions (nothing to love or pin) and its button reads "Play favorites".
 - **F-FilterBar target superseded** by R1 / T4: Quality is a dropdown (no chips) and the bar pins on Browse only. It has no after shot in `docs/layout-after/`.
 - **Open items (layout):**
-  - Per-quality counts in the Quality dropdown on Albums, Loved & rated, Genre and Decade, and a quality filter for Loved & rated: need Rust queries.
   - Genre / Decade About row (S6): needs data and queries, so a change request.
   - Recently loved "+N more" counts loved tracks not shown (approximate); Browse Artists keeps "+N more" at column 6 (CR-03 cap).
   - L5 not in `main` yet (next PR from `layout-l2`).
@@ -376,3 +374,9 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **`version`:** Songs passes its view. A new sort with the same row count redraws only through it.
 - **Keys and buttons in a list:** a button in the Tab order keeps its Enter and Space; buttons inside rows have `tabIndex={-1}` and leave the keys to the row.
 - **Loading rows** of a big list carry `data-row`, so a gate can tell a row that is loading from one that is missing.
+
+## Quality counts and the Loved & rated filter (2026-12-26)
+- **Counts** are `[all, lossless, hi-res, lossy]`, from the in-memory index: `AlbumViewInfo.quality_counts` (albums, within scope and source), `GroupPage.quality_counts` (tracks, for Songs), `LovedView.quality_counts`. Unknown formats are only in "all"; a mixed album is in every class it has a track of, so album classes can add up to more than "all".
+- **`favorites_loved` takes `quality`** (0 to 3). `counts` (Show) is under the active quality, `quality_counts` under the active chip, and `all` is every loved or rated track (the N of "n of N").
+- **Memory:** `NavEntry.lovedQuality`, per history entry, like `chip`. Browse, Genre and Decade share their own quality in `browse-state`.
+- Gate: `XCMP_WORK=<folder with a library.db copy> node scripts/quality-gate.mjs` (bench build, about 40 s); results in `docs/verification/quality-counts/`.

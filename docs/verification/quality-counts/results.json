@@ -1,0 +1,156 @@
+{
+ "table": [
+  {
+   "page": "Albums",
+   "check": "menu counts = albums each filter lists",
+   "ok": true,
+   "detail": "432,347,79,15 / 432,347,79,15"
+  },
+  {
+   "page": "Albums",
+   "check": "hi-res: the page lists that many",
+   "ok": true,
+   "detail": "Filtered · 79 of 432 albums · Hi-Res"
+  },
+  {
+   "page": "Albums",
+   "check": "all: the page lists that many",
+   "ok": true,
+   "detail": "432 albums"
+  },
+  {
+   "page": "genre",
+   "check": "albums: menu counts = what each filter lists",
+   "ok": true,
+   "detail": "56,42,14,1 / 56,42,14,1"
+  },
+  {
+   "page": "genre",
+   "check": "songs: menu counts = what each filter lists",
+   "ok": true,
+   "detail": "695,559,127,9 / 695,559,127,9"
+  },
+  {
+   "page": "genre",
+   "check": "songs: Hi-Res lists that many",
+   "ok": true,
+   "detail": "127 tracks"
+  },
+  {
+   "page": "decade",
+   "check": "albums: menu counts = what each filter lists",
+   "ok": true,
+   "detail": "138,110,25,7 / 138,110,25,7"
+  },
+  {
+   "page": "decade",
+   "check": "songs: menu counts = what each filter lists",
+   "ok": true,
+   "detail": "1697,1401,254,42 / 1697,1401,254,42"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "opens on All, whatever Browse has",
+   "ok": true,
+   "detail": "46 tracks · 46,38,8,0"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "bar order Quality · Show · Sort",
+   "ok": true,
+   "detail": "Quality,Show,Sort"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "lossless: list, Show counts and \"n of N\" agree",
+   "ok": true,
+   "detail": "Filtered · 38 of 46 · Show 38,34,11,24,27,11"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "hi-res: list, Show counts and \"n of N\" agree",
+   "ok": true,
+   "detail": "Filtered · 8 of 46 · Show 8,6,3,5,6,2"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "lossy: list, Show counts and \"n of N\" agree",
+   "ok": true,
+   "detail": "Filtered · 0 of 46 · Show 0,0,0,0,0,0"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "with Show = Loved both menus and the list agree",
+   "ok": true,
+   "detail": "Filtered · 34 of 46 · Quality 40,34,6,0"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "no match: message, menu counts stay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "page": "Loved & rated",
+   "check": "Back restores Quality and Show",
+   "ok": true,
+   "detail": "Filtered · 34 of 46 · Lossless,Loved,Loved or rated ↓"
+  },
+  {
+   "page": "Loved & rated",
+   "check": "clear × goes back to All",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "page": "Bar",
+   "check": "en 1440 queue: fits, no overlap",
+   "ok": true,
+   "detail": "{\"h\":48,\"out\":0,\"overlap\":0,\"scroll\":0}"
+  },
+  {
+   "page": "Bar",
+   "check": "en 1100: fits, no overlap",
+   "ok": true,
+   "detail": "{\"h\":48,\"out\":0,\"overlap\":0,\"scroll\":0}"
+  },
+  {
+   "page": "Bar",
+   "check": "en 1100 queue: fits, no overlap",
+   "ok": true,
+   "detail": "{\"h\":48,\"out\":0,\"overlap\":0,\"scroll\":0}"
+  },
+  {
+   "page": "Bar",
+   "check": "ar 1440 queue: fits, no overlap",
+   "ok": true,
+   "detail": "{\"h\":48,\"out\":0,\"overlap\":0,\"scroll\":0}"
+  },
+  {
+   "page": "Bar",
+   "check": "ar 1100: fits, no overlap",
+   "ok": true,
+   "detail": "{\"h\":48,\"out\":0,\"overlap\":0,\"scroll\":0}"
+  },
+  {
+   "page": "Bar",
+   "check": "ar 1100 queue: fits, no overlap",
+   "ok": true,
+   "detail": "{\"h\":48,\"out\":0,\"overlap\":0,\"scroll\":0}"
+  },
+  {
+   "page": "App",
+   "check": "console clean",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "timings": {
+  "after": {
+   "albums": 3,
+   "albumsLossless": 2.7,
+   "genrePage": 1.4,
+   "loved": 3.1
+  }
+ }
+}

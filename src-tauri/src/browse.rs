@@ -217,6 +217,8 @@ pub struct GroupPage {
     #[serde(flatten)]
     pub row: GroupRow,
     pub library_tracks: u32,
+    /// Quality dropdown on Songs (R1): the group's tracks per class: all, lossless, hi-res, lossy
+    pub quality_counts: [u32; 4],
     #[serde(skip_serializing_if = "Option::is_none")]
     pub year_from: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -380,6 +382,19 @@ impl Library {
                 to = Some(to.map_or(y, |t| t.max(y)));
             }
         }
+        let narrow = match kind {
+            GroupKind::Genres => Some(crate::library::Narrow { genre: Some(key), ..Default::default() }),
+            GroupKind::Decades => Some(crate::library::Narrow { decade: Some(key as i32), ..Default::default() }),
+            GroupKind::Artists => None, // no page asks for these
+        };
+        let mut quality_counts = [g.tracks, 0, 0, 0];
+        if let Some(narrow) = narrow {
+            for (p, q) in idx.quality.iter().enumerate() {
+                if (1..=3).contains(q) && idx.passes(p, &narrow) {
+                    quality_counts[*q as usize] += 1;
+                }
+            }
+        }
         Ok(Some(GroupPage {
             row: GroupRow {
                 key,
@@ -393,6 +408,7 @@ impl Library {
                 strip: vec![],
             },
             library_tracks: idx.ids.len() as u32,
+            quality_counts,
             year_from: from,
             year_to: to,
         }))
@@ -603,6 +619,27 @@ mod tests {
         assert_eq!(v.rows.iter().map(|r| r.id).collect::<Vec<_>>(), vec![11, 10]);
         let p = lib.browse_group(GroupKind::Genres, 2).unwrap().unwrap();
         assert_eq!((p.row.name.as_deref(), p.row.tracks, p.row.albums, p.library_tracks, p.year_from, p.year_to), (Some("Jazz"), 2, 2, 5, Some(1999), Some(2001)));
+        // Quality dropdown counts (R1): each is what its filter then lists, on Songs (tracks) and Albums (albums)
+        for (kind, key, scope, tracks, albums) in [
+            (GroupKind::Genres, 2, AlbumScope::Genre(2), [2, 1, 0, 1], [2, 1, 1, 1]), // album 10 is lossless and hi-res
+            (GroupKind::Genres, 0, AlbumScope::Genre(0), [3, 2, 1, 0], [2, 2, 1, 0]),
+            (GroupKind::Decades, -1, AlbumScope::Decade(-1), [5, 3, 1, 1], [3, 2, 1, 1]),
+        ] {
+            assert_eq!(lib.browse_group(kind, key).unwrap().unwrap().quality_counts, tracks);
+            for (i, f) in [FormatFilter::All, FormatFilter::Lossless, FormatFilter::HiRes, FormatFilter::Lossy].into_iter().enumerate() {
+                let narrow = match kind {
+                    GroupKind::Genres => crate::library::Narrow { quality: i as u8, genre: Some(key), ..all },
+                    _ => crate::library::Narrow { quality: i as u8, decade: Some(key as i32), ..all },
+                };
+                assert_eq!(q(SortKey::AlbumArtist, 1, narrow).count as u32, tracks[i]);
+                let v = lib.albums_query_scoped(AlbumSort::Artist, 1, f, None, scope, 0, 10);
+                assert_eq!((v.quality_counts, v.count as u32), (albums, albums[i]));
+            }
+        }
+        // the whole library, and within one source
+        assert_eq!(lib.albums_query(AlbumSort::Artist, 1, FormatFilter::Lossy, None, 0, 10).quality_counts, [3, 2, 1, 1]);
+        assert_eq!(lib.albums_query(AlbumSort::Artist, 1, FormatFilter::All, Some(1), 0, 10).quality_counts, [3, 2, 1, 1]);
+        assert_eq!(lib.albums_query(AlbumSort::Artist, 1, FormatFilter::All, Some(2), 0, 10).quality_counts, [0; 4]);
         // Decade page: no track has a year, so Unknown year holds every album; Year sort gives the years rail
         let v = lib.albums_query_scoped(AlbumSort::Year, 1, FormatFilter::All, None, AlbumScope::Decade(-1), 0, 10);
         assert_eq!(v.rail_kind, "years");
