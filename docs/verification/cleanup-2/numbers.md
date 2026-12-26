@@ -46,3 +46,10 @@ T5a (render and engine), H8, H9 (engine and player), unknown length, H10, M3 (th
 Alt+Tab and Win+Tab, window maximised: live window. No gray window anywhere. Not looked at: Alt+Tab and Win+Tab in the other three states, a dark taskbar.
 
 Mini player: no taskbar preview of its own while open. It stays visible when the main window is minimised. With "always on top" off, Show main window puts it behind and Ctrl M brings it to the front again (read from the window order).
+
+## 30-minute playback run
+**Run 1, void as a 30-minute check.** It played for 22 minutes: the paused seek stayed at 1:00.000, the deleted Track 005 was passed over, and after a restart the same track came back paused at the same millisecond. At 23:39:12 Windows reported the output device gone (Logi Z207; Windows' own audio log has the change at the same second). The app paused and did not switch devices, as designed.
+
+**Run 2, void.** The test script hung at the restart after 15 minutes (it waited for a reply from an app that had already quit). Playback had no stall until then. Script fixed.
+
+**Run 3, passed (2026-12-26, 02:41–03:12).** 30.5 minutes, 12 tracks, 0 stalls, 0 failures, no console errors. Track 005, deleted while the app ran, was passed over. Seek while paused: 1:00.000 kept. Quit and restart: Track 007 at 1:57.939 before and after, paused.
