@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.3.0-rc.3 · 2026-12-26
+
+Cleanup phases 3, 4 and 5. Release candidate: 1.3.0 follows after the checks in `docs/verification/1.3.0/checklist.md`. Back up `%APPDATA%\com.xcmp.desktop` before installing.
+
+### Cleanup phase 5 (docs, repository, release)
+- **Delete and Remove dialogs opened from a menu take the keyboard again.** The menu took the focus back while it faded out, so Esc did not close the dialog and Enter went to the list behind it instead of Cancel.
+- Every pull request is built and tested on GitHub. Screenshots of old checks, finished gates and finished prompts left the working tree.
+
 ### Cleanup phase 4 (consistency and dead code)
 - **An open album drawer stays open (T2)** when you leave Home, Albums, an artist, a genre or a decade and come back, for as long as the app runs.
 - **Browse stays lit (T8a)** in the sidebar on artist, genre and decade pages.
