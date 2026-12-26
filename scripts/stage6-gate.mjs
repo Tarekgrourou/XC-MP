@@ -1,6 +1,7 @@
 // Stage 6 gate (release bench app, throwaway DB copy): About shows version and folders, logs are written,
 // a panic reaches the log and the app keeps running, frontend errors reach the log.
 //   node scripts/stage6-gate.mjs
+// The panic check needs a debug build (XCMP_EXE): a release build ignores XCMP_TEST_PANIC since cleanup phase 4.
 import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { launch } from "./webview-cdp.mjs";

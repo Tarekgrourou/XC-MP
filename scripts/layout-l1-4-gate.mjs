@@ -1,10 +1,10 @@
-// Layout L1.4 gate: the command bar is pinned on Browse only.
+// Layout L1.4 gate: the command bar is pinned on Browse, Genre and Decade only.
 //  - Browse, 4 tabs (and Artists / Genres in Table view): scrolled 2,000 px the bar sits at the workspace top with
 //    its rule, the table head right under it, the letter rail just below it
 //  - every letter on every Browse rail (Artists, Genres; Grouped and Table): the letter's first row lands fully
 //    visible right under the bar (Grouped) or under the bar + table head (Table), and it is that letter's row
 //  - Songs: keyboard focus moved above the view scrolls the row back in fully under the bar + head
-//  - every other R1 page: the bar still scrolls away
+//  - every other R1 page: the bar still scrolls away, except Genre and Decade (cleanup T8b): barKept there
 //   XCMP_WORK=<folder with library.db (a copy)> node scripts/layout-l1-4-gate.mjs
 import { launch } from "./webview-cdp.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -193,7 +193,7 @@ try {
     return r ? { rowTop: Math.round(r.top), headBottom: Math.round(head.bottom), fullyVisible: r.top >= head.bottom - 1 } : null;
   });
 
-  // ---------- every other page: the bar still scrolls away ----------
+  // ---------- every other page: the bar scrolls away; on Genre and Decade it stays (cleanup T8b) ----------
   const ids = await js(async () => {
     const inv = window.__TAURI_INTERNALS__.invoke;
     const g = await inv("browse_groups", { kind: "genres", quality: 0, sort: "tracks", dir: -1, filter: "" });
@@ -221,6 +221,7 @@ try {
     results.others[name] = {
       sticky: after.stick !== null,
       barGone: after.bar !== null && after.bar.bottom <= 0,
+      barKept: after.pinned && after.bar !== null && after.bar.top >= 0,
       scrollable: before.maxScroll > (before.bar?.bottom ?? 0),
       head: after.head?.top ?? null,
     };
