@@ -5,6 +5,8 @@
 //! - Cache key = source path + size + mtime: the thumbnail file name carries all three, and the source is
 //!   re-checked on every request, so changed art regenerates. "No art" is remembered with a probe
 //!   (folder mtime + newest track mtime) and looked for again when that changes.
+//! - A drive that is offline (the album's folder can't be reached): covers made before are still served, and nothing
+//!   is recorded.
 //! - Lazy: only requested thumbnails are made (the grid asks for visible cards). At most 2 worker threads,
 //!   newest request first, older requests beyond 64 are dropped (the card asks again when it is shown).
 //! - Never during a library scan: generation waits; cached thumbnails are still served.
@@ -114,6 +116,11 @@ fn stamp(p: &Path) -> Option<(i64, i64)> {
     let md = std::fs::metadata(p).ok()?;
     let mtime = md.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as i64;
     Some((md.len() as i64, mtime))
+}
+
+/// Can the album's folder be reached? Not when its drive is offline.
+fn folder_there(c: &rusqlite::Connection, album: i64) -> bool {
+    c.query_row("SELECT folder FROM albums WHERE id = ?1", params![album], |r| r.get::<_, String>(0)).is_ok_and(|f| Path::new(&f).is_dir())
 }
 
 /// FNV-1a 64: a stable hash of the source path for the thumbnail file name.
@@ -253,10 +260,17 @@ impl ArtService {
             .ok()??;
         let (kind, path, size, mtime, probe) = row;
         if kind == "none" {
-            return (probe == self.probe(&c, album)).then_some(Reply::None);
+            return (probe == self.probe(&c, album) || !folder_there(&c, album)).then_some(Reply::None);
         }
         let path = PathBuf::from(path?);
-        let (s, m) = stamp(&path)?;
+        let Some((s, m)) = stamp(&path) else {
+            if folder_there(&c, album) {
+                return None; // the image is gone: look for another
+            }
+            // M14: the drive is offline. The cover made before is still right, under the name it was recorded with
+            let src = Source { kind: "", path, size: size?, mtime: mtime? };
+            return std::fs::read(self.thumb_path(&src, px)).ok().map(Reply::Image);
+        };
         if Some(s) != size || Some(m) != mtime {
             return None; // source changed: regenerate
         }
@@ -321,10 +335,13 @@ impl ArtService {
             .unwrap_or_default();
         drop(c);
 
+        let there = Path::new(&folder).is_dir();
         let files = tracks.into_iter().filter(|t| !t.1).map(|t| PathBuf::from(t.0));
         let made = find_art(Path::new(&folder), files).and_then(|(src, img)| self.write_thumbs(&src, &img, px).map(|out| (src, out)));
         let Some((src, out)) = made else {
-            self.record(album, None, probe);
+            if there {
+                self.record(album, None, probe);
+            } // else the drive is offline: nothing is known about its cover (M14)
             return Reply::None;
         };
         self.record(album, Some(&src), probe);
@@ -621,6 +638,44 @@ mod tests {
         assert_eq!(got.len(), QUEUE_CAP * 3);
         assert!(got.iter().all(|g| g.1), "covers that exist are never dropped");
         assert!(got.iter().all(|g| g.0 != std::thread::current().id()), "not on the caller's thread");
+        drop(c);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// M14: with the drive offline, or the folder gone, a cover made before is still served, and it is not forgotten.
+    #[test]
+    fn covers_stay_while_the_drive_is_offline() {
+        let root = std::env::temp_dir().join(format!("xcmp-artoff-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::create_dir_all(root.join("b")).unwrap();
+        std::fs::write(root.join("a/cover.jpg"), jpeg(60, 60)).unwrap();
+        std::fs::write(root.join("b/t.flac"), flac(Some(&jpeg(40, 40)))).unwrap(); // embedded cover
+        let lib = Arc::new(Library::open(&root.join("library.db")).unwrap());
+        let c = db::open(lib.db_path()).unwrap();
+        for (id, d) in [(1, "a"), (2, "b")] {
+            c.execute("INSERT INTO albums(id, gkey, title, folder) VALUES (?1, 'k' || ?1, 'In', ?2)", params![id, root.join(d).to_string_lossy()]).unwrap();
+        }
+        c.execute("INSERT INTO sources(id, path) VALUES (1, ?1)", params![root.to_string_lossy()]).unwrap();
+        c.execute("INSERT INTO tracks(id, source_id, path, size, mtime, added_at, title, album_id) VALUES (1, 1, ?1, 1, 1, 0, 'T', 2)", params![root.join("b/t.flac").to_string_lossy()]).unwrap();
+        let s = ArtService::start(lib.clone(), root.join("art"), Arc::new(|| false));
+        assert_eq!([1, 2].map(|i| width(ask(&s, i))), [Some(60), Some(40)]);
+        let recorded = || c.query_row("SELECT group_concat(kind) FROM album_art", [], |r| r.get::<_, String>(0)).unwrap();
+        let before = recorded();
+        for d in ["a", "b"] {
+            std::fs::rename(root.join(d), root.join(format!("{d}-off"))).unwrap();
+        }
+        assert_eq!([1, 2].map(|i| width(ask(&s, i))), [Some(60), Some(40)], "served from the cache");
+        s.clear_cache();
+        assert_eq!([1, 2].map(|i| width(ask(&s, i))), [None, None], "nothing cached: the placeholder");
+        assert_eq!(recorded(), before, "an offline album is never written down as having no cover");
+        for d in ["a", "b"] {
+            std::fs::rename(root.join(format!("{d}-off")), root.join(d)).unwrap();
+        }
+        assert_eq!([1, 2].map(|i| width(ask(&s, i))), [Some(60), Some(40)], "back online: made again");
+        // the folder is there and its cover is not: really no art
+        std::fs::remove_file(root.join("a/cover.jpg")).unwrap();
+        assert_eq!(width(ask(&s, 1)), None);
         drop(c);
         let _ = std::fs::remove_dir_all(&root);
     }
