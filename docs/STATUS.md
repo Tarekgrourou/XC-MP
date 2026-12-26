@@ -1,19 +1,19 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-26 (1.3.0 released, M16 merged). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-27 (1.3.1). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.3.0**, released 2026-12-26 (PR #37, merge `b574e59`). Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
-| **Last tag** | `v1.3.0`, on the merge `b574e59`. Before it: `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | Nothing. On `main` after 1.3.0, not in a release yet: M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), and quality counts with the Loved & rated Quality filter (branch `quality-counts`). Before it: the five-phase cleanup (PRs #33 to #37, `docs/archive/BUILD-PROMPTS-CLEANUP.md`). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). |
+| **Current version** | **1.3.1** (2026-12-27), a small release on 1.3.0. Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
+| **Last tag** | `v1.3.1`, on the merge of the `release/1.3.1` PR. Before it: `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
+| **In progress** | Nothing. 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Pick what comes after 1.3.0 (`docs/ROADMAP.md` › Next) | Tek |
+| 1 | Pick what comes after 1.3.1 (`docs/ROADMAP.md` › Next) | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
@@ -33,7 +33,7 @@
 | File | Holds |
 |---|---|
 | `docs/STATUS.md` | This page: now, next, where things live |
-| `docs/verification/1.3.0/` | The release checklist and the regression results of 1.3.0 |
+| `docs/verification/1.3.1/`, `1.3.0/` | The regression results of 1.3.1; the release checklist and results of 1.3.0 |
 | `docs/ROADMAP.md` | Versions: shipped, next, later, cut |
 | `docs/TESTING.md` | What's tested, what's waiting, open bugs and risks |
 | `CHANGELOG.md` | What changed in each release |

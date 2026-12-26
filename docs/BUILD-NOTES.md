@@ -380,3 +380,10 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **`favorites_loved` takes `quality`** (0 to 3). `counts` (Show) is under the active quality, `quality_counts` under the active chip, and `all` is every loved or rated track (the N of "n of N").
 - **Memory:** `NavEntry.lovedQuality`, per history entry, like `chip`. Browse, Genre and Decade share their own quality in `browse-state`.
 - Gate: `XCMP_WORK=<folder with a library.db copy> node scripts/quality-gate.mjs` (bench build, about 40 s); results in `docs/verification/quality-counts/`.
+
+## 1.3.1 release tests (2026-12-27)
+- **Browser menu:** `src/browserMenu.ts` stops WebView2's own right-click menu everywhere except text fields. Anything with its own menu still handles `contextmenu` itself.
+- **A page that reloads by itself:** `Page.frameRequestedNavigation` comes only from the page (`location.reload()`). A reload with only `Page.frameStartedNavigating` was started by the browser. `Tracing.start` over CDP with `navigation,ui,toplevel,content` shows the Windows message it ran in.
+- **Restore and names:** `userdata.rs` `same_name` pairs each playlist in the file with at most one here: same name and creation date first, then the oldest of that name.
+- **Gate data made from Claude Code:** copy `library.db` alone, with XC-MP closed. The Claude app can show an old private `library.db-wal` over the real file, which looks like a damaged database.
+- **Gates side by side:** give each its own `XCMP_PORT`, 10 apart (some gates use the next port too).

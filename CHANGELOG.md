@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1 · 2026-12-26
+## 1.3.1 · 2026-12-27
 
 A small release on top of 1.3.0: Songs moves to the shared list code, the Quality dropdown gets its counts, and Loved & rated gets a Quality filter. The database is unchanged (v11).
 
