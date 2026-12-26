@@ -10,9 +10,11 @@ Updated 2026-12-26. Versions only. Unscheduled ideas live in the Claude Design b
 | **1.2** | Design freeze 1.2 (CR-18–CR-21): Compact density, sidebar Pinned grid, tray Controls menu. The drawn taskbar card (CR-21) was dropped later (B-04) | 1.2.0-rc.1 (2026-12-16). No final build; part of 1.3.0 |
 | **1.3** | Design freeze 1.3 (CR-22–CR-32): one list system, detail pages, album versions and Files, Favorites redesign, playlist pages, Most played, Recently added, Smart playlists, Removed page. Plus 1.4-A (export and restore, daily backup, moved files), 1.4-B (hearts and pins follow a retag), 1.4-C (M3U, `.lrc`) and the five cleanup phases | **1.3.0** (2026-12-26). See `docs/STATUS.md` |
 
+## Built, not released
+- **All Music on the shared list (M16)**, 2026-12-26: Songs uses `TrackList` like every other track list. No UI change. Plan in `docs/archive/PLAN-M16.md`, numbers in `docs/verification/m16/numbers.md`
+
 ## Next (after 1.3.0, not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
-- **All Music on the shared list (M16):** decided 2026-12-26, after 1.3.0 final, as its own task; plan in `docs/PLAN-M16.md`. No UI change; needs the 100k benchmark
 - ESLint for the frontend (new development dependency, proposed in cleanup phase 5)
 - ◆ Folder page (CR-31), Fix tags on Album › Files (CR-24), left out of 1.3
 - Per-quality counts in the Quality dropdown; quality filter on Loved & rated (needs Rust queries)

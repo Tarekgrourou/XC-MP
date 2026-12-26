@@ -1,6 +1,6 @@
 # Plan · M16: All Music on the shared list
 
-Written 2026-12-26, at the end of cleanup phase 4. **Decided by Tek, 2026-12-26: build it after 1.3.0 final, as its own task.** Nothing here is built yet; until then All Music stays as it is.
+Written 2026-12-26, at the end of cleanup phase 4. **Decided by Tek, 2026-12-26: build it after 1.3.0 final, as its own task.** **Built 2026-12-26** on `m16/all-music`; numbers and the stop rule in `docs/verification/m16/numbers.md`.
 
 ## Why
 Every track list uses `TrackList` (`src/ui/tracklist/`, about 660 lines) except Songs in Browse and the Songs tab of Genre and Decade pages. Those use `AllMusic.tsx` (about 1,090 lines), which has its own rows, selection, keys and scrolling. A list fix is therefore made twice, as the selection fix (H1) in this cleanup was.

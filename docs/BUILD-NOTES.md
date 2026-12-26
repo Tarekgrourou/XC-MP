@@ -28,7 +28,7 @@ Stage A build notes (for B onwards):
 Stage B build notes (for C onwards):
 - **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`).
 - **Backend** (`browse.rs`, `library.rs`): per-track album, album artist (CR-04 key), quality class and genre list (CSR) in the index; grouped sorts (Album artist / Album / Year → album → disc → track) cached like other sorts; `Narrow { quality, genre, decade }` applied before the text filter; group starts returned with the view. Groups (artists, genres, decades) are aggregated in memory per (kind, quality) and cached until the next rebuild. Commands: `browse_query`, `browse_summary`, `browse_groups`, `album_heads`, `track_genres`; `player_play_group` / `group_track_ids` take `albumArtist` · `genre` · `decade` plus the chip.
-- **Songs** reuses the 1.0 table (`AllMusic.tsx`, `songs` prop): album headers are extra height on the first track of each album in the same virtual list (track indices unchanged, so selection, keys, queue and row fetch are the 1.0 code).
+- **Songs** (`AllMusic.tsx`, `songs` prop): album headers are extra height on the first track of each album in the same virtual list (track indices unchanged). Since M16 the list is `TrackList`.
 - **Until Stage E:** genre and decade names, "+N more" and Go to genre open Browse › Songs narrowed to that genre / decade, with a removable pill in the toolbar.
 - **Build values (no 1.1 tokens):** album header cover `art.sm` (52, G3 draws 48) with `space.150` above and below; strip covers `art.md` (112, G3 104); artist / genre / decade marks `control.lg`; table rows `row.directory`.
 - **Mock backend** (browser preview) has no Browse data: groups are empty and Songs is flat.
@@ -332,7 +332,7 @@ Built 2026-12-24 on `1.4/m3u-lrc`; gate `scripts/m3u-14c-gate.mjs`, numbers in `
 ## Cleanup phase 1 (data safety, right tracks)
 Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers in `docs/verification/cleanup-1/numbers.md`. No schema change or new dependency.
 - **Selection (`src/ui/tracklist/selection.ts`, pure):** `TrackList` takes `keys` (one per row, loaded or not) instead of a count: the track id, or in a playlist the item position, together with `content` (track ids by position). `reconcile` runs while rendering. A page that moves its own items calls `api.place(content, keys, row)` before the change arrives.
-- **Songs (`AllMusic.tsx`)** has its own selection by id; the focused row and the Shift anchor are found again in the next view with `library_follow`.
+- **Songs (`AllMusic.tsx`)** selects by id; the focused row and the Shift anchor are found again in the next view with `library_follow`. Since M16 the list does this (see M16 below).
 - **Targets of an action (`src/library/track-state.ts`):** `targetStates` uses the rows when all are loaded, else `track_states` (one byte per id). Never filter a selection by loaded rows.
 - **Views hold track ids,** not index positions (`library.rs`, `albums.rs`, `artists.rs`), about 0.8 MB per 100k view, 4 views at most. A row that is gone comes as id 0 and is `undefined` in the frontend.
 - **Smart rules** carry `name`; the id is looked up again on each index. **Upgrades:** `db::STEPS`, one transaction per step.
@@ -368,3 +368,10 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Pausing a scan** had no button left; the command is gone. `scan_source` still takes the flag.
 - **`XCMP_TEST_PANIC`** works in debug builds only: `stage6-gate` needs `XCMP_EXE` set to one for its panic check.
 - Gate: `node scripts/cleanup-4-gate.mjs <db copy>` (bench build).
+
+## M16 · Songs on the shared list (2026-12-26)
+- **`TrackList` with `big`** is for lists whose page can't hold every id (Songs): a row count, a lookup of ids by row, and the selection as "these" or "all except these" (`selection.ts`, `all`). The page owns that state. `onMenu` and `onDragStart` then get no ids; the page works them out.
+- **Columns (`ui/tracklist/columns.tsx`):** a list draws a `ColumnSet`. The other lists pick from the table there; Songs brings its own (`pages/songs-columns.tsx`) with sort, resize, fit and move in the head. The saved format in `prefs.allMusic` is unchanged (`scripts/tests/songs-config.test.mjs`).
+- **Album heads (`groups`)** are drawn on demand; a row's place is found by binary search over the album starts.
+- **`version`:** Songs passes its view. A new sort with the same row count redraws only through it.
+- **Loading rows** of a big list carry `data-row`, so a gate can tell a row that is loading from one that is missing.
