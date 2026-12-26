@@ -631,6 +631,23 @@ impl Library {
         Ok((t.elapsed().as_secs_f64() * 1000.0, n))
     }
 
+    /// Length of these tracks together (ms), each as often as it is listed. Unknown lengths and ids add nothing.
+    pub fn total_ms(&self, ids: &[i64]) -> u64 {
+        let idx = self.index.read().unwrap().clone();
+        if let Some(idx) = idx {
+            return ids.iter().filter_map(|i| idx.pos_of.get(i)).map(|p| idx.duration[*p as usize] as u64).sum();
+        }
+        // start-up, the index is still being built
+        let read = || -> rusqlite::Result<HashMap<i64, i64>> {
+            let c = self.reader();
+            let values = std::rc::Rc::new(ids.iter().map(|i| rusqlite::types::Value::from(*i)).collect::<Vec<_>>());
+            let mut st = c.prepare_cached("SELECT id, COALESCE(duration_ms, 0) FROM tracks WHERE id IN rarray(?1)")?;
+            st.query_map(params![values], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+        };
+        let by_id = read().unwrap_or_default();
+        ids.iter().filter_map(|i| by_id.get(i)).map(|ms| *ms as u64).sum()
+    }
+
     /// Track count once the first index is built; None before (start-up).
     pub fn ready(&self) -> Option<usize> {
         self.index.read().unwrap().as_ref().map(|i| i.ids.len())

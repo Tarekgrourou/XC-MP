@@ -18,6 +18,9 @@ pub struct Shared {
     /// The decoder is still producing (an empty buffer then counts as an underrun).
     pub producing: AtomicBool,
     pub underruns: AtomicU64,
+    /// A track asked for while paused could not be opened: it keeps its place, and is tried again on Play.
+    /// Holds the number of that load (0 = none).
+    pub load_failed: AtomicU64,
     /// Set by the cpal error callback (device lost / failed).
     pub device_error: AtomicBool,
 }
@@ -59,9 +62,10 @@ impl Renderer {
             }
             self.played += (n / ch) as u64;
             self.env = 0.0;
+            // also while paused: the engine takes the seek over when the played frame reaches its marker
+            sh.played.store(self.played, Ordering::Release);
             if self.played < skip_until {
                 out.fill(0.0);
-                sh.played.store(self.played, Ordering::Release);
                 return 0;
             }
         }

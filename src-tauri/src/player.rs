@@ -8,11 +8,12 @@ use crate::library::{Library, Row};
 use crate::queue::{Now, Queue, Repeat};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +29,8 @@ pub enum ReplayGainMode {
 #[serde(rename_all = "camelCase")]
 pub struct PlayerState {
     pub state: State,
+    /// the play instance: changes with every track start, also when the same track starts again
+    pub seq: u64,
     pub track: Option<Row>,
     pub position_ms: u64,
     pub duration_ms: u64,
@@ -39,6 +42,8 @@ pub struct PlayerState {
     /// ReplayGain applied to the playing track in dB (None = no gain).
     pub out_rate: Option<u32>,
     pub gain_db: Option<f32>,
+    /// Play has something to start, also when no track is loaded (the queue ended)
+    pub can_play: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -48,7 +53,11 @@ pub struct QueueView {
     pub up_next: Vec<Row>,
     pub context_name: Option<String>,
     pub context_upcoming: Vec<Row>,
+    /// place of the first of them in the play order (`jump` takes this + the row number)
+    pub context_start: usize,
     pub context_remaining: usize,
+    /// length of everything still to come, Up next and the whole context (tracks of unknown length left out)
+    pub remaining_ms: u64,
     pub history: Vec<Row>,
     pub shuffle: bool,
     pub repeat: Repeat,
@@ -77,6 +86,8 @@ struct Resolver {
     temp: Mutex<HashMap<i64, Row>>,
     /// tracks whose files are being deleted: not playable meanwhile
     blocked: Mutex<HashSet<i64>>,
+    /// tracks whose files did not open: passed over until another track starts, or the user asks to play again
+    failed: Mutex<HashSet<i64>>,
 }
 
 static TEMP_ID: AtomicI64 = AtomicI64::new(-1);
@@ -112,7 +123,7 @@ impl Resolver {
     }
 
     fn playable(&self, id: i64) -> bool {
-        !self.blocked.lock().unwrap().contains(&id) && self.file(id).is_some_and(|f| f.playable)
+        !self.blocked.lock().unwrap().contains(&id) && !self.failed.lock().unwrap().contains(&id) && self.file(id).is_some_and(|f| f.playable)
     }
 
     fn album_of(&self, id: Option<i64>) -> Option<i64> {
@@ -197,7 +208,30 @@ pub enum StopAfter {
     Queue,
 }
 
+/// The session is saved this often while it changes.
+#[cfg(not(test))]
+const SAVE_EVERY: Duration = Duration::from_secs(3);
+#[cfg(test)]
+const SAVE_EVERY: Duration = Duration::from_millis(150);
+
+/// A write that found the library busy is tried again after this.
+const RETRY: Duration = Duration::from_millis(500);
+/// Quitting waits at most this long for a busy library.
+const FLUSH_MAX: Duration = Duration::from_secs(8);
+
+enum Save {
+    /// a counted play: (track, when)
+    Play(i64, i64),
+    /// write everything now, then answer
+    Flush(Sender<()>),
+    Quit,
+}
+
 struct Shared {
+    /// to the saver thread, the player's only writer
+    saver: Sender<Save>,
+    /// set right after start
+    engine: OnceLock<Engine>,
     queue: Mutex<Queue>,
     stop_after: Mutex<StopAfter>,
     /// the look-ahead was refused because of `stop_after`: the engine ends after the current track
@@ -208,7 +242,8 @@ struct Shared {
     last_status: Mutex<Option<Status>>,
     now_row: Mutex<Option<Row>>,
     shown_formats: Mutex<HashSet<String>>,
-    session_dirty: Mutex<bool>,
+    /// the queue changed since it was last saved
+    queue_dirty: AtomicBool,
     ui: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
@@ -238,6 +273,27 @@ fn stops_after(s: &Shared, q: &mut Queue, seq: u64) -> bool {
 }
 
 impl Shared {
+    fn engine(&self) -> &Engine {
+        self.engine.get().expect("engine started")
+    }
+
+    fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
+        let (prev, following) = {
+            let q = self.queue.lock().unwrap();
+            (q.history.last().copied(), q.peek_after(now.seq, &|id| self.resolver.playable(id)))
+        };
+        if let Some(item) = self.resolver.item(now.seq, now.track_id, prev, following) {
+            set_now_row(self, now.track_id);
+            self.engine().play(item, start_ms, paused);
+        }
+    }
+
+    fn queue_changed(&self) {
+        self.queue_dirty.store(true, Ordering::Release);
+        (self.ui)(UiEvent::QueueChanged);
+        (self.ui)(UiEvent::State(state_of(self)));
+    }
+
     /// Library rows plus temporary entries, in the order asked (unknown ids dropped).
     fn rows(&self, ids: &[i64]) -> Vec<Row> {
         if !ids.iter().any(|i| *i < 0) {
@@ -270,6 +326,7 @@ impl Feed for QueueFeed {
 
     fn unplayable(&self, item: &PlayItem, _reason: &str) {
         let s = &self.0;
+        s.resolver.failed.lock().unwrap().insert(item.track_id);
         let row = s.rows(&[item.track_id]).into_iter().next();
         let format = row.as_ref().and_then(|r| r.format.clone()).or_else(|| item.path.extension().map(|e| e.to_string_lossy().to_uppercase())).unwrap_or_default();
         let codec = format.split(' ').next().unwrap_or("").to_string();
@@ -280,7 +337,6 @@ impl Feed for QueueFeed {
 }
 
 pub struct Player {
-    engine: Engine,
     s: Arc<Shared>,
     /// the volume the UI last set (the sleep timer fades from it and puts it back)
     volume: Mutex<(f32, bool)>,
@@ -288,58 +344,47 @@ pub struct Player {
 
 impl Player {
     pub fn start(lib: Arc<Library>, output_device: Option<String>, ui: Box<dyn Fn(UiEvent) + Send + Sync>) -> rusqlite::Result<Player> {
+        Self::start_with(lib, Sink::Device(output_device), ui)
+    }
+
+    fn start_with(lib: Arc<Library>, sink: Sink, ui: Box<dyn Fn(UiEvent) + Send + Sync>) -> rusqlite::Result<Player> {
         let db_path = lib.db_path().to_path_buf();
         let conn = db::open_reader(&db_path)?;
+        let (saver, saves) = channel();
         let s = Arc::new(Shared {
+            saver,
+            engine: OnceLock::new(),
             queue: Mutex::new(Queue::new()),
             stop_after: Mutex::new(StopAfter::None),
             stop_fired: Mutex::new(false),
-            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()) },
+            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()), failed: Mutex::new(HashSet::new()) },
             lib,
             db_path,
             last_status: Mutex::new(None),
             now_row: Mutex::new(None),
             shown_formats: Mutex::new(HashSet::new()),
-            session_dirty: Mutex::new(false),
+            queue_dirty: AtomicBool::new(false),
             ui,
         });
         let ev_shared = s.clone();
-        let engine = Engine::start(Sink::Device(output_device), Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
-        let p = Player { engine, s, volume: Mutex::new((1.0, false)) };
+        let engine = Engine::start(sink, Arc::new(QueueFeed(s.clone())), Box::new(move |e| on_engine_event(&ev_shared, e)));
+        let _ = s.engine.set(engine);
+        let p = Player { s, volume: Mutex::new((1.0, false)) };
         p.restore_session();
-        // persist the session every few seconds when it changed (and on exit, via `save_session`)
-        let saver = p.s.clone();
-        std::thread::spawn(move || loop {
-            std::thread::sleep(Duration::from_secs(3));
-            if std::mem::take(&mut *saver.session_dirty.lock().unwrap()) {
-                save_session(&saver);
-            }
-        });
+        let shared = p.s.clone();
+        std::thread::Builder::new().name("xcmp-player-saver".into()).spawn(move || saver_thread(&shared, saves)).expect("spawn saver thread");
         Ok(p)
-    }
-
-    fn emit_state(&self) {
-        (self.s.ui)(UiEvent::State(state_of(&self.s)));
     }
 
     fn changed(&self, reload: bool) {
         if reload {
-            self.engine.reload();
+            self.s.engine().reload();
         }
-        *self.s.session_dirty.lock().unwrap() = true;
-        (self.s.ui)(UiEvent::QueueChanged);
-        self.emit_state();
+        self.s.queue_changed();
     }
 
     fn start_now(&self, now: Now, start_ms: u64, paused: bool) {
-        let (prev, following) = {
-            let q = self.s.queue.lock().unwrap();
-            (q.history.last().copied(), q.peek_after(now.seq, &|id| self.s.resolver.playable(id)))
-        };
-        if let Some(item) = self.s.resolver.item(now.seq, now.track_id, prev, following) {
-            set_now_row(&self.s, now.track_id);
-            self.engine.play(item, start_ms, paused);
-        }
+        self.s.start_now(now, start_ms, paused);
     }
 
     /// Double-click / Enter / row Play: play a library view from `index` (the view is snapshotted).
@@ -349,6 +394,7 @@ impl Player {
     }
 
     pub fn play_ids(&self, ids: Vec<i64>, index: usize, name: String) {
+        self.s.resolver.failed.lock().unwrap().clear();
         // Play skips missing / unsupported / offline tracks: start at the first playable one from `index`
         let start = (index..ids.len()).find(|i| self.s.resolver.playable(ids[*i]));
         let Some(start) = start else { return };
@@ -359,17 +405,74 @@ impl Player {
         self.changed(false);
     }
 
-    /// Open with (CR-15): play `paths` in order from `start`, named `name`. Library files play as themselves; any
-    /// other file becomes a temporary entry (tags read here, so call this off the main thread).
+    /// Open with (CR-15): play `paths[start]` now, in a queue named `name`; `fill` brings the others in. Library files play
+    /// as themselves; any other file becomes a temporary entry. None when that file can't play.
+    pub fn play_opened(&self, paths: &[PathBuf], start: usize, name: &str) -> Option<u64> {
+        self.s.resolver.failed.lock().unwrap().clear();
+        let id = self.id_of(paths.get(start)?);
+        if !self.s.resolver.playable(id) {
+            return None;
+        }
+        let (now, no) = self.s.queue.lock().unwrap().play_opened(name.to_string(), id)?;
+        self.start_now(now, 0, false);
+        self.changed(false);
+        Some(no)
+    }
+
+    /// The other files of an opened list, in order around the one that plays. Reading their tags takes a while: call it off
+    /// the main thread. Dropped when the user starts something else meanwhile.
+    pub fn fill_opened(&self, no: u64, paths: &[PathBuf], start: usize) {
+        let mut ids = Vec::with_capacity(paths.len());
+        for (i, p) in paths.iter().enumerate() {
+            if !self.s.queue.lock().unwrap().is_context(no) {
+                return self.drop_temp(&ids);
+            }
+            if i != start {
+                ids.push(self.id_of(p));
+            }
+        }
+        let after = ids.split_off(start.min(ids.len()));
+        let all = [&ids[..], &after[..]].concat();
+        let (reload, now) = {
+            let mut q = self.s.queue.lock().unwrap();
+            if !q.is_context(no) {
+                drop(q);
+                return self.drop_temp(&all);
+            }
+            q.fill(no, ids, after, &|id| self.s.resolver.playable(id))
+        };
+        match now {
+            Some(now) => {
+                self.start_now(now, 0, false);
+                self.changed(false);
+            }
+            None => self.changed(reload),
+        }
+    }
+
+    fn drop_temp(&self, ids: &[i64]) {
+        let mut t = self.s.resolver.temp.lock().unwrap();
+        ids.iter().filter(|i| **i < 0).for_each(|i| drop(t.remove(i)));
+    }
+
+    fn id_of(&self, path: &Path) -> i64 {
+        self.s.resolver.id_by_path(path).unwrap_or_else(|| self.temp_entry(path))
+    }
+
+    /// Opened files, the list read in full first (the chosen file can't play: the next one that can).
     pub fn play_paths(&self, paths: &[PathBuf], start: usize, name: String) {
-        let ids: Vec<i64> = paths.iter().map(|p| self.s.resolver.id_by_path(p).unwrap_or_else(|| self.temp_entry(p))).collect();
+        let ids: Vec<i64> = paths.iter().map(|p| self.id_of(p)).collect();
         self.play_ids(ids, start, name);
     }
 
     fn temp_entry(&self, path: &Path) -> i64 {
         let id = TEMP_ID.fetch_sub(1, Ordering::Relaxed);
         let (parsed, unsupported, codec) = match crate::tags::read(path) {
-            crate::tags::ReadResult::Ok(p) => (p, false, None),
+            crate::tags::ReadResult::Ok(p) => {
+                let wide = p.too_many_channels();
+                let codec = p.codec.clone();
+                (p, wide, codec)
+            }
             crate::tags::ReadResult::Unsupported { codec, .. } => (Default::default(), true, codec),
         };
         let p: crate::tags::Parsed = parsed;
@@ -430,29 +533,42 @@ impl Player {
     }
 
     pub fn toggle(&self) {
-        self.engine.toggle();
+        self.s.engine().toggle();
     }
     pub fn set_paused(&self, p: bool) {
-        self.engine.set_paused(p);
+        self.s.engine().set_paused(p);
     }
     pub fn seek(&self, ms: u64) {
-        self.engine.seek(ms);
-        *self.s.session_dirty.lock().unwrap() = true;
+        self.s.engine().seek(ms);
     }
     pub fn next(&self) {
         let playing = self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing);
         let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
         match now {
             Some(n) => self.start_now(n, 0, !playing),
-            None => self.engine.stop(),
+            // the rest of an opened folder is still being read: Next follows when it is there
+            None if self.s.queue.lock().unwrap().wait_for_fill() => return,
+            None => self.s.engine().stop(),
         }
         self.changed(false);
+    }
+    /// "Then from" row: play the context track at place `at` now. False when another track is there or it can't play.
+    pub fn jump(&self, at: usize, track_id: i64) -> bool {
+        self.s.resolver.failed.lock().unwrap().clear();
+        if !self.s.resolver.playable(track_id) {
+            return false;
+        }
+        let now = self.s.queue.lock().unwrap().jump(at, track_id);
+        let Some(now) = now else { return false };
+        self.start_now(now, 0, false);
+        self.changed(false);
+        true
     }
     pub fn previous(&self) {
         let st = self.s.last_status.lock().unwrap().clone();
         let pos = st.as_ref().map_or(0, |s| s.position_ms);
         let playing = st.as_ref().is_some_and(|s| s.state == State::Playing);
-        let now = self.s.queue.lock().unwrap().previous(pos);
+        let now = self.s.queue.lock().unwrap().previous(pos, &|id| self.s.resolver.playable(id));
         if let Some(n) = now {
             self.start_now(n, 0, !playing);
         }
@@ -460,12 +576,12 @@ impl Player {
     }
     pub fn set_volume(&self, volume: f32, muted: bool) {
         *self.volume.lock().unwrap() = (volume, muted);
-        self.engine.set_volume(volume, muted);
+        self.s.engine().set_volume(volume, muted);
     }
     /// Sleep timer fade: scales the output without changing the volume the UI set.
     pub fn fade(&self, factor: f32) {
         let (v, m) = *self.volume.lock().unwrap();
-        self.engine.set_volume(v * factor.clamp(0.0, 1.0), m);
+        self.s.engine().set_volume(v * factor.clamp(0.0, 1.0), m);
     }
     pub fn is_playing(&self) -> bool {
         self.s.last_status.lock().unwrap().as_ref().is_some_and(|st| st.state == State::Playing)
@@ -482,7 +598,7 @@ impl Player {
     pub fn set_stop_after(&self, m: StopAfter) {
         *self.s.stop_after.lock().unwrap() = m;
         *self.s.stop_fired.lock().unwrap() = false;
-        self.engine.reload();
+        self.s.engine().reload();
     }
     pub fn stop_after(&self) -> StopAfter {
         *self.s.stop_after.lock().unwrap()
@@ -504,7 +620,7 @@ impl Player {
             Some(n) => self.start_now(n, 0, true),
             None => {
                 self.s.queue.lock().unwrap().ended();
-                self.engine.stop();
+                self.s.engine().stop();
             }
         }
         self.changed(false);
@@ -562,7 +678,7 @@ impl Player {
         self.changed(false);
     }
     pub fn set_output(&self, id: Option<String>) {
-        self.engine.set_output(id);
+        self.s.engine().set_output(id);
     }
     pub fn outputs(&self) -> Vec<DeviceInfo> {
         output::list_devices()
@@ -571,7 +687,7 @@ impl Player {
         *self.s.resolver.rg.lock().unwrap() = mode;
     }
     pub fn simulate_device_loss(&self) {
-        self.engine.simulate_device_loss();
+        self.s.engine().simulate_device_loss();
     }
 
     pub fn state(&self) -> PlayerState {
@@ -583,21 +699,33 @@ impl Player {
         let rows = |ids: &[i64]| self.s.rows(ids);
         let (upcoming, remaining) = q.upcoming_context(100);
         let history: Vec<i64> = q.history.iter().rev().take(50).copied().collect();
+        let coming = q.upcoming();
+        let temp: u64 = {
+            let t = self.s.resolver.temp.lock().unwrap();
+            coming.iter().filter(|i| **i < 0).filter_map(|i| t.get(i)).map(|r| (r.duration_sec * 1000.0) as u64).sum()
+        };
         QueueView {
             // a track removed from the library while it plays is known only from the row loaded when it started
             now: q.now.and_then(|n| rows(&[n.track_id]).into_iter().next().or_else(|| self.s.now_row.lock().unwrap().clone().filter(|r| r.id == n.track_id))),
             up_next: rows(&q.up_next.iter().copied().collect::<Vec<_>>()),
             context_name: q.context.as_ref().map(|c| c.name.clone()),
             context_upcoming: rows(&upcoming),
+            context_start: q.context.as_ref().map_or(0, |c| c.cur + 1),
             context_remaining: remaining,
+            remaining_ms: temp + self.s.lib.total_ms(&coming),
             history: rows(&history),
             shuffle: q.shuffle,
             repeat: q.repeat,
         }
     }
 
+    /// Before the app quits: counted plays, the queue and the position are written when this returns (it gives up on a
+    /// library that stays busy).
     pub fn save_session(&self) {
-        save_session(&self.s);
+        let (tx, rx) = channel();
+        if self.s.saver.send(Save::Flush(tx)).is_ok() {
+            let _ = rx.recv_timeout(FLUSH_MAX + Duration::from_secs(2));
+        }
     }
 
     /// On restore, playback is paused (CLAUDE.md § Playback).
@@ -622,7 +750,9 @@ impl Player {
 
 impl Drop for Player {
     fn drop(&mut self) {
-        save_session(&self.s);
+        self.save_session();
+        let _ = self.s.saver.send(Save::Quit);
+        self.s.engine().shutdown();
     }
 }
 
@@ -638,6 +768,8 @@ fn state_of(s: &Shared) -> PlayerState {
     let st = s.last_status.lock().unwrap().clone();
     let q = s.queue.lock().unwrap();
     PlayerState {
+        can_play: q.can_play(),
+        seq: q.now.map_or(0, |n| n.seq),
         state: st.as_ref().map_or(State::Stopped, |x| x.state),
         track: if q.now.is_some() { s.now_row.lock().unwrap().clone() } else { None },
         position_ms: st.as_ref().map_or(0, |x| x.position_ms),
@@ -651,11 +783,83 @@ fn state_of(s: &Shared) -> PlayerState {
     }
 }
 
-fn save_session(s: &Shared) {
-    let json = { serde_json::to_string(&*s.queue.lock().unwrap()).unwrap_or_default() };
-    let pos = s.last_status.lock().unwrap().as_ref().map_or(0, |x| x.position_ms);
-    if let Ok(c) = db::open(&s.db_path) {
-        let _ = c.execute("INSERT OR REPLACE INTO session(key, value) VALUES ('queue', ?1), ('position_ms', ?2)", params![json, pos.to_string()]);
+/// Writes counted plays, the queue (when it changed) and the position (when it moved) over one connection, so neither
+/// playback nor the UI waits for the library. What finds it busy is tried again.
+struct Saver<'a> {
+    s: &'a Shared,
+    conn: Option<Connection>,
+    plays: VecDeque<(i64, i64)>,
+    position: Option<u64>,
+}
+
+impl Saver<'_> {
+    fn conn(&mut self) -> rusqlite::Result<&Connection> {
+        if self.conn.is_none() {
+            let c = db::open(&self.s.db_path)?;
+            c.busy_timeout(Duration::from_secs(1))?;
+            self.conn = Some(c);
+        }
+        Ok(self.conn.as_ref().expect("opened"))
+    }
+
+    fn write_plays(&mut self) -> rusqlite::Result<()> {
+        while let Some((track, at)) = self.plays.front().copied() {
+            self.conn()?.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track, at])?;
+            self.plays.pop_front();
+            (self.s.ui)(UiEvent::PlayRecorded(track));
+        }
+        Ok(())
+    }
+
+    fn write_session(&mut self) -> rusqlite::Result<()> {
+        const SET: &str = "INSERT OR REPLACE INTO session(key, value) VALUES (?1, ?2)";
+        if self.s.queue_dirty.swap(false, Ordering::AcqRel) {
+            let json = serde_json::to_string(&*self.s.queue.lock().unwrap()).unwrap_or_default();
+            if let Err(e) = self.conn().and_then(|c| c.execute(SET, params!["queue", json])) {
+                self.s.queue_dirty.store(true, Ordering::Release);
+                return Err(e);
+            }
+        }
+        let pos = self.s.last_status.lock().unwrap().as_ref().filter(|x| x.track_id != 0).map(|x| x.position_ms);
+        if let Some(ms) = pos.filter(|_| pos != self.position) {
+            self.conn()?.execute(SET, params!["position_ms", ms.to_string()])?;
+            self.position = pos;
+        }
+        Ok(())
+    }
+}
+
+fn saver_thread(s: &Shared, rx: Receiver<Save>) {
+    let mut w = Saver { s, conn: None, plays: VecDeque::new(), position: None };
+    let mut due = Instant::now() + SAVE_EVERY;
+    loop {
+        let wait = due.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(if w.plays.is_empty() { wait } else { wait.min(RETRY) }) {
+            Ok(Save::Play(track, at)) => w.plays.push_back((track, at)),
+            Ok(Save::Flush(done)) => {
+                let t = Instant::now();
+                while let Err(e) = w.write_plays().and_then(|_| w.write_session()) {
+                    if t.elapsed() > FLUSH_MAX {
+                        log::error!("session not saved, {} plays lost: {e}", w.plays.len());
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                let _ = done.send(());
+                continue;
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Ok(Save::Quit) | Err(RecvTimeoutError::Disconnected) => return,
+        }
+        if let Err(e) = w.write_plays() {
+            log::debug!("play not stored yet: {e}");
+        }
+        if Instant::now() >= due {
+            if let Err(e) = w.write_session() {
+                log::debug!("session not saved yet: {e}");
+            }
+            due = Instant::now() + SAVE_EVERY;
+        }
     }
 }
 
@@ -666,22 +870,21 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
             if track_changed && st.track_id != 0 {
                 set_now_row(s, st.track_id);
             }
-            // the position is part of the session: saved every few seconds while it moves
-            if st.state == State::Playing {
-                *s.session_dirty.lock().unwrap() = true;
-            }
             *s.last_status.lock().unwrap() = Some(st);
             (s.ui)(UiEvent::State(state_of(s)));
         }
         Event::TrackStarted { seq, track_id } => {
+            s.resolver.failed.lock().unwrap().clear();
             let advanced = s.queue.lock().unwrap().advance_to(seq);
             set_now_row(s, track_id);
             if advanced {
-                *s.session_dirty.lock().unwrap() = true;
+                s.queue_dirty.store(true, Ordering::Release);
                 (s.ui)(UiEvent::QueueChanged);
             }
         }
-        Event::Ended => {
+        // the user already started something else: that one goes on
+        Event::Ended { after } if s.queue.lock().unwrap().now.is_some_and(|n| n.seq != after) => {}
+        Event::Ended { .. } => {
             let fired = std::mem::take(&mut *s.stop_fired.lock().unwrap());
             if fired {
                 let mode = std::mem::take(&mut *s.stop_after.lock().unwrap());
@@ -692,19 +895,28 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
                 }
                 (s.ui)(UiEvent::StopReached { resume_next: false });
             }
-            s.queue.lock().unwrap().ended();
-            *s.session_dirty.lock().unwrap() = true;
+            {
+                let mut q = s.queue.lock().unwrap();
+                q.wait_for_fill();
+                q.ended();
+            }
+            s.queue_dirty.store(true, Ordering::Release);
             (s.ui)(UiEvent::QueueChanged);
             (s.ui)(UiEvent::State(state_of(s)));
         }
         Event::PlayCounted { track_id } if track_id >= 0 => {
-            if let Ok(c) = db::open(&s.db_path) {
-                if c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![track_id, db::now_ms()]).is_ok() {
-                    (s.ui)(UiEvent::PlayRecorded(track_id));
-                }
-            }
+            let _ = s.saver.send(Save::Play(track_id, db::now_ms()));
         }
         Event::PlayCounted { .. } => {}
+        // Play after the queue ended (or after Next on its last track): the same list again
+        Event::NothingLoaded => {
+            s.resolver.failed.lock().unwrap().clear();
+            let now = s.queue.lock().unwrap().restart(&|id| s.resolver.playable(id));
+            if let Some(now) = now {
+                s.start_now(now, 0, false);
+                s.queue_changed();
+            }
+        }
         Event::OutputLost { device } => (s.ui)(UiEvent::OutputLost(device)),
         Event::OutputRestored { device } => (s.ui)(UiEvent::OutputRestored(device)),
     }
@@ -741,5 +953,207 @@ mod tests {
         // clipping guard: +6 dB on a 0.8 peak is capped to 1 / 0.8
         let loud = RgTags { track_gain: Some(6.0), track_peak: Some(0.8), ..Default::default() };
         assert!((choose_gain(ReplayGainMode::Track, &loud, false) - 1.25).abs() < 1e-6);
+    }
+
+    // ---------- a player on a library of small WAV files, without a sound card ----------
+    use crate::audio::testkit::{dir, until, wav};
+
+    type Log = Arc<Mutex<Vec<String>>>;
+
+    /// Tracks 1..=n, `ms` long; their files are `<id>.wav` in `d`.
+    fn library(d: &Path, n: i64, ms: u32) -> Arc<Library> {
+        let c = db::open(&d.join("library.db")).unwrap();
+        c.execute("INSERT INTO sources(id, path, status) VALUES (1, ?1, 'ok')", [d.to_string_lossy()]).unwrap();
+        for id in 1..=n {
+            let p = d.join(format!("{id}.wav"));
+            wav(&p, 8000, 1, ms, 500);
+            c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, duration_ms, added_at) VALUES (?1, 1, ?2, 0, 1, ?1, ?3, 0)", params![id, p.to_string_lossy(), ms]).unwrap();
+        }
+        let lib = Arc::new(Library::open(&d.join("library.db")).unwrap());
+        lib.rebuild().unwrap();
+        lib
+    }
+
+    fn player(lib: &Arc<Library>) -> (Player, Log) {
+        let log: Log = Default::default();
+        let l = log.clone();
+        let sink = Sink::Capture { rate: 8000, channels: 2, out: Default::default(), realtime: true };
+        let ui = move |e: UiEvent| {
+            let line = match e {
+                UiEvent::PlayRecorded(id) => format!("played {id}"),
+                UiEvent::State(s) if s.state == State::Stopped => "stopped".into(),
+                _ => return,
+            };
+            l.lock().unwrap().push(line);
+        };
+        (Player::start_with(lib.clone(), sink, Box::new(ui)).unwrap(), log)
+    }
+    fn now(p: &Player) -> i64 {
+        p.s.queue.lock().unwrap().now.map_or(0, |n| n.track_id)
+    }
+    fn playing(p: &Player, id: i64) -> bool {
+        until(3000, || p.s.last_status.lock().unwrap().as_ref().is_some_and(|s| s.track_id == id && s.state == State::Playing) && now(p) == id)
+    }
+    fn stopped(p: &Player) -> bool {
+        until(3000, || p.s.last_status.lock().unwrap().as_ref().is_some_and(|s| s.state == State::Stopped))
+    }
+
+    /// H9: no file opens: playback stops, whatever repeat says; one that opens plays.
+    #[test]
+    fn missing_files_never_leave_a_silent_player() {
+        for repeat in [Repeat::Off, Repeat::All, Repeat::One] {
+            let d = dir(&format!("gone-{repeat:?}"));
+            let lib = library(&d, 3, 3000);
+            for id in 1..=3 {
+                std::fs::remove_file(d.join(format!("{id}.wav"))).unwrap();
+            }
+            let (p, _) = player(&lib);
+            p.set_repeat(repeat);
+            p.play_ids(vec![1, 2, 3], 0, "L".into());
+            std::thread::sleep(Duration::from_millis(100));
+            assert!(stopped(&p), "{repeat:?}");
+            // the file is back: playing it works again
+            wav(&d.join("2.wav"), 8000, 1, 3000, 500);
+            p.play_ids(vec![1, 2, 3], 0, "L".into());
+            if repeat != Repeat::One {
+                assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.s.engine().status());
+            }
+            p.play_ids(vec![1, 2, 3], 1, "L".into());
+            assert!(playing(&p, 2), "{repeat:?} {:?} failed {:?} {:?}", p.s.queue.lock().unwrap(), p.s.resolver.failed.lock().unwrap(), p.s.engine().status());
+            drop(p);
+            let _ = std::fs::remove_dir_all(&d);
+        }
+    }
+
+    /// M4: the footer's time covers the whole rest of the queue, not the 100 rows shown. T4: a row's place jumps to it.
+    #[test]
+    fn queue_view_counts_every_track_to_come() {
+        let d = dir("minutes");
+        let lib = library(&d, 250, 100);
+        let c = db::open(&d.join("library.db")).unwrap();
+        c.execute_batch("UPDATE tracks SET duration_ms = 60000; UPDATE tracks SET duration_ms = NULL WHERE id IN (240, 241)").unwrap();
+        let (p, _) = player(&lib);
+        p.s.queue.lock().unwrap().play_context("L".into(), (1..=250).collect(), 0);
+        p.s.queue.lock().unwrap().add(&[5, 5], false);
+        assert_eq!(p.queue_view().remaining_ms, 249 * 100 + 200, "from the index in memory");
+        lib.rebuild().unwrap();
+        let v = p.queue_view();
+        assert_eq!((v.remaining_ms, v.context_upcoming.len(), v.context_remaining), ((247 + 2) * 60_000, 100, 249));
+        assert_eq!(p.s.lib.total_ms(&[240, 5, 5, 999]), 120_000);
+        let unread = Library::open(&d.join("library.db")).unwrap(); // no index yet
+        assert_eq!(unread.total_ms(&[240, 5, 5, 999]), 120_000);
+
+        wav(&d.join("51.wav"), 8000, 1, 5000, 500); // long enough to be seen playing
+        assert!(p.jump(v.context_start + 49, v.context_upcoming[49].id));
+        assert!(playing(&p, 51));
+        assert!(!p.jump(3, 51), "another track is there");
+        assert_eq!(p.queue_view().context_upcoming[0].id, 52);
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// H10: while a track plays only the position is saved; the queue only when it changed.
+    #[test]
+    fn the_queue_is_saved_only_when_it_changed() {
+        let d = dir("save");
+        let lib = library(&d, 3, 60_000);
+        let (p, _) = player(&lib);
+        let c = db::open(&d.join("library.db")).unwrap();
+        let get = |k: &str| c.query_row("SELECT value FROM session WHERE key = ?1", [k], |r| r.get::<_, String>(0)).optional().unwrap();
+        p.play_ids(vec![1, 2, 3], 0, "L".into());
+        assert!(playing(&p, 1));
+        assert!(until(3000, || get("queue").is_some() && get("position_ms").is_some_and(|v| v != "0")));
+        std::thread::sleep(SAVE_EVERY * 2);
+        c.execute("DELETE FROM session WHERE key = 'queue'", []).unwrap();
+        let pos = get("position_ms");
+        assert!(until(3000, || get("position_ms") != pos), "the position goes on being saved");
+        std::thread::sleep(SAVE_EVERY * 3);
+        assert_eq!(get("queue"), None, "an unchanged queue is not written again");
+        p.set_repeat(Repeat::All);
+        assert!(until(3000, || get("queue").is_some_and(|q| q.contains("\"repeat\":\"all\""))));
+        // quitting saves both, paused at the place it was moved to
+        p.set_paused(true);
+        p.seek(42_000);
+        assert!(until(2000, || p.state().position_ms == 42_000));
+        p.add(&[2], false);
+        drop(p);
+        assert_eq!(get("position_ms").as_deref(), Some("42000"));
+        let (p, _) = player(&lib);
+        assert!(until(2000, || { let s = p.state(); s.position_ms == 42_000 && s.state == State::Paused }), "{:?}", p.state());
+        assert_eq!((now(&p), p.queue_view().up_next.len()), (1, 1));
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// M3: a counted play is not lost, and playback does not wait, while something else writes to the library.
+    #[test]
+    fn a_play_waits_for_a_busy_library() {
+        let d = dir("busy");
+        let lib = library(&d, 1, 1000);
+        let (p, log) = player(&lib);
+        let c = db::open(&d.join("library.db")).unwrap();
+        c.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let t = std::time::Instant::now();
+        on_engine_event(&p.s, Event::PlayCounted { track_id: 1 });
+        assert!(t.elapsed() < Duration::from_millis(500), "the audio control thread waited {:?}", t.elapsed());
+        std::thread::sleep(Duration::from_millis(1500)); // longer than one try
+        assert!(log.lock().unwrap().is_empty());
+        c.execute_batch("COMMIT").unwrap();
+        p.save_session();
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM play_events", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+        assert_eq!(*log.lock().unwrap(), ["played 1"]);
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// T6: the opened file plays before the rest of its folder is read; Previous works once the list is in.
+    #[test]
+    fn open_with_plays_first_and_reads_later() {
+        let d = dir("open");
+        let lib = library(&d, 1, 100);
+        let paths: Vec<PathBuf> = ["a", "b", "c", "d"].iter().map(|n| d.join(format!("{n}.wav"))).collect();
+        paths.iter().for_each(|p| wav(p, 8000, 1, 60_000, 500));
+        let (p, _) = player(&lib);
+        let title = |p: &Player| p.state().track.map(|t| t.title).unwrap_or_default();
+        let no = p.play_opened(&paths, 2, "Folder").unwrap();
+        assert!(until(3000, || title(&p) == "c" && p.is_playing()));
+        assert_eq!(p.s.resolver.temp.lock().unwrap().len(), 1, "only its own tags are read");
+        let seq = p.s.queue.lock().unwrap().now.unwrap().seq;
+        p.fill_opened(no, &paths, 2);
+        assert_eq!(p.queue_view().context_upcoming.iter().map(|r| r.title.clone()).collect::<Vec<_>>(), ["d"]);
+        assert_eq!(p.s.queue.lock().unwrap().now.unwrap().seq, seq, "the file plays on");
+        p.previous();
+        assert!(until(3000, || title(&p) == "b" && p.is_playing()));
+
+        // another file is opened while the first folder is read
+        let no = p.play_opened(&paths, 0, "Folder").unwrap();
+        p.play_ids(vec![1], 0, "Other".into());
+        let before = p.s.resolver.temp.lock().unwrap().len();
+        p.fill_opened(no, &paths, 0);
+        assert_eq!((p.queue_view().context_name.as_deref(), p.s.resolver.temp.lock().unwrap().len()), (Some("Other"), before));
+        drop(p);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Play after the queue ended, and after Next on the last track: the list starts again.
+    #[test]
+    fn play_after_the_end_starts_again() {
+        let d = dir("again");
+        let lib = library(&d, 2, 300);
+        let (p, _) = player(&lib);
+        assert!(!p.state().can_play);
+        p.toggle(); // nothing to play: nothing happens
+        p.play_ids(vec![1, 2], 1, "L".into());
+        assert!(until(5000, || now(&p) == 0));
+        assert!(stopped(&p) && p.state().can_play && p.state().track.is_none());
+        p.toggle();
+        assert!(until(3000, || now(&p) == 1));
+        p.play_ids(vec![1, 2], 1, "L".into());
+        p.next();
+        assert!(stopped(&p));
+        p.toggle();
+        assert!(until(3000, || now(&p) == 1));
+        drop(p);
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -189,8 +189,12 @@ pub(crate) fn file_stamp(md: &std::fs::Metadata) -> (i64, i64) {
 }
 
 pub fn add_source(c: &Connection, path: &str) -> rusqlite::Result<i64> {
-    c.execute("INSERT OR IGNORE INTO sources(path, status) VALUES (?1, 'scanning')", params![path])?;
-    c.query_row("SELECT id FROM sources WHERE path = ?1", params![path], |r| r.get(0))
+    let new = c.execute("INSERT OR IGNORE INTO sources(path, status) VALUES (?1, 'scanning')", params![path])? > 0;
+    let id = c.query_row("SELECT id FROM sources WHERE path = ?1", params![path], |r| r.get(0))?;
+    if new {
+        crate::channels::skip(c, id)?;
+    }
+    Ok(id)
 }
 
 pub(crate) fn parsed_duration(r: &ReadResult) -> Option<i64> {
@@ -501,11 +505,16 @@ pub(crate) fn write_track(
 ) -> rusqlite::Result<(i64, bool)> {
     let path_s = path.to_string_lossy().to_string();
     let folder = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
-    let (p, unsupported) = match res {
-        ReadResult::Ok(p) => (p, false),
+    // `unread`: nothing but the extension is known. A file with too many channels keeps its tags and its album.
+    let (p, unsupported, unread) = match res {
+        ReadResult::Ok(p) => {
+            let wide = p.too_many_channels();
+            st.unsupported += wide as usize;
+            (p, wide, false)
+        }
         ReadResult::Unsupported { codec, .. } => {
             st.unsupported += 1;
-            (tags::Parsed { codec, ..Default::default() }, true)
+            (tags::Parsed { codec, ..Default::default() }, true, true)
         }
     };
 
@@ -514,7 +523,7 @@ pub(crate) fn write_track(
         None => None,
     };
     let mut album_key = None;
-    let album_id = if unsupported {
+    let album_id = if unread {
         None
     } else {
         let ident = album_identity(p.mb_release_group.as_deref(), p.album.as_deref(), p.album_artist.as_deref(), p.compilation, p.year, &folder);

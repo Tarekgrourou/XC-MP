@@ -4,6 +4,7 @@ import type { IconName } from "../ui/icon-names";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs, subscribePrefs } from "../prefs/prefs";
+import { settle, type PendingSeek } from "./seek";
 import type { TrackRow } from "./types";
 
 export type PlayState = "stopped" | "playing" | "paused";
@@ -17,6 +18,8 @@ export interface OutputDevice {
 
 export interface PlayerState {
   state: PlayState;
+  /** the play instance: changes with every track start, also when the same track starts again */
+  seq: number;
   track: TrackRow | null;
   positionMs: number;
   durationMs: number;
@@ -27,6 +30,8 @@ export interface PlayerState {
   /** Signal path: rate the engine writes to the Windows mixer, and the ReplayGain applied to this track (dB). */
   outRate: number | null;
   gainDb: number | null;
+  /** Play has something to start, also when no track is loaded (the queue ended) */
+  canPlay: boolean;
 }
 
 export interface QueueView {
@@ -34,7 +39,11 @@ export interface QueueView {
   upNext: TrackRow[];
   contextName: string | null;
   contextUpcoming: TrackRow[];
+  /** place of the first of them in the play order (for `jump`) */
+  contextStart: number;
   contextRemaining: number;
+  /** length of everything still to come; tracks of unknown length are left out */
+  remainingMs: number;
   history: TrackRow[];
   shuffle: boolean;
   repeat: RepeatMode;
@@ -48,10 +57,11 @@ type ToastInput =
   | { kind: "info"; text: string; failed?: boolean; action?: { label: string; icon?: IconName; run: () => void }; ttl?: number };
 export type Toast = ToastInput & { id: number };
 
-const EMPTY: PlayerState = { state: "stopped", track: null, positionMs: 0, durationMs: 0, output: null, outputLost: false, shuffle: false, repeat: "off", outRate: null, gainDb: null };
+const EMPTY: PlayerState = { state: "stopped", seq: 0, track: null, positionMs: 0, durationMs: 0, output: null, outputLost: false, shuffle: false, repeat: "off", outRate: null, gainDb: null, canPlay: false };
 
 let state: PlayerState = EMPTY;
 let stateAt = 0; // performance.now() when `state` arrived
+let seeking: PendingSeek | null = null;
 let queue: QueueView | null = null;
 let toasts: Toast[] = [];
 let toastId = 0;
@@ -118,8 +128,11 @@ function start() {
   subscribePrefs(syncEngine);
   void import("@tauri-apps/api/event").then(({ listen }) => {
     void listen<PlayerState>("player-state", (e) => {
-      state = e.payload;
       stateAt = performance.now();
+      // after a seek, reports from before it are still on their way: the bar stays at the new place
+      const s = settle(seeking, { seq: e.payload.seq, positionMs: e.payload.positionMs, playing: e.payload.state === "playing" }, stateAt);
+      seeking = s.pending;
+      state = { ...e.payload, positionMs: s.positionMs };
       emit();
     });
     void listen("queue-changed", () => void refreshQueue());
@@ -165,11 +178,13 @@ export const player = {
   toggle: () => invoke("player_toggle"),
   resume: () => invoke("player_set_paused", { paused: false }),
   seek: (ms: number) => {
-    // optimistic: the bar jumps now, the engine confirms within a few ms
-    state = { ...state, positionMs: ms };
+    // optimistic: the bar jumps now and stays until the engine confirms (`settle`)
+    const to = Math.max(0, Math.round(ms));
+    state = { ...state, positionMs: to };
     stateAt = performance.now();
+    seeking = { seq: state.seq, ms: to, at: stateAt };
     emit();
-    return invoke("player_seek", { ms: Math.max(0, Math.round(ms)) });
+    return invoke("player_seek", { ms: to });
   },
   next: () => invoke("player_next"),
   previous: () => invoke("player_previous"),
@@ -179,6 +194,8 @@ export const player = {
   outputs: () => invoke<OutputDevice[]>("player_outputs"),
   setOutput: (id: string | null) => invoke("player_set_output", { id }),
   add: (ids: number[], next: boolean) => invoke("queue_add", { ids, next }),
+  /** Play the context track at `at` in the play order now; false when another track is there by now. */
+  jump: (at: number, trackId: number) => invoke<boolean>("queue_jump", { at, trackId }),
   removeUpNext: (index: number) => invoke("queue_remove", { index }),
   /** Up next: the entry at `from` goes before the one now at `to` (5D, Alt ↑ / Alt ↓). */
   moveUpNext: (from: number, to: number) => invoke("queue_move", { from, to }),
@@ -203,7 +220,4 @@ export function usePlayingAlbum(): number {
 
 /** Current player state outside React (keyboard shortcuts). */
 export const getPlayerState = (): PlayerState => state;
-/** Outside React (the taskbar picture): the queue, the position now, and player changes. */
-export const getQueue = (): QueueView | null => queue;
-export const getPosition = (): number => Math.min(state.durationMs || Infinity, state.positionMs + (state.state === "playing" ? performance.now() - stateAt : 0));
 export const subscribePlayer = (l: () => void) => subscribe(l);

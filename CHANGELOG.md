@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased
+## 1.3.0-rc.2 · 2026-12-25
+
+Cleanup phases 1 and 2 (`docs/BUILD-PROMPTS-CLEANUP.md`), on top of the merged 1.4-A, 1.4-B and 1.4-C work (export and restore of user data, relinking moved files, favorites that survive a retag, M3U playlists and `.lrc` lyrics). Back up `%APPDATA%\com.xcmp.desktop` before installing.
+
+### Cleanup phase 2 (playback and daily bugs)
+- **Taskbar and Alt+Tab (T1, T3)** show Windows' own preview of the window again. The drawn player card is gone; the Previous, Play / Pause, Next and Love buttons, the badge and the window title stay.
+- **Mini player (T7)** has no taskbar button of its own. Ctrl M or the play bar brings it back to the front.
+- **Seek bar (T5).** A seek while paused stays where you put it, also after a restart. Dragging moves only the thumb and the time and seeks once, on release. The mouse wheel over the bar seeks 5 s a notch, 1 s with Shift. The same in the play bar, mini player, full-screen player and tray menu.
+- **"Then from" rows (T4)** can be played: hover button or double-click. Up next stays, and the list goes on from there.
+- **Open with (T6)** plays the chosen file at once and reads the rest of its folder afterwards. Previous then goes to the file before it in the folder.
+- **Play after the queue ended** starts the same list again from its first track.
+- **Shuffle (H8)** is different in every session; after a restart it used to keep the original order.
+- **Files that can't be opened (H9)** are passed over; the player no longer shows "Playing" in silence, also with repeat on.
+- **Counted plays (M3)** are no longer lost while a scan is writing to the library. A track of unknown length no longer counts as played at once.
+- **Queue time (M4)** covers every track to come, not only the first 100.
+- **Files with more than two channels (M5)** are marked "can't play" instead of failing when played. Files already in the library are checked once, in the background, after the first start.
+- **Less disk writing (H10):** the queue is saved when it changed, not every 3 seconds.
 
 ### Cleanup phase 1 (protect data, stop wrong-track actions)
 - **Selections follow the track (H1).** Sorting, filtering or a rescan keeps the same tracks selected, and focused, in every list; a track that left the list is no longer selected. In a playlist, a new order or a change clears the selection; rows you moved yourself stay selected. An open menu acts on the tracks it was opened on.
@@ -12,6 +28,8 @@
 - **Open lists (H7)** keep their own tracks when the library changes under them.
 - **Scans (M1):** a folder that can't be read, or a drive lost during the scan, no longer marks its tracks missing.
 - **Relink (M2)** keeps the rating, matches whole folder names, and the repair at start-up never merges tracks of an offline drive.
+
+## Notes for the design system
 
 ### Design-token gaps (merge into `tokens.json` in design v1.1)
 - `src/styles/layout.tokens.json` holds the shell dimensions that the frozen v1.0 `tokens.json` lacks: title bar and playback bar height, transport column widths, sidebar / rail / right-panel widths with their min and max, and the workspace minimum. Each value cites its source in the README, `COMPONENT-REGISTRY.md` or `INTERACTION-PATTERNS.md`. They are a gap in `tokens.json`, not new design values, and should move there in v1.1.

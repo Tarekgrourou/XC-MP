@@ -9,7 +9,8 @@ import { IconButton, Slider } from "../ui/controls";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { formatTime } from "../mock/library";
-import { player, usePlayer, usePosition } from "../library/player";
+import { player, usePlayer } from "../library/player";
+import { useSeek } from "../library/use-seek";
 import { setPrefs, usePrefs } from "../prefs/prefs";
 import { installPlaybackShortcuts } from "../shell/shortcuts";
 import "./mini.css";
@@ -27,12 +28,13 @@ async function showMain() {
 
 export function MiniPlayer() {
   const live = usePlayer();
-  const pos = usePosition();
   const prefs = usePrefs();
   const track = live.track;
   const artId = artIdOf(track);
   const playing = live.state === "playing";
   const durMs = live.durationMs || (track?.durationSec ?? 0) * 1000;
+  const seek = useSeek(durMs);
+  const pos = seek.posMs;
 
   useEffect(() => installPlaybackShortcuts(), []);
   useEffect(() => {
@@ -74,7 +76,7 @@ export function MiniPlayer() {
           {/* transport never mirrors (README § RTL) */}
           <div className="mini-transport" dir="ltr">
             <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" className="mini-btn" disabled={!track} onClick={() => void player.previous()} />
-            <IconButton icon={playing ? "pause" : "play"} label={t(playing ? "pb.pause" : "pb.play")} shortcut="Space" size="lg" look="solid-round" className="mini-play" disabled={!track} onClick={() => void player.toggle()} />
+            <IconButton icon={playing ? "pause" : "play"} label={t(playing ? "pb.pause" : "pb.play")} shortcut="Space" size="lg" look="solid-round" className="mini-play" disabled={!track && !live.canPlay} onClick={() => void player.toggle()} />
             <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" className="mini-btn" disabled={!track} onClick={() => void player.next()} />
           </div>
         </div>
@@ -89,12 +91,10 @@ export function MiniPlayer() {
           <span className="t-meta mini-muted">{t("pb.nothing")}</span>
         )}
       </div>
-      <div className="mini-seek" dir="ltr">
+      <div className="mini-seek" dir="ltr" ref={seek.barRef}>
         <Slider
           label={t("pb.seek")}
-          value={durMs ? Math.min(1, pos / durMs) : 0}
-          onChange={(v) => track && void player.seek(v * durMs)}
-          step={durMs ? 5000 / durMs : 0.01}
+          {...seek.slider}
           valueText={(v) => t("pb.seekValue", { pos: formatTime((v * durMs) / 1000), dur: formatTime(durMs / 1000) })}
         />
         <div className="t-meta mini-foot">

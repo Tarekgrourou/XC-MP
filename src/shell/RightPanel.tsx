@@ -163,7 +163,7 @@ function LiveNowPlaying() {
 }
 
 /** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
-    selects; double-click plays. Rows from the context have no jump command yet, so their cover does not play. */
+    selects; double-click plays. A context row jumps to its place in the list. */
 function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
   const [hot, setHot] = useState(false);
   const playable = !!play && !track.missing && !track.unsupported && !track.offline;
@@ -310,7 +310,7 @@ function LiveQueueTab() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = usePlayHistory(historyOpen);
   const total = (q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0);
-  const mins = Math.round([...(q?.upNext ?? []), ...(q?.contextUpcoming ?? [])].reduce((s, t) => s + t.durationSec, 0) / 60);
+  const mins = Math.round((q?.remainingMs ?? 0) / 60000);
   return (
     <>
       <div className="rp-scroll" data-drop="queue">
@@ -335,7 +335,7 @@ function LiveQueueTab() {
             </div>
             <ol className="q-list">
               {q.contextUpcoming.map((t, i) => (
-                <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} />
+                <LiveRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} play={() => void player.jump(q.contextStart + i, t.id)} />
               ))}
             </ol>
             {q.contextRemaining > q.contextUpcoming.length ? (

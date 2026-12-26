@@ -11,7 +11,8 @@ import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { LyricsTab } from "../shell/LyricsTab";
 import { NOW_PLAYING, OUTPUT_DEVICE, formatLabel, formatTime } from "../mock/library";
-import { player, usePlayer, usePosition, useQueue, type RepeatMode } from "../library/player";
+import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
+import { useSeek } from "../library/use-seek";
 import { useBreakpoint } from "../shell/breakpoints";
 import { closeFsPanel, exitFullScreen, openMini, toggleFsPanel, useFullScreen } from "./modes";
 import "./fullscreen.css";
@@ -53,17 +54,16 @@ export function FullScreenPlayer() {
 function FullScreen() {
   const { panel } = useFullScreen();
   const live = usePlayer();
-  const livePos = usePosition();
   const real = player.available;
   const ref = useRef<HTMLDialogElement>(null);
   const [idle, setIdle] = useState(false);
   const timer = useRef(0);
-  const [dragPos, setDragPos] = useState<number | null>(null);
   const narrow = useBreakpoint().transport === "narrow"; // np-title under 1280 (tokens.json)
 
   const track = real ? live.track : { id: 0, title: NOW_PLAYING.title, artist: NOW_PLAYING.artist, album: NOW_PLAYING.album, durationSec: NOW_PLAYING.durationSec, format: formatLabel(NOW_PLAYING.format), favorite: true, missing: false, albumId: undefined, year: undefined };
   const durMs = real ? live.durationMs || (track?.durationSec ?? 0) * 1000 : NOW_PLAYING.durationSec * 1000;
-  const posMs = dragPos !== null ? dragPos * durMs : real ? livePos : durMs * 0.38;
+  const seek = useSeek(durMs);
+  const posMs = real ? seek.posMs : durMs * 0.38;
   const playing = real ? live.state === "playing" : false;
   const device = real ? (live.outputLost ? t("pb.noOutput") : (live.output?.name ?? t("pb.systemDefault"))) : OUTPUT_DEVICE;
 
@@ -153,18 +153,12 @@ function FullScreen() {
               </p>
             ) : null}
             {/* seek, times and transport never mirror (README § RTL) */}
-            <div className="fs-seek fs-chrome" dir="ltr">
+            <div className="fs-seek fs-chrome" dir="ltr" ref={seek.barRef}>
               <span className="t-tech fs-time">{formatTime(posMs / 1000)}</span>
               <Slider
                 className="fs-seek-slider"
                 label={t("pb.seek")}
-                value={durMs ? Math.min(1, posMs / durMs) : 0}
-                onChange={(v) => {
-                  if (!real) return;
-                  setDragPos(v);
-                  void player.seek(v * durMs).then(() => setDragPos(null));
-                }}
-                step={durMs ? 5000 / durMs : 0.01}
+                {...(real ? seek.slider : { value: 0.38, step: 0.01, onChange: () => {} })}
                 valueText={(v) => t("pb.seekValue", { pos: formatTime((v * durMs) / 1000), dur: formatTime(durMs / 1000) })}
               />
               <span className="t-tech fs-time">{formatTime(durMs / 1000)}</span>

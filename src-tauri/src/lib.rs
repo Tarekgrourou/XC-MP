@@ -10,6 +10,7 @@ pub mod m3u;
 pub mod audio;
 pub mod browse;
 pub mod carry;
+pub mod channels;
 pub mod classify;
 pub mod db;
 pub mod desktop;
@@ -48,7 +49,7 @@ enum ScanJob {
     /// Boot / manual rescan of every source (incremental unless `cold`).
     All { cold: bool },
     Source { id: i64, cold: bool },
-    /// 1.1: the one-time tag re-read after the v6 migration (no-op when not pending).
+    /// 1.1: the one-time tag re-read after the v6 migration, then the one-time channel check (no-ops when done).
     Retag,
 }
 
@@ -1111,6 +1112,11 @@ fn queue_view(st: State<AppState>) -> player::QueueView {
 fn queue_add(st: State<AppState>, ids: Vec<i64>, next: bool) {
     st.player.add(&ids, next);
 }
+/// Play the context track at place `at` of the play order ("Then from" row); false when another track is there now.
+#[tauri::command(rename_all = "camelCase")]
+fn queue_jump(st: State<AppState>, at: usize, track_id: i64) -> bool {
+    st.player.jump(at, track_id)
+}
 #[tauri::command]
 fn queue_remove(st: State<AppState>, index: usize) {
     st.player.remove_up_next(index);
@@ -1142,6 +1148,17 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                     if lib.rebuild().is_ok() {
                         let _ = app.emit("library-changed", lib.total());
                     }
+                }
+                let t = Instant::now();
+                match channels::run(&mut c, &paused) {
+                    Ok((0, _)) => {}
+                    Ok((looked, marked)) => {
+                        log::info!("channel check in {:?}: {looked} files, {marked} can't play", t.elapsed());
+                        if marked > 0 && lib.rebuild().is_ok() {
+                            let _ = app.emit("library-changed", lib.total());
+                        }
+                    }
+                    Err(e) => log::error!("channel check failed, resumes next start: {e}"),
                 }
                 continue;
             }
@@ -1422,7 +1439,9 @@ pub fn run() {
         .on_window_event(|w, e| {
             // keep the queue and position on exit (restored paused)
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
-                if let Some(st) = w.try_state::<AppState>() {
+                let to_tray = w.label() != "main" || desktop::config().close_to_tray();
+                // the app goes on (tray, or only the mini player closes): the player's own timer saves
+                if let Some(st) = w.try_state::<AppState>().filter(|_| !to_tray) {
                     st.player.save_session();
                 }
                 // Close button = Minimize to tray (CR-14): the main window hides; Quit in the tray menu exits
@@ -1433,10 +1452,10 @@ pub fn run() {
             }
         })
         .invoke_handler(known_library(tauri::generate_handler![
-            prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_thumb, taskbar::taskbar_theme,
+            prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_theme,
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain, player_simulate_loss,
-            queue_view, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
+            queue_view, queue_jump, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
             albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artists_rows, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_query, favorites_summary, favorites_loved, favorites_play_ids, habits, habits_forgotten_ids, favorite_albums_query, favorite_artists,
