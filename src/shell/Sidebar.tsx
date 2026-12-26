@@ -23,6 +23,7 @@ import { PlaylistsList } from "./PlaylistsList";
 import { usePlaylists } from "../library/playlist-menu";
 import { useSmartList } from "../library/smart";
 import { navigate, PAGE_TITLES, useNav, type PageId } from "./nav";
+import { navSection } from "./nav-section";
 
 // CR-02: Home · Browse · Albums · Favorites. "Manage · Duplicates" stays out (1.1 scope); All Music and Artists
 // live in Browse (Songs, Artists tabs).
@@ -37,14 +38,9 @@ const BROWSE: { page: PageId; icon: IconName }[] = [
 const filled = (icon: IconName): IconName => (`${icon}-f` in FILLED ? (`${icon}-f` as IconName) : icon);
 const FILLED: Record<string, true> = { "home-f": true, "browse-f": true, "albums-f": true, "heart-f": true };
 
-/** Home's own list pages (1.3 CR-29) keep Home lit, as drawn in E17. */
-const UNDER_HOME: readonly PageId[] = ["most-played", "recently-added"];
-/** The Removed page (1.3 CR-30) keeps Browse lit, as drawn in E17 `rb`. */
-const UNDER_BROWSE: readonly PageId[] = ["removed"];
-
 function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
   const { current } = useNav();
-  const active = current.page === page || (page === "home" && UNDER_HOME.includes(current.page)) || (page === "browse" && UNDER_BROWSE.includes(current.page));
+  const active = navSection(current.page) === page;
   return (
     <button
       type="button"
@@ -438,7 +434,7 @@ export function Sidebar() {
 
 /** < 1100: 56 px icon rail; the full sidebar opens as an overlay. */
 export function Rail({ onOpenSidebar }: { onOpenSidebar: () => void }) {
-  const { current } = useNav();
+  const lit = navSection(useNav().current.page);
   return (
     <nav className="rail" aria-label={t("nav.browse")}>
       <IconButton icon="pin" label={t("nav.showSidebar")} size="md" onClick={onOpenSidebar} />
@@ -448,8 +444,8 @@ export function Rail({ onOpenSidebar }: { onOpenSidebar: () => void }) {
           icon={b.icon}
           label={PAGE_TITLES[b.page]}
           size="md"
-          className={current.page === b.page ? "rail-active" : undefined}
-          aria-current={current.page === b.page ? "page" : undefined}
+          className={lit === b.page ? "rail-active" : undefined}
+          aria-current={lit === b.page ? "page" : undefined}
           onClick={() => navigate(b.page)}
         />
       ))}
