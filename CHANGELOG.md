@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 · 2026-12-26
+
+A small release on top of 1.3.0: Songs moves to the shared list code, the Quality dropdown gets its counts, and Loved & rated gets a Quality filter. The database is unchanged (v11).
 
 ### Songs on the shared list (M16)
 - **Songs in Browse, Genre and Decade pages now use the same list code as every other track list.** Look, keys and saved columns are unchanged; a list fix is now made once.
