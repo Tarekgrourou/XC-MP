@@ -49,7 +49,7 @@ function counts() {
   return r;
 }
 
-let port = 9340;
+let port = Number(process.env.XCMP_PORT ?? 9340); // this one and the next
 async function session(tag, backup, body) {
   const env = { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2d-${tag}-${Date.now()}`) };
   if (backup) env.XCMP_BACKUP = "1";
