@@ -10,36 +10,30 @@
 // toggles, Shift extends), double-click and Enter play, arrows / Home / End / Page move, Shift extends, Ctrl A
 // selects all, Esc clears, Menu or Shift F10 opens the row menu, F toggles ♥, 1–5 / 0 rate. Pages bring their data
 // (keys + getRow + onRange for block loading), the play action, the menu, ratings and drag.
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode, type RefObject } from "react";
+// Songs (100k rows) uses the same list with three things more: `big` (no key list, "all except these"), `columns` (its
+// own cells and head) and `groups` (album heads by the thousand). With `big`, Space selects the focused row, Ctrl Shift
+// click adds a range and F is for the whole selection.
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { actions } from "../../library/actions";
-import { isFav, setFavorites, useFavVersion } from "../../library/collections";
+import { isFav, setFavorites, toggleFavorites, useFavVersion } from "../../library/collections";
 import { player, usePlaying } from "../../library/player";
 import { rateTargets, ratingKey, ratingOf, useRatingVersion } from "../../library/rating";
 import { targetStates, type TrackState } from "../../library/track-state";
 import type { TrackRow } from "../../library/types";
 import { num, t } from "../../i18n";
-import { formatDate, formatTime } from "../../i18n/format";
-import { relative } from "../../i18n/relative";
 import { usePrefs } from "../../prefs/prefs";
 import { AlbumArtLive, CoverPlaceholder } from "../../pages/albums/AlbumArt";
 import { BoxArt, EqBars } from "../box";
 import { IconButton } from "../controls";
-import { FavoriteButton } from "../Favorite";
 import { Icon } from "../Icon";
 import type { MenuAnchor } from "../Menu";
-import { createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../quiet-virtual";
-import { RatingStars } from "../Rating";
-import { place, range, reconcile, start, stepFrom, targets as targetRows, type ListState } from "./selection";
+import { barPad, createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, type RangeStore } from "../quiet-virtual";
+import { columnsOf, pickCols, srHead, headCell, templateOf, type CellContext, type ColumnSet, type LeadCell, type RowCallbacks, type RowShape, type TLCol, type TLPattern } from "./columns";
+import { has, place, range, reconcile, selectAll, selectMore, selectNone, selectOnly, start, stepFrom, targetKeys, targets as targetRows, toggle, type BigRows, type ListState } from "./selection";
 import "../../pages/all-music.css";
 import "./tracklist.css";
 
-/** P1 table · P2 tracklist · P3 artwork · P5 ranked (1.3 CR-29 Most played: rank · cover · title / sub · bar · plays) */
-export type TLPattern = "table" | "tracklist" | "artwork" | "ranked";
-/** Optional columns, always drawn in this order. # · title · ⋯ are always there; art comes with the artwork pattern. */
-export type TLCol = "artist" | "album" | "added" | "last" | "rating" | "year" | "format" | "bar" | "fav" | "plays" | "time";
-const ORDER: TLCol[] = ["artist", "album", "added", "rating", "last", "year", "format", "bar", "fav", "plays", "time"];
-/** never dropped when narrow: the fixed trailing slots */
-const KEEP: TLCol[] = ["fav", "time"];
+export type { TLCol, TLPattern };
 
 export interface TrackListApi {
   focus: () => number;
@@ -50,24 +44,49 @@ export interface TrackListApi {
   scrollTo: (i: number) => void;
 }
 
+/** A list too long to hold its keys. Its page owns the state, says where rows went when the view changes (selection.ts
+ *  `follow`) and works out what the selection is (`selectedKeys`): onMenu and onDragStart get no ids. */
+export interface BigList extends BigRows {
+  state: readonly [ListState, Dispatch<SetStateAction<ListState>>];
+  /** rows arrived: only the rows render again, not the page */
+  subscribe: (f: () => void) => () => void;
+  getVersion: () => number;
+}
+
+/** Heads above rows, drawn only where they are in view. */
+export interface Groups {
+  /** the rows with a head, ascending */
+  starts: readonly number[];
+  /** px */
+  height: number;
+  /** head `n` at `top` px in the list (absolutely positioned) */
+  draw: (n: number, top: number) => ReactNode;
+  /** heads coming into view */
+  want?: (ns: number[]) => void;
+}
+
 interface TrackListProps {
   /** DOM id prefix (row ids `${id}-row-${i}`) */
   id: string;
   label: string;
   pattern: TLPattern;
   /** the page's columns; W1 columns (P2 Rating, Last played; P3 Album, Added / Last played) follow the width */
-  cols: TLCol[];
+  cols?: TLCol[];
+  /** its own columns and head instead of `cols` */
+  columns?: ColumnSet;
   /** One key per row, for rows not loaded yet too: the track id, or with `content` the item's position in the playlist.
    *  The selection, the focused row and the Shift anchor follow the key when the rows change (selection.ts). */
-  keys: readonly number[];
+  keys?: readonly number[];
+  /** instead of `keys` */
+  big?: BigList;
   /** a playlist (a track can be in it twice): the track ids by position; a change clears the selection */
   content?: readonly number[];
   getRow: (i: number) => TrackRow | undefined;
-  /** changes when rows load or change: the row layer renders again */
-  version: unknown;
+  /** changes when rows load or change: the row layer renders again (`big` has its own) */
+  version?: unknown;
   scrollRef: RefObject<HTMLElement | null>;
   /** visible range (block loading, scroll memory) */
-  onRange?: (first: number, last: number) => void;
+  onRange?: (first: number, last: number, direction: "forward" | "backward" | null) => void;
   onPlay: (i: number) => void;
   /** the row menu for the tracks `ids` in rows `targets` (the selection when `i` is in it, else `i`) */
   onMenu: (at: MenuAnchor, ids: number[], i: number, opener: HTMLElement | null, targets: number[]) => void;
@@ -75,6 +94,10 @@ interface TrackListProps {
   numberOf?: (row: TrackRow, i: number) => ReactNode;
   /** group heads (album discs): the head is drawn above row `at` */
   heads?: { at: number; node: ReactNode }[];
+  /** instead of `heads` */
+  groups?: Groups;
+  /** between the head and the rows (nothing matches) */
+  empty?: ReactNode;
   /** 1.3 album group rows (Artist › All songs, CR-25): heads are 56 (--control-lg + --space-400), not a disc heading */
   groupHeads?: boolean;
   addedLabel?: string;
@@ -110,74 +133,24 @@ interface TrackListProps {
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const CHUNK = 8;
+const OVERSCAN = 12;
 
-const WIDTH: Record<TLCol | "num" | "grip" | "art" | "title" | "more", string> = {
-  num: "var(--control-md)",
-  grip: "var(--control-lg)",
-  art: "var(--art-xs)",
-  ["title"]: "minmax(var(--col-title-min), 3fr)",
-  artist: "minmax(var(--col-artist-min), 2fr)",
-  album: "minmax(var(--col-album-min), 2fr)",
-  bar: "minmax(var(--col-album-min), 2fr)",
-  added: "var(--col-added-w)",
-  last: "var(--col-last-w)",
-  rating: "calc(var(--control-xs) * 5)",
-  year: "var(--col-year-w)",
-  format: "var(--col-format-w)",
-  fav: "var(--control-xs)",
-  plays: "var(--col-plays-w)",
-  time: "var(--col-time-w)",
-  more: "var(--control-xs)",
-};
-const FIXED: Record<string, string[]> = {
-  num: ["--control-md"],
-  grip: ["--control-lg"],
-  art: ["--art-xs"],
-  ["title"]: ["--col-title-min"],
-  artist: ["--col-artist-min"],
-  album: ["--col-album-min"],
-  bar: ["--col-album-min"],
-  added: ["--col-added-w"],
-  last: ["--col-last-w"],
-  rating: ["--control-xs", "--control-xs", "--control-xs", "--control-xs", "--control-xs"],
-  year: ["--col-year-w"],
-  format: ["--col-format-w"],
-  fav: ["--control-xs"],
-  plays: ["--col-plays-w"],
-  time: ["--col-time-w"],
-  more: ["--control-xs"],
-};
-/** without a header, date cells say "added 4 Dec 2026" / "played 13 days ago": they get --space-600 more */
-const SELF: TLCol[] = ["added", "last"];
-const SELF_W = (c: TLCol) => `calc(${WIDTH[c]} + var(--space-600))`;
-/** CR-22 W1 container widths (px of the list, not the window) */
-const W1_MID = 760;
-const W1_WIDE = 1100;
+const NO_KEYS: readonly number[] = [];
+const NO_COLS: TLCol[] = [];
+const NEVER = () => () => {};
+const ZERO = () => 0;
 
-/** The columns shown at `width` (pure: W1 thresholds, then drop from the right until the title fits). */
-function pickCols(pattern: TLPattern, cols: TLCol[], width: number, lead: string[], px: (name: string) => number, keep: readonly TLCol[] = []): TLCol[] {
-  const dateCol: TLCol = cols.includes("added") ? "added" : "last";
-  const gated: [number, TLCol][] =
-    pattern === "tracklist" ? [[W1_MID, "rating"], [W1_MID, "last"]] : pattern === "artwork" ? [[W1_MID, "album"], [W1_WIDE, dateCol]] : [];
-  const gatedIds = gated.map((g) => g[1]);
-  const on = new Set<TLCol>(cols.filter((c) => !gatedIds.includes(c)));
-  // gated columns show only where the host lists them (Album › Columns can turn them off; Favorites › Top rated has
-  // no date column, CR-28)
-  for (const [at, c] of gated) if ((width >= at || keep.includes(c)) && cols.includes(c)) on.add(c);
-  let shown = ORDER.filter((c) => on.has(c));
-  const fixed = (k: string) => FIXED[k].reduce((a, v) => a + px(v), 0) + (pattern !== "table" && SELF.includes(k as TLCol) ? px("--space-600") : 0);
-  const need = (cs: string[]) => {
-    const keys = [...lead, "title", ...cs, "more"];
-    return keys.reduce((a, k) => a + fixed(k), 0) + px("--space-300") * keys.length + px("--space-250") + px("--space-100") + px("--space-200") * 2;
-  };
-  while (width > 0 && need(shown) > width) {
-    const drop = [...shown].reverse().find((c) => !KEEP.includes(c) && !keep.includes(c));
-    if (!drop) break;
-    shown = shown.filter((c) => c !== drop);
+/** How many of the ascending `starts` are at or before `i`. */
+function countUpTo(starts: readonly number[], i: number): number {
+  let lo = 0;
+  let hi = starts.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (starts[m] <= i) lo = m + 1;
+    else hi = m;
   }
-  return shown;
+  return lo;
 }
-const NO_HEADS: { at: number; node: ReactNode }[] = [];
 
 export function TrackList(p: TrackListProps) {
   const prefs = usePrefs();
@@ -191,10 +164,13 @@ export function TrackList(p: TrackListProps) {
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const count = p.keys.length;
-  const [state, setState] = useState(() => start(p.keys, p.content, p.initialFocus));
+  const big = p.big;
+  const allKeys = p.keys ?? NO_KEYS;
+  const count = big ? big.count : allKeys.length;
+  const own = useState(() => start(allKeys, p.content, p.initialFocus));
+  const [state, setState] = big?.state ?? own;
   // the rows changed: the selection goes with its tracks before anything is drawn
-  const st = reconcile(state, p.keys, p.content);
+  const st = big ? state : reconcile(state, allKeys, p.content);
   if (st !== state) setState(st);
   const { focus, sel } = st;
   const put = (x: Partial<ListState>) => setState((s) => ({ ...s, ...x }));
@@ -203,55 +179,72 @@ export function TrackList(p: TrackListProps) {
   useEffect(() => focusChange.current?.(focus), [focus]);
 
   // columns follow the list's own width (W1); only a change of the shown set renders again
-  const lead = useMemo(() => [...(p.grip ? ["grip"] : art && !header && !ranked ? [] : ["num"]), ...(art ? ["art"] : [])], [p.grip, art, header, ranked]);
-  const colsKey = p.cols.join();
+  const lead = useMemo<LeadCell[]>(() => [...(p.grip ? ["grip" as const] : art && !header && !ranked ? [] : ["num" as const]), ...(art ? ["art" as const] : [])], [p.grip, art, header, ranked]);
+  const wanted = p.cols ?? NO_COLS;
+  const colsKey = wanted.join();
   const keepKey = p.keep?.join() ?? "";
-  const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, p.cols, 0, lead, cssPx, p.keep).join());
+  const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, wanted, 0, lead, cssPx, p.keep).join());
+  const onWidth = useRef(p.columns?.onWidth);
+  onWidth.current = p.columns?.onWidth;
   useLayoutEffect(() => {
     const el = tableRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setShownKey(pickCols(p.pattern, p.cols, e.contentRect.width, lead, cssPx, p.keep).join()));
+    const ro = new ResizeObserver(([e]) => {
+      if (onWidth.current) onWidth.current(e.contentRect.width);
+      else setShownKey(pickCols(p.pattern, wanted, e.contentRect.width, lead, cssPx, p.keep).join());
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [p.pattern, colsKey, keepKey, lead, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols = useMemo(() => (shownKey ? (shownKey.split(",") as TLCol[]) : []), [shownKey]);
   /** artwork rows say "artist · album" under the title once the Album column is gone */
   const narrow = art && !cols.includes("album");
-  const template = [...lead.map((k) => WIDTH[k as keyof typeof WIDTH]), WIDTH.title, ...cols.map((c) => ((art || !header) && SELF.includes(c) ? SELF_W(c) : WIDTH[c])), WIDTH.more].join(" ");
+  const template = p.columns?.template ?? templateOf(lead, cols, art || !header);
 
   // group heads: rows move down by one head height per head above them
-  const heads = p.heads ?? NO_HEADS;
-  const headAt = useMemo(() => new Map(heads.map((h) => [h.at, h.node])), [heads]);
-  const before = useMemo(() => {
-    const starts = heads.map((h) => h.at).sort((a, b) => a - b);
-    return (i: number) => {
-      let n = 0;
-      for (const s of starts) if (s <= i) n++;
-      return n;
+  const groups = useMemo<Groups | null>(() => {
+    if (p.groups) return p.groups;
+    if (!p.heads?.length) return null;
+    const heads = [...p.heads].sort((a, b) => a.at - b.at);
+    return {
+      starts: heads.map((h) => h.at),
+      height: headH,
+      draw: (n, y) => (
+        <div key={`h${heads[n].at}`} role="row" className="tk-head-row" style={{ translate: `0 ${y}px` }}>
+          <div role="rowheader" className="tk-head-cell">
+            {heads[n].node}
+          </div>
+        </div>
+      ),
     };
-  }, [heads]);
-  const top = useMemo(() => (i: number) => i * rowH + before(i) * headH, [rowH, before, headH]);
+  }, [p.groups, p.heads, headH]);
+  const startsAt = useMemo(() => {
+    const f = new Uint8Array(count);
+    groups?.starts.forEach((i) => (f[i] = 1));
+    return f;
+  }, [groups, count]);
+  const groupH = groups?.height ?? 0;
 
   const scrollMargin = useScrollMargin(listRef, p.scrollRef, [count > 0, narrow]);
   const ranges = useMemo(() => createRangeStore(CHUNK), []);
   const onRange = useRef(p.onRange);
   onRange.current = p.onRange;
   const virtualizer = useQuietVirtualizer(
-    { count, getScrollElement: () => p.scrollRef.current, estimateSize: (i) => rowH + (headAt.has(i) ? headH : 0), overscan: 12, scrollMargin },
+    { count, getScrollElement: () => p.scrollRef.current, estimateSize: (i) => rowH + (startsAt[i] ? groupH : 0), overscan: OVERSCAN, scrollMargin },
     (v) => {
       const vi = v.getVirtualItems();
       const first = vi[0]?.index ?? 0;
       const last = vi[vi.length - 1]?.index ?? -1;
       ranges.set(first, last, v.options.count);
-      onRange.current?.(first, last);
+      onRange.current?.(first, last, v.scrollDirection);
     },
   );
-  useEffect(() => virtualizer.measure(), [rowH, headH, headAt, virtualizer]);
+  useEffect(() => virtualizer.measure(), [rowH, groupH, startsAt, virtualizer]);
   useEffect(() => {
-    onRange.current?.(ranges.get().first, ranges.get().last);
+    onRange.current?.(ranges.get().first, ranges.get().last, null);
   }, [p.version, count, ranges]);
 
-  const scrollTo = (i: number) => scrollToIndexUnder(virtualizer, i, "auto", gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0);
+  const scrollTo = (i: number) => scrollToIndexUnder(virtualizer, i, "auto", (gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0) + barPad(listRef.current));
   if (p.apiRef) p.apiRef.current = {
     focus: () => focus,
     clear: () => put({ sel: new Set(), focus: -1, anchor: -1, lost: -1 }),
@@ -261,16 +254,51 @@ export function TrackList(p: TrackListProps) {
 
   // ---------- selection, keys, menu ----------
   const targets = (i: number) => targetRows(st, i);
-  const idsOf = (is: number[]) => is.map((i) => (p.content ? p.content[p.keys[i]] : p.keys[i]));
+  const idsOf = (is: number[]) => is.map((i) => (p.content ? p.content[allKeys[i]] : allKeys[i]));
+  // big lists ask for keys they don't have; an answer that comes after the next click or key is dropped
+  const asked = useRef(0);
+  const pickLater = (from: number, to: number, more: boolean) => {
+    const n = ++asked.current;
+    void big!.keys(Math.min(from, to), Math.max(from, to) + 1).then((ks) => n === asked.current && setState((s) => (more ? selectMore(s, ks) : selectOnly(s, ks))));
+  };
+  const pickBig = (f: (s: ListState) => ListState) => {
+    asked.current++;
+    setState(f);
+  };
+  /** row `j` alone, focused and the anchor */
+  const pickRow = (j: number) => {
+    const key = big!.keyAt(j);
+    if (key === undefined) {
+      put({ focus: j, anchor: j });
+      pickLater(j, j, false);
+    } else pickBig((s) => ({ ...selectOnly(s, [key]), focus: j, anchor: j }));
+  };
   const move = (i: number, extend: boolean) => {
     if (!count) return;
     const j = Math.max(0, Math.min(count - 1, i));
-    if (extend) put({ focus: j, sel: range(st, st.anchor >= 0 ? st.anchor : j, j) });
-    else put({ focus: j, anchor: j, sel: new Set([p.keys[j]]) });
+    if (big) {
+      if (extend && st.anchor >= 0) {
+        put({ focus: j });
+        pickLater(st.anchor, j, false);
+      } else pickRow(j);
+    } else if (extend) put({ focus: j, sel: range(st, st.anchor >= 0 ? st.anchor : j, j) });
+    else put({ focus: j, anchor: j, sel: new Set([allKeys[j]]) });
     scrollTo(j);
   };
   const click = (e: MouseEvent, i: number) => {
-    const key = p.keys[i];
+    if (big) {
+      gridRef.current?.focus({ preventScroll: true });
+      const key = big.keyAt(i);
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (key === undefined) return;
+      if (e.shiftKey && st.anchor >= 0) {
+        put({ focus: i });
+        pickLater(st.anchor, i, ctrl);
+      } else if (ctrl) pickBig((s) => ({ ...toggle(s, key), focus: i, anchor: i }));
+      else pickRow(i);
+      return;
+    }
+    const key = allKeys[i];
     if (e.shiftKey && st.anchor >= 0) put({ focus: i, sel: range(st, st.anchor, i) });
     else if (e.ctrlKey || e.metaKey) {
       const s = new Set(sel);
@@ -280,9 +308,14 @@ export function TrackList(p: TrackListProps) {
     } else put({ focus: i, anchor: i, sel: new Set([key]) });
   };
   const menu = (at: MenuAnchor, i: number, opener: HTMLElement | null) => {
-    if (!p.getRow(i)) return;
+    const row = p.getRow(i);
+    if (!row) return;
+    if (big) {
+      p.onMenu(at, [], i, opener ?? gridRef.current, []);
+      return pickBig((s) => ({ ...(has(s, row.id) ? s : selectOnly(s, [row.id])), focus: i, anchor: i }));
+    }
     const ts = targets(i);
-    put(sel.has(p.keys[i]) ? { focus: i } : { focus: i, anchor: i, sel: new Set([p.keys[i]]) });
+    put(sel.has(allKeys[i]) ? { focus: i } : { focus: i, anchor: i, sel: new Set([allKeys[i]]) });
     p.onMenu(at, idsOf(ts), i, opener ?? gridRef.current, ts);
   };
   const rateRows = (rows: TrackState[], n: number) => {
@@ -291,10 +324,36 @@ export function TrackList(p: TrackListProps) {
     if (p.rate) p.rate(ok, n);
     else rateTargets(n, ok);
   };
-  const pageRows = () => Math.max(1, Math.floor((p.scrollRef.current?.clientHeight ?? 400) / rowH) - 2);
+  /** Songs: the states of what a key is for; the focused row can be far from the screen and not loaded */
+  const bigTargets = async (): Promise<TrackState[]> => {
+    const ids = await targetKeys(st, big!, focus);
+    return targetStates(ids, ids.length === 1 ? [p.getRow(focus)] : []);
+  };
+  /** Songs' own keys; true = handled, false = nothing to do (the browser's own action stays), null = as on every list */
+  const bigKey = (e: KeyboardEvent): boolean | null => {
+    const k = e.key;
+    const n = ratingKey(e);
+    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "a") pickBig(selectAll);
+    else if (k === "Escape") pickBig(selectNone);
+    else if (k === " ") {
+      const key = big!.keyAt(focus);
+      if (key === undefined) return false;
+      pickBig((s) => toggle(s, key));
+    } else if (n !== null || ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      if (focus < 0 || !actions.available) return false;
+      void bigTargets().then((rows) => {
+        if (n === null) return rows.length ? toggleFavorites("track", rows) : undefined;
+        rateTargets(n, rows.length === 1 ? rows.filter((r) => !r.missing && !r.offline) : rows);
+      });
+    } else return null;
+    return true;
+  };
+  const pageRows = () => big ? Math.max(1, ranges.get().last - ranges.get().first - 2 * OVERSCAN) : Math.max(1, Math.floor((p.scrollRef.current?.clientHeight ?? 400) / rowH) - 2);
   const onKey = (e: KeyboardEvent) => {
     const k = e.key;
     if (p.onKeyExtra?.(e, focus, focus >= 0 ? targets(focus) : [])) return e.preventDefault();
+    const songs = big ? bigKey(e) : null;
+    if (songs !== null) return songs ? e.preventDefault() : undefined;
     const n = ratingKey(e);
     if (k === "ArrowDown") move(stepFrom(st, 1), e.shiftKey);
     else if (k === "ArrowUp") move(stepFrom(st, -1), e.shiftKey);
@@ -302,7 +361,7 @@ export function TrackList(p: TrackListProps) {
     else if (k === "PageUp") move(stepFrom(st, -pageRows()), e.shiftKey);
     else if (k === "Home") move(0, e.shiftKey);
     else if (k === "End") move(count - 1, e.shiftKey);
-    else if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "a") put({ sel: new Set(p.keys) });
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "a") put({ sel: new Set(allKeys) });
     else if (k === "Escape" && sel.size) put({ sel: new Set() });
     else if (k === "Enter" && focus >= 0) p.onPlay(focus);
     else if (n !== null && focus >= 0) {
@@ -315,6 +374,7 @@ export function TrackList(p: TrackListProps) {
       });
     } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && focus >= 0) {
       const el = document.getElementById(`${p.id}-row-${focus}`);
+      if (big && !el) return;
       menu({ rect: (el ?? gridRef.current!).getBoundingClientRect(), align: "end" }, focus, gridRef.current);
     } else return;
     e.preventDefault();
@@ -345,36 +405,19 @@ export function TrackList(p: TrackListProps) {
     [],
   );
 
-  const sr = (label: string) => (
-    <div role="columnheader" className="tm-hcell t-label tm-sr">
-      <span className="tm-sr-only">{label}</span>
-    </div>
-  );
-  const hc = (label: string, end?: boolean) => <div role="columnheader" className={`tm-hcell t-label${end ? " tm-end" : ""}`}>{label}</div>;
-  const LABEL: Record<TLCol, () => ReactNode> = {
-    artist: () => hc(t("col.artist")),
-    album: () => hc(t("col.album")),
-    bar: () => sr(t("col.plays")),
-    added: () => hc(p.addedLabel ?? t("pl.col.added")),
-    last: () => hc(t("col.lastPlayed")),
-    rating: () => hc(t("col.rating")),
-    year: () => hc(t("col.year"), true),
-    format: () => hc(t("detail.format")),
-    fav: () => sr(t("col.favorite")),
-    plays: () => hc(t("detail.col.plays"), true),
-    time: () => hc(t("col.duration"), true),
-  };
   // cell renderers from the page change every render: called through a ref so rows stay memoised
   const fns = useRef({ numberOf: p.numberOf, addedOf: p.addedOf, titleExtra: p.titleExtra, barOf: p.barOf, playsOf: p.playsOf });
   fns.current = { numberOf: p.numberOf, addedOf: p.addedOf, titleExtra: p.titleExtra, barOf: p.barOf, playsOf: p.playsOf };
-  const has = `${!!p.numberOf}${!!p.addedOf}${!!p.titleExtra}${!!p.barOf}${!!p.playsOf}`;
+  const given = `${!!p.numberOf}${!!p.addedOf}${!!p.titleExtra}${!!p.barOf}${!!p.playsOf}`;
   const editable = !!p.rate || cols.includes("rating");
+  const drawn = useMemo(() => columnsOf(cols), [cols]);
+  const { cols: ownCols, title, rowLabel } = p.columns ?? {};
   const shape = useMemo<RowShape>(
     () => ({
       id: p.id,
       pattern: p.pattern,
       rowBase: header ? 2 : 1,
-      cols,
+      cols: ownCols ?? drawn,
       narrow,
       grip: !!p.grip,
       drop: !!p.dropList,
@@ -385,8 +428,10 @@ export function TrackList(p: TrackListProps) {
       playsOf: p.playsOf ? (r, i) => fns.current.playsOf?.(r, i) : undefined,
       editable,
       playsWord: !!p.playsWord && !header,
+      title,
+      rowLabel,
     }),
-    [p.id, p.pattern, header, cols, narrow, p.grip, p.dropList, has, editable, p.playsWord], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.id, p.pattern, header, drawn, ownCols, title, rowLabel, narrow, p.grip, p.dropList, given, editable, p.playsWord], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return (
     <div ref={tableRef} className="tm-table tk" data-pattern={p.pattern} data-groups={p.groupHeads || undefined} data-short={p.short || undefined} style={{ "--tm-cols": template } as CSSProperties}>
@@ -400,102 +445,112 @@ export function TrackList(p: TrackListProps) {
         aria-activedescendant={focus >= 0 ? `${p.id}-row-${focus}` : undefined}
         tabIndex={0}
         onKeyDown={onKey}
-        onFocus={() => focus < 0 && count > 0 && put({ focus: Math.min(count - 1, Math.max(0, st.lost >= 0 ? st.lost : ranges.get().first)) })}
+        onMouseDown={big ? (e) => e.shiftKey && (e.target as HTMLElement).closest(".tm-row") && e.preventDefault() : undefined}
+        onFocus={() => focus < 0 && count > 0 && put({ focus: Math.min(count - 1, Math.max(0, st.lost >= 0 && !big ? st.lost : ranges.get().first)) })}
       >
         {header ? (
-          <div className="tm-head" role="row" aria-rowindex={1}>
-            {p.grip ? sr(t("pl.handle")) : <div role="columnheader" className="tm-hcell t-label tm-num">{t("col.index")}</div>}
-            {art ? sr(t("col.art")) : null}
-            {hc(t("col.title"))}
-            {cols.map((c) => (
-              <Hc key={c}>{LABEL[c]()}</Hc>
-            ))}
-            {sr(t("col.more"))}
+          <div className="tm-head" role="row" aria-rowindex={1} onContextMenu={p.columns?.onHeadMenu}>
+            {p.columns?.head ?? (
+              <>
+                {p.grip ? srHead(t("pl.handle")) : <div role="columnheader" className="tm-hcell t-label tm-num">{t("col.index")}</div>}
+                {art ? srHead(t("col.art")) : null}
+                {headCell(t("col.title"))}
+                {drawn.map((c) => (
+                  <Fragment key={c.id}>{c.head(p.addedLabel)}</Fragment>
+                ))}
+                {srHead(t("col.more"))}
+              </>
+            )}
           </div>
         ) : null}
+        {p.empty}
         <div ref={listRef} className="tm-list" data-drop-list={p.dropList} data-drop-accept={p.dropAccept} style={{ blockSize: virtualizer.getTotalSize() }}>
-          <Rows ranges={ranges} top={top} headAt={headAt} headH={headH} getRow={p.getRow} version={p.version} focus={focus} keys={p.keys} sel={sel} shape={shape} cb={cb} />
+          <Rows ranges={ranges} rowH={rowH} groups={groups} getRow={p.getRow} version={p.version} subscribe={big?.subscribe} getVersion={big?.getVersion} focus={focus} keys={big ? undefined : allKeys} sel={sel} all={st.all} shape={shape} cb={cb} />
         </div>
       </div>
     </div>
   );
 }
-const Hc = ({ children }: { children: ReactNode }) => <>{children}</>;
-
-interface RowShape {
-  id: string;
-  pattern: TLPattern;
-  /** aria-rowindex of row 0 (2 under a header) */
-  rowBase: number;
-  cols: TLCol[];
-  /** artwork rows without the Album column: "artist · album" under the title */
-  narrow: boolean;
-  grip: boolean;
-  drop: boolean;
-  numberOf?: (row: TrackRow, i: number) => ReactNode;
-  addedOf?: (row: TrackRow) => ReactNode;
-  titleExtra?: (row: TrackRow) => ReactNode;
-  barOf?: (row: TrackRow, i: number) => number;
-  playsOf?: (row: TrackRow, i: number) => ReactNode;
-  editable: boolean;
-  playsWord: boolean;
-}
-interface RowCallbacks {
-  click: (e: MouseEvent, i: number) => void;
-  menu: (at: MenuAnchor, i: number, opener: HTMLElement | null) => void;
-  play: (i: number) => void;
-  drag: (e: PointerEvent, i: number) => void;
-  rate: (row: TrackRow, n: number) => void;
-}
 interface RowsProps {
   ranges: RangeStore;
-  top: (i: number) => number;
-  headAt: Map<number, ReactNode>;
-  headH: number;
+  rowH: number;
+  groups: Groups | null;
   getRow: (i: number) => TrackRow | undefined;
   version: unknown;
+  /** a big list: rows arrive without the page rendering */
+  subscribe?: BigList["subscribe"];
+  getVersion?: BigList["getVersion"];
   focus: number;
-  keys: readonly number[];
-  /** selected keys */
+  /** none: the track id is the key */
+  keys?: readonly number[];
+  /** selected keys; with `all`, the ones that are not */
   sel: ReadonlySet<number>;
+  all?: boolean;
   shape: RowShape;
   cb: RowCallbacks;
 }
 
 /** Only this layer re-renders while scrolling (quiet virtualizer). */
-const Rows = memo(function Rows({ ranges, top, headAt, headH, getRow, focus, keys, sel, shape, cb }: RowsProps) {
+const Rows = memo(function Rows({ ranges, rowH, groups, getRow, subscribe, getVersion, focus, keys, sel, all, shape, cb }: RowsProps) {
   const r = useSyncExternalStore(ranges.subscribe, ranges.get);
   const playing = usePlaying();
+  useSyncExternalStore(subscribe ?? NEVER, getVersion ?? ZERO);
   useFavVersion();
   useRatingVersion();
+  const big = !keys;
+
+  // S-04 in a big list: rows on their way are blank, and grey bars only after 300 ms
+  let waiting = false;
+  if (big) for (let i = r.from; i <= r.to && !waiting; i++) waiting = !getRow(i);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!waiting) return setLate(false);
+    const timer = window.setTimeout(() => setLate(true), 300);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+
+  useEffect(() => {
+    if (!groups?.want) return;
+    const ns: number[] = [];
+    for (let n = countUpTo(groups.starts, r.from - 1); n < groups.starts.length && groups.starts[n] <= r.to; n++) ns.push(n);
+    groups.want(ns);
+  }, [groups, r.from, r.to]);
+
   const out: ReactNode[] = [];
-  for (let i = Math.max(0, r.from); i <= r.to; i++) {
-    const y = top(i);
-    const head = headAt.get(i);
-    if (head) {
-      out.push(
-        <div key={`h${i}`} role="row" className="tk-head-row" style={{ translate: `0 ${y - headH}px` }}>
-          <div role="rowheader" className="tk-head-cell">
-            {head}
-          </div>
-        </div>,
-      );
+  const from = Math.max(0, r.from);
+  /** heads above row i */
+  let n = groups ? countUpTo(groups.starts, from - 1) : 0;
+  for (let i = from; i <= r.to; i++) {
+    if (groups?.starts[n] === i) {
+      out.push(groups.draw(n, i * rowH + n * groups.height));
+      n++;
     }
+    const y = i * rowH + (groups ? n * groups.height : 0);
     const row = getRow(i);
     if (!row) {
-      out.push(<div key={`s${i}`} className="tm-row tm-skeleton" style={{ translate: `0 ${y}px` }} aria-hidden />);
+      if (!big) out.push(<div key={`s${i}`} className="tm-row tm-skeleton" style={{ translate: `0 ${y}px` }} aria-hidden />);
+      else if (late)
+        out.push(
+          <div key={i} className="tm-row tm-skeleton" data-row={i} style={{ translate: `0 ${y}px` }} aria-hidden>
+            <span />
+            <span className="tm-bone" />
+            <span className="tm-bone tm-bone-short" />
+          </div>,
+        );
+      else out.push(<div key={i} className="tm-row" data-row={i} style={{ translate: `0 ${y}px` }} role="row" aria-rowindex={i + shape.rowBase} aria-busy />);
       continue;
     }
     const now = row.id === playing.id && playing.state !== "stopped" ? playing.state : undefined;
     out.push(
       <Line
-        key={`${i}-${row.id}`}
+        // a big list keeps its row elements when another view brings other tracks
+        key={big ? i : `${i}-${row.id}`}
         i={i}
         row={row}
         y={y}
         now={now}
         focused={focus === i}
-        selected={sel.has(keys[i])}
+        selected={sel.has(keys ? keys[i] : row.id) !== !!all}
         fav={isFav("track", row.id, row.favorite)}
         rating={ratingOf(row.id, row.rating)}
         shape={shape}
@@ -512,63 +567,11 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
   const active = hot || focused;
   const art = shape.pattern === "artwork" || shape.pattern === "ranked";
   const ranked = shape.pattern === "ranked";
-  /** no header row: date cells carry their own label (CR-22 self-labelled cells) */
-  const self = shape.rowBase === 1;
   const bars = now ? <EqBars paused={now === "paused"} /> : null;
-  const numCell = bars ?? <span className="t-tech tm-index">{shape.numberOf ? shape.numberOf(row, i) : num(i + 1)}</span>;
+  const numCell = (shape.title ? null : bars) ?? <span className="t-tech tm-index">{shape.numberOf ? shape.numberOf(row, i) : num(i + 1)}</span>;
   const playLabel = active ? t("row.play", { title: row.title }) : "";
+  const cell: CellContext = { row, i, active, now, fav, rating, shape, cb };
   const sub = row.missing ? t("missing.fileNotFound") : shape.narrow ? [row.artist, row.album].filter(Boolean).join(" · ") : (row.artist ?? "");
-  const added = (): ReactNode => {
-    const v = shape.addedOf ? shape.addedOf(row) : row.addedAt ? formatDate(row.addedAt) : "";
-    return self && v && typeof v === "string" ? t("cell.added", { when: v }) : v;
-  };
-  const last = () => {
-    if (!row.lastPlayed) return "";
-    const v = relative(row.lastPlayed, Date.now());
-    return self ? t("cell.played", { when: v }) : v;
-  };
-  const cell = (c: TLCol) => {
-    switch (c) {
-      case "artist":
-        return <div key={c} role="gridcell" className="t-body meta tm-sub tm-text" dir="auto">{row.artist ?? ""}</div>;
-      case "album":
-        return <div key={c} role="gridcell" className="t-body meta tm-sub tm-text" dir="auto">{row.album ?? ""}</div>;
-      case "added":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-text">{added()}</div>;
-      case "last":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-text">{last()}</div>;
-      case "rating":
-        return (
-          <div key={c} role="gridcell" className="tk-rating">
-            <RatingStars value={rating} tabIndex={-1} disabled={!shape.editable || row.missing || row.offline || !actions.available} reason={t("rating.unavailable")} onSet={(v) => cb.rate(row, v)} />
-          </div>
-        );
-      case "year":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{row.year ?? ""}</div>;
-      case "format":
-        return (
-          <div key={c} role="gridcell" className="tm-text">
-            {row.format ? <span className="tm-badge t-badge" dir="ltr">{row.unsupported ? t("row.cantPlayFormat", { format: row.format }) : row.format}</span> : null}
-          </div>
-        );
-      case "fav":
-        return (
-          <div key={c} role="gridcell" className="tm-fav">
-            {active || fav ? <FavoriteButton kind="track" id={row.id} on={row.favorite} name={row.title} size="xs" tabIndex={-1} disabled={!actions.available || row.offline} /> : null}
-          </div>
-        );
-      case "bar":
-        return (
-          <div key={c} role="gridcell" className="tk-bar" data-lead={i === 0 || undefined} aria-hidden>
-            <span style={{ inlineSize: `${Math.max(0, Math.min(1, shape.barOf?.(row, i) ?? 0)) * 100}%` }} />
-          </div>
-        );
-      case "plays":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end">{shape.playsOf ? shape.playsOf(row, i) : row.plays ? (shape.playsWord ? t("cell.plays", { n: row.plays }) : num(row.plays)) : ""}</div>;
-      case "time":
-        return <div key={c} role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div>;
-    }
-  };
   return (
     <div
       id={`${shape.id}-row-${i}`}
@@ -576,6 +579,7 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
       aria-rowindex={i + shape.rowBase}
       aria-selected={selected}
       className="tm-row tk-row"
+      aria-label={shape.rowLabel?.(row)}
       data-focused={focused || undefined}
       data-missing={row.missing || undefined}
       data-unavailable={row.unsupported || row.offline || undefined}
@@ -601,10 +605,10 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           <Icon name="grip" size="xs" className="tk-grip" label={t("pl.handle")} />
           {art ? null : numCell}
         </div>
-      ) : art && self && !ranked ? null : art ? (
+      ) : art && shape.rowBase === 1 && !ranked ? null : art ? (
         <div role="gridcell" className="tm-lead tk-lead">{numCell}</div>
       ) : (
-        <div role="gridcell" className="tm-lead tk-lead">
+        <div role="gridcell" className={shape.title ? "tm-lead" : "tm-lead tk-lead"}>
           <BoxArt shape="row" active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
             {numCell}
           </BoxArt>
@@ -618,26 +622,32 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
           </BoxArt>
         </div>
       ) : null}
-      <div role="gridcell" className="tm-title tk-title">
-        {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
-        {art ? (
-          <span className="tk-two">
-            <span className="t-body meta tm-text box-title" dir="auto">
-              {row.title}
-            </span>
-            <span className="t-meta tm-sub tm-text" dir="auto">
-              {sub}
-            </span>
-          </span>
+      <div role="gridcell" className="tm-title">
+        {shape.title ? (
+          shape.title(cell)
         ) : (
-          <span className="t-body meta tm-text box-title" dir="auto">
-            {row.title}
-          </span>
+          <>
+            {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
+            {art ? (
+              <span className="tk-two">
+                <span className="t-body meta tm-text box-title" dir="auto">
+                  {row.title}
+                </span>
+                <span className="t-meta tm-sub tm-text" dir="auto">
+                  {sub}
+                </span>
+              </span>
+            ) : (
+              <span className="t-body meta tm-text box-title" dir="auto">
+                {row.title}
+              </span>
+            )}
+            {shape.titleExtra?.(row)}
+            {!art && row.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}
+          </>
         )}
-        {shape.titleExtra?.(row)}
-        {!art && row.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}
       </div>
-      {shape.cols.map(cell)}
+      {shape.cols.map((c) => c.cell(cell))}
       <div role="gridcell" className="tm-more">
         {active || selected ? (
           <IconButton

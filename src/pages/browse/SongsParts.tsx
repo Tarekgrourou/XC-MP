@@ -1,5 +1,5 @@
 // Browse › Songs pieces (CR-03): the album group header row, the view segment (Grouped · Flat / Table) and the
-// grouped sort menu. The track table itself is the 1.0 All Music table (AllMusic.tsx, `songs` mode).
+// grouped sort menu. The track list itself is AllMusic.tsx.
 import { memo, useSyncExternalStore } from "react";
 import { albumHeads } from "../../library/browse";
 import { actions } from "../../library/actions";

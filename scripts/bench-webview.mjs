@@ -8,10 +8,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
+const exe = resolve(process.argv.includes("--exe") ? process.argv[process.argv.indexOf("--exe") + 1] : resolve(root, "src-tauri/target/release/xcmp.exe"));
 
 const PORT = 9333;
-// Options: --rates 1,4 (default) · --size 1920x1079 · --only scroll · --across 3..7 (Albums grid) · --page playlist --playlist id · --page artist --artist id · --page genre-albums|genre-songs --genre id · --page decade-albums|decade-songs --decade year · --tag name (output bench-<rate>x[-tag].json)
+// Options: --exe path (default: the release build here) · --rates 1,4 (default) · --size 1920x1079 · --only scroll · --across 3..7 (Albums grid) · --page playlist --playlist id · --page artist --artist id · --page genre-albums|genre-songs --genre id · --page decade-albums|decade-songs --decade year · --tag name (output bench-<rate>x[-tag].json)
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;

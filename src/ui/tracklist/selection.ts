@@ -5,8 +5,10 @@
 export interface ListState {
   keys: readonly number[];
   content?: readonly number[];
-  /** selected keys */
+  /** selected keys; with `all`, the keys that are not */
   sel: ReadonlySet<number>;
+  /** big lists: everything in the list is selected, except `sel` */
+  all?: boolean;
   /** row numbers in `keys`, -1 = none */
   focus: number;
   anchor: number;
@@ -48,3 +50,56 @@ export const place = (s: ListState, content: readonly number[], sel: ReadonlySet
 
 /** The row `by` steps from the focused one, or from where it was before it left the list. */
 export const stepFrom = (s: Pick<ListState, "focus" | "lost">, by: number): number => (s.focus >= 0 || s.lost < 0 ? s.focus + by : by > 0 ? s.lost + by - 1 : s.lost + by);
+
+// ---------- big lists (Songs: 100k tracks): the list never holds every key ----------
+// `keys` stays empty. "All" is a flag with exceptions, a range or the whole selection is asked for when an action needs
+// it, and the page says where the focused row and the anchor went when it opens another view (`follow`).
+
+export interface BigRows {
+  count: number;
+  /** the key of a loaded row */
+  keyAt: (i: number) => number | undefined;
+  /** the keys of rows `from` to `to` (not included), loaded or not */
+  keys: (from: number, to: number) => Promise<number[]>;
+}
+
+export const has = (s: Pick<ListState, "sel" | "all">, key: number): boolean => s.sel.has(key) !== !!s.all;
+export const sizeOf = (s: Pick<ListState, "sel" | "all">, count: number): number => (s.all ? count - s.sel.size : s.sel.size);
+
+export const selectNone = (s: ListState): ListState => (s.all || s.sel.size ? { ...s, all: false, sel: new Set() } : s);
+export const selectAll = (s: ListState): ListState => ({ ...s, all: true, sel: new Set() });
+export const selectOnly = (s: ListState, keys: Iterable<number>): ListState => ({ ...s, all: false, sel: new Set(keys) });
+
+/** Ctrl click, Space: one row more or less; under "all" it becomes an exception, or stops being one. */
+export function toggle(s: ListState, key: number): ListState {
+  const sel = new Set(s.sel);
+  if (!sel.delete(key)) sel.add(key);
+  return { ...s, sel };
+}
+
+/** Ctrl Shift click: a range on top of what is selected (after "all": the range alone). */
+export const selectMore = (s: ListState, keys: Iterable<number>): ListState => selectOnly(s, s.all ? keys : [...s.sel, ...keys]);
+
+/** Selected (or excepted) tracks that are no longer in the list are let go. */
+export function prune(s: ListState, there: ReadonlySet<number>): ListState {
+  const sel = [...s.sel].filter((k) => there.has(k));
+  return sel.length === s.sel.size ? s : { ...s, sel: new Set(sel) };
+}
+
+/** Another view of the list: rows `asked` (focus, anchor) of the old one are at `found` (-1 = gone). Nothing happens
+ *  when the user moved on since they were asked for. */
+export function follow(s: ListState, asked: readonly number[], found: readonly number[]): ListState {
+  if (asked[0] !== s.focus || asked[1] !== s.anchor) return s;
+  const [focus, anchor] = found;
+  return { ...s, focus, anchor, lost: focus >= 0 ? -1 : s.focus >= 0 ? s.focus : s.lost };
+}
+
+/** Every selected key, in list order. */
+export const selectedKeys = async (s: ListState, rows: BigRows): Promise<number[]> => (await rows.keys(0, rows.count)).filter((k) => has(s, k));
+
+/** What an action on row `i` is for: the selection when `i` is in it, else `i`. The row need not be loaded. */
+export async function targetKeys(s: ListState, rows: BigRows, i: number): Promise<number[]> {
+  const key = rows.keyAt(i) ?? (await rows.keys(i, i + 1))[0];
+  if (key === undefined) return [];
+  return has(s, key) && sizeOf(s, rows.count) > 1 ? selectedKeys(s, rows) : [key];
+}

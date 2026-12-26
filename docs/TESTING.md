@@ -33,7 +33,7 @@ Full history: `docs/archive/RISKS-detail.md`.
 
 | ID | Risk | State |
 |---|---|---|
-| R-01 | Scroll under 4× CPU throttle | Open, small. 1.3.0-rc.3: Songs about one frame slower at p95 than at 1.3-Q, normal speed unchanged; measure both builds on an idle machine |
+| R-01 | Scroll under 4× CPU throttle | Not seen again: measured in turn on 2026-12-26, 1.3-Q, the 1.3.0 list and the shared list have the same medians (`docs/verification/m16/numbers.md`). p95 there moves by a frame with the load of the computer, so compare only runs made in turn |
 | R-02 / R-02b | Moved files / retagged albums lose favorites | Moved source folders (A9) and single moved or renamed files (1.4-A) keep their track; album and artist hearts and pins follow a retag (1.4-B). Export / restore (1.4-A) as a safety net |
 | R-03 | Row fetch p95 11 ms while scrolling (prefetch hides it) | Open, not user-visible |
 | R-04 | First scan of the 100k test library on a hard disk: 637 s (target 45 s); nothing changed: 0.7 s | Open, target missed on a hard disk; Tek decides. Nearly all of it is the disk reading the files. The real library (5,423 tracks, two SSDs and a hard disk), nothing cached: about 46 s, 34 s of it the hard disk |

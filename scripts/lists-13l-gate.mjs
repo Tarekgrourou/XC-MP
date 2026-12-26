@@ -61,6 +61,13 @@ const toList = (id) =>
   js((sel) => {
     const g = document.querySelector(sel);
     if (!g) return false;
+    // notes every reload of the Songs list, for the message in rowPoints
+    const lib = window.__xcmpLibrary;
+    if (lib && !window.__reloads) {
+      const log = (window.__reloads = []);
+      const query = lib.query;
+      lib.query = function (...a) { log.push(Math.round(performance.now())); return query.apply(this, a); };
+    }
     const ws = document.querySelector(".workspace");
     const r = g.getBoundingClientRect();
     ws.scrollTop += r.top - ws.getBoundingClientRect().top - 120;
@@ -72,7 +79,7 @@ const rowPoints = async (id, n) => {
     const p = await rowPointsNow(id, n);
     if (p) return p;
     // seen twice on 2026-12-26 in All Music, never again in seven runs: say what the list showed
-    if (!k) console.log(`row ${id} ${n} is not there:`, await js(() => JSON.stringify({ rows: [...document.querySelectorAll("[id*=-row-]")].map((e) => e.id).slice(0, 12), skeletons: document.querySelectorAll(".tm-skeleton").length, scroll: document.querySelector(".workspace")?.scrollTop, toast: document.querySelector(".ls-toast")?.innerText })));
+    if (!k) console.log(`row ${id} ${n} is not there:`, await js(() => JSON.stringify({ rows: [...document.querySelectorAll("[id*=-row-]")].map((e) => e.id).slice(0, 12), skeletons: document.querySelectorAll(".tm-skeleton").length, loading: [...document.querySelectorAll(".tm-row[data-row]")].map((e) => e.dataset.row).slice(0, 12), reloads: (window.__reloads ?? []).slice(-3).map((x) => `${Math.round(performance.now()) - x} ms ago`), scroll: document.querySelector(".workspace")?.scrollTop, toast: document.querySelector(".ls-toast")?.innerText })));
     await app.sleep(50);
   }
   return null;
