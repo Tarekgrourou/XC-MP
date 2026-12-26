@@ -1,6 +1,6 @@
 # Plan · M16: All Music on the shared list
 
-Written 2026-12-26, at the end of cleanup phase 4. **Nothing here is built. It waits for Tek's go.** Without one, All Music stays as it is and the cleanup is complete.
+Written 2026-12-26, at the end of cleanup phase 4. **Decided by Tek, 2026-12-26: build it after 1.3.0 final, as its own task.** Nothing here is built yet; until then All Music stays as it is.
 
 ## Why
 Every track list uses `TrackList` (`src/ui/tracklist/`, about 660 lines) except Songs in Browse and the Songs tab of Genre and Decade pages. Those use `AllMusic.tsx` (about 1,090 lines), which has its own rows, selection, keys and scrolling. A list fix is therefore made twice, as the selection fix (H1) in this cleanup was.
@@ -35,4 +35,4 @@ About 500 to 600 lines new or changed in `TrackList` and `selection.ts`; `AllMus
 | **Saved columns lost** | Widths, order and sort are in the prefs | The saved format stays the same; a test loads an old one |
 
 ## Recommendation
-Do it, but **after 1.3.0 final**, as its own task. It fixes nothing a user sees today, it touches the busiest screen, and it needs the 100k benchmark.
+Do it **after 1.3.0 final**, as its own task (decided, see the top). It fixes nothing a user sees today, it touches the busiest screen, and it needs the 100k benchmark.
