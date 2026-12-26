@@ -23,7 +23,7 @@ import {
 } from "react";
 import { library, type ViewInfo } from "../library/client";
 import { useHideUnavailable } from "../library/status";
-import { player, usePlaying } from "../library/player";
+import { act, player, usePlaying } from "../library/player";
 import { navigate, saveEntry, type NavEntry } from "../shell/nav";
 import { openSearch } from "../shell/SearchPalette";
 import { allLoved, trackStates, type TrackState } from "../library/track-state";
@@ -451,7 +451,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   /** Selected ids in list order (for Play N / queue actions). */
   const selectionIds = async (): Promise<number[]> => {
     const s = selRef.current;
-    const all = await client.ids(0, countRef.current);
+    const all = await act(client.ids(0, countRef.current));
     return all.filter((id) => isSelected(s, id));
   };
   const openContext = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => {

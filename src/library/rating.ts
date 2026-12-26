@@ -4,7 +4,7 @@
 // rating ever "Rated 4 · Show Rating column".
 import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
-import { pushInfoToast } from "./player";
+import { act, pushInfoToast } from "./player";
 import { t } from "../i18n";
 import { getPrefs, setPrefs } from "../prefs/prefs";
 
@@ -72,7 +72,7 @@ export function onShowRatingColumn(f: () => void) {
 }
 
 /** Undo for a rating change (also the Loved & rated removal toast). */
-export const restoreRatings = (prev: RatingPrev[]) => (usingRealLibrary ? invoke("rating_restore", { prev }) : Promise.resolve());
+export const restoreRatings = (prev: RatingPrev[]) => (usingRealLibrary ? act(invoke("rating_restore", { prev })) : Promise.resolve());
 
 /**
  * Sets the rating of `ids` (0 clears). Returns the previous values (null when nothing was sent). `toast`: false
@@ -86,7 +86,7 @@ export async function setRating(ids: number[], rating: number, toast = true): Pr
   if (!usingRealLibrary) return null;
   let prev: RatingPrev[];
   try {
-    prev = await invoke<RatingPrev[]>("rating_set", { ids, rating });
+    prev = await act(invoke<RatingPrev[]>("rating_set", { ids, rating }));
   } catch {
     ids.forEach((id, i) => (before[i] === undefined ? over.delete(id) : over.set(id, before[i]!)));
     emit();

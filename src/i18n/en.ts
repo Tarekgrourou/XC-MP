@@ -590,6 +590,7 @@ export const en = {
   "rm.body.album": { one: "Remove “{name}” ({n} track) from the library?", other: "Remove “{name}” ({n} tracks) from the library?" },
   "rm.body.files": "Files on disk are not touched. You can restore them from Removed from library.",
   "rm.done": { one: "Removed {n} track from the library", other: "Removed {n} tracks from the library" },
+  "action.failed": "That didn’t work. Nothing was changed.",
   "rm.failed": "Couldn’t remove from the library. Nothing was changed.",
   "rm.excluded": { one: "Excluded files ({n})", other: "Excluded files ({n})" },
   "rm.excluded.help": "Files you removed from the library. Scans leave them out.",

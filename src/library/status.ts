@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs } from "../prefs/prefs";
 import { latest } from "./latest";
+import { act, pushInfoToast } from "./player";
 
 /** offline: the drive is gone (S-09). not_found: the drive is there, the folder is not (renamed or moved). */
 export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
@@ -105,6 +106,7 @@ export const firstRunOf = (s: LibraryStatus) => s.loaded && s.sources.length ===
 export const isFirstRun = () => firstRunOf(state);
 
 // ---------- actions ----------
+const run = (cmd: string, args?: Record<string, unknown>) => act(invoke().then((i) => i(cmd, args)));
 export const sourceName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 export async function pickAndAddFolder() {
@@ -119,16 +121,18 @@ export async function addFolder(path: string) {
   } catch (e) {
     // A1: a folder inside a source (or a source itself) is already in the library
     const msg = String(e);
-    const { pushInfoToast } = await import("./player");
     if (msg === "source-exists") pushInfoToast({ text: t("src.exists") });
     else if (msg.startsWith("source-inside:")) pushInfoToast({ text: t("src.inside", { parent: msg.slice("source-inside:".length) }) });
-    else throw e;
+    else {
+      pushInfoToast({ text: t("action.failed"), failed: true });
+      throw e;
+    }
   }
   await refreshStatus();
 }
 
 export async function setScanPaused(paused: boolean) {
-  await (await invoke())("scan_pause", { paused });
+  await run("scan_pause", { paused });
   state = { ...state, paused };
   emit();
 }
@@ -145,13 +149,13 @@ export async function removeSource(s: SourceInfo) {
     cancelLabel: t("src.cancel"),
   });
   if (!ok) return;
-  await (await invoke())("source_remove", { id: s.id });
+  await run("source_remove", { id: s.id });
   await refreshStatus();
 }
 
 /** Settings › Library › Rescan: one source, incremental. */
 export async function rescanSource(s: SourceInfo) {
-  await (await invoke())("source_rescan", { id: s.id });
+  await run("source_rescan", { id: s.id });
   await refreshStatus();
 }
 
@@ -160,8 +164,8 @@ export async function regrantSource(s: SourceInfo) {
   const { open } = await import("@tauri-apps/plugin-dialog");
   const dir = await open({ directory: true, multiple: false, defaultPath: s.path });
   if (typeof dir !== "string") return;
-  if (dir === s.path) await (await invoke())("rescan");
-  else await (await invoke())("source_relocate", { id: s.id, newPath: dir });
+  if (dir === s.path) await run("rescan");
+  else await run("source_relocate", { id: s.id, newPath: dir });
   await refreshStatus();
 }
 

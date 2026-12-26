@@ -4,7 +4,9 @@ import type { IconName } from "../ui/icon-names";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs, subscribePrefs } from "../prefs/prefs";
+import { t as tr } from "../i18n";
 import { latest } from "./latest";
+import { reporting } from "./loads";
 import { settle, type PendingSeek } from "./seek";
 import type { TrackRow } from "./types";
 
@@ -96,6 +98,10 @@ export function pushInfoToast(t: { text: string; failed?: boolean; action?: { la
   setTimeout(() => dismissToast(toast.id), t.ttl ?? 5000);
 }
 
+/** For commands the user asked for: a failure shows an error toast and is still thrown (it goes to the log), so what
+    follows does not run as if it had worked. Volume and seek are left out: they are sent many times a second. */
+export const act = reporting(() => pushInfoToast({ text: tr("action.failed"), failed: true }));
+
 /** Progress of a long action: changes the text in place and stays until the result toast replaces it. */
 export function pushProgressToast(text: string) {
   const now = toasts.find((x) => x.kind === "info" && x.ttl === Infinity);
@@ -176,11 +182,11 @@ export function usePosition() {
 // ---------- commands ----------
 export const player = {
   available: usingRealLibrary,
-  playView: (viewId: number, index: number, name: string) => invoke("player_play_view", { viewId, index, name }),
-  playIds: (ids: number[], index: number, name: string) => invoke("player_play_ids", { ids, index, name }),
-  shuffleIds: (ids: number[], name: string) => invoke("player_shuffle_ids", { ids, name }),
-  toggle: () => invoke("player_toggle"),
-  resume: () => invoke("player_set_paused", { paused: false }),
+  playView: (viewId: number, index: number, name: string) => act(invoke("player_play_view", { viewId, index, name })),
+  playIds: (ids: number[], index: number, name: string) => act(invoke("player_play_ids", { ids, index, name })),
+  shuffleIds: (ids: number[], name: string) => act(invoke("player_shuffle_ids", { ids, name })),
+  toggle: () => act(invoke("player_toggle")),
+  resume: () => act(invoke("player_set_paused", { paused: false })),
   seek: (ms: number) => {
     // optimistic: the bar jumps now and stays until the engine confirms (`settle`)
     const to = Math.max(0, Math.round(ms));
@@ -190,20 +196,20 @@ export const player = {
     emit();
     return invoke("player_seek", { ms: to });
   },
-  next: () => invoke("player_next"),
-  previous: () => invoke("player_previous"),
+  next: () => act(invoke("player_next")),
+  previous: () => act(invoke("player_previous")),
   setVolume: (volume: number, muted: boolean) => invoke("player_set_volume", { volume, muted }),
-  setShuffle: (on: boolean) => invoke("player_set_shuffle", { on }),
-  setRepeat: (repeat: RepeatMode) => invoke("player_set_repeat", { repeat }),
+  setShuffle: (on: boolean) => act(invoke("player_set_shuffle", { on })),
+  setRepeat: (repeat: RepeatMode) => act(invoke("player_set_repeat", { repeat })),
   outputs: () => invoke<OutputDevice[]>("player_outputs"),
-  setOutput: (id: string | null) => invoke("player_set_output", { id }),
-  add: (ids: number[], next: boolean) => invoke("queue_add", { ids, next }),
+  setOutput: (id: string | null) => act(invoke("player_set_output", { id })),
+  add: (ids: number[], next: boolean) => act(invoke("queue_add", { ids, next })),
   /** Play the context track at `at` in the play order now; false when another track is there by now. */
-  jump: (at: number, trackId: number) => invoke<boolean>("queue_jump", { at, trackId }),
-  removeUpNext: (index: number) => invoke("queue_remove", { index }),
+  jump: (at: number, trackId: number) => act(invoke<boolean>("queue_jump", { at, trackId })),
+  removeUpNext: (index: number) => act(invoke("queue_remove", { index })),
   /** Up next: the entry at `from` goes before the one now at `to` (5D, Alt ↑ / Alt ↓). */
-  moveUpNext: (from: number, to: number) => invoke("queue_move", { from, to }),
-  clearUpNext: () => invoke("queue_clear"),
+  moveUpNext: (from: number, to: number) => act(invoke("queue_move", { from, to })),
+  clearUpNext: () => act(invoke("queue_clear")),
 };
 
 // ---------- "what's playing" for list rows (changes only when the track or play state changes) ----------

@@ -13,7 +13,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, use
 import { albums, useArtVersion, type AlbumRow, type AlbumScope, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
 import { library } from "../../library/client";
 import { BlockLoads } from "../../library/loads";
-import { player, usePlayingAlbum, useQueue } from "../../library/player";
+import { act, player, usePlayingAlbum, useQueue } from "../../library/player";
 import { useLibraryStatus } from "../../library/status";
 import { t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
@@ -213,7 +213,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const clearSel = useCallback(() => setSel(NONE), []);
   const selCount = selectionSize(sel, count);
   /** album ids + track ids of the selection, in view order */
-  const selectionIds = () => (view ? albums.selection(view.viewId, sel.all ? null : [...sel.set]) : Promise.resolve({ albums: [], tracks: [] }));
+  const selectionIds = () => (view ? act(albums.selection(view.viewId, sel.all ? null : [...sel.set])) : Promise.resolve({ albums: [], tracks: [] }));
 
   // ---------- playing / in queue marks (CR-05) ----------
   const queue = useQueue();

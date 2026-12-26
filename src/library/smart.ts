@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { library, usingRealLibrary } from "./client";
 import { useFavVersion, useSmartVersion } from "./collections";
 import { useRatingVersion } from "./rating";
-import { pushInfoToast } from "./player";
+import { act, pushInfoToast } from "./player";
 import { num, t, type MessageKey } from "../i18n";
 import type { SortKey, SortSpec } from "./types";
 
@@ -50,11 +50,11 @@ export const smart = {
   detail: (id: number) => invoke<SmartInfo | null>("smart_detail", { id, tzMin: tz() }),
   count: (matchAny: boolean, rules: Rule[]) => invoke<{ tracks: number; durationSec: number }>("smart_count", { matchAny, rules, tzMin: tz() }),
   ids: (id: number) => invoke<number[]>("smart_track_ids", { id, tzMin: tz() }),
-  setSort: (id: number, sort: SortSpec) => invoke<void>("smart_set_sort", { id, sort }),
-  create: (name: string, matchAny: boolean, rules: Rule[]) => invoke<number>("smart_create", { name, matchAny, rules }),
-  update: (id: number, name: string, matchAny: boolean, rules: Rule[]) => invoke<void>("smart_update", { id, name, matchAny, rules }),
-  rename: (id: number, name: string) => invoke<void>("smart_rename", { id, name }),
-  setDeleted: (id: number, deleted: boolean) => invoke<void>("smart_delete", { id, deleted }),
+  setSort: (id: number, sort: SortSpec) => act(invoke<void>("smart_set_sort", { id, sort })),
+  create: (name: string, matchAny: boolean, rules: Rule[]) => act(invoke<number>("smart_create", { name, matchAny, rules })),
+  update: (id: number, name: string, matchAny: boolean, rules: Rule[]) => act(invoke<void>("smart_update", { id, name, matchAny, rules })),
+  rename: (id: number, name: string) => act(invoke<void>("smart_rename", { id, name })),
+  setDeleted: (id: number, deleted: boolean) => act(invoke<void>("smart_delete", { id, deleted })),
 };
 
 /** Delete with Undo, like playlists (removed for good at the next start). */

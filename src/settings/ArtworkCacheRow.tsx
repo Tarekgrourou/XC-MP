@@ -7,6 +7,7 @@ import { Button } from "../ui/controls";
 import { t } from "../i18n";
 import { formatSize } from "../i18n/format";
 import { usingRealLibrary } from "../library/client";
+import { act } from "../library/player";
 import { Row } from "./SettingsDialog";
 
 const invoke = <T,>(cmd: string) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd));
@@ -20,8 +21,7 @@ export function ArtworkCacheRow() {
   }, []);
   const clear = async () => {
     setBusy(true);
-    const freed = await invoke<number>("art_cache_clear");
-    setBusy(false);
+    const freed = await act(invoke<number>("art_cache_clear")).finally(() => setBusy(false));
     setBytes(await invoke<number>("art_cache_size"));
     setFreed(freed);
   };

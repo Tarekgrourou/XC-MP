@@ -14,13 +14,23 @@ let cache: PinInfo[] = usingRealLibrary || !import.meta.env.DEV ? [] : mockPins(
 const newest = latest();
 const local = new Set<(l: PinInfo[]) => void>();
 
-/** New pin order: shown at once, then saved (Rust). The mock library only keeps it in memory. */
-export function reorderPins(next: PinInfo[]) {
-  cache = next;
-  local.forEach((l) => l(next));
+const show = (l: PinInfo[]) => {
+  cache = l;
+  local.forEach((f) => f(l));
+};
+/** Shown at once, then saved; not saved (the toast says so): the list as it was comes back. */
+const change = (next: PinInfo[], save: () => Promise<void>) => {
+  const before = cache;
+  show(next);
   if (!usingRealLibrary) return;
-  return pins.reorder(next.map((p) => [p.kind, p.id] as [PinInfo["kind"], number]));
-}
+  return save().catch((e) => {
+    if (cache === next) show(before);
+    throw e;
+  });
+};
+
+/** New pin order. The mock library only keeps it in memory. */
+export const reorderPins = (next: PinInfo[]) => change(next, () => pins.reorder(next.map((p) => [p.kind, p.id] as [PinInfo["kind"], number])));
 
 /** The Pinned section, kept current (pins change, a pinned playlist is renamed or deleted). */
 export function usePins(): PinInfo[] {
@@ -67,11 +77,8 @@ export function movePin(list: PinInfo[], i: number, dir: -1 | 1) {
 export function unpin(list: PinInfo[], i: number) {
   const p = list[i];
   if (!p) return;
-  // shown at once (focus can move to the next tile), then saved
-  cache = list.filter((_, j) => j !== i);
-  local.forEach((l) => l(cache));
-  if (!usingRealLibrary) return;
-  return pins.set(p.kind, p.id, false);
+  // shown at once: focus can move to the next tile
+  return change(list.filter((_, j) => j !== i), () => pins.set(p.kind, p.id, false));
 }
 
 /** Moves pin `i` to the top (pin menu › Move to top, 1.2 CR-19). */

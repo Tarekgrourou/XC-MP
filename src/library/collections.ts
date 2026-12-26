@@ -3,7 +3,7 @@
 // map so every cached row (table blocks, tracklists, shelves, the play bar) shows a change at once.
 import { useSyncExternalStore } from "react";
 import { decodeRows, decodeWindow, usingRealLibrary } from "./client";
-import { pushInfoToast } from "./player";
+import { act, pushInfoToast } from "./player";
 import { t } from "../i18n";
 import type { TrackRow } from "./types";
 import type { AlbumRow } from "./albums";
@@ -105,7 +105,7 @@ export async function setFavorites(kind: FavKind, ids: number[], on: boolean) {
   if (!usingRealLibrary) return;
   let prev: (number | null)[];
   try {
-    prev = await invoke<(number | null)[]>("fav_set", { kind, ids, on });
+    prev = await act(invoke<(number | null)[]>("fav_set", { kind, ids, on }));
   } catch {
     ids.forEach((id, i) => (before[i] === undefined ? over[kind].delete(id) : over[kind].set(id, before[i]!)));
     favVersion++;
@@ -114,7 +114,7 @@ export async function setFavorites(kind: FavKind, ids: number[], on: boolean) {
   }
   pushInfoToast({
     text: t(on ? TOAST[kind].on : TOAST[kind].off, { n: ids.length }),
-    action: { label: t("toast.undo"), run: () => void invoke("fav_restore", { kind, ids, prev }) },
+    action: { label: t("toast.undo"), run: () => void act(invoke("fav_restore", { kind, ids, prev })) },
   });
 }
 
@@ -257,13 +257,13 @@ export const playlists = {
   /** compact binary rows (the scroll path, like All Music); positions are start + k */
   rows: (id: number, start: number, n: number) =>
     invoke<ArrayBuffer>("playlist_rows_bin", { id, start, n }).then((buf) => decodeRows(buf).map((r, k): PlaylistRow => ({ ...r, pos: start + k }))),
-  create: (name: string, ids: number[]) => invoke<number>("playlist_create", { name, ids }),
-  rename: (id: number, name: string, description?: string) => invoke<void>("playlist_rename", { id, name, description: description ?? null }),
-  setDeleted: (id: number, deleted: boolean) => invoke<void>("playlist_delete", { id, deleted }),
-  add: (id: number, ids: number[], at?: number) => invoke<number>("playlist_add", { id, ids, at: at ?? null }),
-  remove: (id: number, positions: number[]) => invoke<RemovedItem[]>("playlist_remove", { id, positions }),
-  restore: (id: number, items: RemovedItem[]) => invoke<void>("playlist_restore", { id, items }),
-  move: (id: number, from: number[], to: number) => invoke<number>("playlist_move", { id, from, to }),
+  create: (name: string, ids: number[]) => act(invoke<number>("playlist_create", { name, ids })),
+  rename: (id: number, name: string, description?: string) => act(invoke<void>("playlist_rename", { id, name, description: description ?? null })),
+  setDeleted: (id: number, deleted: boolean) => act(invoke<void>("playlist_delete", { id, deleted })),
+  add: (id: number, ids: number[], at?: number) => act(invoke<number>("playlist_add", { id, ids, at: at ?? null })),
+  remove: (id: number, positions: number[]) => act(invoke<RemovedItem[]>("playlist_remove", { id, positions })),
+  restore: (id: number, items: RemovedItem[]) => act(invoke<void>("playlist_restore", { id, items })),
+  move: (id: number, from: number[], to: number) => act(invoke<number>("playlist_move", { id, from, to })),
 };
 
 /** Re-renders when any playlist (or its items) changes. */
@@ -282,8 +282,8 @@ export interface PinInfo {
 
 export const pins = {
   list: () => invoke<PinInfo[]>("pins_list"),
-  set: (kind: PinInfo["kind"], id: number, on: boolean) => invoke<void>("pin_set", { kind, id, on }),
-  reorder: (order: [PinInfo["kind"], number][]) => invoke<void>("pins_reorder", { order }),
+  set: (kind: PinInfo["kind"], id: number, on: boolean) => act(invoke<void>("pin_set", { kind, id, on })),
+  reorder: (order: [PinInfo["kind"], number][]) => act(invoke<void>("pins_reorder", { order })),
 };
 
 export const usePinsVersion = () => useSyncExternalStore(subscribe, () => pinsVersion);

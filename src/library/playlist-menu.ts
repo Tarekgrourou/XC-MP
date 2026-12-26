@@ -2,7 +2,7 @@
 // The playlist list is cached here (refreshed on every playlists change) because menus are built while rendering.
 import { useEffect, useState } from "react";
 import { playlists, usePlaylistsVersion, type PlaylistInfo } from "./collections";
-import { pushInfoToast } from "./player";
+import { act, pushInfoToast } from "./player";
 import { usingRealLibrary } from "./client";
 import { t } from "../i18n";
 import type { MenuEntry } from "../ui/Menu";
@@ -72,9 +72,9 @@ export function playlistMenuEntry(n: number, idsOrFn: number[] | (() => Promise<
     icon: "playlists",
     disabled: disabled || !usingRealLibrary,
     submenu: [
-      { id: "pl-new", label: n > 0 ? t("pl.newWith", { n }) : t("pl.new"), icon: "plus", onSelect: () => void Promise.resolve(ids()).then(newPlaylistWith) },
+      { id: "pl-new", label: n > 0 ? t("pl.newWith", { n }) : t("pl.new"), icon: "plus", onSelect: () => void act(Promise.resolve(ids())).then(newPlaylistWith) },
       ...(list.length ? [{ kind: "separator", id: "pl-s" } as MenuEntry] : []),
-      ...list.map((p): MenuEntry => ({ id: `pl-${p.id}`, label: p.name, onSelect: () => void Promise.resolve(ids()).then((x) => addToPlaylist(p, x)) })),
+      ...list.map((p): MenuEntry => ({ id: `pl-${p.id}`, label: p.name, onSelect: () => void act(Promise.resolve(ids())).then((x) => addToPlaylist(p, x)) })),
     ],
   };
 }
