@@ -68,6 +68,10 @@ export async function refreshStatus() {
   });
 }
 
+const scanEnds = new Set<() => void>();
+/** A scan ended without a change (one with changes refreshes the pages). */
+export const onScanEnded = (l: () => void) => (scanEnds.add(l), () => void scanEnds.delete(l));
+
 let started = false;
 function start() {
   if (started || !usingRealLibrary) return;
@@ -80,6 +84,11 @@ function start() {
       if (e.payload.phase === "done") void refreshStatus();
     });
     void listen("library-changed", () => void refreshStatus());
+    // nothing changed: only the scan state is new, and covers that had to wait can be made now
+    void listen("scan-ended", () => {
+      void refreshStatus();
+      scanEnds.forEach((l) => l());
+    });
   });
 }
 
