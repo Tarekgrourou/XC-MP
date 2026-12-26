@@ -1,21 +1,19 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-26 (1.3.0 built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-26 (1.3.0 released, M16 started). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.3.0**, built on `cleanup/5-release` (PR #37, waits for the merge). Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
-| **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
-| **In progress** | **Cleanup before any new feature**, five phases (`docs/archive/BUILD-PROMPTS-CLEANUP.md`). Phases 1 to 4 are merged (PRs #33 to #36). Phase 5 (docs, repository, release) is on PR #37 and ends the cleanup: all 15 checks passed on rc.3 (2026-12-26). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). All Music on the shared list (M16) comes after 1.3.0 (decided 2026-12-26): `docs/PLAN-M16.md`. |
+| **Current version** | **1.3.0**, released 2026-12-26 (PR #37, merge `b574e59`). Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
+| **Last tag** | `v1.3.0`, on the merge `b574e59`. Before it: `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
+| **In progress** | **M16: All Music on the shared list** (`docs/PLAN-M16.md`), on `m16/all-music`. The five-phase cleanup before it is finished (PRs #33 to #37, `docs/archive/BUILD-PROMPTS-CLEANUP.md`). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Merge PR #37 and install 1.3.0 | Tek |
-| 2 | Tag `v1.3.0` on the merge | Claude Code |
-| 3 | M16: All Music on the shared list (`docs/PLAN-M16.md`) | Claude Code |
+| 1 | M16: All Music on the shared list (`docs/PLAN-M16.md`) | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
