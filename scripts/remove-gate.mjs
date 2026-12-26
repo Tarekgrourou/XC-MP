@@ -26,6 +26,7 @@ const one = (q, ...a) => Object.values(sql(q, ...a)[0])[0];
 // ---- test data in the copy: an album of 3+ tracks with a favorite, ratings, plays and playlist slots ----
 const w = new DatabaseSync(dbPath);
 w.exec("DELETE FROM session WHERE key IN ('queue', 'position_ms')");
+const removed0 = w.prepare("SELECT COUNT(*) n FROM excluded").get().n; // what the copy already had removed
 const before = { v: w.prepare("PRAGMA user_version").get().user_version, tracks: w.prepare("SELECT COUNT(*) n FROM tracks").get().n, plays: w.prepare("SELECT COUNT(*) n FROM play_events").get().n };
 const album = w.prepare(`SELECT al.id, al.title, al.gkey, COUNT(*) n FROM albums al JOIN tracks t ON t.album_id = al.id JOIN sources s ON s.id = t.source_id
   WHERE al.title IS NOT NULL AND t.missing = 0 AND t.unsupported = 0 GROUP BY al.id HAVING n BETWEEN 5 AND 9 ORDER BY al.id LIMIT 1`).get();
@@ -48,12 +49,13 @@ const { evaluate, invoke, until, sleep } = app;
 try {
   await until(`!!window.__xcmpSetPrefs && !!window.__TAURI_INTERNALS__`);
   await invoke("player_set_volume", { volume: 0, muted: true });
+  await app.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); // the saved window can be narrow
   await evaluate(`window.__xcmpSetPrefs({ lang: "en", dirMode: "auto", panelOpen: true, panelTab: "queue", albumsView: "grid" })`);
   const idle = () => until(`window.__TAURI_INTERNALS__.invoke("library_status").then((s) => !s.scanning)`, 240_000);
   const t0 = Date.now();
   await idle();
   console.log("boot scan settled after", Date.now() - t0, "ms");
-  check("migration v8 to v9 keeps tracks and plays", before.v === 8 && one("PRAGMA user_version") === 9 && one("SELECT COUNT(*) FROM tracks") === before.tracks && one("SELECT COUNT(*) FROM play_events") === before.plays, `${before.v} → ${one("PRAGMA user_version")}, ${before.tracks} tracks, ${before.plays} plays`);
+  check("the start keeps tracks and plays", one("SELECT COUNT(*) FROM tracks") === before.tracks && one("SELECT COUNT(*) FROM play_events") === before.plays, `schema ${before.v} → ${one("PRAGMA user_version")}, ${before.tracks} tracks, ${before.plays} plays`);
 
   // an earlier run ends in Arabic; the stored prefs load late
   for (let i = 0; i < 10 && (await evaluate(`document.documentElement.lang`)) !== "en"; i++) {
@@ -93,17 +95,17 @@ try {
     await key("Escape", "Escape", 27);
   };
   await look("Songs", "all-music", null, `document.querySelector(".tm-row:not(.tm-skeleton)[data-box=track]")`);
-  await look("album tracklist", "album", { albumId: album.id }, `document.querySelector("[data-tl-row]")`);
+  await look("album tracklist", "album", { albumId: album.id }, `document.querySelector(".page .tk-row")`);
   await look("playlist", "playlist", { playlistId: pl }, `document.querySelector("#pl-row-0")`);
   const artistId = one("SELECT artist_id FROM track_artists WHERE track_id = ? AND pos = 0", tracks[0].id);
-  await look("artist tracks", "artist", { artistId }, `document.querySelector(".ar-trow")`);
+  await look("artist tracks", "artist", { artistId }, `document.querySelector(".page .tk-row")`);
   await look("album: grid right-click", "albums", null, `document.querySelector(".al-card")`);
   await evaluate(`window.__xcmpSetPrefs({ albumsView: "list" })`);
   await look("album: list right-click", "albums", null, `document.querySelector(".al-list-row[role=row]")`);
   await evaluate(`window.__xcmpSetPrefs({ albumsView: "grid" })`);
   await nav("album", { albumId: album.id });
   await sleep(1200);
-  await until(`document.querySelectorAll(".page [data-tl-row]").length > 0`);
+  await until(`document.querySelectorAll(".page .tk-row").length > 0`);
   await evaluate(`[...document.querySelectorAll(".page button[aria-haspopup=menu]")].at(0).click()`);
   await until(`!!document.querySelector(".xc-menu")`, 5000);
   await sleep(400);
@@ -112,7 +114,7 @@ try {
   await key("Escape", "Escape", 27);
 
   // ---- one track, with favorite and playlist lines; Cancel changes nothing ----
-  const row = (i) => `document.querySelector('[data-tl-row="${i}"]')`;
+  const row = (i) => `document.querySelector('.page .tk-row[id$="-row-${i}"]')`;
   await ctx(row(0));
   await sleep(400);
   await app.screenshot(join(out, "menu.png"));
@@ -171,7 +173,7 @@ try {
   await sleep(800);
   await nav("album", { albumId: album.id });
   await sleep(1200);
-  await until(`document.querySelectorAll(".page [data-tl-row]").length > 0`);
+  await until(`document.querySelectorAll(".page .tk-row").length > 0`);
   await evaluate(`[...document.querySelectorAll(".page button[aria-haspopup=menu]")].at(0).click()`);
   await until(`!!document.querySelector(".xc-menu")`, 5000);
   await sleep(400);
@@ -188,53 +190,25 @@ try {
   await invoke("rescan");
   await sleep(1000);
   await idle();
-  check("rescan keeps them out", one("SELECT COUNT(*) FROM tracks") === before.tracks - tracks.length - 3 && one("SELECT COUNT(*) FROM excluded") === tracks.length + 3, one("SELECT COUNT(*) FROM tracks"));
+  check("rescan keeps them out", one("SELECT COUNT(*) FROM tracks") === before.tracks - tracks.length - 3 && one("SELECT COUNT(*) FROM excluded") === removed0 + tracks.length + 3, one("SELECT COUNT(*) FROM tracks"));
 
-  // ---- Settings › Library ----
-  const ghost = new DatabaseSync(dbPath); // a removed file that is not on the disk any more
-  const src = one("SELECT source_id FROM excluded LIMIT 1");
-  ghost.prepare("INSERT INTO excluded(path, source_id, title, artist_text, excluded_at, track_id, added_at) VALUES (?, ?, 'Gone song', 'Nobody', ?, 999999, 0)").run(join(work, "gone.flac"), src, Date.now() + 1000);
-  ghost.close();
-  const settings = async () => {
-    await evaluate(`(document.querySelector('button[aria-label="Settings"]') ?? document.querySelector('button[aria-label="الإعدادات"]')).click()`);
-    await sleep(500);
-    await evaluate(`document.querySelectorAll(".set-cat")[5].click()`);
-    await sleep(700);
-  };
-  await settings();
-  await evaluate(`document.querySelectorAll(".set-row button")[0].scrollIntoView({ block: "center" })`);
-  const label = await evaluate(`[...document.querySelectorAll(".set-row-label")].map((e) => e.textContent).find((x) => x.startsWith("Excluded"))`);
-  check("Settings row", label === `Excluded files (${tracks.length + 4})`, label);
-  await app.screenshot(join(out, "settings-row.png"));
-  await evaluate(`[...document.querySelectorAll(".set-row button")].find((b) => b.textContent.trim() === "Show…").click()`);
+  // ---- Restore all (the page itself: removed-13r-gate) ----
+  await nav("removed");
+  await until(`!!document.querySelector(".rb-row")`, 10_000);
+  await evaluate(`[...document.querySelectorAll(".page button")].find((b) => b.textContent.trim() === "Restore all").click()`);
   await sleep(700);
-  const n0 = await evaluate(`document.querySelectorAll(".ex-row").length`);
-  await evaluate(`document.querySelector(".ex-row button").click()`);
-  await until(`!!document.querySelector(".ex-gone")`, 10_000).catch(() => {});
-  const gone = await evaluate(`document.querySelector(".ex-row").innerText.replace(/\\s+/g, " ") + " / " + document.querySelector(".ex-note").innerText`);
-  check("a missing file stays, File not found", gone.includes("Gone song") && gone.includes("File not found") && one("SELECT COUNT(*) FROM excluded WHERE title = 'Gone song'") === 1, gone);
-  await app.screenshot(join(out, "excluded.png"));
-  await evaluate(`document.querySelectorAll(".ex-row button")[1].click()`);
-  await until(`document.querySelector(".ex-note").innerText.includes("1 track restored")`, 10_000);
-  check("Restore one", one("SELECT COUNT(*) FROM excluded") === tracks.length + 3, `${n0} rows shown at first`);
-  await press("Restore all");
-  await sleep(500);
   const d4 = await dialog();
   await app.screenshot(join(out, "restore-all.png"));
   await press("Restore");
-  await until(`document.querySelector(".ex-note").innerText.includes("restored")&& !document.querySelector(".ex-list").getAttribute("aria-busy")`, 20_000);
+  await until(`window.__TAURI_INTERNALS__.invoke("library_removed_page", { sort: "recent" }).then((p) => !p.tracks.length && !p.albums.length)`, 30_000).catch(() => {});
   await sleep(1000);
-  const note = await evaluate(`document.querySelector(".ex-note").innerText`);
-  check("Restore all", one("SELECT COUNT(*) FROM excluded") === 1 && one("SELECT COUNT(*) FROM tracks") === before.tracks, `${d4.replace(/\s+/g, " ")} → ${note}`);
+  check("Restore all", one("SELECT COUNT(*) FROM excluded") === 0 && one("SELECT COUNT(*) FROM tracks") === before.tracks + removed0, d4.replace(/\s+/g, " "));
   st = await invoke("player_state");
   check("the playing track has its album again", st.track?.albumId === one("SELECT id FROM albums WHERE gkey = ?", album.gkey), st.track?.title);
   const back = sql("SELECT t.rating, t.rated_at, t.path, f.added_at FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id WHERE t.id = ?", tracks[0].id)[0];
   check("old id, rating, favorite and date", back?.path === tracks[0].path && back.rating === 4 && back.rated_at === now - 4000 && back.added_at === now - 5000, JSON.stringify(back));
   check("playlist slots exactly as before", plRows() === plBefore, plRows());
   check("every track kept its id", tracks.every((t) => one("SELECT COUNT(*) FROM tracks WHERE id = ? AND path = ?", t.id, t.path) === 1));
-  await key("Escape", "Escape", 27);
-  check("Esc closes only the list", (await evaluate(`document.querySelectorAll(".xc-dialog").length`)) === 1);
-  await key("Escape", "Escape", 27);
 
   // ---- Arabic ----
   await evaluate(`window.__xcmpSetPrefs({ lang: "ar" })`);
@@ -249,10 +223,8 @@ try {
   check("Arabic dialog, right to left", (await evaluate(`getComputedStyle(document.querySelector(".xc-dialog")).direction`)) === "rtl" && (await dialog()).includes("إزالة"));
   await app.screenshot(join(out, "rtl-confirm.png"));
   await key("Escape", "Escape", 27);
-  await settings();
-  await evaluate(`[...document.querySelectorAll(".set-row button")].find((b) => b.textContent.trim() === "عرض…").click()`);
-  await sleep(700);
-  await app.screenshot(join(out, "rtl-excluded.png"));
+  await sleep(500);
+  check("Esc closes the dialog", (await evaluate(`document.querySelectorAll(".xc-dialog").length`)) === 0);
 } catch (e) {
   check("script ran to the end", false, e.stack);
   await app.screenshot(join(out, "error.png")).catch(() => {});

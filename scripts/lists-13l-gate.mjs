@@ -150,7 +150,7 @@ try {
     { name: "Artist · All tracks (P2)", id: "ar", p: "tracklist", go: () => nav("artist", { artistId }) },
     { name: "Playlist (P3, Custom order)", id: "pl", p: "artwork", go: () => nav("playlist", { playlistId: playlist.id }), drag: true },
     { name: "Favorites · Top rated (P3)", id: "fv-top", p: "artwork", go: () => nav("favorites", { tab: "overview" }) },
-    { name: "Favorites · Loved & rated (P1)", id: "fv", p: "table", go: () => nav("favorites", { tab: "loved" }) },
+    { name: "Favorites · Loved & rated (P3 with a header since 1.3-F)", id: "fv", p: "artwork", head: true, go: () => nav("favorites", { tab: "loved" }) },
     { name: "All Music (P1)", id: "tm", p: "table", go: () => nav("all-music") },
   ];
   // density: the same row at every density except its height
@@ -178,7 +178,7 @@ try {
     const same = seen.every((m) => m.inset === base.inset && m.radius === base.radius && m.divider === base.divider && m.cells === base.cells && m.maxWidth === base.maxWidth && JSON.stringify(m.header) === JSON.stringify(base.header));
     record(L.name, "same row at every density except height", same, JSON.stringify(seen.map(({ d, inset, radius, divider, cells, maxWidth }) => ({ d, inset, radius, divider, cells, maxWidth }))));
     record(L.name, "inset 8 · radius 6 · no divider", base.inset === 8 && base.radius === "6px" && base.divider === "0px", `${base.inset} · ${base.radius} · ${base.divider}`);
-    record(L.name, L.p === "table" ? "H1 header" : "no header row", L.p === "table" ? !!base.header && base.header.h === 36 && base.header.line === "1px" && base.header.type.startsWith("12px/500 none") && base.header.sticky === "sticky" : !base.header, JSON.stringify(base.header));
+    record(L.name, (L.p === "table" || L.head) ? "H1 header" : "no header row", (L.p === "table" || L.head) ? !!base.header && base.header.h === 36 && base.header.line === "1px" && base.header.type.startsWith("12px/500 none") && base.header.sticky === "sticky" : !base.header, JSON.stringify(base.header));
   }
   await js(() => window.__xcmpSetPrefs({ density: "balanced" }));
 

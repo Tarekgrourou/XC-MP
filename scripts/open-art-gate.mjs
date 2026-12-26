@@ -56,6 +56,7 @@ const shown = `(el) => {
 let app = await start([list]);
 await app.until(`window.__TAURI_INTERNALS__?.invoke("player_state").then((s) => (s.track?.id ?? 0) < 0)`);
 await app.invoke("player_set_volume", { volume: 0, muted: true });
+await app.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); // in a narrow window the queue is a closed drawer
 await app.until(`!!window.__xcmpSetPrefs`);
 await app.evaluate(`window.__xcmpSetPrefs({ panelOpen: true, panelTab: "queue" })`);
 await app.sleep(3000);
@@ -107,6 +108,7 @@ await app.sleep(1500);
 app = await start([cases[1].file, cases[0].file]);
 await app.until(`window.__TAURI_INTERNALS__?.invoke("player_state").then((s) => (s.track?.id ?? 0) < 0)`);
 await app.invoke("player_set_volume", { volume: 0, muted: true });
+await app.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); // in a narrow window the queue is a closed drawer
 await app.until(`!!window.__xcmpSetPrefs`);
 await app.evaluate(`window.__xcmpSetPrefs({ panelOpen: true, panelTab: "queue" })`);
 await app.sleep(3000);

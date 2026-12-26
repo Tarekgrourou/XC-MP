@@ -185,7 +185,7 @@ try {
   await app.sleep(1500);
   const ctx = await inv("player_state");
   if ((await inv("player_state")).state === "playing") await inv("player_toggle");
-  const from = await js(() => document.querySelector(".q-context span")?.textContent ?? "");
+  const from = await js(() => document.querySelector(".q-from-name")?.textContent ?? "");
   record("Queue", "Play: the queue says Then from <name>", (ctx.contextName ?? ctx.queue?.contextName) === mine.name || from === mine.name, `${from || JSON.stringify(ctx).slice(0, 120)}`);
   await js(() => window.__xcmpSetPrefs({ panelOpen: false }));
   await app.sleep(500);
@@ -208,7 +208,7 @@ try {
   record("Pins", "the tile opens the page", (await page()).title === mine.name, (await page()).title);
 
   // ---------- Ctrl K ----------
-  await js(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })));
+  await js(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })));
   await until(() => !!document.querySelector(".sp-field input"));
   await type(".sp-field input", mine.name.split(",")[0]);
   const found = await until((n) => [...document.querySelectorAll('.sp-opt[data-kind="list"]')].some((o) => o.textContent.includes(n) && o.textContent.includes("Smart playlist")), 4000, mine.name);
@@ -220,8 +220,8 @@ try {
   // ---------- All playlists ----------
   await go("playlists");
   const pls = await js((n) => {
-    const t = [...document.querySelectorAll(".pls-tile")].find((x) => x.querySelector(".pls-name-text")?.textContent === n);
-    return { found: !!t, marked: !!t?.querySelector('.pls-pin[aria-label="Smart playlist"], [aria-label="Smart playlist"]'), btn: [...document.querySelectorAll(".ph-actions button, header button")].some((b) => b.textContent.trim() === "New smart playlist") };
+    const t = [...document.querySelectorAll(".pls-row")].find((x) => x.querySelector(".pls-name-text")?.textContent === n);
+    return { found: !!t, marked: !!t?.querySelector('.pls-mark[aria-label="Smart playlist"]'), btn: [...document.querySelectorAll(".ph-actions button, header button")].some((b) => b.textContent.trim() === "New smart playlist") };
   }, mine.name);
   record("Playlists", "tile with the smart mark; New smart playlist in the header", pls.found && pls.marked && pls.btn, JSON.stringify(pls));
   await shot("playlists-with-smart.png");
@@ -265,7 +265,9 @@ try {
   const back = (await inv("smart_list", { tzMin: tz })).some((x) => x.id === mine.id);
   record("Delete", "Delete shows Undo; Undo brings it back", gone && undo && back, `${gone} · ${undo} · ${back}`);
 
-  const errs = await js(() => (window.__xcmpErrors ?? []).length).catch(() => 0);
+  const errors = await js(() => window.__xcmpErrors ?? []).catch(() => []);
+  const errs = errors.length;
+  if (errs) console.log(errors.join("\n"));
   record("Console", "no page errors", !errs, errs);
 } catch (e) {
   problems.push(`crash: ${e.stack ?? e}`);
