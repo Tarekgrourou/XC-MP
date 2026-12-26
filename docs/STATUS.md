@@ -1,19 +1,19 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-25 (cleanup phase 2 built, 1.3.0-rc.2). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-26 (cleanup phase 3 built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.3.0-rc.1** on `main` (PR #26 merged 2026-12-21, merge `4200cab`). Installer `XC-MP_1.3.0-rc.1_x64-setup.exe`, database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
+| **Current version** | **1.3.0-rc.2** on `main` (PR #34, merge `2aeba1d`), database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
-| **In progress** | **Cleanup before any new feature**, five phases (`docs/BUILD-PROMPTS-CLEANUP.md`). Phase 1 is merged (PR #33). Phase 2 (playback and daily bugs) is built on `cleanup/2-playback` as **1.3.0-rc.2** and waits for review. 1.4-A, 1.4-B and 1.4-C are merged (PRs #30, #31, #32). 1.3.0 final waits for the cleanup. |
+| **In progress** | **Cleanup before any new feature**, five phases (`docs/BUILD-PROMPTS-CLEANUP.md`). Phases 1 and 2 are merged (PRs #33 and #34). Phase 3 (speed and freezes) is built on `cleanup/3-speed` and waits for review; the version number is still 1.3.0-rc.2. 1.4-A, 1.4-B and 1.4-C are merged (PRs #30, #31, #32). 1.3.0 final waits for the cleanup. |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Back up `%APPDATA%\com.xcmp.desktop`, install 1.3.0-rc.2 and do the phase 2 checks (`docs/BUILD-PROMPTS-CLEANUP.md` › Phase 2 › Tek checks). Then review and merge the PR and start phase 3 | Tek |
+| 1 | Back up `%APPDATA%\com.xcmp.desktop`, install 1.3.0-rc.2 and do the phase 2 checks (`docs/BUILD-PROMPTS-CLEANUP.md` › Phase 2 › Tek checks). Then the phase 3 check (start a full rescan, then browse, search, rate and play while it runs), review and merge its PR, and start phase 4 | Tek |
 | 2 | With 1.3.0-rc.2 installed (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11), run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
 | 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 and 1.4 strings | Tek |
 | 4 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
