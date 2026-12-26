@@ -103,6 +103,10 @@
   max-inline-size: 100%;
   align-items: center;
 }
+/* centred children size to their text: without this a long name runs out of its cell on both sides */
+.fv-artist-text > * {
+  max-inline-size: 100%;
+}
 .fv-artist .ar-avatar {
   inline-size: var(--art-sm);
   block-size: var(--art-sm);
