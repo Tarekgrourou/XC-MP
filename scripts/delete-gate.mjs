@@ -69,6 +69,7 @@ let holder;
 try {
   await until(`!!window.__xcmpSetPrefs && !!window.__TAURI_INTERNALS__`);
   await invoke("player_set_volume", { volume: 0, muted: true });
+  await app.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); // the saved window can be narrow
   await evaluate(`window.__xcmpSetPrefs({ lang: "en", panelOpen: false })`);
   await invoke("source_add", { path: lib });
   const idle = async () => (await sleep(800), until(`window.__TAURI_INTERNALS__.invoke("library_status").then((s) => !s.scanning)`, 60_000));
@@ -98,7 +99,7 @@ try {
   };
   const toast = () => evaluate(`document.querySelector(".ls-toast")?.innerText.replace(/\\s+/g, " ") ?? ""`);
   const toastWith = (s, ms = 60_000) => until(`document.querySelector(".ls-toast")?.innerText.includes(${JSON.stringify(s)})`, ms);
-  const row = (i) => `document.querySelector('[data-tl-row="${i}"]')`;
+  const row = (i) => `document.querySelector('.page .tk-row[id$="-row-${i}"]')`;
 
   // ---- one file; Enter on the open dialog cancels ----
   await nav("album", { albumId: album.id });
@@ -176,7 +177,7 @@ try {
   await sleep(1500);
   await nav("album", { albumId: albums[1].id });
   await sleep(1500);
-  const at = await evaluate(`[...document.querySelectorAll("[data-tl-row]")].findIndex((r) => r.hasAttribute("data-missing"))`);
+  const at = await evaluate(`[...document.querySelectorAll(".page .tk-row")].findIndex((r) => r.hasAttribute("data-missing"))`);
   await ctx(row(at));
   await sleep(400);
   check("missing track: Delete off with a hint, Remove on", await evaluate(`${item("Delete file…")}.getAttribute("aria-disabled") === "true" && ${item("Delete file…")}.title === "File not found. Use Remove from library" && !${item("Remove from library…")}.getAttribute("aria-disabled")`));

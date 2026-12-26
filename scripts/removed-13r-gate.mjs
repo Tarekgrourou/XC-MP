@@ -1,14 +1,15 @@
 // 1.3-R gate (CR-30 · N6, option A "Removed from library") on the release bench build, in two passes on a library copy:
-//   XCMP_WORK=<folder with library.db (a copy) and remove-ids.json> XCMP_SETUP=1 node scripts/removed-13r-gate.mjs
-//     removes the listed tracks through the app (two whole albums and a few tracks of other albums), then stops;
-//     spread `excluded_at` over the last weeks and point one row at a file that isn't there (in the copy only);
+//   XCMP_WORK=<folder with library.db (a copy)> XCMP_SETUP=1 node scripts/removed-13r-gate.mjs
+//     removes two whole albums and a track of seven others through the app, then spreads `excluded_at` over the last
+//     weeks and points one row ("zz-gone") at a file that isn't there, in the copy only, and stops;
 //   XCMP_WORK=<same> [XCMP_OUT=<folder>] node scripts/removed-13r-gate.mjs
 //     band (trash tile, Library, meta, Restore all only), Tracks newest first with "… ago", Albums removed whole,
 //     Sort, Restore on hover / focus, Restore a track / an album / a missing file, ⋯ menu, Settings › Show and the
 //     removal notice's View open the page, Browse lit; 1100 + panel, dark and Arabic screenshots; console clean.
 import { launch } from "./webview-cdp.mjs";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,9 +70,18 @@ try {
   await app.until("typeof window.__xcmpSetPrefs === 'function'");
   await app.until("(document.querySelector('.tb-health')?.innerText ?? '').length > 0", 120_000);
   if (setup) {
-    const ids = JSON.parse(readFileSync(resolve(work, "remove-ids.json"), "utf8"));
+    const db = new DatabaseSync(resolve(work, "library.db"), { timeout: 10_000 });
+    const albums = db.prepare("SELECT album_id id FROM tracks WHERE missing = 0 AND album_id IS NOT NULL GROUP BY album_id HAVING COUNT(*) BETWEEN 6 AND 12 ORDER BY album_id LIMIT 9").all();
+    const of = db.prepare("SELECT id FROM tracks WHERE album_id = ? ORDER BY id");
+    const picked = albums.map((a, k) => of.all(a.id).slice(0, k < 2 ? undefined : 1).map((x) => x.id));
+    const ids = picked.flat();
     await inv("library_remove", { ids });
     console.log(`removed ${ids.length}; now ${await total()} on the list`);
+    const last = db.prepare("SELECT MAX(excluded_at) n FROM excluded").get().n;
+    const age = db.prepare("UPDATE excluded SET excluded_at = ? WHERE track_id = ?");
+    picked.forEach((list, k) => list.forEach((id) => age.run(last - k * 3 * 86_400_000, id)));
+    db.prepare("UPDATE excluded SET path = path || '.gone', title = 'zz-gone' WHERE track_id = ?").run(ids.at(-1));
+    db.close();
   } else {
     await size(1440);
     for (let k = 0; k < 10; k++) {
@@ -111,14 +121,14 @@ try {
     await until(() => !!document.querySelector('[role="menu"]'));
     const items = await js(() => [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((x) => x.textContent.trim()));
     record("Rows", "⋯: Restore, Show in folder", items.join(",") === "Restore,Show in folder", items.join(", "));
-    await js(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await js(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     await app.sleep(300);
 
     // Sort: Title
     await js(() => [...document.querySelectorAll(".dt-section-tools button")].find((x) => x.textContent.startsWith("Sort:"))?.click());
     await menuPick("Title");
     const tt = (await rows("rb-tracks")).map((r) => r.title.toLowerCase());
-    record("Sort", "Title orders A to Z", tt.length > 1 && tt.every((x, k) => k === 0 || tt[k - 1].localeCompare(x) <= 0), tt.slice(0, 4).join(", "));
+    record("Sort", "Title orders A to Z", tt.length > 1 && tt.every((x, k) => k === 0 || tt[k - 1] <= x), tt.join(", "));
     await js(() => [...document.querySelectorAll(".dt-section-tools button")].find((x) => x.textContent.startsWith("Sort:"))?.click());
     await menuPick("Recently removed");
 
@@ -199,7 +209,9 @@ try {
     await shot("rtl-removed.png");
     await js(() => window.__xcmpSetPrefs({ lang: "en" }));
     await app.sleep(1200);
-    const errs = await js(() => (window.__xcmpErrors ?? []).length).catch(() => 0);
+    const errors = await js(() => window.__xcmpErrors ?? []).catch(() => []);
+    const errs = errors.length;
+    if (errs) console.log(errors.join("\n"));
     record("Console", "no page errors", !errs, errs);
   }
 } catch (e) {

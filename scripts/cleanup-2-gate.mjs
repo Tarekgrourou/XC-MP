@@ -21,6 +21,10 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail !== "" ? ` (${detail})` : ""}`);
 };
 let app = await launch({ exe, env, port: 9351 });
+const ready = () => app.until("!!window.__TAURI_INTERNALS__");
+await ready();
+// the app can be gone before it answers: do not wait for the reply
+const quit = () => Promise.race([app.invoke("tray_menu_quit").catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
 const size = (pg, width, height) => pg.cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 const state = () => app.invoke("player_state");
 const wait = async (f, ms = 5000) => {
@@ -160,9 +164,10 @@ try {
   await app.invoke("player_seek", { ms: 12_345 });
   await wait(async () => (await state()).positionMs === 12_345);
   const before = await app.invoke("queue_view");
-  await app.invoke("tray_menu_quit").catch(() => {});
+  await quit();
   await app.sleep(2500);
   app = await launch({ exe, env, port: 9352 });
+  await ready();
   await wait(async () => (await state()).positionMs === 12_345, 10_000);
   const s = await state();
   const after = await app.invoke("queue_view");
@@ -170,7 +175,7 @@ try {
   check("restart: the same shuffled order", s.shuffle && JSON.stringify(after.contextUpcoming.map((r) => r.id)) === JSON.stringify(before.contextUpcoming.map((r) => r.id)));
   check("no errors in the console", !(await app.evaluate("window.__xcmpErrors.length")), JSON.stringify(await app.evaluate("window.__xcmpErrors.slice(0, 3)")));
 } finally {
-  await app.invoke("tray_menu_quit").catch(() => {});
+  await quit();
   await app.sleep(1500);
   app.close();
   if (existsSync(kept)) copyFileSync(kept, places);

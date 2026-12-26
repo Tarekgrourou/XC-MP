@@ -697,6 +697,9 @@ mod tests {
     fn setup(name: &str) -> T {
         let dir = std::env::temp_dir().join(format!("xcmp-rm-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // the long name: the temp folder can come in its short form (RUNNER~1), and the Recycle Bin records the long one
+        let dir = dir.canonicalize().map(|d| PathBuf::from(d.to_string_lossy().trim_start_matches(r"\\?\"))).unwrap();
         let root = dir.join("lib");
         for i in 1..=3u32 {
             wav(&root.join("A").join(format!("{i}.wav")), 2000 * i, &format!("a{i}"), "Ann", "A");

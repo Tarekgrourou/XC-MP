@@ -39,8 +39,8 @@ async function target() {
   for (let i = 0; i < 60; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      // the main window, not the tray menu or other ?-pages (1.2 tray Controls menu is its own WebView)
-      const page = list.find((t) => t.type === "page" && !t.url.includes("?"));
+      // the main window, not the tray menu, other ?-pages or a window still at about:blank (1.2 tray Controls menu is its own WebView)
+      const page = list.find((t) => t.type === "page" && /^https?:[^?]*$/.test(t.url));
       if (page) return page.webSocketDebuggerUrl;
     } catch {
       /* not up yet */

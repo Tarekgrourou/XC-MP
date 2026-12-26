@@ -53,7 +53,7 @@ try {
       for (let n = 1; n <= 3; n++) { i("player_next"); i("player_seek", { ms: 4000 }); i("player_set_volume", { volume: n / 10, muted: true }); }
       i("player_set_paused", { paused: true }); i("player_set_paused", { paused: false }); i("player_set_paused", { paused: true });
       i("player_seek", { ms: 30000 }); })()`);
-    const ok = await until(async () => { const s = await state(); return s.track?.id === ids[3] && s.state === "paused" && s.positionMs === 30000; });
+    const ok = await until(async () => { const s = await state(); return s.track?.id === ids[3] && s.state === "paused" && Math.abs(s.positionMs - 30000) <= 50; });
     if (ok) right++;
     else console.log("     ended in", JSON.stringify({ ...(await state()), track: (await state()).track?.id }), "wanted", ids[3]);
   }

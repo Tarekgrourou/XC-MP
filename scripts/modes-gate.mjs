@@ -47,7 +47,7 @@ async function sample(ms) {
   return { mb: b.mb, procs: b.n, cpuPct: Math.round(((b.cpu - a.cpu) / (ms / 1000)) * 1000) / 10 };
 }
 
-const app = await launch({ exe, env: { XCMP_DB: dbPath } });
+const app = await launch({ exe, env: { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(gateDir, `wv2-modes-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const size = (pg, width, height) => pg.cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 const shot = async (pg, name) => {
@@ -209,7 +209,7 @@ if (want("cost") || (!only && want("mini"))) {
   const costDb = resolve(gateDir, "modes-cost.db");
   for (const ext of ["", "-wal", "-shm"]) rmSync(costDb + ext, { force: true });
   await new Promise((r) => setTimeout(r, 1500));
-  const c = await launch({ exe, env: { XCMP_DB: costDb } });
+  const c = await launch({ exe, env: { XCMP_DB: costDb, WEBVIEW2_USER_DATA_FOLDER: resolve(gateDir, `wv2-cost-${Date.now()}`) } });
   const r = (results.cost = {});
   try {
     await c.until("typeof window.__xcmpSetPrefs === 'function'", 30_000);

@@ -1,22 +1,21 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-26 (cleanup phase 4 built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2026-12-26 (1.3.0 built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.3.0-rc.2** on `main` (last merge: PR #35, `248f4c9`), database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
+| **Current version** | **1.3.0**, built on `cleanup/5-release` (PR #37, waits for the merge). Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.0-rc.1`, on the merge `4200cab` (same files as the commit the installer was built from). Before it: `v1.1.0` on the 1.1.0-rc.2 commit `e691d8d`. 1.2 and 1.0 were never tagged. |
-| **In progress** | **Cleanup before any new feature**, five phases (`docs/BUILD-PROMPTS-CLEANUP.md`). Phases 1 to 3 are merged (PRs #33, #34, #35). Phase 4 (consistency and dead code) is built on `cleanup/4-consistency` and waits for review; the version number is still 1.3.0-rc.2. Its last item, All Music on the shared list (M16), comes after 1.3.0 final (decided 2026-12-26): `docs/PLAN-M16.md`. 1.4-A, 1.4-B and 1.4-C are merged (PRs #30, #31, #32). 1.3.0 final waits for the cleanup. |
+| **In progress** | **Cleanup before any new feature**, five phases (`docs/archive/BUILD-PROMPTS-CLEANUP.md`). Phases 1 to 4 are merged (PRs #33 to #36). Phase 5 (docs, repository, release) is on PR #37 and ends the cleanup: all 15 checks passed on rc.3 (2026-12-26). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). All Music on the shared list (M16) comes after 1.3.0 (decided 2026-12-26): `docs/PLAN-M16.md`. |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Back up `%APPDATA%\com.xcmp.desktop`, install 1.3.0-rc.2 and do the phase 2 checks (`docs/BUILD-PROMPTS-CLEANUP.md` › Phase 2 › Tek checks). Then the phase 3 check (start a full rescan, then browse, search, rate and play while it runs) and the phase 4 checks (same file › Phase 4 › Tek checks). Review and merge the phase 4 PR and start phase 5 | Tek |
-| 2 | With 1.3.0-rc.2 installed (back up `%APPDATA%\com.xcmp.desktop` first: the database moves to v11), run `docs/verification/1.3/checklist.md` (16 checks). Log failures in `docs/TESTING.md` › Open bugs | Tek |
-| 3 | Native review of the Arabic drafts: `docs/i18n/ar-1.1-review.md`, `docs/i18n/ar-1.2-review.md`, and the 1.3 and 1.4 strings | Tek |
-| 4 | Bump to 1.2.0 / 1.3.0 final, CHANGELOG, installer, tags | Claude Code |
+| 1 | Merge PR #37 and install 1.3.0 | Tek |
+| 2 | Tag `v1.3.0` on the merge | Claude Code |
+| 3 | M16: All Music on the shared list (`docs/PLAN-M16.md`) | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
@@ -36,14 +35,14 @@
 | File | Holds |
 |---|---|
 | `docs/STATUS.md` | This page: now, next, where things live |
-| `docs/BUILD-PROMPTS-CLEANUP.md` | The five cleanup phases: prompts, rules, gates |
+| `docs/verification/1.3.0/` | The release checklist and the regression results of 1.3.0 |
 | `docs/ROADMAP.md` | Versions: shipped, next, later, cut |
 | `docs/TESTING.md` | What's tested, what's waiting, open bugs and risks |
 | `CHANGELOG.md` | What changed in each release |
 | `docs/BUILD-NOTES.md` | Engineering notes per stage, commands, test hooks (for Claude Code) |
 | `docs/DECISIONS.md`, `docs/LAYOUT-RULES.md` | Build decisions; layout rules R1–R7 |
 | `docs/design/` | Frozen design packages: v1.0 (root), `v1.1/`, `v1.2/`, `v1.3/` |
-| `docs/verification/` | Gate results per stage |
+| `docs/verification/` | Gate results per stage (screenshots: see its README) |
 | `docs/research/` | R1–R6 reports |
 | `docs/archive/` | Finished plans, prompts, the 1.0 bug list, roadmap rev 3, risk detail. Read only for history. |
 

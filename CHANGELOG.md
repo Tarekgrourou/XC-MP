@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 1.3.0 · 2026-12-26
+
+The final 1.3.0: the same app as 1.3.0-rc.3 with a new version number, after all 15 checks passed. New since 1.2: one list system, detail pages, album versions, the Favorites redesign, playlist pages, Most played, Recently added, smart playlists, the Removed page, export and restore, favorites that follow moved and retagged files, M3U playlists and `.lrc` lyrics, and the five cleanup phases. The details are under the 1.3.0-rc entries below.
+
+## 1.3.0-rc.3 · 2026-12-26
+
+Cleanup phases 3, 4 and 5. Release candidate: 1.3.0 follows after the checks in `docs/verification/1.3.0/checklist.md`. Back up `%APPDATA%\com.xcmp.desktop` before installing.
+
+### Cleanup phase 5 (docs, repository, release)
+- **Delete and Remove dialogs opened from a menu take the keyboard again.** The menu took the focus back while it faded out, so Esc did not close the dialog and Enter went to the list behind it instead of Cancel.
+- Every pull request is built and tested on GitHub. Screenshots of old checks, finished gates and finished prompts left the working tree.
+
 ### Cleanup phase 4 (consistency and dead code)
 - **An open album drawer stays open (T2)** when you leave Home, Albums, an artist, a genre or a decade and come back, for as long as the app runs.
 - **Browse stays lit (T8a)** in the sidebar on artist, genre and decade pages.
@@ -28,7 +40,7 @@
 
 ## 1.3.0-rc.2 · 2026-12-25
 
-Cleanup phases 1 and 2 (`docs/BUILD-PROMPTS-CLEANUP.md`), on top of the merged 1.4-A, 1.4-B and 1.4-C work (export and restore of user data, relinking moved files, favorites that survive a retag, M3U playlists and `.lrc` lyrics). Back up `%APPDATA%\com.xcmp.desktop` before installing.
+Cleanup phases 1 and 2 (`docs/archive/BUILD-PROMPTS-CLEANUP.md`), on top of the merged 1.4-A, 1.4-B and 1.4-C work (export and restore of user data, relinking moved files, favorites that survive a retag, M3U playlists and `.lrc` lyrics). Back up `%APPDATA%\com.xcmp.desktop` before installing.
 
 ### Cleanup phase 2 (playback and daily bugs)
 - **Taskbar and Alt+Tab (T1, T3)** show Windows' own preview of the window again. The drawn player card is gone; the Previous, Play / Pause, Next and Love buttons, the badge and the window title stay.
