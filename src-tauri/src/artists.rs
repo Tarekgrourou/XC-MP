@@ -159,11 +159,6 @@ pub struct ArtistViews {
 
 impl Library {
     pub fn artists_query(&self, key: ArtistSort, dir: i8, filter: &str, block_start: usize, n: usize) -> ArtistViewInfo {
-        self.artists_query_scoped(key, dir, filter, false, block_start, n)
-    }
-
-    /// `favorites`: only album artists in Favorites (featured-only favorites come from `favorite_artists`).
-    pub fn artists_query_scoped(&self, key: ArtistSort, dir: i8, filter: &str, favorites: bool, block_start: usize, n: usize) -> ArtistViewInfo {
         let t0 = Instant::now();
         let Some(idx) = self.artist_index() else {
             return ArtistViewInfo { view_id: 0, count: 0, total: 0, ms: 0.0, rail: vec![], rows_start: 0, rows: vec![] };
@@ -171,15 +166,10 @@ impl Library {
         let perm = idx.sorted(key, dir);
         let favs = self.favs.read().unwrap();
         let q = crate::identity::fold(filter.trim());
-        let view: Arc<Vec<u32>> = if q.is_empty() && !favorites {
+        let view: Arc<Vec<u32>> = if q.is_empty() {
             perm
         } else {
-            Arc::new(
-                perm.iter()
-                    .copied()
-                    .filter(|p| (!favorites || favs.artists.contains(&idx.fold[*p as usize])) && (q.is_empty() || crate::identity::fold(&idx.rows[*p as usize].name).contains(&q)))
-                    .collect(),
-            )
+            Arc::new(perm.iter().copied().filter(|p| crate::identity::fold(&idx.rows[*p as usize].name).contains(&q)).collect())
         };
         // the rail follows the Name sort only
         let mut rail: Vec<RailEntry> = Vec::new();

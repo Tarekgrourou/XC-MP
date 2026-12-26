@@ -73,9 +73,6 @@ export interface AlbumDetail extends AlbumRow {
 
 export const albums = {
   available: usingRealLibrary,
-  /** `favorites`: Favorites → Albums (no format / source filter). */
-  favoritesQuery: (sort: AlbumSortKey, dir: 1 | -1, blockStart: number, n: number, locate?: (number | null)[]) =>
-    invoke<AlbumView>("favorite_albums_query", { sort, dir, blockStart, n, locate }),
   query: (sort: AlbumSortKey, dir: 1 | -1, format: FormatFilter, source: number | null, blockStart: number, n: number, locate?: (number | null)[], scope?: AlbumScope) =>
     invoke<AlbumView>("albums_query", { sort, dir, format, source, blockStart, n, locate, scope }),
   rows: (viewId: number, start: number, n: number) => invoke<(AlbumRow | null)[]>("albums_rows", { viewId, start, n }).then((rows) => rows.map((r) => r ?? undefined)),

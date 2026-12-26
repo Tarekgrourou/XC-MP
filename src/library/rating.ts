@@ -10,7 +10,7 @@ import { getPrefs, setPrefs } from "../prefs/prefs";
 
 const invoke = <T,>(cmd: string, args?: Record<string, unknown>) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
 
-export interface RatingPrev {
+interface RatingPrev {
   id: number;
   rating: number;
   ratedAt?: number;

@@ -93,98 +93,11 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.dh-about {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-section-title);
-}
-.dh-about-title {
-  margin: 0;
-}
-.dh-about-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--panel-w-min), 1fr));
-  gap: var(--space-300);
-  align-items: stretch;
-}
 /* detail page body: header band, then sections at the section rhythm (R5) */
 .dh-page {
   display: flex;
   flex-direction: column;
   gap: var(--gap-section);
-}
-
-/* cards */
-.dt-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-250);
-  padding: var(--space-300);
-  border: var(--border-1) solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-}
-.dt-card-title {
-  margin: 0;
-  color: var(--text-muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
-}
-.dt-facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-150);
-}
-.dt-fact {
-  display: grid;
-  grid-template-columns: var(--col-genre-w) minmax(0, 1fr);
-  gap: var(--space-250);
-}
-.dt-fact dt {
-  color: var(--text-muted);
-}
-.dt-fact dd {
-  margin: 0;
-  min-inline-size: 0;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.dt-card > .xc-btn {
-  align-self: flex-start;
-}
-.dt-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-150);
-}
-.dt-chip {
-  display: inline-flex;
-  align-items: center;
-  max-inline-size: 100%;
-  min-block-size: var(--control-xs);
-  padding-inline: var(--space-200);
-  border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-full);
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dt-chip:hover {
-  background: var(--surface-hover);
-}
-.dt-chip:focus-visible {
-  outline: var(--border-2) solid var(--focus-ring);
-}
-.dt-rating {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-150);
-}
-.dt-stars {
-  display: inline-flex;
-  color: var(--text-primary);
 }
 
 /* main column sections */
@@ -212,13 +125,6 @@
 }
 .dt-section-link:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
-}
-.dt-comment {
-  margin: var(--space-200) 0 0;
-  padding-inline: var(--space-200);
-  color: var(--text-secondary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 
 .dt-section-note {

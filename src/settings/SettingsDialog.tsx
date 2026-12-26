@@ -20,7 +20,7 @@ import { ExcludedRow } from "./ExcludedRow";
 import { ExportRow, RestoreRow } from "./DataRows";
 import "./settings.css";
 
-export type SettingsCat = "general" | "appearance" | "language" | "playback" | "audio" | "library" | "about";
+type SettingsCat = "general" | "appearance" | "language" | "playback" | "audio" | "library" | "about";
 const CATS: { id: SettingsCat; icon: IconName }[] = [
   { id: "general", icon: "settings" },
   { id: "appearance", icon: "theme" },

@@ -19,7 +19,7 @@ import { useEffect, useRef } from "react";
 import { details } from "../../library/details";
 
 /** A long id list whose rows load in blocks as they scroll into view (`useIdRows`). */
-export interface IdRows {
+interface IdRows {
   ids: number[];
   getRow: (i: number) => TrackRow | undefined;
   version: unknown;

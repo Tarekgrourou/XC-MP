@@ -18,11 +18,6 @@
 .fv-mosaic .xc-art {
   border-radius: 0;
 }
-.fv-eyebrow {
-  color: var(--text-muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
-}
 .fv-from .xc-btn-label {
   display: inline-flex;
   align-items: center;

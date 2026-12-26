@@ -39,16 +39,6 @@
 .tm-filter input::-webkit-search-cancel-button {
   display: none;
 }
-.tm-count {
-  min-inline-size: 0;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tm-count[data-filtered] {
-  color: var(--accent);
-}
 .tm-selcount {
   flex: none;
   margin-inline-end: var(--space-100);
@@ -116,34 +106,7 @@
 .tm-tbtn-val {
   font-weight: var(--weight-semibold);
 }
-.tm-tbtn-mod {
-  color: var(--status-warning);
-  font-weight: var(--weight-semibold);
-}
 .tm-tbtn-chev {
-  color: var(--text-muted);
-}
-
-/* Manage views dialog */
-.tm-views {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tm-views-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-100);
-  min-block-size: var(--control-md);
-}
-.tm-views-name {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tm-muted {
   color: var(--text-muted);
 }
 
@@ -385,9 +348,6 @@
 .tm-row[data-playing] .tm-title .tm-text {
   color: var(--state-playing);
   font-weight: var(--weight-semibold);
-}
-.tm-paused {
-  color: var(--state-playing);
 }
 .eq-bars {
   display: inline-flex;

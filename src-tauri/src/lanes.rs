@@ -24,26 +24,26 @@ pub enum Lane {
 
 const WINDOW: &[&str] = &[
     "prefs_file", "desktop_config", "sleep_state", "sleep_set", "sleep_add", "tray_menu_size", "tray_menu_sub", "tray_menu_hide", "tray_menu_show_app",
-    "tray_menu_quit", "taskbar_icons", "taskbar_state", "taskbar_theme", "library_ready", "scan_pause", "rescan", "source_rescan",
+    "tray_menu_quit", "taskbar_icons", "taskbar_state", "taskbar_theme", "library_ready", "rescan", "source_rescan",
     // straight to the engine: a volume drag never waits behind a track that is being opened
     "player_set_volume",
 ];
 const PLAYER: &[&str] = &[
     "player_state", "player_play_view", "player_play_ids", "player_shuffle_ids", "player_shuffle_view", "player_play_group", "player_toggle", "player_set_paused",
     "player_seek", "player_next", "player_previous", "player_set_shuffle", "player_set_repeat", "player_set_queue_end", "player_set_output", "player_set_replaygain",
-    "player_simulate_loss", "queue_jump", "queue_add", "queue_remove", "queue_clear", "queue_move",
+    "queue_jump", "queue_add", "queue_remove", "queue_clear", "queue_move",
 ];
 const WRITE: &[&str] = &[
-    "fav_set", "fav_restore", "rating_set", "rating_restore", "home_rediscover_refresh", "smart_set_sort", "smart_create", "smart_update", "smart_rename", "smart_delete",
-    "smart_played", "playlist_played", "playlist_create", "playlist_rename", "playlist_delete", "playlist_add", "playlist_remove", "playlist_restore", "playlist_move",
+    "fav_set", "fav_restore", "rating_set", "rating_restore", "home_rediscover_refresh", "smart_set_sort", "smart_create", "smart_update", "smart_delete",
+    "playlist_played", "playlist_create", "playlist_rename", "playlist_delete", "playlist_add", "playlist_remove", "playlist_restore", "playlist_move",
     "pin_set", "pins_reorder",
 ];
 const POOL: &[&str] = &[
-    "player_outputs", "queue_view", "group_track_ids", "albums_query", "albums_rows", "albums_selection", "album_detail", "art_stats", "artists_query", "artists_rows",
+    "player_outputs", "queue_view", "group_track_ids", "albums_query", "albums_rows", "albums_selection", "album_detail", "art_stats", "artists_query",
     "artist_detail", "artist_albums", "library_search", "library_properties", "library_reveal", "library_reveal_removed", "library_missing", "library_relink",
-    "favorites_overview", "favorites_query", "favorites_play_ids", "favorite_albums_query", "favorite_artists", "smart_names", "smart_detail", "smart_count",
+    "favorites_overview", "smart_names", "smart_detail", "smart_count",
     "smart_track_ids", "playlists_list", "playlist_detail", "playlist_rows", "playlist_rows_bin", "album_extra", "album_files", "artist_extra", "artist_tracks_sorted",
-    "tracks_rows_bin", "playlist_extra", "playlist_order", "playlist_rows_at", "pins_list", "library_status", "library_query", "library_rows", "library_rows_bin",
+    "tracks_rows_bin", "playlist_extra", "playlist_order", "playlist_rows_at", "pins_list", "library_status", "library_query", "library_rows_bin",
     "library_ids", "library_follow", "browse_query", "browse_summary", "browse_groups", "browse_group", "album_heads", "track_genres", "source_add", "source_remove",
     "source_relocate", "source_impact",
 ];

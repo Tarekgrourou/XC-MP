@@ -40,7 +40,7 @@ const SORTS: { key: SortKey; label: MessageKey }[] = [
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 const byName = (a: PlaylistInfo, b: PlaylistInfo) => collator.compare(a.name, b.name);
 
-export function sortPlaylists<T extends PlaylistInfo>(list: T[], key: SortKey) {
+function sortPlaylists<T extends PlaylistInfo>(list: T[], key: SortKey) {
   const out = [...list];
   if (key === "name") out.sort(byName);
   else if (key === "created") out.sort((a, b) => b.createdAt - a.createdAt || byName(a, b));

@@ -53,7 +53,6 @@ export const smart = {
   setSort: (id: number, sort: SortSpec) => act(invoke<void>("smart_set_sort", { id, sort })),
   create: (name: string, matchAny: boolean, rules: Rule[]) => act(invoke<number>("smart_create", { name, matchAny, rules })),
   update: (id: number, name: string, matchAny: boolean, rules: Rule[]) => act(invoke<void>("smart_update", { id, name, matchAny, rules })),
-  rename: (id: number, name: string) => act(invoke<void>("smart_rename", { id, name })),
   setDeleted: (id: number, deleted: boolean) => act(invoke<void>("smart_delete", { id, deleted })),
 };
 
@@ -63,12 +62,12 @@ export async function deleteSmart(p: { id: number; name: string }) {
   pushInfoToast({ text: t("sm.deleted", { name: p.name }), ttl: 10_000, action: { label: t("toast.undo"), run: () => void smart.setDeleted(p.id, false) } });
 }
 
-/** Every smart playlist by name; follows edits and library changes (counts move with the library). */
 /** 1.3-Q: one counted list for the whole app (sidebar, Playlists page, palette), kept until something its rules read
     changes. A page that mounts later reuses it; the first paint uses names only, the counts follow off the UI thread. */
 let cached: { key: string; list: SmartInfo[] } | null = null;
 let loading: { key: string; done: Promise<SmartInfo[]> } | null = null;
 
+/** Every smart playlist by name; follows edits and library changes (counts move with the library). */
 export function useSmartList(): SmartInfo[] {
   const version = useSmartVersion();
   const client = library();
@@ -130,7 +129,7 @@ export const OPS: Record<Field, Op[]> = {
 };
 
 /** The value an operator needs: none, a number with a unit, two years, or a picked genre / artist. */
-export type ValueKind = "none" | "days" | "year" | "years" | "decade" | "stars" | "plays" | "minutes" | "genre" | "artist";
+type ValueKind = "none" | "days" | "year" | "years" | "decade" | "stars" | "plays" | "minutes" | "genre" | "artist";
 export function valueKind(r: Pick<Rule, "field" | "op">): ValueKind {
   switch (r.field) {
     case "genre":

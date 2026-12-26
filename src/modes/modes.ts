@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { getPrefs, setPrefs } from "../prefs/prefs";
 import { getPlayerState } from "../library/player";
 
-export type FsPanel = "lyrics" | "queue" | null;
+type FsPanel = "lyrics" | "queue" | null;
 interface FsState {
   open: boolean;
   panel: FsPanel;

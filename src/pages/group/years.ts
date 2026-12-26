@@ -2,7 +2,7 @@
 // unit-tested (scripts/tests/years.test.mjs). The rail lists each year once with the index of its first album,
 // in index order (ascending or descending years both give ascending indexes).
 
-export interface YearEntry {
+interface YearEntry {
   label: string;
   index: number;
 }

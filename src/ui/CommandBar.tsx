@@ -33,7 +33,7 @@ export function PageHeader({ title, meta, metaFiltered, actions, titleId }: { ti
   );
 }
 
-export interface CommandBarProps {
+interface CommandBarProps {
   /** toolbar name for assistive tech */
   label: string;
   tabs?: ReactNode;
@@ -207,7 +207,7 @@ export const BarFilter = forwardRef<HTMLInputElement, { value: string; onChange:
   );
 });
 
-export interface QualityOption<T> {
+interface QualityOption<T> {
   value: T;
   label: string;
   /** tracks in this class; pages without per-quality counts leave it out */

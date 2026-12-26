@@ -1,9 +1,5 @@
-/* Albums grid · album card · preview · album header · album tracklist · A–Z rail (registry 5B components) */
+/* Albums grid · album card · preview · album tracklist · A–Z rail (registry 5B components) */
 
-/* ---------- page ---------- */
-.al-menus {
-  gap: var(--space-200);
-}
 .al-src-val {
   max-inline-size: calc(var(--album-card-min) * 1.2);
   overflow: hidden;
@@ -126,53 +122,6 @@
   flex-direction: column;
   gap: var(--space-600);
 }
-.al-head {
-  display: grid;
-  grid-template-columns: var(--album-art-full) minmax(0, 1fr) auto;
-  gap: var(--space-600);
-  align-items: start;
-}
-.al-head[data-compact] {
-  grid-template-columns: var(--album-art-compact) minmax(0, 1fr) auto;
-  gap: var(--space-500);
-}
-.al-head-art {
-  border-radius: var(--art-radius);
-}
-.al-head:not([data-compact]) .al-head-art::after {
-  box-shadow: var(--elev-art-lg);
-}
-.al-head-text {
-  min-inline-size: 0;
-  min-block-size: var(--album-art-full);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.al-head[data-compact] .al-head-text {
-  min-block-size: var(--album-art-compact);
-}
-.al-eyebrow {
-  color: var(--text-muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
-  margin-block-end: var(--space-100);
-}
-.al-title {
-  margin: 0;
-  max-inline-size: 100%;
-  text-align: match-parent;
-  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.al-title-1line {
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .al-artist {
   margin-block-start: var(--space-100);
   max-inline-size: 100%;
@@ -190,29 +139,12 @@
 .al-artist:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
 }
-.al-facts {
-  margin: var(--space-300) 0 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-200);
-  color: var(--text-secondary);
-}
 .al-notice {
   margin: var(--space-200) 0 0;
   display: flex;
   align-items: center;
   gap: var(--space-100);
   color: var(--text-muted);
-}
-.al-head-actions {
-  margin-block-start: auto;
-  padding-block-start: var(--space-300);
-}
-.al-head-aside {
-  display: flex;
-  align-items: center;
-  gap: var(--space-100);
 }
 .al-gone {
   color: var(--text-secondary);
@@ -301,16 +233,6 @@
 .tl-num {
   color: var(--text-muted);
 }
-.tl-cover {
-  inline-size: var(--control-sm);
-  block-size: var(--control-sm);
-  border-radius: var(--radius-xs);
-  overflow: hidden;
-}
-.tl-cover .xc-art {
-  inline-size: 100%;
-  block-size: 100%;
-}
 /* R7: the number cell is the row's art zone; selected tints the whole row (rc2) */
 .tl-lead {
   align-self: stretch;
@@ -362,18 +284,10 @@
   gap: var(--space-200);
   color: var(--text-secondary);
 }
-.tl-foot {
-  margin: var(--space-300) 0 0;
-  padding-inline: var(--space-100);
-  color: var(--text-muted);
-}
 /* 1.2 CR-18 · L1 Compact: the inline expand's rows are 32 (--row-track) with no line above; the footer starts on
    the title column (row padding + # column + gap). */
 [data-density="compact"] .tl {
   border-block-start: none;
-}
-[data-density="compact"] .tl-foot {
-  padding-inline-start: calc(var(--space-100) + var(--control-sm) + var(--space-300));
 }
 
 .al-sizer {

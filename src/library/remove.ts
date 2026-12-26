@@ -17,7 +17,7 @@ interface Impact {
   playlistEntries: number;
 }
 
-export interface ExcludedFile {
+interface ExcludedFile {
   path: string;
   title?: string | null;
   artist?: string | null;
@@ -68,7 +68,7 @@ export const removed = {
 };
 
 /** `name`: the track's title (one track) or, with `album`, the album's. Resolves true when the tracks are gone. */
-export async function removeFromLibrary(list: number[], name: string, album = false): Promise<boolean> {
+async function removeFromLibrary(list: number[], name: string, album = false): Promise<boolean> {
   const ids = [...new Set(list)];
   if (!usingRealLibrary || !ids.length) return false;
   const { tracks: n, favorites, playlistEntries } = await act(invoke<Impact>("library_remove_impact", { ids }));
@@ -104,7 +104,7 @@ interface DeleteImpact extends Omit<Impact, "tracks"> {
   names: string[];
 }
 
-export interface SkippedFile {
+interface SkippedFile {
   id: number;
   path: string;
   reason: "playing" | "inUse" | "denied" | "notLocal" | "noBin" | "notFound" | "failed";
@@ -123,7 +123,7 @@ export const skippedFiles = {
 };
 
 /** Moves the tracks' files to the Recycle Bin; those tracks then leave the library. Resolves true when any did. */
-export async function deleteFiles(list: number[], album?: string): Promise<boolean> {
+async function deleteFiles(list: number[], album?: string): Promise<boolean> {
   const ids = [...new Set(list)];
   if (!usingRealLibrary || !ids.length) return false;
   const i = await act(invoke<DeleteImpact>("library_delete_impact", { ids }));

@@ -678,9 +678,6 @@
 .section-head h2 {
   margin: 0;
 }
-.section-note {
-  color: var(--text-muted);
-}
 .section-action {
   margin-inline-start: auto;
   color: var(--text-link);

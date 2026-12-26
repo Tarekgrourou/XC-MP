@@ -8,14 +8,14 @@ import { PANEL_LIMITS, clampWidth } from "../shell/layout-tokens";
 export type Theme = "light" | "dark";
 export type Accent = (typeof TOKENS.accents)[number];
 export type Density = (typeof TOKENS.densities)[number];
-export type ArtRadius = (typeof TOKENS.artRadius)[number];
+type ArtRadius = (typeof TOKENS.artRadius)[number];
 export type Lang = "en" | "ar";
 export type PanelTab = "queue" | "info" | "lyrics";
-export type StartPage = "home" | "last" | "browse";
+type StartPage = "home" | "last" | "browse";
 export type TopPage = "home" | "favorites" | "browse" | "albums";
 export type ReplayGain = "off" | "track" | "album";
-export type QueueEnd = "stop" | "repeat";
-export type DirMode = "auto" | "ltr" | "rtl";
+type QueueEnd = "stop" | "repeat";
+type DirMode = "auto" | "ltr" | "rtl";
 export type Digits = "western" | "arabic";
 export type DateFormat = "dmy" | "mdy" | "iso";
 

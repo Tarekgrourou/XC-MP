@@ -2,7 +2,7 @@
 // Kept free of React so it can be tested.
 import type { NavEntry } from "./nav";
 
-export interface Drawer {
+interface Drawer {
   id: number;
   /** its last measured height: holds the place until the album has loaded, so the scroll position fits */
   height?: number;

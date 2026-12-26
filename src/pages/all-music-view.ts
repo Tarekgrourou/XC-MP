@@ -54,7 +54,7 @@ export interface ViewConfig {
   /** null: the view leaves row density as it is */
   density: Density | null;
 }
-export interface SavedView {
+interface SavedView {
   id: string;
   /** built-in names are catalogue keys; user views carry their own name */
   name: string;
@@ -70,18 +70,18 @@ const OLD_DEFAULT_COLS = ["artist", "album", "year", "format"];
 const VERSION = 2;
 
 /** N11: the current columns move to the new default only if they still equal the old default (pure, for checks). */
-export function migrateCols(cols: ColId[], v: unknown): ColId[] {
+function migrateCols(cols: ColId[], v: unknown): ColId[] {
   if (v === VERSION) return cols;
   return cols.join() === OLD_DEFAULT_COLS.join() ? [...DEFAULT_CFG.cols] : cols;
 }
-export const BUILTIN: SavedView[] = [
+const BUILTIN: SavedView[] = [
   { id: "default", name: "default", builtin: "view.default", cfg: DEFAULT_CFG },
   // dmp50-v2.js tv.views v2 / v3 (Rating dropped: no data in v1). Listening: newest first (build correction, design CHANGELOG)
   { id: "listening", name: "listening", builtin: "view.listening", cfg: { cols: ["artist", "album", "plays", "lastPlayed"], widths: {}, sort: { key: "lastPlayed", dir: -1 }, density: "compact" } },
   { id: "audit", name: "audit", builtin: "view.audit", cfg: { cols: ["artist", "album", "format", "sampleRate", "bitrate", "size"], widths: {}, sort: { key: "format", dir: 1 }, density: "compact" } },
 ];
 
-export interface AllMusicState {
+interface AllMusicState {
   active: string;
   current: ViewConfig;
   saved: SavedView[];
@@ -132,53 +132,10 @@ export function useAllMusicView(): AllMusicState {
   return useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), get);
 }
 
-export const allViews = (s: AllMusicState) => [...BUILTIN, ...s.saved];
-export const activeView = (s: AllMusicState) => allViews(s).find((v) => v.id === s.active) ?? BUILTIN[0];
-
-const sameCfg = (a: ViewConfig, b: ViewConfig, density: Density) =>
-  a.cols.join() === b.cols.join() &&
-  a.sort.key === b.sort.key &&
-  a.sort.dir === b.sort.dir &&
-  JSON.stringify(Object.entries(a.widths).sort()) === JSON.stringify(Object.entries(b.widths).sort()) &&
-  (b.density === null || b.density === density);
-
-export const isModified = (s: AllMusicState) => !sameCfg(s.current, activeView(s).cfg, getPrefs().density);
-
 /** Change the current configuration (the active view then reads "modified"). */
 export function updateCurrent(patch: Partial<ViewConfig>) {
   const s = get();
   commit({ ...s, current: { ...s.current, ...patch } });
-}
-
-export function applyView(id: string) {
-  const s = get();
-  const v = allViews(s).find((x) => x.id === id);
-  if (!v) return;
-  if (v.cfg.density) setPrefs({ density: v.cfg.density });
-  commit({ ...s, active: id, current: { ...v.cfg, density: null } });
-}
-
-export function saveCurrentAs(name: string) {
-  const s = get();
-  const id = `u${Date.now().toString(36)}`;
-  const cfg = { ...s.current, density: getPrefs().density };
-  commit({ ...s, active: id, saved: [...s.saved, { id, name, cfg }] });
-}
-
-export function updateActive() {
-  const s = get();
-  if (BUILTIN.some((b) => b.id === s.active)) return;
-  commit({ ...s, saved: s.saved.map((v) => (v.id === s.active ? { ...v, cfg: { ...s.current, density: getPrefs().density } } : v)) });
-}
-
-export function renameView(id: string, name: string) {
-  const s = get();
-  commit({ ...s, saved: s.saved.map((v) => (v.id === id ? { ...v, name } : v)) });
-}
-
-export function deleteView(id: string) {
-  const s = get();
-  commit({ ...s, active: s.active === id ? "default" : s.active, saved: s.saved.filter((v) => v.id !== id) });
 }
 
 export function resetColumns() {

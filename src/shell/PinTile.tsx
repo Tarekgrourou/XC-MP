@@ -11,7 +11,7 @@ import { BoxArt, EqBars } from "../ui/box";
 import { Icon } from "../ui/Icon";
 import { t } from "../i18n";
 
-export interface PinTileProps {
+interface PinTileProps {
   pin: PinInfo;
   index: number;
   /** "Name · Kind": tooltip and accessible name */

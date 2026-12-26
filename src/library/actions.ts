@@ -50,7 +50,7 @@ export interface NamedHit {
   rank: number;
 }
 
-export type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow };
+type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow };
 
 export interface SearchResult {
   query: string;

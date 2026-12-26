@@ -109,7 +109,6 @@ interface Selection {
 const EMPTY_SEL: Selection = { all: false, ids: new Set() };
 const isSelected = (s: Selection, id: number) => (s.all ? !s.ids.has(id) : s.ids.has(id));
 
-
 interface Props {
   /** history entry: scroll, filter and focused row are restored from it (Back / Forward) */
   entry: NavEntry;
@@ -118,7 +117,7 @@ interface Props {
   songs: SongsMode;
 }
 
-export interface SongsMode {
+interface SongsMode {
   /** page header (R1), above the command bar */
   header: ReactNode;
   /** command bar slots the page owns (R1): tabs and the Quality dropdown */

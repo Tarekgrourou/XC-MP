@@ -124,22 +124,6 @@ export function toggleFavorites(kind: FavKind, items: { id: number; favorite: bo
   return setFavorites(kind, items.map((r) => r.id), anyOff);
 }
 
-export type RecentFav = ({ kind: "track" } & TrackRow) | ({ kind: "album" } & AlbumRow) | ({ kind: "artist" } & ArtistRow);
-
-export interface FavOverview {
-  tracks: number;
-  albums: number;
-  artists: number;
-  durationSec: number;
-  /** "Recently favorited": tracks, albums and artists together, newest first */
-  recent: RecentFav[];
-  /** "Most played favorites" */
-  mostPlayed: TrackRow[];
-  recentAlbums: AlbumRow[];
-  recentArtists: ArtistRow[];
-  mosaic: number[];
-}
-
 // ---------- Favorites 1.1 (CR-17, G6) ----------
 export type LovedChip = "all" | "loved" | "five" | "fourUp" | "rated" | "notRated";
 export type PlayFrom = "loved" | "lovedFourUp" | "five";
@@ -151,7 +135,7 @@ export interface ChipCounts {
   rated: number;
   notRated: number;
 }
-export interface FromTotals {
+interface FromTotals {
   tracks: number;
   durationSec: number;
 }
@@ -186,7 +170,7 @@ export interface LovedView {
 }
 
 export type HabitsPeriod = "days7" | "days30" | "months12" | "year" | "all";
-export interface HabitsTotals {
+interface HabitsTotals {
   listenMs: number;
   plays: number;
   tracks: number;
@@ -213,15 +197,12 @@ export interface Habits {
 export const favorites = {
   habits: (period: HabitsPeriod) => invoke<Habits>("habits", { period, tzMin: new Date().getTimezoneOffset() }),
   forgottenIds: () => invoke<number[]>("habits_forgotten_ids"),
-  overview: () => invoke<FavOverview>("favorites_overview"),
-  artists: () => invoke<ArtistRow[]>("favorite_artists"),
   summary: () => invoke<FavSummary>("favorites_summary"),
   /** `sort` null = loved or rated, newest first */
   loved: (chip: LovedChip, sort: { key: string; dir: 1 | -1 } | null, filter: string, blockStart: number, n: number, withDates: boolean) =>
     invoke<LovedView>("favorites_loved", { chip, sort, filter, blockStart, n, withDates }),
   rows: (viewId: number, start: number, n: number) => invoke<ArrayBuffer>("library_rows_bin", { viewId, start, n }).then(decodeWindow),
   ids: (viewId: number, start: number, end: number) => invoke<number[]>("library_ids", { viewId, start, end }),
-  playIds: (from: PlayFrom) => invoke<number[]>("favorites_play_ids", { from }),
 };
 
 // ---------- playlists ----------
@@ -243,7 +224,7 @@ export interface PlaylistInfo {
 
 export type PlaylistRow = TrackRow & { pos: number };
 
-export interface RemovedItem {
+interface RemovedItem {
   pos: number;
   trackId: number;
   addedAt: number;

@@ -415,13 +415,6 @@ impl Library {
         })
     }
 
-    pub fn smart_rename(&self, id: i64, name: &str) -> R<()> {
-        self.write(|tx| {
-            tx.execute("UPDATE smart_playlists SET name = ?2, updated_at = ?3 WHERE id = ?1", params![id, name.trim(), now_ms()])?;
-            Ok(())
-        })
-    }
-
     pub fn smart_sort(&self, id: i64, sort: SortSpec) -> R<()> {
         let key = serde_json::to_value(sort.key).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| "added".into());
         self.write(|tx| {

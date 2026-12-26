@@ -7,7 +7,7 @@ import type { PlaylistRow } from "./collections";
 
 const invoke = <T,>(cmd: string, args?: Record<string, unknown>) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
 
-export interface PlaylistRef {
+interface PlaylistRef {
   id: number;
   name: string;
 }
@@ -59,7 +59,7 @@ export interface AlbumFile {
   problems: FileProblem[];
 }
 
-export interface FormatCount {
+interface FormatCount {
   format: string;
   albums: number;
 }
@@ -86,7 +86,7 @@ export interface ArtistExtra {
   top: TrackRow[];
 }
 
-export interface ArtistCount {
+interface ArtistCount {
   id?: number;
   name: string;
   tracks: number;

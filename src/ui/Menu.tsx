@@ -34,7 +34,7 @@ export type MenuEntry =
   | RateEntry;
 
 /** 1.1 CR-08 (G2 06): the inline Rate row. Hover a star and click; arrows move between stars, Enter sets, 1–5 / 0. */
-export type RateEntry = { kind: "rating"; id: string; label: string; value: number; mixed?: boolean; disabled?: boolean; onRate: (value: number) => void };
+type RateEntry = { kind: "rating"; id: string; label: string; value: number; mixed?: boolean; disabled?: boolean; onRate: (value: number) => void };
 
 export type MenuAnchor = { x: number; y: number } | { rect: DOMRect; align?: "start" | "end" };
 

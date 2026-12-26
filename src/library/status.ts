@@ -8,7 +8,7 @@ import { latest } from "./latest";
 import { act, pushInfoToast } from "./player";
 
 /** offline: the drive is gone (S-09). not_found: the drive is there, the folder is not (renamed or moved). */
-export type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
+type SourceStatus = "scanning" | "ok" | "cant_read" | "offline" | "not_found";
 export const isUnavailable = (s: SourceInfo) => s.status === "offline" || s.status === "not_found";
 
 export interface SourceInfo {
@@ -23,7 +23,7 @@ export interface SourceInfo {
   lastScan?: number | null;
 }
 
-export interface ScanProgress {
+interface ScanProgress {
   sourceId: number;
   phase: "walking" | "reading" | "finishing" | "done";
   found: number;
@@ -31,7 +31,7 @@ export interface ScanProgress {
   toRead: number;
 }
 
-export interface LibraryStatus {
+interface LibraryStatus {
   loaded: boolean;
   total: number;
   /** playable tracks in no library folder (dropped files) */
@@ -40,11 +40,10 @@ export interface LibraryStatus {
   /** rc2-3: the dropped-files source (files outside every library folder), listed under Sources while it holds tracks */
   dropped: SourceInfo | null;
   scanning: ScanProgress | null;
-  paused: boolean;
 }
 
 let state: LibraryStatus = usingRealLibrary
-  ? { loaded: false, total: 0, loose: 0, sources: [], dropped: null, scanning: null, paused: false }
+  ? { loaded: false, total: 0, loose: 0, sources: [], dropped: null, scanning: null }
   : {
       loaded: true,
       total: 100_000,
@@ -52,7 +51,6 @@ let state: LibraryStatus = usingRealLibrary
       dropped: null,
       sources: [{ id: 1, path: "Generated library (mock)", status: "ok", tracks: 100_000, missing: 0, unsupported: 0, albums: 0, lastScan: Date.now() }], // strings-ok: browser preview only
       scanning: null,
-      paused: false,
     };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -60,7 +58,7 @@ const emit = () => listeners.forEach((l) => l());
 const invoke = () => import("@tauri-apps/api/core").then((m) => m.invoke);
 
 const newest = latest();
-export async function refreshStatus() {
+async function refreshStatus() {
   if (!usingRealLibrary) return;
   const asked = invoke().then((i) => i<Omit<LibraryStatus, "loaded">>("library_status"));
   await newest(asked, (s) => {
@@ -129,12 +127,6 @@ export async function addFolder(path: string) {
     }
   }
   await refreshStatus();
-}
-
-export async function setScanPaused(paused: boolean) {
-  await run("scan_pause", { paused });
-  state = { ...state, paused };
-  emit();
 }
 
 /** S-08 "Remove": explicit, confirmed with the number of tracks that leave the library. */

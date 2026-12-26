@@ -10,7 +10,7 @@ import { reporting } from "./loads";
 import { settle, type PendingSeek } from "./seek";
 import type { TrackRow } from "./types";
 
-export type PlayState = "stopped" | "playing" | "paused";
+type PlayState = "stopped" | "playing" | "paused";
 export type RepeatMode = "off" | "all" | "one";
 
 export interface OutputDevice {
@@ -19,7 +19,7 @@ export interface OutputDevice {
   isDefault: boolean;
 }
 
-export interface PlayerState {
+interface PlayerState {
   state: PlayState;
   /** the play instance: changes with every track start, also when the same track starts again */
   seq: number;
@@ -37,7 +37,7 @@ export interface PlayerState {
   canPlay: boolean;
 }
 
-export interface QueueView {
+interface QueueView {
   now: TrackRow | null;
   upNext: TrackRow[];
   contextName: string | null;

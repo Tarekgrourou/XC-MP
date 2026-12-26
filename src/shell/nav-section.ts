@@ -1,7 +1,7 @@
 // Which sidebar item a page lights, for the sidebar and the narrow icon rail. Kept free of React so it can be tested.
 import type { PageId } from "./nav";
 
-export type NavSection = "home" | "browse" | "albums" | "favorites";
+type NavSection = "home" | "browse" | "albums" | "favorites";
 
 const SECTION: Partial<Record<PageId, NavSection>> = {
   home: "home",

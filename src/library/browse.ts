@@ -47,7 +47,7 @@ export interface GroupsView {
   ms: number;
 }
 
-export interface AlbumHead {
+interface AlbumHead {
   id: number;
   title?: string;
   artist?: string;
