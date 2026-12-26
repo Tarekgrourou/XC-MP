@@ -74,8 +74,8 @@ export const actions = {
   relink: (id: number, path: string) => invoke<void>("library_relink", { id, path }),
   search: (query: string, perGroup: number) => invoke<SearchResult>("library_search", { query, perGroup }),
   shuffleView: (viewId: number, name: string) => act(invoke<void>("player_shuffle_view", { viewId, name })),
-  /** Track ids of an album / artist / playlist / the favorites, in play order. */
-  /** Browse groups (1.1): "albumArtist" (CR-04 artist key), "genre", "decade", narrowed by the quality chip. */
+  /** Track ids of an album / artist / playlist / the favorites, in play order. Browse groups (1.1): "albumArtist"
+      (CR-04 artist key), "genre", "decade", narrowed by the quality chip. */
   groupIds: (kind: GroupKind, id: number, quality = 0) => invoke<number[]>("group_track_ids", { kind, id, quality }),
   playGroup: (kind: GroupKind, id: number, name: string, mode: GroupMode, quality = 0) =>
     act(invoke<void>("player_play_group", { kind, id, name, mode, quality })),

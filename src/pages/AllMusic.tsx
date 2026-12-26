@@ -110,7 +110,6 @@ interface Selection {
 const EMPTY_SEL: Selection = { all: false, ids: new Set() };
 const isSelected = (s: Selection, id: number) => (s.all ? !s.ids.has(id) : s.ids.has(id));
 
-const nf = new Intl.NumberFormat("en");
 
 interface Props {
   /** history entry: scroll, filter and focused row are restored from it (Back / Forward) */
@@ -943,7 +942,7 @@ const Row = memo(function Row({ index, row, top, selected, focused, cols, playin
     >
       <div role="gridcell" className="tm-lead">
         <BoxArt shape="row" active={active} playable={playable} play={() => onPlay(index)} label={active ? t("row.play", { title: row.title }) : ""}>
-          <span className="t-tech tm-index">{nf.format(index + 1)}</span>
+          <span className="t-tech tm-index">{num(index + 1)}</span>
         </BoxArt>
       </div>
       <div role="gridcell" className="tm-title">
