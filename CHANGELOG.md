@@ -7,6 +7,9 @@
 - A double-click on the heart, the stars or another button in a Songs row no longer plays the track, and dragging does not start from a button.
 - A Shift selection over rows still loading no longer overrides a newer click.
 
+### Fixed
+- **Enter and Space work on a focused column head in Songs, and on an album title in an artist's "All songs".** They sort, or open the album; they used to play or select a row instead.
+
 ## 1.3.0 · 2026-12-26
 
 The final 1.3.0: the same app as 1.3.0-rc.3 with a new version number, after all 15 checks passed. New since 1.2: one list system, detail pages, album versions, the Favorites redesign, playlist pages, Most played, Recently added, smart playlists, the Removed page, export and restore, favorites that follow moved and retagged files, M3U playlists and `.lrc` lyrics, and the five cleanup phases. The details are under the 1.3.0-rc entries below.
