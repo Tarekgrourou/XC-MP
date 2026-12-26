@@ -12,7 +12,7 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { albums, useArtVersion, type AlbumRow, type AlbumScope, type AlbumSortKey, type AlbumView, type FormatFilter } from "../../library/albums";
 import { library } from "../../library/client";
-import { player, usePlayer, useQueue } from "../../library/player";
+import { player, usePlayingAlbum, useQueue } from "../../library/player";
 import { useLibraryStatus } from "../../library/status";
 import { t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
@@ -207,9 +207,8 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const selectionIds = () => (view ? albums.selection(view.viewId, sel.all ? null : [...sel.set]) : Promise.resolve({ albums: [], tracks: [] }));
 
   // ---------- playing / in queue marks (CR-05) ----------
-  const ps = usePlayer();
   const queue = useQueue();
-  const playingAlbum = ps.state !== "stopped" ? (ps.track?.albumId ?? -1) : -1;
+  const playingAlbum = usePlayingAlbum();
   const queuedKey = queue?.upNext.map((r) => r.albumId ?? 0).join() ?? "";
   const queued = useMemo(() => new Set(queuedKey.split(",").map(Number).filter(Boolean)), [queuedKey]);
 

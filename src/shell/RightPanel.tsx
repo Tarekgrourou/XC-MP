@@ -5,12 +5,14 @@ import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { beginDrag, onDrop } from "../ui/drag";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr, num } from "../i18n";
 import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
+import { useQuietVirtualizer, useScrollMargin } from "../ui/quiet-virtual";
 import { LyricsTab } from "./LyricsTab";
+import { drawnRows, VIRTUAL_OVER } from "./up-next";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
@@ -164,12 +166,13 @@ function LiveNowPlaying() {
 
 /** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
     selects; double-click plays. A context row jumps to its place in the list. */
-function LiveRow({ track, label, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
+function LiveRow({ track, label, style, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
   const [hot, setHot] = useState(false);
   const playable = !!play && !track.missing && !track.unsupported && !track.offline;
   return (
     <li
       className="queue-row"
+      style={style}
       aria-label={label}
       data-q={index}
       data-drop-index={index}
@@ -211,8 +214,9 @@ async function playUpNext(i: number) {
 }
 
 /** Up next ("Added by you"): ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
-    Shift F10 / menu key / right-click: Move up · Move down · Remove from queue. Focus follows the moved entry. */
-function UpNextList({ tracks }: { tracks: TrackRow[] }) {
+    Shift F10 / menu key / right-click: Move up · Move down · Remove from queue. Focus follows the moved entry.
+    M10: over 80 entries only the rows in view are drawn. */
+function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefObject<HTMLElement | null> }) {
   const n = tracks.length;
   const [focus, setFocus] = useState(0);
   const [sel, setSel] = useState(-1);
@@ -224,9 +228,21 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
   const f = Math.min(focus, n - 1);
+  const { density } = usePrefs();
+  const rowH = useMemo(() => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--row-queue")) || 0, [density]); // eslint-disable-line react-hooks/exhaustive-deps
+  const virtual = n > VIRTUAL_OVER;
+  const scrollMargin = useScrollMargin(listRef, scrollRef, [virtual]);
+  const [range, setRange] = useState<[number, number]>([0, -1]);
+  const virtualizer = useQuietVirtualizer({ count: virtual ? n : 0, getScrollElement: () => scrollRef.current, estimateSize: () => rowH, overscan: 12, scrollMargin }, (v) => {
+    const vi = v.getVirtualItems();
+    const first = vi[0]?.index ?? 0;
+    const last = vi[vi.length - 1]?.index ?? -1;
+    setRange((r) => (r[0] === first && r[1] === last ? r : [first, last]));
+  });
+  useEffect(() => virtualizer.measure(), [rowH, virtualizer]);
   useEffect(() => {
     if (want.current < 0 || tracks === wantFor.current) return;
-    listRef.current?.querySelectorAll<HTMLElement>("[data-q]")[want.current]?.focus();
+    listRef.current?.querySelector<HTMLElement>(`[data-q="${want.current}"]`)?.focus();
     want.current = -1;
   });
   const move = (i: number, dir: -1 | 1) => {
@@ -255,6 +271,7 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
         if (from === undefined || hit.index === undefined || hit.index === from || hit.index === from + 1) return;
         want.current = hit.index > from ? hit.index - 1 : hit.index;
         wantFor.current = tracksRef.current;
+        setFocus(want.current);
         void player.moveUpNext(from, hit.index);
       }),
     [],
@@ -279,11 +296,12 @@ function UpNextList({ tracks }: { tracks: TrackRow[] }) {
   };
   return (
     <>
-      <ol ref={listRef} className="q-list" onKeyDown={onKey} data-drop-list="upnext">
-        {tracks.map((t, i) => (
+      <ol ref={listRef} className="q-list" onKeyDown={onKey} data-drop-list="upnext" data-virtual={virtual || undefined} style={virtual ? { blockSize: n * rowH } : undefined}>
+        {drawnRows(n, range[0], range[1], f).map((i) => [tracks[i], i] as const).map(([t, i]) => (
           <LiveRow
             key={`${t.id}-${i}`}
             track={t}
+            style={virtual ? { transform: `translateY(${i * rowH}px)` } : undefined}
             index={i}
             tabIndex={i === f ? 0 : -1}
             label={tr("q.posUpNext", { title: t.title, i: i + 1, n })}
@@ -309,11 +327,12 @@ function LiveQueueTab() {
   const q = useQueue();
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = usePlayHistory(historyOpen);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const total = (q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0);
   const mins = Math.round((q?.remainingMs ?? 0) / 60000);
   return (
     <>
-      <div className="rp-scroll" data-drop="queue">
+      <div ref={scrollRef} className="rp-scroll" data-drop="queue">
         <h3 className="t-caption q-caption q-now">{tr("q.nowPlaying")}</h3>
         <LiveNowPlaying />
         {q && q.upNext.length ? (
@@ -324,7 +343,7 @@ function LiveQueueTab() {
               <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>{tr("q.clear")}</Button>
             </div>
             <p className="t-meta q-note">{q.contextName ? tr("q.addedBefore", { context: q.contextName }) : tr("q.addedByYou")}</p>
-            <UpNextList tracks={q.upNext} />
+            <UpNextList tracks={q.upNext} scrollRef={scrollRef} />
           </section>
         ) : null}
         {q && q.contextName && q.contextRemaining > 0 ? (
@@ -460,7 +479,11 @@ function LiveInfoTab() {
   const [props, setProps] = useState<Properties | null>(null);
   useEffect(() => {
     setProps(null);
-    if (t) void actions.properties(t.id).then(setProps).catch(() => setProps(null));
+    let live = true;
+    if (t) void actions.properties(t.id).then((x) => live && setProps(x)).catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [t?.id]);
   if (!t) {
     return (

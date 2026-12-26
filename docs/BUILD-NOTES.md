@@ -346,3 +346,14 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Multi-channel check** (`channels.rs`): once per source, session key `channels:<source id>` (`done`, or the last track id checked), after the boot scan and the tag re-read. Reads audio properties only, skips MP3, resumes, waits while scanning is paused. A source that is offline is checked at a later start. Sources added now are marked done when added.
 - **Seek bar** (`library/seek.ts` rules, `library/use-seek.ts` hook): used by all four bars. `player.seek` holds the shown position until the engine confirms it, 3 s at most.
 - Gate: `node scripts/cleanup-2-gate.mjs <fixtures>`; numbers in `docs/verification/cleanup-2/numbers.md`.
+
+## Cleanup phase 3 (2026-12-26)
+- **Lanes (`lanes.rs`):** every command has one. Window: calls that need the window thread. Player and Write: first in, first out, one thread each. Pool: reads, side by side. A new command must be given a lane there.
+- **Late replies:** pages use `src/library/latest.ts` so a reply to an older request is ignored.
+- **Writes:** `db::open` waits up to 30 s for the lock and transactions start as Immediate. Lock order: `user_data`, then `writer`, then `favs` / `reader`.
+- **Rebuilds (`library.rs`):** one runs, requests made meanwhile share the next one.
+- **Quiet scans:** `ScanStats.changed` decides whether an index is built and `library-changed` is sent. `scan-ended` is always sent; covers refused during the scan ask again then.
+- **Player and engine:** `asked_for()` is the track of the last command, which may not sound yet; act on that one. `queue_view` copies the ids under the lock and reads the rows after it.
+- **At rest (`audio/engine.rs`):** the control thread sleeps up to 1 s and the decoder up to 250 ms; a command wakes both. A new flag that a callback sets must be bearable that late, or keep the engine awake.
+- **Up next** over 80 rows is virtual (`src/shell/up-next.ts`); the focused row is always drawn.
+- Gate: `node scripts/cleanup-3-gate.mjs <db copy>`; numbers: `scripts/cleanup-3-measure.mjs` and `docs/verification/cleanup-3/numbers.md`.

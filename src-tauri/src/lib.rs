@@ -18,6 +18,7 @@ pub mod media;
 pub mod taskbar;
 pub mod details;
 pub mod identity;
+pub mod lanes;
 pub mod library;
 pub mod player;
 pub mod queue;
@@ -40,17 +41,40 @@ use notify_debouncer_full::{new_debouncer, notify::RecursiveMode, DebounceEventR
 use scan::{Progress, SourceInfo};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::VecDeque;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ScanJob {
     /// Boot / manual rescan of every source (incremental unless `cold`).
     All { cold: bool },
     Source { id: i64, cold: bool },
     /// 1.1: the one-time tag re-read after the v6 migration, then the one-time channel check (no-ops when done).
     Retag,
+}
+
+/// M8: adds a job to the ones still waiting. One that a waiting job covers is not run twice: a big copy reports changes
+/// in the same folder every few seconds.
+fn add_job(queue: &mut VecDeque<ScanJob>, job: ScanJob) {
+    for q in queue.iter_mut() {
+        match (q, job) {
+            (ScanJob::All { cold: c }, ScanJob::All { cold }) => {
+                *c |= cold;
+                return;
+            }
+            (ScanJob::Source { id: i, cold: c }, ScanJob::Source { id, cold }) if *i == id => {
+                *c |= cold;
+                return;
+            }
+            (ScanJob::All { cold: c }, ScanJob::Source { cold, .. }) if *c || !cold => return,
+            (ScanJob::Retag, ScanJob::Retag) => return,
+            _ => {}
+        }
+    }
+    queue.push_back(job);
 }
 
 static ART: std::sync::OnceLock<Arc<art::ArtService>> = std::sync::OnceLock::new();
@@ -368,10 +392,11 @@ fn library_drop(app: tauri::AppHandle, st: State<AppState>, paths: Vec<PathBuf>,
     })
     .map_err(err)?;
     // before the index is rebuilt (most of a second at 100k): the player reads the database itself
+    let (ids, name) = (rep.ids.clone(), rep.name.clone());
     if queue {
-        st.player.add(&rep.ids, false);
-    } else if !rep.ids.is_empty() {
-        st.player.play_ids(rep.ids.clone(), 0, rep.name.clone());
+        lanes::player(&app, move |p| p.add(&ids, false));
+    } else if !ids.is_empty() {
+        lanes::player(&app, move |p| p.play_ids(ids, 0, name));
     }
     if !rep.added.is_empty() {
         st.lib.rebuild().map_err(err)?;
@@ -687,11 +712,16 @@ fn player_play_group(app: tauri::AppHandle, st: State<AppState>, kind: String, i
         "shuffle" => st.player.shuffle_ids(ids, name),
         _ => st.player.play_ids(ids, 0, name),
     }
-    if kind == "playlist" && matches!(mode.as_str(), "play" | "shuffle") {
-        mark_playlist_played(&app, &st, id);
-    }
-    if kind == "smart" && matches!(mode.as_str(), "play" | "shuffle") {
-        let _ = st.lib.smart_played(id);
+    // "Last played" is written in its own line: the next player command does not wait for a busy library
+    if matches!(mode.as_str(), "play" | "shuffle") && matches!(kind.as_str(), "playlist" | "smart") {
+        lanes::write(move || {
+            let st = app.state::<AppState>();
+            if kind == "playlist" {
+                mark_playlist_played(&app, &st, id);
+            } else {
+                let _ = st.lib.smart_played(id);
+            }
+        });
     }
     Ok(())
 }
@@ -1136,8 +1166,15 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
     let (tx, rx) = channel::<ScanJob>();
     std::thread::spawn(move || {
         let Ok(mut c) = db::open(lib.db_path()) else { return };
-        let mut watchers: Vec<(i64, Watcher)> = Vec::new();
-        while let Ok(job) = rx.recv() {
+        let mut watchers: Vec<(Watched, Option<Watcher>)> = Vec::new();
+        let mut waiting = VecDeque::new();
+        loop {
+            if waiting.is_empty() {
+                let Ok(job) = rx.recv() else { return };
+                add_job(&mut waiting, job);
+            }
+            rx.try_iter().for_each(|j| add_job(&mut waiting, j));
+            let Some(job) = waiting.pop_front() else { continue };
             if matches!(job, ScanJob::Retag) {
                 if retag::pending(&c) {
                     let t = Instant::now();
@@ -1202,10 +1239,10 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                         }
                     }
                 };
-                let mut reread = false;
+                let (mut reread, mut changed) = (false, true);
                 match scan::scan_source(&mut c, id, Path::new(&path), cold, &paused, &on_progress) {
                     Ok(s) => {
-                        reread = s.updated > 0;
+                        (reread, changed) = (s.updated > 0, s.changed);
                         log::info!("scan {} (cold {cold}): {s:?}", path)
                     }
                     Err(e) => {
@@ -1215,17 +1252,19 @@ fn spawn_scanner(app: tauri::AppHandle, lib: Arc<Library>, paused: Arc<AtomicBoo
                     }
                 }
                 *progress.lock().unwrap() = None;
-                let _ = lib.rebuild();
-                let _ = app.emit("library-changed", lib.total());
+                // M8: the pages stay as they are when nothing changed; the scan state and the source's row are read again
+                if changed {
+                    let _ = lib.rebuild();
+                    let _ = app.emit("library-changed", lib.total());
+                } else {
+                    let _ = app.emit("scan-ended", id);
+                }
                 // 1.4-B: a retag can rename a pinned album or move its pin
                 if reread {
                     collections_changed(&app, "pins", serde_json::Value::Null);
                 }
             }
-            // Watch folders after the boot scan, and re-create watchers when the set of sources changes.
-            if sources_changed(&c, &watchers) {
-                watchers = watch_sources(&c, WATCH_TX.lock().unwrap().clone());
-            }
+            watch_sources(&c, &mut watchers);
         }
     });
     tx
@@ -1236,30 +1275,42 @@ type Watcher = notify_debouncer_full::Debouncer<notify_debouncer_full::notify::R
 // Watchers send rescan jobs to the scanner; set in `run` once the scanner exists.
 static WATCH_TX: Mutex<Option<Sender<ScanJob>>> = Mutex::new(None);
 
-fn sources_changed(c: &rusqlite::Connection, watchers: &[(i64, Watcher)]) -> bool {
-    let ids: Vec<i64> = scan::sources(c).unwrap_or_default().iter().map(|s| s.id).collect();
-    ids.len() != watchers.len() || ids.iter().zip(watchers).any(|(a, (b, _))| a != b)
+/// A source as it is watched: its folder, and whether it was there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Watched {
+    id: i64,
+    path: String,
+    there: bool,
 }
 
-fn watch_sources(c: &rusqlite::Connection, tx: Option<Sender<ScanJob>>) -> Vec<(i64, Watcher)> {
-    let Some(tx) = tx else { return vec![] };
-    let mut out = Vec::new();
-    for s in scan::sources(c).unwrap_or_default() {
-        let tx = tx.clone();
-        let id = s.id;
-        let Ok(mut d) = new_debouncer(Duration::from_secs(2), None, move |res: DebounceEventResult| {
-            // Any change (or an overflow error) â†’ incremental rescan of this source (< 3 s at 100k).
+/// Watches the folders after the boot scan. M8: only a source that is new, moved, gone or back gets a new watcher; the
+/// others keep theirs, and one that can't be watched is not tried again after every scan.
+fn watch_sources(c: &rusqlite::Connection, watchers: &mut Vec<(Watched, Option<Watcher>)>) {
+    let Some(tx) = WATCH_TX.lock().unwrap().clone() else { return };
+    let Ok(sources) = scan::sources(c) else { return };
+    let want = sources.into_iter().map(|s| Watched { id: s.id, there: !matches!(s.status.as_str(), "offline" | "not_found"), path: s.path }).collect();
+    follow_sources(watchers, want, |w| {
+        let (tx, id) = (tx.clone(), w.id);
+        let mut d = new_debouncer(Duration::from_secs(2), None, move |res: DebounceEventResult| {
+            // Any change (or an overflow error) → incremental rescan of this source (< 3 s at 100k).
             if res.map(|evs| !evs.is_empty()).unwrap_or(true) {
                 let _ = tx.send(ScanJob::Source { id, cold: false });
             }
-        }) else {
-            continue;
-        };
-        if d.watch(Path::new(&s.path), RecursiveMode::Recursive).is_ok() {
-            out.push((id, d));
+        })
+        .ok()?;
+        d.watch(Path::new(&w.path), RecursiveMode::Recursive).ok()?;
+        Some(d)
+    });
+}
+
+fn follow_sources<W>(have: &mut Vec<(Watched, Option<W>)>, want: Vec<Watched>, watch: impl Fn(&Watched) -> Option<W>) {
+    have.retain(|(w, _)| want.contains(w));
+    for w in want {
+        if !have.iter().any(|(h, _)| *h == w) {
+            let d = if w.there { watch(&w) } else { None };
+            have.push((w, d));
         }
     }
-    out
 }
 
 fn db_path(app: &tauri::App) -> PathBuf {
@@ -1294,12 +1345,13 @@ fn install_panic_hook() {
 static NEWER: AtomicBool = AtomicBool::new(false);
 
 fn known_library(run: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    let run: Arc<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> = Arc::new(run);
     move |invoke| {
         if NEWER.load(Ordering::Relaxed) {
             invoke.resolver.reject("newer-library");
             return true;
         }
-        run(invoke)
+        lanes::dispatch(invoke, &run)
     }
 }
 
@@ -1442,6 +1494,7 @@ pub fn run() {
                 let to_tray = w.label() != "main" || desktop::config().close_to_tray();
                 // the app goes on (tray, or only the mini player closes): the player's own timer saves
                 if let Some(st) = w.try_state::<AppState>().filter(|_| !to_tray) {
+                    lanes::finish();
                     st.player.save_session();
                 }
                 // Close button = Minimize to tray (CR-14): the main window hides; Quit in the tray menu exits
@@ -1468,4 +1521,45 @@ pub fn run() {
             library_delete_impact, library_delete_files, library_drop]))
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod scanner_tests {
+    use super::*;
+
+    /// M8: repeated jobs for the same source wait as one; nothing asked for is left out.
+    #[test]
+    fn waiting_jobs_are_merged() {
+        let run = |jobs: &[ScanJob]| {
+            let mut q = VecDeque::new();
+            jobs.iter().for_each(|j| add_job(&mut q, *j));
+            Vec::from(q)
+        };
+        let src = |id, cold| ScanJob::Source { id, cold };
+        assert_eq!(run(&[src(1, false), src(2, false), src(1, false), src(1, false)]), [src(1, false), src(2, false)]);
+        assert_eq!(run(&[src(1, false), src(1, true)]), [src(1, true)]);
+        assert_eq!(run(&[ScanJob::All { cold: false }, ScanJob::Retag, src(1, false), src(2, true), ScanJob::Retag]), [ScanJob::All { cold: false }, ScanJob::Retag, src(2, true)]);
+        assert_eq!(run(&[ScanJob::All { cold: false }, ScanJob::All { cold: true }, src(3, true)]), [ScanJob::All { cold: true }]);
+    }
+
+    /// M8: an offline source does not start the watchers anew after every scan; back online it is watched.
+    #[test]
+    fn watchers_follow_the_sources() {
+        let w = |id: i64, path: &str, there| Watched { id, path: path.into(), there };
+        let made = std::cell::RefCell::new(Vec::new());
+        let mut have = Vec::new();
+        let mut step = |want: Vec<Watched>| {
+            follow_sources(&mut have, want, |x| {
+                made.borrow_mut().push(x.id);
+                (x.id != 3).then_some(()) // 3 can't be watched
+            });
+            assert!(have.iter().all(|(h, d)| d.is_some() == (h.there && h.id != 3)));
+            made.take()
+        };
+        let first = vec![w(1, "C:/a", true), w(2, "D:/b", false), w(3, "Z:/c", true)];
+        assert_eq!(step(first.clone()), [1, 3]);
+        assert_eq!(step(first), [0i64; 0], "nothing new");
+        assert_eq!(step(vec![w(1, "C:/a", true), w(2, "D:/b", true), w(3, "Z:/c", true)]), [2], "the drive is back");
+        assert_eq!(step(vec![w(1, "C:/a2", true), w(3, "Z:/c", true), w(4, "C:/d", true)]), [1, 4], "located elsewhere, one added, one removed");
+    }
 }

@@ -1,6 +1,6 @@
 //! SQLite: one writer connection (scanner) + read connections (UI queries). WAL so reads never wait on a scan (S-02).
 
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use std::path::Path;
 
 const SCHEMA_VERSION: i32 = 11;
@@ -354,8 +354,16 @@ fn open_with(path: &Path, steps: &[(i32, &str)]) -> rusqlite::Result<Connection>
     for (to, sql) in steps.iter().filter(|s| s.0 > v) {
         step(&c, *to, sql, v >= 1)?;
     }
+    // One writer at a time: a transaction asks for the write lock when it starts and waits for it. One that reads first
+    // and asks later fails at once when another writer was in between ("database is locked"), however long it may wait.
+    let mut c = c;
+    c.set_transaction_behavior(TransactionBehavior::Immediate);
+    c.busy_timeout(WRITER_WAIT)?;
     Ok(c)
 }
+
+/// A write waits this long for its turn (a scan writes in short chunks, its last one takes a second at 100k).
+const WRITER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// A read-only connection for UI queries (concurrent with the scanner's writer under WAL).
 pub fn open_reader(path: &Path) -> rusqlite::Result<Connection> {

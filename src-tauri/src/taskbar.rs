@@ -205,14 +205,12 @@ unsafe extern "system" fn subclass(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
                     let _ = app.emit_to("main", "taskbar-love", ());
                 }
                 _ => {
-                    if let Some(st) = app.try_state::<crate::AppState>() {
-                        match id {
-                            ID_PREV => st.player.previous(),
-                            ID_TOGGLE => st.player.toggle(),
-                            ID_NEXT => st.player.next(),
-                            _ => {}
-                        }
-                    }
+                    crate::lanes::player(app, move |p| match id {
+                        ID_PREV => p.previous(),
+                        ID_TOGGLE => p.toggle(),
+                        ID_NEXT => p.next(),
+                        _ => {}
+                    });
                 }
             }
         }

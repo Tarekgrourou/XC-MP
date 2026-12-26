@@ -25,7 +25,7 @@ use rusqlite::{params, OptionalExtension};
 use std::collections::{HashMap, VecDeque};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Instant, UNIX_EPOCH};
 
@@ -43,6 +43,8 @@ const MAX_ALLOC: u64 = 192 * 1024 * 1024;
 /// Images smaller than this on either side are treated as no art (tracking pixels, broken placeholders).
 const MIN_SIDE: u32 = 16;
 const QUEUE_CAP: usize = 64;
+/// Lookups waiting for a thread; past this the oldest is told to ask again (a fast drag through a big grid).
+const LOOK_CAP: usize = 1024;
 const WORKERS: usize = 2;
 const FOLDER_NAMES: [&str; 4] = ["cover", "folder", "front", "albumart"];
 const IMAGE_EXT: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
@@ -79,10 +81,18 @@ pub struct ArtService {
     lib: Arc<Library>,
     dir: PathBuf,
     scanning: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// asked for: is it in the cache?
+    looks: Mutex<VecDeque<Job>>,
+    look_cv: Condvar,
+    /// to be made
     queue: Mutex<VecDeque<Job>>,
     cv: Condvar,
     loose: Mutex<HashMap<i64, Loose>>,
     pub stats: Stats,
+    /// M12: connections not in use now; opening one for every cover costs more than the lookup
+    readers: Mutex<Vec<rusqlite::Connection>>,
+    writer: Mutex<Option<rusqlite::Connection>>,
+    opened: AtomicUsize,
 }
 
 /// A file outside the library, by its temporary queue id.
@@ -116,13 +126,44 @@ fn fnv(s: &str) -> u64 {
     h
 }
 
+/// A borrowed connection; it goes back when dropped.
+struct Reader<'a>(&'a ArtService, Option<rusqlite::Connection>);
+
+impl std::ops::Deref for Reader<'_> {
+    type Target = rusqlite::Connection;
+    fn deref(&self) -> &rusqlite::Connection {
+        self.1.as_ref().expect("connection")
+    }
+}
+
+impl Drop for Reader<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut free) = self.0.readers.lock() {
+            free.extend(self.1.take());
+        }
+    }
+}
+
+/// Waits for a job: newest first, the cards the user is looking at now.
+fn next(queue: &Mutex<VecDeque<Job>>, cv: &Condvar) -> Job {
+    let mut q = queue.lock().unwrap();
+    loop {
+        if let Some(j) = q.pop_back() {
+            return j;
+        }
+        q = cv.wait(q).unwrap();
+    }
+}
+
 impl ArtService {
     pub fn start(lib: Arc<Library>, dir: PathBuf, scanning: Arc<dyn Fn() -> bool + Send + Sync>) -> Arc<ArtService> {
         let _ = std::fs::create_dir_all(&dir);
-        let s = Arc::new(ArtService { lib, dir, scanning, queue: Mutex::new(VecDeque::new()), cv: Condvar::new(), loose: Mutex::new(HashMap::new()), stats: Stats::default() });
+        let s = Arc::new(ArtService { lib, dir, scanning, looks: Mutex::new(VecDeque::new()), look_cv: Condvar::new(), queue: Mutex::new(VecDeque::new()), cv: Condvar::new(), loose: Mutex::new(HashMap::new()), stats: Stats::default(), readers: Mutex::new(Vec::new()), writer: Mutex::new(None), opened: Default::default() });
         for i in 0..WORKERS {
             let s2 = s.clone();
             std::thread::Builder::new().name(format!("art-{i}")).spawn(move || s2.work()).expect("art worker");
+            let s2 = s.clone();
+            std::thread::Builder::new().name(format!("art-look-{i}")).spawn(move || s2.look()).expect("art lookup");
         }
         s
     }
@@ -140,12 +181,25 @@ impl ArtService {
         self.loose.lock().unwrap().insert(id, Loose { path: path.to_path_buf(), none_at: None });
     }
 
-    /// Answer from the cache when the recorded source is unchanged; otherwise queue a job.
+    /// Only hands the request over (H11): the lookup reads the database and the file dates, which may sit on a slow
+    /// disk, and this is called on the window's thread.
     pub fn request(self: &Arc<Self>, album: i64, px: u32, respond: Respond) {
-        let px = size_for(px);
-        if album < 0 {
-            return self.enqueue(album, px, respond); // the worker looks in the cache: its folder may be slow to list
+        let job = Job { album, px: size_for(px), respond };
+        // a temporary entry has no database row to look up: the worker looks for its thumbnail
+        let (queue, cv, cap) = if album < 0 { (&self.queue, &self.cv, QUEUE_CAP) } else { (&self.looks, &self.look_cv, LOOK_CAP) };
+        self.push(queue, cv, cap, job);
+    }
+
+    fn look(self: Arc<Self>) {
+        loop {
+            let job = next(&self.looks, &self.look_cv);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.answer(job)));
         }
+    }
+
+    /// Answer from the cache when the recorded source is unchanged; otherwise queue a job.
+    fn answer(&self, job: Job) {
+        let Job { album, px, respond } = job;
         match self.cached(album, px) {
             Some(Reply::Image(b)) => {
                 self.stats.hits.fetch_add(1, Ordering::Relaxed);
@@ -161,24 +215,36 @@ impl ArtService {
             self.stats.later.fetch_add(1, Ordering::Relaxed);
             return respond(Reply::Later);
         }
-        self.enqueue(album, px, respond);
+        self.push(&self.queue, &self.cv, QUEUE_CAP, Job { album, px, respond });
     }
 
-    fn enqueue(&self, album: i64, px: u32, respond: Respond) {
+    fn push(&self, queue: &Mutex<VecDeque<Job>>, cv: &Condvar, cap: usize, job: Job) {
         let dropped = {
-            let mut q = self.queue.lock().unwrap();
-            q.push_back(Job { album, px, respond });
-            if q.len() > QUEUE_CAP { q.pop_front() } else { None }
+            let mut q = queue.lock().unwrap();
+            q.push_back(job);
+            if q.len() > cap { q.pop_front() } else { None }
         };
-        self.cv.notify_one();
+        cv.notify_one();
         if let Some(j) = dropped {
             self.stats.dropped.fetch_add(1, Ordering::Relaxed);
             (j.respond)(Reply::Later);
         }
     }
 
+    fn reader(&self) -> Option<Reader<'_>> {
+        let free = self.readers.lock().unwrap().pop();
+        let c = match free {
+            Some(c) => c,
+            None => {
+                self.opened.fetch_add(1, Ordering::Relaxed);
+                db::open_reader(self.lib.db_path()).ok()?
+            }
+        };
+        Some(Reader(self, Some(c)))
+    }
+
     fn cached(&self, album: i64, px: u32) -> Option<Reply> {
-        let c = db::open_reader(self.lib.db_path()).ok()?;
+        let c = self.reader()?;
         let row: (String, Option<String>, Option<i64>, Option<i64>, i64) = c
             .query_row("SELECT kind, src_path, src_size, src_mtime, probe FROM album_art WHERE album_id = ?1", params![album], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
@@ -215,15 +281,7 @@ impl ArtService {
 
     fn work(self: Arc<Self>) {
         loop {
-            let job = {
-                let mut q = self.queue.lock().unwrap();
-                loop {
-                    if let Some(j) = q.pop_back() {
-                        break j; // newest first: the cards the user is looking at now
-                    }
-                    q = self.cv.wait(q).unwrap();
-                }
-            };
+            let job = next(&self.queue, &self.cv);
             if job.album >= 0 && (self.scanning)() {
                 self.stats.later.fetch_add(1, Ordering::Relaxed);
                 (job.respond)(Reply::Later);
@@ -253,7 +311,7 @@ impl ArtService {
     }
 
     fn make(&self, album: i64, px: u32) -> Reply {
-        let Ok(c) = db::open_reader(self.lib.db_path()) else { return Reply::Later };
+        let Some(c) = self.reader() else { return Reply::Later };
         let probe = self.probe(&c, album);
         let folder: Option<String> = c.query_row("SELECT folder FROM albums WHERE id = ?1", params![album], |r| r.get(0)).ok();
         let Some(folder) = folder else { return Reply::None };
@@ -328,7 +386,12 @@ impl ArtService {
     }
 
     fn record(&self, album: i64, src: Option<&Source>, probe: i64) {
-        let Ok(c) = db::open(self.lib.db_path()) else { return };
+        let mut w = self.writer.lock().unwrap();
+        if w.is_none() {
+            self.opened.fetch_add(1, Ordering::Relaxed);
+            *w = db::open(self.lib.db_path()).ok();
+        }
+        let Some(c) = w.as_ref() else { return };
         let _ = match src {
             Some(s) => c.execute(
                 "INSERT OR REPLACE INTO album_art(album_id, kind, src_path, src_size, src_mtime, probe) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -506,6 +569,60 @@ mod tests {
             Reply::None => None,
             Reply::Later => panic!("later"),
         }
+    }
+
+    /// M12: covers reuse a few database connections; each request used to open its own.
+    #[test]
+    fn covers_share_a_few_connections() {
+        let root = std::env::temp_dir().join(format!("xcmp-artconn-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::write(root.join("a/cover.jpg"), jpeg(60, 60)).unwrap();
+        let lib = Arc::new(Library::open(&root.join("library.db")).unwrap());
+        let c = db::open(lib.db_path()).unwrap();
+        for id in 1..=20 {
+            c.execute("INSERT INTO albums(id, gkey, title, folder) VALUES (?1, 'k' || ?1, 'In', ?2)", params![id, root.join("a").to_string_lossy()]).unwrap();
+        }
+        let s = ArtService::start(lib.clone(), root.join("art"), Arc::new(|| false));
+        for _ in 0..2 {
+            for id in 1..=20 {
+                assert_eq!(width(ask(&s, id)), Some(60));
+            }
+        }
+        let n = s.opened.load(Ordering::Relaxed);
+        assert!(n <= WORKERS * 2 + 1, "{n} connections opened");
+        drop(c);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// H11: asking for a cover only hands the work over, also when its thumbnail is there already. The lookup reads the
+    /// database and the file dates (a sleeping disk takes seconds).
+    #[test]
+    fn a_request_never_works_on_the_callers_thread() {
+        let root = std::env::temp_dir().join(format!("xcmp-artthread-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::write(root.join("a/cover.jpg"), jpeg(60, 60)).unwrap();
+        let lib = Arc::new(Library::open(&root.join("library.db")).unwrap());
+        let c = db::open(lib.db_path()).unwrap();
+        c.execute("INSERT INTO albums(id, gkey, title, folder) VALUES (1, 'k', 'In', ?1)", params![root.join("a").to_string_lossy()]).unwrap();
+        let scan = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let sc = scan.clone();
+        let s = ArtService::start(lib.clone(), root.join("art"), Arc::new(move || sc.load(Ordering::Relaxed)));
+        assert_eq!(width(ask(&s, 1)), Some(60));
+        scan.store(true, Ordering::Relaxed); // made covers are shown during a scan too, more of them than the queue holds
+        let (tx, rx) = std::sync::mpsc::channel();
+        for _ in 0..QUEUE_CAP * 3 {
+            let tx = tx.clone();
+            s.request(1, 256, Box::new(move |r| tx.send((std::thread::current().id(), matches!(r, Reply::Image(_)))).unwrap()));
+        }
+        drop(tx);
+        let got: Vec<_> = rx.iter().collect();
+        assert_eq!(got.len(), QUEUE_CAP * 3);
+        assert!(got.iter().all(|g| g.1), "covers that exist are never dropped");
+        assert!(got.iter().all(|g| g.0 != std::thread::current().id()), "not on the caller's thread");
+        drop(c);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

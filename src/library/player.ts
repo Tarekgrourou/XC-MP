@@ -4,6 +4,7 @@ import type { IconName } from "../ui/icon-names";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usingRealLibrary } from "./client";
 import { getPrefs, subscribePrefs } from "../prefs/prefs";
+import { latest } from "./latest";
 import { settle, type PendingSeek } from "./seek";
 import type { TrackRow } from "./types";
 
@@ -71,10 +72,12 @@ const emit = () => listeners.forEach((l) => l());
 const invoke = <T,>(cmd: string, args?: Record<string, unknown>) =>
   import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
 
-async function refreshQueue() {
-  queue = await invoke<QueueView>("queue_view");
-  emit();
-}
+const newestQueue = latest();
+const refreshQueue = () =>
+  newestQueue(invoke<QueueView>("queue_view"), (q) => {
+    queue = q;
+    emit();
+  });
 
 function pushToast(t: ToastInput) {
   const toast: Toast = { ...t, id: ++toastId };
@@ -110,6 +113,7 @@ function start() {
   if (started || !usingRealLibrary) return;
   started = true;
   void invoke<PlayerState>("player_state").then((s) => {
+    if (stateAt) return; // the engine reported meanwhile: that is newer
     state = s;
     stateAt = performance.now();
     emit();

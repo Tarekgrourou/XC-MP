@@ -433,7 +433,6 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   const clickRef = useRef(onRowClick);
   clickRef.current = onRowClick;
   const stableClick = useCallback((e: MouseEvent, index: number, row: TrackRow) => clickRef.current(e, index, row), []);
-  const [hoverIndex, setHoverIndex] = useState(-1);
   // Play within this list, in its current sort and filter order (the queue snapshots it)
   const labelRef = useRef(t("allMusic.title"));
   labelRef.current = songs?.label ?? t("allMusic.title");
@@ -769,10 +768,8 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
               layout={layout}
               sel={sel}
               focusIndex={focusIndex}
-              hoverIndex={hoverIndex}
               cols={colKey}
               onRowClick={stableClick}
-              onHover={setHoverIndex}
               onPlay={playAt}
               onContext={stableContext}
               onDragRow={stableDrag}
@@ -825,10 +822,8 @@ interface RowsLayerProps {
   layout: GroupLayout | null;
   sel: Selection;
   focusIndex: number;
-  hoverIndex: number;
   cols: string;
   onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
-  onHover: (index: number) => void;
   onPlay: (index: number) => void;
   onContext: ContextFn;
   onDragRow: (e: React.PointerEvent, index: number, row: TrackRow) => void;
@@ -837,7 +832,7 @@ interface RowsLayerProps {
 type ContextFn = (at: MenuAnchor, opener: HTMLElement | null, index: number, row: TrackRow) => void;
 
 /** The only part that re-renders while scrolling (on CHUNK boundaries) or when rows arrive. */
-function RowsLayer({ ranges, hasView, rowH, layout, sel, focusIndex, hoverIndex, cols, onRowClick, onHover, onPlay, onContext, onDragRow, onLocate }: RowsLayerProps) {
+function RowsLayer({ ranges, hasView, rowH, layout, sel, focusIndex, cols, onRowClick, onPlay, onContext, onDragRow, onLocate }: RowsLayerProps) {
   const client = library();
   const playing = usePlaying();
   const r = useSyncExternalStore(ranges.subscribe, ranges.get);
@@ -883,11 +878,9 @@ function RowsLayer({ ranges, hasView, rowH, layout, sel, focusIndex, hoverIndex,
         top={top}
         selected={isSelected(sel, row.id)}
         focused={i === focusIndex}
-        hovered={i === hoverIndex}
         cols={cols}
         playing={row.id === playing.id && playing.state !== "stopped" ? playing.state : undefined}
         onRowClick={onRowClick}
-        onHover={onHover}
         onPlay={onPlay}
         onContext={onContext}
         onDragRow={onDragRow}
@@ -904,13 +897,11 @@ interface RowProps {
   top: number;
   selected: boolean;
   focused: boolean;
-  hovered: boolean;
   /** Visible optional columns, comma-joined (a string keeps memo comparison cheap). */
   cols: string;
   /** this row's track is the one playing / paused */
   playing?: "playing" | "paused";
   onRowClick: (e: MouseEvent, index: number, row: TrackRow) => void;
-  onHover: (index: number) => void;
   onPlay: (index: number) => void;
   onContext: ContextFn;
   onDragRow: (e: React.PointerEvent, index: number, row: TrackRow) => void;
@@ -919,9 +910,11 @@ interface RowProps {
 
 /** XC-TrackRow (library context). Memoized: while scrolling only rows that enter the viewport render.
     The play and ⋯ buttons are only mounted on the hovered / focused row (⋯ also on selected rows). */
-const Row = memo(function Row({ index, row, top, selected, focused, hovered, cols, playing, onRowClick, onHover, onPlay, onContext, onDragRow, onLocate }: RowProps) {
+const Row = memo(function Row({ index, row, top, selected, focused, cols, playing, onRowClick, onPlay, onContext, onDragRow, onLocate }: RowProps) {
   const playable = !row.missing && !row.unsupported && !row.offline;
   const show = cols ? cols.split(",") : [];
+  // here, not in the page: the pointer crossing the list renders two rows, not the page
+  const [hovered, setHovered] = useState(false);
   const active = hovered || focused;
   return (
     <div
@@ -940,9 +933,9 @@ const Row = memo(function Row({ index, row, top, selected, focused, hovered, col
       style={{ translate: `0 ${top}px` }}
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       onClick={(e) => onRowClick(e, index, row)}
-      onPointerEnter={() => onHover(index)}
+      onPointerEnter={() => setHovered(true)}
       onPointerDown={(e) => onDragRow(e, index, row)}
-      onPointerLeave={() => onHover(-1)}
+      onPointerLeave={() => setHovered(false)}
       onContextMenu={(e) => {
         e.preventDefault();
         onContext({ x: e.clientX, y: e.clientY }, null, index, row);

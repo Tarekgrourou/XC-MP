@@ -224,7 +224,11 @@ function Resume({ u, others, tracks }: { u: Unfinished; others: Unfinished[]; tr
   const [pos, setPos] = useState<number | null>(null);
   useEffect(() => {
     setPos(null);
-    if (here) void albums.detail(u.id).then((d) => setPos(d ? d.tracksList.findIndex((x) => x.id === here.id) + 1 || null : null));
+    let live = true;
+    if (here) void albums.detail(u.id).then((d) => live && setPos(d ? d.tracksList.findIndex((x) => x.id === here.id) + 1 || null : null));
+    return () => {
+      live = false;
+    };
   }, [u.id, here?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const line = here && pos ? t("home.resume.stopped", { n: pos, time: formatTime(p.positionMs / 1000) }) : t("home.resume.next", { n: u.at, title: u.nextTitle });
   const go = () => (here ? void player.resume() : void resume(u));

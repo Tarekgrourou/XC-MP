@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Cleanup phase 3 (speed and freezes)
+- **The window no longer waits for the library (H11).** Searching, opening pages, rating and playlist changes run beside it, also during a full rescan. A change made while a scan writes waits its turn; it used to fail with "database is locked" and get lost.
+- **Next, then seek (H11):** a seek or a queue change right after Next acts on the new track, not on the one still sounding.
+- **One index rebuild at a time (M9).** A rating or edit made during a rebuild can no longer be undone by an older one that ends later.
+- **A rescan that finds nothing new (M8)** refreshes no page. The folder watchers restart only when the folders change.
+- **Long queues (M10):** Up next draws only the rows in view above 80, and a long run of tracks that can't play is passed over at once.
+- **Deleting many files (M11)** tidies the library up once, at the end.
+- **Less work at rest (M12):** the audio threads sleep while nothing plays. A lost output device is then noticed within 10 s; while music plays it stays 2 s.
+- **Fewer redraws (M6, M7):** Albums while music plays, and Songs under the moving pointer.
+
 ## 1.3.0-rc.2 · 2026-12-25
 
 Cleanup phases 1 and 2 (`docs/BUILD-PROMPTS-CLEANUP.md`), on top of the merged 1.4-A, 1.4-B and 1.4-C work (export and restore of user data, relinking moved files, favorites that survive a retag, M3U playlists and `.lrc` lyrics). Back up `%APPDATA%\com.xcmp.desktop` before installing.

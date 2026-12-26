@@ -57,6 +57,8 @@ pub struct ScanStats {
     pub moved: usize,
     /// 1.4-B (R-02b): loved or pinned albums and artists whose favorite and pin followed a retag
     pub carried: usize,
+    /// M8: what the library shows is different now, so the index is rebuilt and the pages refresh
+    pub changed: bool,
     pub unsupported: usize,
     pub unreadable_dirs: usize,
     pub walk_ms: u128,
@@ -231,6 +233,13 @@ fn set_status(c: &Connection, id: i64, status: &str, issue: Option<&str>) -> rus
     Ok(())
 }
 
+/// Reading music files has threads of its own: in rayon's shared ones a search would wait behind files that are still to
+/// be read from the disk (seconds, during a scan).
+pub fn pool() -> &'static rayon::ThreadPool {
+    static POOL: std::sync::OnceLock<rayon::ThreadPool> = std::sync::OnceLock::new();
+    POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().thread_name(|i| format!("xcmp-files-{i}")).build().expect("file reading threads"))
+}
+
 /// Scans one source. `cold` re-reads every file; otherwise only new / changed ones.
 /// `pause` is polled between chunks (S-02 Pause / Resume).
 pub fn scan_source(
@@ -243,11 +252,15 @@ pub fn scan_source(
 ) -> rusqlite::Result<ScanStats> {
     let t0 = Instant::now();
     let mut st = ScanStats { source_id, ..Default::default() };
+    // its tracks turn grey when the source goes away, and back when it is there again
+    let away = |status: &str| matches!(status, "offline" | "not_found");
+    let was_away = away(&c.query_row("SELECT status FROM sources WHERE id = ?1", [source_id], |r| r.get::<_, String>(0)).optional()?.unwrap_or_default());
 
     // S-09 / S-08: is the root reachable and readable at all?
     if let Some((status, issue)) = root_problem(root) {
         set_status(c, source_id, status, issue)?;
         st.status = status.into();
+        st.changed = was_away != away(status);
         return Ok(st);
     }
     set_status(c, source_id, "scanning", None)?;
@@ -322,6 +335,7 @@ pub fn scan_source(
     if let Some((status, issue)) = root_problem(root) {
         set_status(c, source_id, status, issue)?;
         st.status = status.into();
+        st.changed = was_away != away(status);
         return Ok(st);
     }
     // tracks in a part that could not be read count as seen: not missing, and not the old place of a moved file
@@ -374,14 +388,16 @@ pub fn scan_source(
         }
         let tr = Instant::now();
         // false: the file could not be opened or read just now (drive gone, locked by another app)
-        let parsed: Vec<(ReadResult, bool)> = chunk
-            .par_iter()
-            .map(|(p, ..)| {
-                let r = tags::read(p);
-                let ok = matches!(r, ReadResult::Ok(_)) || readable(p);
-                (r, ok)
-            })
-            .collect();
+        let parsed: Vec<(ReadResult, bool)> = pool().install(|| {
+            chunk
+                .par_iter()
+                .map(|(p, ..)| {
+                    let r = tags::read(p);
+                    let ok = matches!(r, ReadResult::Ok(_)) || readable(p);
+                    (r, ok)
+                })
+                .collect()
+        });
         st.read_ms += tr.elapsed().as_millis();
         if parsed.iter().any(|(_, ok)| !ok) {
             lost = root_problem(root);
@@ -400,6 +416,7 @@ pub fn scan_source(
             excluded = crate::remove::excluded_paths(c, source_id)?;
             if source_path(c, source_id)?.is_none() {
                 st.status = "removed".into();
+                st.changed = true;
                 return Ok(st);
             }
         }
@@ -456,6 +473,7 @@ pub fn scan_source(
     progress(Progress { source_id, phase: Phase::Finishing, found: st.found, read: st.read, to_read: total });
     let gate = crate::remove::gate();
     let tx = c.transaction()?;
+    let before = tx.total_changes();
     {
         let mut miss = tx.prepare_cached("UPDATE tracks SET missing = 1 WHERE id = ?1 AND missing = 0")?;
         for (p, e) in &existing {
@@ -473,6 +491,7 @@ pub fn scan_source(
         crate::repair::cleanup(&tx)?;
         st.carried = caches.carry.settle(&tx)?;
     }
+    st.changed = st.added + st.updated > 0 || tx.total_changes() > before || was_away != lost.is_some_and(|l| away(l.0));
     tx.commit()?;
     drop(gate);
     if let Some((status, issue)) = lost {
@@ -1010,6 +1029,40 @@ mod tests {
         assert_eq!(c.query_row("SELECT COUNT(*) FROM favorites WHERE track_id = ?1", params![ids[0]], |r| r.get::<_, i64>(0)).unwrap(), 1);
         // the old source had nothing left and is gone
         assert_eq!(c.query_row("SELECT COUNT(*) FROM sources", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+    }
+
+    /// M8: a scan that finds the library as it was says so; every kind of change is noticed.
+    #[test]
+    fn a_scan_that_changed_nothing_says_so() {
+        let mut l = small("unchanged");
+        let scan = |l: &mut Lib| {
+            let root = l.root.clone();
+            scan_source(&mut l.c, l.source, &root, false, &AtomicBool::new(false), &|_| {}).unwrap().changed
+        };
+        assert!(!scan(&mut l) && !scan(&mut l));
+        let reef = l.root.join("B").join("02.wav");
+        let aside = l.dir.join("aside.wav");
+        std::fs::rename(&reef, &aside).unwrap();
+        assert!(scan(&mut l), "a file is gone");
+        assert!(!scan(&mut l));
+        std::fs::rename(&aside, &reef).unwrap();
+        assert!(scan(&mut l), "it is back");
+        assert!(!scan(&mut l));
+        tagged(&reef, 1400, "Reef 2");
+        assert!(scan(&mut l), "it has other tags");
+        tagged(&l.root.join("C").join("03.wav"), 1500, "Kelp");
+        assert!(scan(&mut l), "a new file");
+        assert!(!scan(&mut l));
+        let away = l.dir.join("away");
+        std::fs::rename(&l.root, &away).unwrap();
+        assert!(scan(&mut l), "the folder is gone");
+        assert!(!scan(&mut l), "still gone");
+        std::fs::rename(&away, &l.root).unwrap();
+        assert!(scan(&mut l), "the folder is back");
+        assert!(!scan(&mut l));
+        l.c.execute("INSERT INTO albums(gkey, title, folder) VALUES ('left', 'Left over', 'x')", []).unwrap();
+        assert!(scan(&mut l), "an empty album was tidied away");
+        let _ = std::fs::remove_dir_all(&l.dir);
     }
 
     /// A1: Locate… onto a folder whose files were already re-added: one id per file, the old one.

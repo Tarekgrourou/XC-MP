@@ -2,6 +2,7 @@
 // Popover in the XC-Menu shell (XC-Health family); Esc or a click outside closes it, focus returns to the chip.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { latest } from "../library/latest";
 import { actions, locateTrack, type MissingTrack } from "../library/actions";
 import { t } from "../i18n";
 
@@ -12,7 +13,8 @@ export function MissingPopover({ anchor, total, onClose }: { anchor: HTMLElement
   const [list, setList] = useState<MissingTrack[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
-  const load = () => void actions.missing(LIMIT).then(setList, () => setList([]));
+  const newest = useRef(latest()).current;
+  const load = () => void newest(actions.missing(LIMIT), setList, () => setList([]));
   useEffect(load, []);
 
   useLayoutEffect(() => {

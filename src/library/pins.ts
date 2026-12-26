@@ -7,9 +7,11 @@ import type { MenuEntry } from "../ui/Menu";
 import { actions, type GroupMode } from "./actions";
 import { getPlayerState, usePlaying, useQueue } from "./player";
 import { mockPins } from "../mock/pins";
+import { latest } from "./latest";
 
 let cache: PinInfo[] = usingRealLibrary || !import.meta.env.DEV ? [] : mockPins();
 
+const newest = latest();
 const local = new Set<(l: PinInfo[]) => void>();
 
 /** New pin order: shown at once, then saved (Rust). The mock library only keeps it in memory. */
@@ -32,8 +34,9 @@ export function usePins(): PinInfo[] {
   useEffect(() => {
     if (!usingRealLibrary) return;
     let live = true;
-    void pins.list().then((l) => {
+    void newest(pins.list(), (l) => {
       cache = l;
+      local.forEach((f) => f(l));
       if (live) setList(l);
     });
     return () => {

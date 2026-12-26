@@ -3,8 +3,9 @@
 // surface.raised alone. Never generated art (CLAUDE.md). Tile size is read with a container query (albums.css).
 // Kept light because the grid mounts many of these while scrolling: no subscription per card (the page passes
 // the artwork version) and no reset effect (the parent keys it by id + version).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { albums, artUrl, useArtVersion } from "../../library/albums";
+import { onScanEnded } from "../../library/status";
 import { Icon } from "../../ui/Icon";
 import "../../ui/album-art.css";
 
@@ -53,7 +54,15 @@ function Art({ id, px, version, className, title }: Props) {
     if (attempt === 0) timer.current = window.setTimeout(() => setAttempt(1), 1500);
     else setState("none");
   };
-  const src = albums.available && state !== "none" ? `${artUrl(id, px, version)}${attempt ? "&r=1" : ""}` : null;
+  // refused because of a scan that changed nothing: once more when it is over
+  useEffect(() => {
+    if (state !== "none") return;
+    return onScanEnded(() => {
+      setAttempt((a) => a + 1);
+      setState("loading");
+    });
+  }, [state]);
+  const src = albums.available && state !== "none" ? `${artUrl(id, px, version)}${attempt ? `&r=${attempt}` : ""}` : null;
   return (
     <span className={`xc-art ${className ?? ""}`} data-state={src ? state : "none"} aria-hidden>
       {src ? (

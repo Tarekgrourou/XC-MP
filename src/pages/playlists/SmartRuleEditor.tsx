@@ -54,8 +54,12 @@ export function SmartRuleEditor({ edit, onClose }: { edit?: SmartInfo; onClose: 
   useEffect(() => {
     setCount(null);
     const rules = rows.map((r) => r.rule).filter(valid);
-    const h = window.setTimeout(() => void smart.count(matchAny, rules).then((c) => setCount(c.tracks)), 150);
-    return () => window.clearTimeout(h);
+    let live = true;
+    const h = window.setTimeout(() => void smart.count(matchAny, rules).then((c) => live && setCount(c.tracks)), 150);
+    return () => {
+      live = false;
+      window.clearTimeout(h);
+    };
   }, [rows, matchAny]);
 
   const set = (key: number, next: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...next } : r)));

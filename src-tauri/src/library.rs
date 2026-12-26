@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Condvar, Mutex, RwLock};
 use std::time::Instant;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
@@ -484,6 +484,20 @@ impl Index {
     }
 
     /// Forget the cached orders of a key whose values changed in place (Rating).
+    /// Every rating as it is in the database now.
+    fn reload_ratings(&self, c: &Connection) -> rusqlite::Result<()> {
+        use std::sync::atomic::Ordering::Relaxed;
+        self.rating.iter().for_each(|r| r.store(0, Relaxed));
+        let mut st = c.prepare("SELECT id, rating FROM tracks WHERE rating > 0")?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            if let Some(p) = self.pos_of.get(&r.get::<_, i64>(0)?) {
+                self.rating[*p as usize].store(r.get::<_, i64>(1)?.clamp(0, 5) as u8, Relaxed);
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn drop_sorts(&self, key: SortKey) {
         self.sorts.lock().unwrap().retain(|k, _| k.0 != key);
     }
@@ -566,6 +580,38 @@ pub struct Library {
     pub(crate) writer: Mutex<Option<Connection>>,
     /// 1.3-Q smart rules: plays and last play per track, kept until a play lands or the index is rebuilt
     pub(crate) smart_plays: Mutex<Option<crate::smart::PlaysCache>>,
+    rebuilds: Mutex<Rebuilds>,
+    rebuilt: Condvar,
+    /// held while a rating or a favorite is saved and shown in memory, and while a new index takes over: taken before
+    /// `writer`, `favs` and `reader`
+    pub(crate) user_data: Mutex<()>,
+}
+
+/// M9: one rebuild at a time; requests that come in meanwhile are answered by the next one together.
+#[derive(Default)]
+struct Rebuilds {
+    /// requests so far
+    asked: u64,
+    /// every request up to this one has its index
+    done: u64,
+    running: bool,
+    last: (f64, usize),
+    #[cfg(test)]
+    built: usize,
+}
+
+/// A rebuild that ends, also by a panic, lets the next one start.
+struct Building<'a>(&'a Library, Option<(u64, (f64, usize))>);
+
+impl Drop for Building<'_> {
+    fn drop(&mut self) {
+        let mut r = self.0.rebuilds.lock().unwrap();
+        r.running = false;
+        if let Some((upto, last)) = self.1 {
+            (r.done, r.last) = (upto, last);
+        }
+        self.0.rebuilt.notify_all();
+    }
 }
 
 impl Library {
@@ -581,6 +627,9 @@ impl Library {
             favs: RwLock::new(favs),
             writer: Mutex::new(None),
             smart_plays: Mutex::new(None),
+            rebuilds: Default::default(),
+            rebuilt: Condvar::new(),
+            user_data: Mutex::new(()),
             db_path: db_path.to_path_buf(),
             reader: Mutex::new(db::open_reader(db_path)?),
             index: RwLock::new(None),
@@ -608,8 +657,39 @@ impl Library {
         &self.db_path
     }
 
-    /// Rebuilds the in-memory index (after a scan). Returns the build time in ms and the track count.
+    /// Tests: this thread's rebuild waits between reading the database and showing the result.
+    #[cfg(test)]
+    fn test_pause() {
+        TEST_PAUSE.with(|p| std::thread::sleep(p.get()));
+    }
+
+    /// Rebuilds the in-memory index (after a scan); on return it has everything that was in the database when this was
+    /// called. Returns the build time in ms and the track count.
     pub fn rebuild(&self) -> rusqlite::Result<(f64, usize)> {
+        let upto = {
+            let mut r = self.rebuilds.lock().unwrap();
+            r.asked += 1;
+            let mine = r.asked;
+            while r.running && r.done < mine {
+                r = self.rebuilt.wait(r).unwrap();
+            }
+            if r.done >= mine {
+                return Ok(r.last);
+            }
+            r.running = true;
+            r.asked
+        };
+        let mut b = Building(self, None);
+        let out = self.build()?;
+        b.1 = Some((upto, out));
+        Ok(out)
+    }
+
+    fn build(&self) -> rusqlite::Result<(f64, usize)> {
+        #[cfg(test)]
+        {
+            self.rebuilds.lock().unwrap().built += 1;
+        }
         let t = Instant::now();
         let (idx, albums) = {
             let c = db::open_reader(&self.db_path)?;
@@ -619,15 +699,18 @@ impl Library {
             let c = db::open_reader(&self.db_path)?;
             crate::artists::ArtistIndex::build(&c)?
         };
-        *self.artists.write().unwrap() = Some(Arc::new(artists));
+        #[cfg(test)]
+        Self::test_pause();
         let n = idx.ids.len();
+        // ratings and favorites given since the database was read (1.4-B: and ones a scan moved to another key or album)
+        let _user = self.user_data.lock().unwrap();
+        let c = db::open_reader(&self.db_path)?;
+        idx.reload_ratings(&c)?;
+        let favs = crate::collections::FavSets::load(&c)?;
+        *self.artists.write().unwrap() = Some(Arc::new(artists));
         *self.index.write().unwrap() = Some(Arc::new(idx));
         *self.albums.write().unwrap() = Some(Arc::new(albums));
-        // 1.4-B: a scan can move a favorite to another key and ratings to another album
-        {
-            let mut favs = self.favs.write().unwrap();
-            *favs = crate::collections::FavSets::load(&self.reader())?;
-        }
+        *self.favs.write().unwrap() = favs;
         Ok((t.elapsed().as_secs_f64() * 1000.0, n))
     }
 
@@ -1102,6 +1185,9 @@ mod tests {
 }
 
 #[cfg(test)]
+thread_local!(static TEST_PAUSE: std::cell::Cell<std::time::Duration> = const { std::cell::Cell::new(std::time::Duration::ZERO) });
+
+#[cfg(test)]
 mod view_tests {
     use super::*;
     use crate::albums::{AlbumSort, FormatFilter};
@@ -1127,6 +1213,89 @@ mod view_tests {
         assert_eq!(lib.follow(up, view(1), &[0, 1]), [-1, 0], "a track that is gone");
         assert_eq!(lib.follow(9999, up, &[0]), [-1], "a view that was dropped");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn many(name: &str, n: i64) -> (PathBuf, Arc<Library>) {
+        let dir = std::env::temp_dir().join(format!("xcmp-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut c = db::open(&dir.join("library.db")).unwrap();
+        let tx = c.transaction().unwrap();
+        tx.execute("INSERT INTO sources(id, path, status) VALUES (1, 'C:/m', 'ok')", []).unwrap();
+        for id in 1..=n {
+            tx.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at) VALUES (?1, 1, 'C:/m/' || ?1, 0, 1, 't' || ?1, 0)", [id]).unwrap();
+        }
+        tx.commit().unwrap();
+        let lib = Arc::new(Library::open(&dir.join("library.db")).unwrap());
+        lib.rebuild().unwrap();
+        (dir, lib)
+    }
+
+    /// M9: whoever asks for a rebuild gets an index that has what was in the database when they asked, however many
+    /// rebuilds are asked for at once; an older one never replaces a newer one.
+    #[test]
+    fn an_older_rebuild_never_wins() {
+        let (dir, lib) = many("rebuilds", 20);
+        let l2 = lib.clone();
+        let older = std::thread::spawn(move || {
+            TEST_PAUSE.with(|p| p.set(std::time::Duration::from_millis(500)));
+            l2.rebuild().unwrap();
+        });
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let c = db::open(&dir.join("library.db")).unwrap();
+        c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at) VALUES (9999, 1, 'C:/m/new', 0, 1, 'n', 0)", []).unwrap();
+        let there = || lib.index.read().unwrap().clone().unwrap().pos_of.contains_key(&9999);
+        lib.rebuild().unwrap();
+        assert!(there(), "what was in the database when it was asked for");
+        older.join().unwrap();
+        assert!(there(), "the older rebuild put its index over the newer one");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// M9: requests made while a rebuild runs share the next one.
+    #[test]
+    fn rebuilds_asked_for_meanwhile_become_one() {
+        let (dir, lib) = many("rebuildmany", 20);
+        let before = lib.rebuilds.lock().unwrap().built;
+        let slow = |lib: &Arc<Library>| {
+            let lib = lib.clone();
+            std::thread::spawn(move || {
+                TEST_PAUSE.with(|p| p.set(std::time::Duration::from_millis(300)));
+                lib.rebuild().unwrap().1
+            })
+        };
+        let first = slow(&lib);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let rest: Vec<_> = (0..8).map(|_| slow(&lib)).collect();
+        for t in std::iter::once(first).chain(rest) {
+            assert_eq!(t.join().unwrap(), 20);
+        }
+        assert_eq!(lib.rebuilds.lock().unwrap().built - before, 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// M9: a rating given while the index is being rebuilt is in the new index.
+    #[test]
+    fn a_rating_during_a_rebuild_is_kept() {
+        let (dir, lib) = many("rebuildrate", 3000);
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (l2, d2) = (lib.clone(), done.clone());
+        let t = std::thread::spawn(move || {
+            while !d2.load(std::sync::atomic::Ordering::Relaxed) {
+                l2.rebuild().unwrap();
+            }
+        });
+        let mut lost = 0;
+        for id in 1..=300 {
+            lib.rating_set(&[id], 5).unwrap();
+        }
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        t.join().unwrap();
+        let idx = lib.index.read().unwrap().clone().unwrap();
+        for id in 1..=300i64 {
+            lost += (idx.rating[idx.pos_of[&id] as usize].load(std::sync::atomic::Ordering::Relaxed) != 5) as i32;
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(lost, 0, "ratings missing from the index");
     }
 
     /// H2: rating, favorite and availability of any track, loaded in a list or not.
