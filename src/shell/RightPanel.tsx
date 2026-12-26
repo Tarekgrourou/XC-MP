@@ -150,11 +150,12 @@ function LiveNowPlaying() {
     );
   }
   return (
-    <div className="np-card" data-live aria-live="polite">
+    <div className="np-card" data-live>
       <Thumb artId={artIdOf(p.track)} size="sm" />
       <div className="np-text">
-        <span className="t-heading np-title meta" dir="auto">{p.track.title}</span>
-        {p.track.artist ? <span className="t-meta np-artist meta" dir="auto">{[p.track.artist, p.track.album].filter(Boolean).join(" · ")}</span> : null}
+        {/* a new track is announced; the running time below is not */}
+        <span className="t-heading np-title meta" dir="auto" aria-live="polite">{p.track.title}</span>
+        {p.track.artist ? <span className="t-meta np-artist meta" dir="auto" aria-live="polite">{[p.track.artist, p.track.album].filter(Boolean).join(" · ")}</span> : null}
         <span className="t-meta np-state">
           <EqBars paused={p.state !== "playing"} />
           <span dir="ltr">{formatTime(pos / 1000)} / {formatTime(p.durationMs / 1000)}</span>
@@ -382,11 +383,9 @@ function LiveQueueTab() {
         </section>
       </div>
       <footer className="rp-footer">
-        <Button variant="secondary" icon="plus" disabled>{tr("q.save")}</Button>
         <span className="t-meta rp-footer-meta">
           {tr("q.minutes", { n: total, m: mins })}
         </span>
-        <IconButton icon="more" label={tr("q.more")} size="sm" />
       </footer>
     </>
   );
