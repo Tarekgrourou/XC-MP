@@ -67,7 +67,17 @@ const toList = (id) =>
     return true;
   }, gridSel(id));
 /** points in row n of the list: the number / art zone and the text zone */
-const rowPoints = (id, n) =>
+const rowPoints = async (id, n) => {
+  for (let k = 0; k < 60; k++) {
+    const p = await rowPointsNow(id, n);
+    if (p) return p;
+    // seen twice on 2026-12-26 in All Music, never again in seven runs: say what the list showed
+    if (!k) console.log(`row ${id} ${n} is not there:`, await js(() => JSON.stringify({ rows: [...document.querySelectorAll("[id*=-row-]")].map((e) => e.id).slice(0, 12), skeletons: document.querySelectorAll(".tm-skeleton").length, scroll: document.querySelector(".workspace")?.scrollTop, toast: document.querySelector(".ls-toast")?.innerText })));
+    await app.sleep(50);
+  }
+  return null;
+};
+const rowPointsNow = (id, n) =>
   js(
     (id, n) => {
       const row = document.getElementById(`${id}-row-${n}`);
