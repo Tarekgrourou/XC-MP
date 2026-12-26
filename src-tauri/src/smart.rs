@@ -254,7 +254,7 @@ impl Library {
                     if op == Op::IsNot { !has } else { has }
                 }
                 (Field::Format, Op::HiRes) => idx.quality[i] == 2,
-                (Field::Format, Op::Lossless) => idx.quality[i] == 1,
+                (Field::Format, Op::Lossless) => matches!(idx.quality[i], 1 | 2), // Hi-Res is lossless too (M18)
                 (Field::Format, Op::Lossy) => idx.quality[i] == 3,
                 (Field::Added, Op::ThisYear) => idx.added[i] != MISSING && idx.added[i] >= secs2000(year_start),
                 (Field::Added, _) => idx.added[i] != MISSING && idx.added[i] >= secs2000(now - v * DAY_MS),
@@ -513,7 +513,7 @@ mod tests {
         assert_eq!(ids(&lib, false, &[rule(Field::Genre, Op::Is, Some(1))]), [1, 2, 3]);
         assert_eq!(ids(&lib, false, &[rule(Field::Genre, Op::IsNot, Some(2))]), [1, 2, 5, 6]);
         assert_eq!(ids(&lib, false, &[rule(Field::Format, Op::HiRes, None)]), [1, 2]);
-        assert_eq!(ids(&lib, false, &[rule(Field::Format, Op::Lossless, None)]), [3, 6]);
+        assert_eq!(ids(&lib, false, &[rule(Field::Format, Op::Lossless, None)]), [1, 2, 3, 6], "Hi-Res is lossless too (M18)");
         assert_eq!(ids(&lib, false, &[rule(Field::Format, Op::Lossy, None)]), [4, 5]);
         assert_eq!(ids(&lib, false, &[rule(Field::Added, Op::Within, Some(7))]), [1, 2, 5, 6]);
         assert_eq!(ids(&lib, false, &[Rule { field: Field::Year, op: Op::Between, value: Some(1999), value2: Some(1975), name: None }]), [2, 3, 4]);

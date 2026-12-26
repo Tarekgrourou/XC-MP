@@ -1340,7 +1340,7 @@ export const ar: Catalogue = {
   "sm.f.lastPlayed": "آخر تشغيل",
   "sm.f.length": "المدة",
   "sm.q.hiRes": "Hi-Res",
-  "sm.q.lossless": "بلا فقد",
+  "sm.q.lossless": "بلا فقد، ومنها Hi-Res",
   "sm.q.lossy": "مضغوطة",
   "sm.op.genre.is": "هو",
   "sm.op.genre.isNot": "ليس",

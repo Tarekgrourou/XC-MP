@@ -1282,7 +1282,7 @@ export const en = {
   "sm.f.lastPlayed": "Last played",
   "sm.f.length": "Length",
   "sm.q.hiRes": "Hi-Res",
-  "sm.q.lossless": "Lossless",
+  "sm.q.lossless": "Lossless, Hi-Res included",
   "sm.q.lossy": "Lossy",
   "sm.op.genre.is": "is",
   "sm.op.genre.isNot": "is not",
