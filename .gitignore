@@ -16,3 +16,7 @@ src/ui/icon-names.ts
 src/styles/fonts.css
 src/assets/fonts/
 src/styles/token-names.ts
+
+# gate screenshots (docs/verification/README.md)
+docs/verification/**/*.png
+docs/verification/**/*.jpg
