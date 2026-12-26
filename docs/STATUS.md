@@ -7,7 +7,7 @@
 |---|---|
 | **Current version** | **1.3.0**, released 2026-12-26 (PR #37, merge `b574e59`). Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.0`, on the merge `b574e59`. Before it: `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | Nothing. On `main` after 1.3.0, not in a release yet: M16, All Music on the shared list (PR #38), and sorting Songs from a column head by keyboard. Before it: the five-phase cleanup (PRs #33 to #37, `docs/archive/BUILD-PROMPTS-CLEANUP.md`). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). |
+| **In progress** | Nothing. On `main` after 1.3.0, not in a release yet: M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), and quality counts with the Loved & rated Quality filter (branch `quality-counts`). Before it: the five-phase cleanup (PRs #33 to #37, `docs/archive/BUILD-PROMPTS-CLEANUP.md`). 1.3.0 also holds 1.4-A, 1.4-B and 1.4-C (PRs #30 to #32). |
 | **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
@@ -17,7 +17,7 @@
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
-- Layout follow-ups that need new Rust queries (per-quality counts, Genre / Decade About row): `docs/ROADMAP.md` › Next.
+- Layout follow-ups that need new Rust queries (Genre / Decade About row): `docs/ROADMAP.md` › Next.
 
 ## Where things live
 | Place | Its job | Source of truth for |

@@ -28,7 +28,7 @@ Two rows on every list or tabbed page (Browse ×4, Albums, Artists, Playlists, F
    - A slot a page or tab doesn't need collapses; the others keep their order. Nothing wraps to a second line. When the bar itself is too narrow for the labels (about 1100 px of bar width; with the queue open that is a 1440 window), tab labels hide (icons + counts stay, label in tooltip). If it still doesn't fit: filter shrinks, then the count hides, then the words "Quality" and "Sort".
    - Favorites: Overview and Habits show tabs only; Loved & rated adds filter, a "Show" dropdown (All, Loved, Rated, 4+, 5) in the extras slot, Quality and sort.
 - Genre page: tabs are Albums / Songs; year jumps only on Decade pages.
-- Quality counts come from the backend where it already has them (Browse). Where a page has no per-quality counts yet, the dropdown lists names without counts; don't add Rust queries in L1.
+- Quality counts come from the backend on every page with the dropdown (Browse, Albums, Genre, Decade, Loved & rated; since 2026-12-26). They count what the tab lists, tracks or albums, and ignore the text filter. On Loved & rated, Quality and Show each count under the other's choice.
 - Retire the separate tab row, `.tm-toolbar`, `.bz-chips` and `.bz-note` rows.
 - Decades gets the Grouped / Table switch with the same table columns as Genres.
 

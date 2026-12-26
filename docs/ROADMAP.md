@@ -12,12 +12,12 @@ Updated 2026-12-26. Versions only. Unscheduled ideas live in the Claude Design b
 
 ## Built, not released
 - **All Music on the shared list (M16)**, 2026-12-26: Songs uses `TrackList` like every other track list. No UI change. Plan in `docs/archive/PLAN-M16.md`, numbers in `docs/verification/m16/numbers.md`
+- **Quality counts and filter**, 2026-12-26: counts in the Quality dropdown on Albums, Genre and Decade pages; Quality filter on Loved & rated. Results in `docs/verification/quality-counts/numbers.md`
 
 ## Next (after 1.3.0, not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
 - ESLint for the frontend (new development dependency, proposed in cleanup phase 5)
 - ◆ Folder page (CR-31), Fix tags on Album › Files (CR-24), left out of 1.3
-- Per-quality counts in the Quality dropdown; quality filter on Loved & rated (needs Rust queries)
 - ◆ Genre / Decade About row (S6: In your library, Your listening)
 - ◆ History page (or keep Favorites › Habits as the answer)
 - ◆ Settings › Layout & Workspace, Settings › Keyboard; global hotkeys

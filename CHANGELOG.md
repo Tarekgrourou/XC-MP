@@ -7,6 +7,10 @@
 - A double-click on the heart, the stars or another button in a Songs row no longer plays the track, and dragging does not start from a button.
 - A Shift selection over rows still loading no longer overrides a newer click.
 
+### Quality counts and filter
+- **The Quality dropdown shows counts** on Albums, Genre and Decade pages, as in Browse. Albums count within the chosen source; an album counts in every quality it has a track in.
+- **Loved & rated has a Quality filter.** It works together with Show, and each menu counts under the other's choice. Back and Forward keep it; Browse's own Quality stays separate.
+
 ### Fixed
 - **Enter and Space work on a focused column head in Songs, and on an album title in an artist's "All songs".** They sort, or open the album; they used to play or select a row instead.
 
