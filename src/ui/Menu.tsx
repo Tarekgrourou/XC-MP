@@ -81,18 +81,20 @@ export function Menu({ entries, anchor, label, onClose, returnFocus }: Props) {
   const [rate, setRate] = useState<number | null>(null);
   const items = entries.map((e, i) => ({ e, i })).filter(({ e }) => ((e.kind ?? "item") === "item" || e.kind === "rating") && !(e as { disabled?: boolean }).disabled);
 
+  const closed = useRef(false);
   const close = useCallback(() => {
+    if (closed.current) return;
+    closed.current = true;
     setClosing(true);
-    const done = () => {
-      onClose();
-      returnFocus?.focus();
-    };
+    // before the chosen action runs, not after the fade: a dialog it opens keeps the focus (Enter on Cancel, Esc)
+    returnFocus?.focus();
     const dur = cssMs("--duration-fast");
-    if (dur > 0) window.setTimeout(done, dur);
-    else done();
+    if (dur > 0) window.setTimeout(onClose, dur);
+    else onClose();
   }, [onClose, returnFocus]);
 
   useLayoutEffect(() => {
+    if (closed.current) return; // a new anchor object while it fades out must not take the focus back
     if (ref.current) place(ref.current, anchor);
     ref.current?.focus();
   }, [anchor]);
