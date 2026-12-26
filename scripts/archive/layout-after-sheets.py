@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parent.parent.parent
 audit = Path(sys.argv[1])
 target = root / "docs/layout-target"
 after = root / "docs/layout-after"

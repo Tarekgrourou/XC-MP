@@ -5,9 +5,9 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 const out = resolve(root, "docs/verification/stage-5b");
 mkdirSync(out, { recursive: true });

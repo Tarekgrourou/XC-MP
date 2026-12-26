@@ -6,9 +6,9 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const exe = process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe");
 const gateDir = String.raw`C:\Users\Tarek\AppData\Local\Temp\xcmp-gate`;
 const dbPath = resolve(gateDir, "r08.db");

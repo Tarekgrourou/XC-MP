@@ -4,9 +4,9 @@
 // No playback: starting it would play audio on this machine.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 const out = resolve(root, "docs/verification/1.1-d");
 mkdirSync(out, { recursive: true });

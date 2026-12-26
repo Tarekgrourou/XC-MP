@@ -15,7 +15,7 @@ const ERRORS = `if (!window.__xcmpErrors) {
   console.error = (...a) => (list.push(a.map((x) => String(x?.stack ?? x)).join(" ")), was.apply(console, a));
 }`;
 
-export async function launch({ exe, env = {}, port = 9334, args = [] }) {
+export async function launch({ exe, env = {}, port = Number(process.env.XCMP_PORT ?? 9334), args = [] }) {
   const proc = spawn(exe, args, {
     env: { ...process.env, ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
     stdio: "ignore",

@@ -2,9 +2,9 @@
 // Writes screenshots to docs/verification/stage-3/. Uses throwaway databases (XCMP_DB), never the user's.
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const exe = resolve(root, "src-tauri/target/debug/xcmp.exe");
 const out = resolve(root, "docs/verification/stage-3");
 const tmp = process.argv[2]; // scratch folder for databases

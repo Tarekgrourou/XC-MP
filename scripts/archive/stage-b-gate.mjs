@@ -2,9 +2,9 @@
 //   node scripts/stage-b-gate.mjs <db> [only]      only: comma list of shot names to take (quick looks)
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
 const out = resolve(root, "docs/verification/1.1-b");
 mkdirSync(out, { recursive: true });

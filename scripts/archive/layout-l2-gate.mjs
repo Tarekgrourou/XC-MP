@@ -6,12 +6,12 @@
 //  - header band: art slot 160 (112 under 1100), text bottom-aligned to the art
 // Plus: at 1440 Loved & rated shows >= 10 rows without scrolling. Screenshots at the top and the bottom of each page.
 //   XCMP_WORK=<folder with library.db (a copy; the gate adds a playlist and loves tracks)> node scripts/layout-l2-gate.mjs
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = resolve(root, "docs/verification/layout-l2");

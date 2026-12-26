@@ -6,9 +6,9 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { resolve, dirname } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const exe = process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe");
 const db = process.env.XCMP_REAL_COPY;
 if (!db || !existsSync(db)) throw new Error("XCMP_REAL_COPY must point at a copy of library.db");

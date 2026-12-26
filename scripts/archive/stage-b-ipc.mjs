@@ -3,9 +3,9 @@
 // Each call: the first (cold, fills caches) call timed alone, 2 more warm-ups, then 20 timed rounds: p50 / p95 / max in ms (round trip, includes IPC + JSON).
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const [dbPath] = process.argv.slice(2);
 const app = await launch({
   exe: resolve(root, "src-tauri/target/release/xcmp.exe"),

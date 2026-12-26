@@ -4,12 +4,12 @@
 //  - Decade page, Albums, sort Year: press every year → that year is marked and its first row is at the top; then
 //    wheel down and up by hand → the mark follows the row at the top
 //   XCMP_WORK=<folder with library.db (a copy)> node scripts/layout-l1-fixes-gate.mjs
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = resolve(root, "docs/verification/layout-l1-fixes");

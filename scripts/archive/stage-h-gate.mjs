@@ -1,12 +1,12 @@
 // Stage H gate (1.1): one RTL (Arabic) screenshot per new 1.1 screen, plus a few RTL checks per screen:
 // transport, progress and times stay LTR; no element sticks out of the window on the inline-start side.
 //   XCMP_WORK=<folder with library.db (a copy)> node scripts/stage-h-gate.mjs
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = resolve(root, "docs/verification/1.1-h");

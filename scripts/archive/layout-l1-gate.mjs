@@ -2,12 +2,12 @@
 // only), light + dark + Arabic; header and command bar measured on every tab; the bar pinned after a scroll; 1100
 // (nothing wraps); the other R1 pages once each. Writes PNGs, contact sheets and gate.json.
 //   XCMP_WORK=<folder with library.db (a copy)> node scripts/layout-l1-gate.mjs
-import { launch } from "./webview-cdp.mjs";
+import { launch } from "../webview-cdp.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = resolve(root, "docs/verification/layout-l1");
