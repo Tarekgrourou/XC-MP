@@ -33,6 +33,7 @@ impl Library {
     pub fn rating_set(&self, ids: &[i64], rating: u8) -> R<Vec<RatingPrev>> {
         let rating = rating.min(5);
         let now = crate::db::now_ms();
+        let _user = self.user_data.lock().unwrap();
         let prev = self.write(|tx| {
             let mut get = tx.prepare_cached("SELECT rating, rated_at, album_id FROM tracks WHERE id = ?1")?;
             let mut set = tx.prepare_cached("UPDATE tracks SET rating = ?2, rated_at = ?3 WHERE id = ?1")?;
@@ -57,6 +58,7 @@ impl Library {
 
     /// Undo for `rating_set`: each track's old rating and date.
     pub fn rating_restore(&self, prev: &[RatingPrev]) -> R<()> {
+        let _user = self.user_data.lock().unwrap();
         let changes = self.write(|tx| {
             let mut get = tx.prepare_cached("SELECT rating, album_id FROM tracks WHERE id = ?1")?;
             let mut set = tx.prepare_cached("UPDATE tracks SET rating = ?2, rated_at = ?3 WHERE id = ?1")?;

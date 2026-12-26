@@ -219,6 +219,7 @@ impl Library {
         let keys = self.fav_keys(kind, ids)?;
         let (t, col) = kind.table();
         let now = db::now_ms();
+        let _user = self.user_data.lock().unwrap();
         let prev = self.write(|tx| {
             let mut get = tx.prepare_cached(&format!("SELECT added_at FROM {t} WHERE {col} = ?1"))?;
             let mut ins = tx.prepare_cached(&format!("INSERT OR IGNORE INTO {t}({col}, added_at) VALUES (?1, ?2)"))?;
@@ -247,6 +248,7 @@ impl Library {
     pub fn fav_restore(&self, kind: FavKind, ids: &[i64], prev: &[Option<i64>]) -> R<()> {
         let keys = self.fav_keys(kind, ids)?;
         let (t, col) = kind.table();
+        let _user = self.user_data.lock().unwrap();
         self.write(|tx| {
             let mut put = tx.prepare_cached(&format!("INSERT OR REPLACE INTO {t}({col}, added_at) VALUES (?1, ?2)"))?;
             let mut del = tx.prepare_cached(&format!("DELETE FROM {t} WHERE {col} = ?1"))?;
