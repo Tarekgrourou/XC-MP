@@ -131,7 +131,7 @@ export interface SongsMode {
   /** command bar fit key from the page (tab, language) */
   fitKey?: string;
   labelGroup?: string;
-  /** the bar stays pinned (Browse) */
+  /** the bar stays pinned (Browse, Genre, Decade) */
   sticky?: boolean;
   narrow: Narrow;
   grouped: boolean;

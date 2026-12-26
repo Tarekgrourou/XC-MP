@@ -23,7 +23,7 @@ import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { Button, IconButton } from "../../ui/controls";
 import { ToolButton } from "../TableControls";
 import { CommandBar, PageHeader, QualityMenu } from "../../ui/CommandBar";
-import { createRangeStore, useQuietVirtualizer, useScrollMargin, offsetIn, type RangeStore, useRemeasure } from "../../ui/quiet-virtual";
+import { barPad, createRangeStore, scrollToIndexUnder, useQuietVirtualizer, useScrollMargin, offsetIn, type RangeStore, useRemeasure } from "../../ui/quiet-virtual";
 import { deciderIndex } from "../group/years";
 import { CardRow, type CardHandlers } from "./AlbumCard";
 import { playAlbum } from "./AlbumActions";
@@ -326,6 +326,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
       {scope && !group ? null : (
         <CommandBar
           label={t("albums.title")}
+          sticky={!!group}
           fitKey={group?.fitKey ?? document.documentElement.lang}
           tabs={group?.tabs}
           count={
@@ -548,6 +549,8 @@ function AlbumGridView(p: GridProps) {
   const previewHeight = expanded && known?.id === expanded.id && known.height ? known.height + cssPx("--space-400") : rowH * 2.2;
 
   const scrollMargin = useScrollMargin(gridRef, scrollRef, [view !== null]);
+  /** the pinned command bar over the grid (Genre and Decade pages, T8b); 0 on Albums, where the bar scrolls away */
+  const pad = () => (p.group ? barPad(gridRef.current) : 0);
   // Scrolling does not re-render this page: the virtualizer reports to a range store and only <GridLayer>
   // re-renders, when a row enters or leaves (same plumbing as All Music, R-01).
   const ranges = useMemo(() => createRangeStore(1), []);
@@ -571,19 +574,20 @@ function AlbumGridView(p: GridProps) {
       if (vi.length) ensureRef.current?.(cardRowOf(first) * cols - cols, (cardRowOf(last) + 1) * cols - 1 + cols * 2);
       if (!view || !scrollRef.current) return;
       const scrollTop = scrollRef.current.scrollTop;
-      // +1: a jump lands the row's top edge exactly at scrollTop, and a rounded scrollTop must not read as the row above
-      const item = scrollTop + 1 >= scrollMargin ? v.getVirtualItemForOffset(scrollTop + 1) : undefined;
+      const top = scrollTop + pad(); // the first line that shows, under a pinned bar
+      // +1: a jump lands the row's top edge exactly there, and a rounded scrollTop must not read as the row above
+      const item = top + 1 >= scrollMargin ? v.getVirtualItemForOffset(top + 1) : undefined;
       const rowOf = (it: { index: number }) => (isPreview(it.index) && expanded ? Math.floor(expanded.index / cols) : cardRowOf(it.index));
       const topRow = item ? rowOf(item) : 0;
       const topIndex = topRow * cols;
       // the year row marks the row that fills the top of the view: a row counts once more than half of it shows
       // (a jump puts it whole at the top); its last album decides, so a year that starts mid-row is the one marked
-      const shown = scrollTop + rowH / 2 >= scrollMargin ? v.getVirtualItemForOffset(scrollTop + rowH / 2) : undefined;
+      const shown = top + rowH / 2 >= scrollMargin ? v.getVirtualItemForOffset(top + rowH / 2) : undefined;
       p.group?.onTop?.(shown ? deciderIndex(rowOf(shown), cols, view.count) : 0);
       if (restore.current || settling()) return;
       const index = topIndex;
       const id = getAlbum(index)?.id;
-      const anchor = item && id !== undefined ? { id, index, offset: scrollTop - item.start, preview: isPreview(item.index) } : undefined;
+      const anchor = item && id !== undefined ? { id, index, offset: top - item.start, preview: isPreview(item.index) } : undefined;
       saveEntry(entry, { scrollTop, albumGrid: { anchor } });
     },
   );
@@ -594,9 +598,10 @@ function AlbumGridView(p: GridProps) {
     const el = scrollRef.current;
     if (!saved || !view || !width || !el || scrollMargin !== (gridRef.current ? offsetIn(gridRef.current, scrollRef.current) : -1)) return;
     const anchor = saved.anchor;
+    virtualizer.setOptions({ ...virtualizer.options, scrollPaddingStart: pad() });
     const inDrawer = !!anchor?.preview && expanded !== null && Math.floor(anchor.index / cols) === previewRow;
     const item = anchor ? (inDrawer ? previewRow + 1 : itemOfRow(Math.floor(anchor.index / cols))) : -1;
-    const start = item >= 0 ? virtualizer.getOffsetForIndex(item, "start")?.[0] : undefined;
+    const start = item >= 0 ? virtualizer.getOffsetForIndex(item, "start")?.[0] : undefined; // already clear of a pinned bar (scrollPaddingStart)
     el.scrollTop = start === undefined ? saved.top : start + Math.min(anchor?.offset ?? 0, (inDrawer ? previewHeight : rowH) - 1);
     restore.current = null;
     settle.current = { top: saved.top, anchor, until: performance.now() + SETTLE_MS };
@@ -657,13 +662,13 @@ function AlbumGridView(p: GridProps) {
   const focusCard = (i: number) => {
     const j = Math.max(0, Math.min(count - 1, i));
     setFocus(j);
-    virtualizer.scrollToIndex(itemOfRow(Math.floor(j / cols)), { align: "auto" });
+    scrollToIndexUnder(virtualizer, itemOfRow(Math.floor(j / cols)), "auto", pad());
     pendingFocus.current = j; // focused once its card is rendered (after the scroll)
     rerender((x) => x + 1);
   };
   const jumpRef = useRef((_: number) => {});
   jumpRef.current = (index: number) => {
-    virtualizer.scrollToIndex(itemOfRow(Math.floor(index / cols)), { align: "start" });
+    scrollToIndexUnder(virtualizer, itemOfRow(Math.floor(index / cols)), "start", pad());
     setFocus(index);
   };
   const jump = useCallback((index: number) => jumpRef.current(index), []);
@@ -691,7 +696,7 @@ function AlbumGridView(p: GridProps) {
       const k = e.key.toUpperCase();
       const hit = view.rail.find((r) => r.label === (/[A-Z]/.test(k) ? k : /[0-9]/.test(k) ? "#" : ""));
       if (!hit) return;
-      virtualizer.scrollToIndex(itemOfRow(Math.floor(hit.index / cols)), { align: "start" });
+      scrollToIndexUnder(virtualizer, itemOfRow(Math.floor(hit.index / cols)), "start", pad());
       setFocus(hit.index);
       pendingFocus.current = hit.index;
     } else return;

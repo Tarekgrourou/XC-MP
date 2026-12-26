@@ -132,6 +132,7 @@ export function GroupPage({ kind, entry, scrollRef }: { kind: GroupPageKind; ent
           tabs,
           quality: qualityMenu,
           fitKey,
+          sticky: true,
           narrow: kind === "genre" ? { quality, genre: key } : { quality, decade: key },
           grouped: memory.songsGrouped,
           groupSort: memory.songsSort,
