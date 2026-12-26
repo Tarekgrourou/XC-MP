@@ -351,6 +351,12 @@ export function TrackList(p: TrackListProps) {
   const pageRows = () => big ? Math.max(1, ranges.get().last - ranges.get().first - 2 * OVERSCAN) : Math.max(1, Math.floor((p.scrollRef.current?.clientHeight ?? 400) / rowH) - 2);
   const onKey = (e: KeyboardEvent) => {
     const k = e.key;
+    // a button reached with Tab (a column head, an album title) keeps its own Enter and Space; those inside rows are out
+    // of the Tab order, so there the keys are the row's. Moving to a row takes the focus back from such a button.
+    if ((e.target as HTMLElement).closest('button:not([tabindex="-1"])')) {
+      if (k === "Enter" || k === " ") return;
+      if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(k)) gridRef.current?.focus({ preventScroll: true });
+    }
     if (p.onKeyExtra?.(e, focus, focus >= 0 ? targets(focus) : [])) return e.preventDefault();
     const songs = big ? bigKey(e) : null;
     if (songs !== null) return songs ? e.preventDefault() : undefined;

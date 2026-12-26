@@ -374,4 +374,5 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Columns (`ui/tracklist/columns.tsx`):** a list draws a `ColumnSet`. The other lists pick from the table there; Songs brings its own (`pages/songs-columns.tsx`) with sort, resize, fit and move in the head. The saved format in `prefs.allMusic` is unchanged (`scripts/tests/songs-config.test.mjs`).
 - **Album heads (`groups`)** are drawn on demand; a row's place is found by binary search over the album starts.
 - **`version`:** Songs passes its view. A new sort with the same row count redraws only through it.
+- **Keys and buttons in a list:** a button in the Tab order keeps its Enter and Space; buttons inside rows have `tabIndex={-1}` and leave the keys to the row.
 - **Loading rows** of a big list carry `data-row`, so a gate can tell a row that is loading from one that is missing.

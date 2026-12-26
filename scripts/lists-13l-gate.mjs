@@ -4,6 +4,7 @@
 //  - W1: Album (P2) and Playlist (P3) columns at 1440 and at 1000 wide
 //  - keyboard and clicks on each list (as L3): ↓, Shift ↓, Enter, Menu key, click / Ctrl-click / double-click,
 //    number or art plays, right-click menu; Playlist Custom order drag
+//  - a button reached with Tab (Songs column head, album title) keeps Enter and Space
 //  - Arabic (RTL) screenshot of Album and Playlist
 //   XCMP_WORK=<folder with library.db (a copy)> [XCMP_OUT=<folder>] node scripts/lists-13l-gate.mjs
 import { launch } from "./webview-cdp.mjs";
@@ -32,7 +33,7 @@ const dbl = async (p) => {
   await mouse("mousePressed", p, { button: "left", buttons: 1, clickCount: 2 });
   await mouse("mouseReleased", p, { button: "left", clickCount: 2 });
 };
-const KEYS = { ArrowDown: ["ArrowDown", 40], Enter: ["Enter", 13, "\r"], ContextMenu: ["ContextMenu", 93], Escape: ["Escape", 27] };
+const KEYS = { ArrowDown: ["ArrowDown", 40], Enter: ["Enter", 13, "\r"], ContextMenu: ["ContextMenu", 93], Escape: ["Escape", 27], " ": ["Space", 32, " "] };
 const key = async (k, modifiers = 0) => {
   const [code, vk, text] = KEYS[k];
   await app.cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: k, code, windowsVirtualKeyCode: vk, modifiers });
@@ -323,6 +324,39 @@ try {
       if (moved) await inv("playlist_move", { id: playlist.id, from: [2], to: 0 }).catch(() => {});
     }
   }
+
+  // a button reached with Tab keeps Enter and Space; the row gets them back once ↓ moves to it
+  await nav("all-music");
+  await pause();
+  const HEAD = '.tm-head .tm-hcell:nth-child(2) .tm-sort'; // Title
+  const headNow = () => js((sel) => ({ sort: `${document.querySelector("[aria-sort]")?.innerText.trim()} ${document.querySelector("[aria-sort]")?.getAttribute("aria-sort")}`, focus: document.activeElement === document.querySelector(sel), selected: document.querySelectorAll('[id^="tm-row-"][aria-selected="true"]').length }), HEAD);
+  await click((await rowPoints("tm", 0)).text);
+  await key("Escape");
+  await js((sel) => document.querySelector(sel).focus(), HEAD);
+  const seen = [];
+  for (const k of ["Enter", " "]) {
+    await key(k);
+    await app.sleep(700);
+    seen.push(await headNow());
+  }
+  const title = /^Title (ascending|descending)$/;
+  record("All Music (P1)", "Enter, then Space on the Title head: sorts, then flips", title.test(seen[0].sort) && title.test(seen[1].sort) && seen[0].sort !== seen[1].sort, JSON.stringify(seen));
+  record("All Music (P1)", "keys on a head: focus stays, nothing plays or is selected", seen.every((s) => s.focus && s.selected === 0) && !(await playing()), JSON.stringify(seen));
+  await key("ArrowDown");
+  await key("Enter");
+  await app.sleep(900);
+  const moved = await headNow();
+  record("All Music (P1)", "↓ from a head, then Enter plays the row", !moved.focus && moved.sort === seen[1].sort && (await playing()), JSON.stringify(moved));
+  await pause();
+  await nav("artist", { artistId });
+  await toList("ar");
+  await app.sleep(400);
+  const group = await js(() => { const b = document.querySelector(".ar-group .dt-link:not(:disabled)"); b?.focus({ preventScroll: true }); return !!b; });
+  if (group) {
+    await key("Enter");
+    await app.sleep(1500);
+    record("Artist · All tracks (P2)", "Enter on an album title opens the album", (await js(() => !!document.querySelector('[id^="al-tracks-row-"]'))) && !(await playing()));
+  } else record("Artist · All tracks (P2)", "Enter on an album title opens the album", false, "no album title in the list");
 
   writeFileSync(resolve(out, "gate.json"), JSON.stringify({ dens, w1, table, problems }, null, 2));
   console.log(JSON.stringify({ problems }, null, 2));
