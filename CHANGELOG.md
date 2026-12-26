@@ -14,6 +14,7 @@ A small release on top of 1.3.0: Songs moves to the shared list code, the Qualit
 - **Loved & rated has a Quality filter.** It works together with Show, and each menu counts under the other's choice. Back and Forward keep it; Browse's own Quality stays separate.
 
 ### Fixed
+- **The browser's own right-click menu no longer appears.** Right-clicking an empty area opened a menu with Back, Refresh and Print; Refresh reloaded the window and went to Home. Text fields keep their Cut, Copy and Paste menu.
 - **Restore brings back every playlist when several have the same name.** Only the first came back, so two smart playlists left at the default name "Smart playlist" became one. Exported files were always complete: restoring an older one again adds what was missing.
 - **Enter and Space work on a focused column head in Songs, and on an album title in an artist's "All songs".** They sort, or open the album; they used to play or select a row instead.
 
