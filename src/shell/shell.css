@@ -899,6 +899,15 @@
   margin: 0;
   padding: 0;
 }
+/* a long Up next draws only the rows in view */
+.q-list[data-virtual] {
+  position: relative;
+}
+.q-list[data-virtual] > .queue-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
 /* XC-QueueRow · h 44 balanced · art-xs · gap 10 · grip 16 */
 .queue-row {
   display: flex;

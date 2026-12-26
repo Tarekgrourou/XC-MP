@@ -88,6 +88,8 @@ struct Resolver {
     blocked: Mutex<HashSet<i64>>,
     /// tracks whose files did not open: passed over until another track starts, or the user asks to play again
     failed: Mutex<HashSet<i64>>,
+    #[cfg(test)]
+    asked: std::sync::atomic::AtomicUsize,
 }
 
 static TEMP_ID: AtomicI64 = AtomicI64::new(-1);
@@ -105,6 +107,8 @@ impl Resolver {
             let r = t.get(&id)?;
             return Some(TrackFile { path: PathBuf::from(&r.path), duration_ms: (r.duration_sec * 1000.0) as u64, playable: !r.unsupported });
         }
+        #[cfg(test)]
+        self.asked.fetch_add(1, Ordering::Relaxed);
         let c = self.conn.lock().unwrap();
         c.query_row(
             "SELECT t.path, COALESCE(t.duration_ms, 0), t.missing = 0 AND t.unsupported = 0 AND s.status NOT IN ('offline', 'not_found')
@@ -123,7 +127,39 @@ impl Resolver {
     }
 
     fn playable(&self, id: i64) -> bool {
-        !self.blocked.lock().unwrap().contains(&id) && !self.failed.lock().unwrap().contains(&id) && self.file(id).is_some_and(|f| f.playable)
+        self.allowed(id) && self.file(id).is_some_and(|f| f.playable)
+    }
+
+    fn allowed(&self, id: i64) -> bool {
+        !self.blocked.lock().unwrap().contains(&id) && !self.failed.lock().unwrap().contains(&id)
+    }
+
+    /// `playable` for a search through a list. M10: the first few tracks are looked up one by one; a longer run that
+    /// can't play (a drive that is gone) reads which ones can in one query.
+    fn check(&self) -> impl Fn(i64) -> bool + '_ {
+        const ONE_BY_ONE: u32 = 16;
+        let misses = std::cell::Cell::new(0);
+        let all = std::cell::OnceCell::<HashSet<i64>>::new();
+        move |id| {
+            if !self.allowed(id) {
+                return false;
+            }
+            if id >= 0 && misses.get() >= ONE_BY_ONE {
+                return all.get_or_init(|| self.all_playable().unwrap_or_default()).contains(&id);
+            }
+            let ok = self.file(id).is_some_and(|f| f.playable);
+            misses.set(misses.get() + !ok as u32);
+            ok
+        }
+    }
+
+    fn all_playable(&self) -> rusqlite::Result<HashSet<i64>> {
+        let c = self.conn.lock().unwrap();
+        let mut st = c.prepare_cached(
+            "SELECT t.id FROM tracks t JOIN sources s ON s.id = t.source_id
+             WHERE t.missing = 0 AND t.unsupported = 0 AND s.status NOT IN ('offline', 'not_found')",
+        )?;
+        st.query_map([], |r| r.get(0))?.collect()
     }
 
     fn album_of(&self, id: Option<i64>) -> Option<i64> {
@@ -249,7 +285,7 @@ struct Shared {
 
 /// Does playback stop after play instance `seq` (sleep timer end-of modes)?
 fn stops_after(s: &Shared, q: &mut Queue, seq: u64) -> bool {
-    let playable = |id| s.resolver.playable(id);
+    let playable = s.resolver.check();
     match *s.stop_after.lock().unwrap() {
         StopAfter::None => false,
         StopAfter::Track => true,
@@ -280,7 +316,7 @@ impl Shared {
     fn start_now(&self, now: Now, start_ms: u64, paused: impl Into<Option<bool>>) {
         let (prev, following) = {
             let q = self.queue.lock().unwrap();
-            (q.history.last().copied(), q.peek_after(now.seq, &|id| self.resolver.playable(id)))
+            (q.history.last().copied(), q.peek_after(now.seq, &self.resolver.check()))
         };
         if let Some(item) = self.resolver.item(now.seq, now.track_id, prev, following) {
             set_now_row(self, now.track_id);
@@ -318,8 +354,9 @@ impl Feed for QueueFeed {
             return None;
         }
         let prev = q.track_of(seq);
-        let (new_seq, id) = q.next_after(seq, &|id| s.resolver.playable(id))?;
-        let following = q.peek_after(new_seq, &|id| s.resolver.playable(id));
+        let playable = s.resolver.check();
+        let (new_seq, id) = q.next_after(seq, &playable)?;
+        let following = q.peek_after(new_seq, &playable);
         drop(q);
         s.resolver.item(new_seq, id, prev, following)
     }
@@ -357,7 +394,15 @@ impl Player {
             queue: Mutex::new(Queue::new()),
             stop_after: Mutex::new(StopAfter::None),
             stop_fired: Mutex::new(false),
-            resolver: Resolver { conn: Mutex::new(conn), rg: Mutex::new(ReplayGainMode::Track), temp: Mutex::new(HashMap::new()), blocked: Mutex::new(HashSet::new()), failed: Mutex::new(HashSet::new()) },
+            resolver: Resolver {
+                conn: Mutex::new(conn),
+                rg: Mutex::new(ReplayGainMode::Track),
+                temp: Mutex::new(HashMap::new()),
+                blocked: Mutex::new(HashSet::new()),
+                failed: Mutex::new(HashSet::new()),
+                #[cfg(test)]
+                asked: Default::default(),
+            },
             lib,
             db_path,
             last_status: Mutex::new(None),
@@ -396,7 +441,8 @@ impl Player {
     pub fn play_ids(&self, ids: Vec<i64>, index: usize, name: String) {
         self.s.resolver.failed.lock().unwrap().clear();
         // Play skips missing / unsupported / offline tracks: start at the first playable one from `index`
-        let start = (index..ids.len()).find(|i| self.s.resolver.playable(ids[*i]));
+        let playable = self.s.resolver.check();
+        let start = (index..ids.len()).find(|i| playable(ids[*i]));
         let Some(start) = start else { return };
         let now = self.s.queue.lock().unwrap().play_context(name, ids, start);
         if let Some(now) = now {
@@ -439,7 +485,7 @@ impl Player {
                 drop(q);
                 return self.drop_temp(&all);
             }
-            q.fill(no, ids, after, &|id| self.s.resolver.playable(id))
+            q.fill(no, ids, after, &self.s.resolver.check())
         };
         match now {
             Some(now) => {
@@ -526,7 +572,8 @@ impl Player {
         let _ = self.s.queue.lock().unwrap().set_shuffle(true);
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as usize).unwrap_or(7);
         let n = ids.len();
-        let start = (0..n).map(|k| (seed + k * 7919) % n).find(|i| self.s.resolver.playable(ids[*i]));
+        let playable = self.s.resolver.check();
+        let start = (0..n).map(|k| (seed + k * 7919) % n).find(|i| playable(ids[*i]));
         if let Some(i) = start {
             self.play_ids(ids, i, name);
         }
@@ -542,7 +589,7 @@ impl Player {
         self.s.engine().seek(ms);
     }
     pub fn next(&self) {
-        let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
+        let now = self.s.queue.lock().unwrap().skip(&self.s.resolver.check());
         match now {
             Some(n) => self.start_now(n, 0, None),
             // the rest of an opened folder is still being read: Next follows when it is there
@@ -568,7 +615,7 @@ impl Player {
         let mut q = self.s.queue.lock().unwrap();
         // the engine may still report the track before a quick Next: its place says nothing about this one
         let pos = st.filter(|s| q.now.is_some_and(|n| n.seq == s.seq)).map_or(0, |s| s.position_ms);
-        let now = q.previous(pos, &|id| self.s.resolver.playable(id));
+        let now = q.previous(pos, &self.s.resolver.check());
         drop(q);
         if let Some(n) = now {
             self.start_now(n, 0, None);
@@ -616,7 +663,7 @@ impl Player {
     }
     /// After a track / album stop: the next track waits, paused at its start (Play carries on from there).
     pub fn resume_after_stop(&self) {
-        let now = self.s.queue.lock().unwrap().skip(&|id| self.s.resolver.playable(id));
+        let now = self.s.queue.lock().unwrap().skip(&self.s.resolver.check());
         match now {
             Some(n) => self.start_now(n, 0, true),
             None => {
@@ -696,27 +743,36 @@ impl Player {
     }
 
     pub fn queue_view(&self) -> QueueView {
+        // M10: only the ids are taken with the queue held; reading a long Up next must not hold up Next
         let q = self.s.queue.lock().unwrap();
-        let rows = |ids: &[i64]| self.s.rows(ids);
         let (upcoming, remaining) = q.upcoming_context(100);
         let history: Vec<i64> = q.history.iter().rev().take(50).copied().collect();
+        let up_next: Vec<i64> = q.up_next.iter().copied().collect();
         let coming = q.upcoming();
+        let now = q.now;
+        let (context_name, context_start) = q.context.as_ref().map_or((None, 0), |c| (Some(c.name.clone()), c.cur + 1));
+        let (shuffle, repeat) = (q.shuffle, q.repeat);
+        drop(q);
+        // one query for every list
+        let ids: Vec<i64> = now.iter().map(|n| n.track_id).chain(up_next.iter().chain(&upcoming).chain(&history).copied()).collect::<HashSet<_>>().into_iter().collect();
+        let by_id: HashMap<i64, Row> = self.s.rows(&ids).into_iter().map(|r| (r.id, r)).collect();
+        let rows = |ids: &[i64]| -> Vec<Row> { ids.iter().filter_map(|i| by_id.get(i).cloned()).collect() };
         let temp: u64 = {
             let t = self.s.resolver.temp.lock().unwrap();
             coming.iter().filter(|i| **i < 0).filter_map(|i| t.get(i)).map(|r| (r.duration_sec * 1000.0) as u64).sum()
         };
         QueueView {
             // a track removed from the library while it plays is known only from the row loaded when it started
-            now: q.now.and_then(|n| rows(&[n.track_id]).into_iter().next().or_else(|| self.s.now_row.lock().unwrap().clone().filter(|r| r.id == n.track_id))),
-            up_next: rows(&q.up_next.iter().copied().collect::<Vec<_>>()),
-            context_name: q.context.as_ref().map(|c| c.name.clone()),
+            now: now.and_then(|n| by_id.get(&n.track_id).cloned().or_else(|| self.s.now_row.lock().unwrap().clone().filter(|r| r.id == n.track_id))),
+            up_next: rows(&up_next),
+            context_name,
             context_upcoming: rows(&upcoming),
-            context_start: q.context.as_ref().map_or(0, |c| c.cur + 1),
+            context_start,
             context_remaining: remaining,
             remaining_ms: temp + self.s.lib.total_ms(&coming),
             history: rows(&history),
-            shuffle: q.shuffle,
-            repeat: q.repeat,
+            shuffle,
+            repeat,
         }
     }
 
@@ -912,7 +968,7 @@ fn on_engine_event(s: &Arc<Shared>, e: Event) {
         // Play after the queue ended (or after Next on its last track): the same list again
         Event::NothingLoaded => {
             s.resolver.failed.lock().unwrap().clear();
-            let now = s.queue.lock().unwrap().restart(&|id| s.resolver.playable(id));
+            let now = s.queue.lock().unwrap().restart(&s.resolver.check());
             if let Some(now) = now {
                 s.start_now(now, 0, false);
                 s.queue_changed();
@@ -1049,6 +1105,56 @@ mod tests {
         assert!(playing(&p, 51));
         assert!(!p.jump(3, 51), "another track is there");
         assert_eq!(p.queue_view().context_upcoming[0].id, 52);
+        drop((p, c));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// M10: the queue's rows are read without holding the queue: Next does not wait for a long list.
+    #[test]
+    fn reading_the_rows_leaves_the_queue_free() {
+        let d = dir("rowslock");
+        let lib = library(&d, 3, 100);
+        let p = Arc::new(player(&lib).0);
+        {
+            let mut q = p.s.queue.lock().unwrap();
+            q.play_context("L".into(), vec![1, 2, 3], 0);
+            q.add(&[3, 2, 3], false);
+        }
+        let busy = lib.reader.lock().unwrap(); // the rows are being read
+        let p2 = p.clone();
+        let view = std::thread::spawn(move || p2.queue_view());
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!view.is_finished());
+        let free = p.s.queue.try_lock().is_ok();
+        drop(busy);
+        let v = view.join().unwrap();
+        assert!(free, "the queue was held while its rows were read");
+        let ids = |r: &[Row]| r.iter().map(|r| r.id).collect::<Vec<_>>();
+        assert_eq!((v.now.map(|n| n.id), ids(&v.up_next), ids(&v.context_upcoming)), (Some(1), vec![3, 2, 3], vec![2, 3]));
+        drop(p);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// M10: a long run of tracks that can't play (a drive that is gone) is passed over in a few queries.
+    #[test]
+    fn a_long_run_of_missing_tracks_is_a_few_queries() {
+        let d = dir("manymissing");
+        let lib = library(&d, 2, 60_000);
+        let mut c = db::open(&d.join("library.db")).unwrap();
+        let tx = c.transaction().unwrap();
+        for id in 100..2100 {
+            tx.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, added_at, missing) VALUES (?1, 1, 'gone' || ?1, 0, 1, 't', 0, 1)", [id]).unwrap();
+        }
+        tx.commit().unwrap();
+        let (p, _) = player(&lib);
+        let asked = || p.s.resolver.asked.swap(0, Ordering::Relaxed);
+        asked();
+        p.play_ids(std::iter::once(1).chain(100..2100).chain([2]).collect(), 0, "L".into());
+        assert!(playing(&p, 1));
+        p.next();
+        assert!(playing(&p, 2));
+        let n = asked();
+        assert!(n < 400, "{n} queries");
         drop((p, c));
         let _ = std::fs::remove_dir_all(&d);
     }
