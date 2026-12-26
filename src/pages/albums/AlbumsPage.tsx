@@ -17,6 +17,7 @@ import { useLibraryStatus } from "../../library/status";
 import { t, type MessageKey } from "../../i18n";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
 import { useBreakpoint } from "../../shell/breakpoints";
+import { drawerKey, drawerOf, setDrawer } from "../../shell/drawer";
 import { navigate, saveEntry, type AlbumGridPosition, type NavEntry } from "../../shell/nav";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { Button, IconButton } from "../../ui/controls";
@@ -122,6 +123,9 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
   const [sel, setSel] = useState<Selection>(NONE);
   const mode: AlbumsView = scope ? "grid" : prefs.albumsView;
   const restore = useRef<{ top: number; anchor: AlbumGridPosition["anchor"] } | null>(null);
+  // the album whose drawer is open and its place in the view (T2): the page remembers it, the Grid draws it
+  const drawer = drawerKey(entry);
+  const openAt = useRef<OpenAlbum | null>(null);
 
   // a source removed in Settings no longer filters (the menu would show All while nothing matched)
   useEffect(() => {
@@ -134,16 +138,20 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
     void client.ready.then(async () => {
       while (live) {
         const saved = entry.albumGrid;
-        const locate: [number | null, number | null] = [saved?.anchor?.id ?? null, entry.splitId ?? null];
+        const openId = drawerOf(drawer)?.id ?? null;
+        const locate = [saved?.anchor?.id ?? null, entry.splitId ?? null, openId];
         const v = group && typeof scope === "object"
           ? await albums.query(group.sort, group.dir, group.format, null, 0, BLOCK, locate, scope)
           : scope
           ? await albums.favoritesQuery(prefs.albumsSort, prefs.albumsDir, 0, BLOCK, locate)
           : await albums.query(prefs.albumsSort, prefs.albumsDir, prefs.albumsFormat, prefs.albumsSource, 0, BLOCK, locate);
         if (!live) return;
-        // A scroll can move the anchor while a new view is being prepared.
-        if (locate[0] !== (entry.albumGrid?.anchor?.id ?? null)) continue;
-        const [anchorIndex] = v.positions;
+        // A scroll can move the anchor, and a click open or close a drawer, while a new view is being prepared.
+        if (locate[0] !== (entry.albumGrid?.anchor?.id ?? null) || openId !== (drawerOf(drawer)?.id ?? null)) continue;
+        const anchorIndex = v.positions[0] ?? null;
+        const openIndex = v.positions[2] ?? null;
+        openAt.current = openId !== null && openIndex !== null ? { id: openId, index: openIndex } : null;
+        if (v.viewId && openIndex === null) setDrawer(drawer, null); // its album is not in this list
         const anchor = entry.albumGrid?.anchor && anchorIndex !== null ? { ...entry.albumGrid.anchor, index: anchorIndex } : undefined;
         restore.current = { top: entry.scrollTop ?? 0, anchor };
         saveEntry(entry, { albumGrid: { anchor } });
@@ -393,7 +401,7 @@ export function AlbumsPage({ entry, scrollRef, scope, group }: { entry: NavEntry
       ) : mode === "split" ? (
         <AlbumSplit {...shared} />
       ) : (
-        <AlbumGridView {...shared} group={group} restore={restore} across={across} setAcross={setAcross} tipSeen={prefs.albumsTipSeen || !!scope} preferred={prefs.albumsAcross} />
+        <AlbumGridView {...shared} group={group} drawer={drawer} openAt={openAt} restore={restore} across={across} setAcross={setAcross} tipSeen={prefs.albumsTipSeen || !!scope} preferred={prefs.albumsAcross} />
       )}
       {ctx ? (
         <Menu
@@ -447,7 +455,15 @@ export function rowMarks(row: (AlbumRow | undefined)[], first: number, p: Pick<V
 
 // ---------- Grid ----------
 
+interface OpenAlbum {
+  id: number;
+  index: number;
+}
+
 interface GridProps extends ViewProps {
+  /** where the page remembers its open album, and that album's place in the current view */
+  drawer: string;
+  openAt: RefObject<OpenAlbum | null>;
   restore: RefObject<{ top: number; anchor: AlbumGridPosition["anchor"] } | null>;
   across: RefObject<number>;
   setAcross: (n: number) => void;
@@ -508,12 +524,28 @@ function AlbumGridView(p: GridProps) {
   const rows = Math.ceil(count / cols);
   // Tarek, 2026-12-07: a click opens the inline preview under the card's row (as on Home), a double click the album page.
   // The preview is one more virtual item after that row.
-  const [expanded, setExpanded] = useState<{ id: number; index: number } | null>(null);
-  useEffect(() => setExpanded(null), [view?.viewId]);
+  // It stays open for as long as its album is in the list (T2): a new view brings the album's new place with it.
+  const [expanded, setExpandedState] = useState<OpenAlbum | null>(null);
+  const [placedView, setPlacedView] = useState(-1);
+  if (view && view.viewId !== placedView) {
+    setPlacedView(view.viewId);
+    setExpandedState(p.openAt.current);
+  }
+  const byUser = useRef(false); // opened here, not found open: only then the drawer takes the focus
+  const setExpanded = (next: OpenAlbum | null) => {
+    byUser.current = true;
+    p.openAt.current = next;
+    setDrawer(p.drawer, next?.id ?? null);
+    setExpandedState(next);
+  };
   const previewRow = expanded ? Math.floor(expanded.index / cols) : -1;
   const isPreview = (i: number) => expanded !== null && i === previewRow + 1;
   const cardRowOf = (i: number) => (expanded !== null && i > previewRow + 1 ? i - 1 : i);
   const itemOfRow = (r: number) => (expanded !== null && r > previewRow ? r + 1 : r);
+
+  const known = drawerOf(p.drawer);
+  // the height it had last time, with the row gap under it, so a restored scroll position fits
+  const previewHeight = expanded && known?.id === expanded.id && known.height ? known.height + cssPx("--space-400") : rowH * 2.2;
 
   const scrollMargin = useScrollMargin(gridRef, scrollRef, [view !== null]);
   // Scrolling does not re-render this page: the virtualizer reports to a range store and only <GridLayer>
@@ -525,7 +557,7 @@ function AlbumGridView(p: GridProps) {
     {
       count: rows + (expanded ? 1 : 0),
       getScrollElement: () => scrollRef.current,
-      estimateSize: (i) => (isPreview(i) ? rowH * 2.2 : rowH),
+      estimateSize: (i) => (isPreview(i) ? previewHeight : rowH),
       overscan: 2,
       scrollMargin,
       useAnimationFrameWithResizeObserver: true,
@@ -551,7 +583,7 @@ function AlbumGridView(p: GridProps) {
       if (restore.current || settling()) return;
       const index = topIndex;
       const id = getAlbum(index)?.id;
-      const anchor = item && id !== undefined ? { id, index, offset: scrollTop - item.start, preview: false } : undefined;
+      const anchor = item && id !== undefined ? { id, index, offset: scrollTop - item.start, preview: isPreview(item.index) } : undefined;
       saveEntry(entry, { scrollTop, albumGrid: { anchor } });
     },
   );
@@ -562,8 +594,10 @@ function AlbumGridView(p: GridProps) {
     const el = scrollRef.current;
     if (!saved || !view || !width || !el || scrollMargin !== (gridRef.current ? offsetIn(gridRef.current, scrollRef.current) : -1)) return;
     const anchor = saved.anchor;
-    const start = anchor ? virtualizer.getOffsetForIndex(itemOfRow(Math.floor(anchor.index / cols)), "start")?.[0] : undefined;
-    el.scrollTop = start === undefined ? saved.top : start + Math.min(anchor?.offset ?? 0, rowH - 1);
+    const inDrawer = !!anchor?.preview && expanded !== null && Math.floor(anchor.index / cols) === previewRow;
+    const item = anchor ? (inDrawer ? previewRow + 1 : itemOfRow(Math.floor(anchor.index / cols))) : -1;
+    const start = item >= 0 ? virtualizer.getOffsetForIndex(item, "start")?.[0] : undefined;
+    el.scrollTop = start === undefined ? saved.top : start + Math.min(anchor?.offset ?? 0, (inDrawer ? previewHeight : rowH) - 1);
     restore.current = null;
     settle.current = { top: saved.top, anchor, until: performance.now() + SETTLE_MS };
   });
@@ -667,7 +701,7 @@ function AlbumGridView(p: GridProps) {
   handlers.current = {
     toggle: (i, a) => {
       if (p.sel.all || p.sel.set.size > 0) p.clearSel();
-      setExpanded((cur) => (cur?.id === a.id ? null : { id: a.id, index: i }));
+      setExpanded(expanded?.id === a.id ? null : { id: a.id, index: i });
     },
     click: (i, _a, mods) => p.select(i, mods),
     open: p.open,
@@ -721,6 +755,8 @@ function AlbumGridView(p: GridProps) {
           version={data?.version ?? 0}
           expanded={expanded}
           previewRow={previewRow}
+          drawer={p.drawer}
+          byUser={byUser}
           onClosePreview={() => {
             if (!expanded) return;
             const i = expanded.index;
@@ -768,11 +804,13 @@ interface GridLayerProps {
   version: number;
   expanded: { id: number; index: number } | null;
   previewRow: number;
+  drawer: string;
+  byUser: RefObject<boolean>;
   onClosePreview: () => void;
 }
 
 /** The only part that re-renders while scrolling (when a row enters or leaves) or when albums arrive. */
-function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getAlbum, handlers, pendingFocus, gridRef, artVersion, px, marks, expanded, previewRow, onClosePreview }: GridLayerProps) {
+function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getAlbum, handlers, pendingFocus, gridRef, artVersion, px, marks, expanded, previewRow, drawer, byUser, onClosePreview }: GridLayerProps) {
   useSyncExternalStore(ranges.subscribe, ranges.get);
   // the peek's height changes after it mounts (album loads, columns switch): the range store only re-renders when a row
   // enters or leaves, so take the new size and re-place the rows below it now
@@ -802,7 +840,7 @@ function GridLayer({ ranges, virtualizer, scrollMargin, cols, count, focus, getA
           return (
             <div key={v.key} ref={virtualizer.measureElement} data-index={v.index} role="row" className="al-vrow al-vrow-preview" style={{ translate: `0 ${top}px` }}>
               <div role="gridcell" aria-colspan={cols}>
-                <AlbumPreview id={expanded.id} onClose={onClosePreview} onResize={onPeekResize} />
+                <AlbumPreview id={expanded.id} drawer={drawer} takeFocus={byUser.current} onClose={onClosePreview} onResize={onPeekResize} />
               </div>
             </div>
           );

@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { albums, type AlbumDetail } from "../../library/albums";
 import { t } from "../../i18n";
+import { drawerOf, sizeDrawer } from "../../shell/drawer";
 import { navigate } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
 import { Button, IconButton } from "../../ui/controls";
@@ -18,11 +19,18 @@ const TWO_COLUMNS_MIN = 600; // E14 peek: two columns when narrow (was 760 in IN
 const THREE_COLUMNS_MIN = 960; // E14 peek: three columns at full width
 
 /** onResize: the peek changed height (album loaded, columns switched, window resized); a virtual grid must re-place the
-    rows below it, or they keep their old offsets and draw over it. */
-export function AlbumPreview({ id, onClose, previousRowHeight, onResize }: { id: number; onClose: () => void; previousRowHeight?: number; onResize?: () => void }) {
+    rows below it, or they keep their old offsets and draw over it. `drawer`: where the page remembers it (T2): its
+    last height holds the place until the album has loaded. `takeFocus`: false for a drawer that was open already. */
+export function AlbumPreview({ id, onClose, onResize, drawer, takeFocus = true }: { id: number; onClose: () => void; onResize?: () => void; drawer?: string; takeFocus?: boolean }) {
   const [album, setAlbum] = useState<AlbumDetail | null>(null);
   const [cols, setCols] = useState<1 | 2 | 3>(1);
   const ref = useRef<HTMLElement>(null);
+  const [heldHeight] = useState(() => {
+    const d = drawer === undefined ? undefined : drawerOf(drawer);
+    return d?.id === id ? d.height : undefined;
+  });
+  const loaded = useRef(false);
+  loaded.current = album !== null;
   const onResizeRef = useRef(onResize);
   onResizeRef.current = onResize;
   useEffect(() => {
@@ -43,6 +51,7 @@ export function AlbumPreview({ id, onClose, previousRowHeight, onResize }: { id:
       frame = requestAnimationFrame(() => {
         setCols(n);
         onResizeRef.current?.();
+        if (drawer !== undefined && loaded.current) sizeDrawer(drawer, id, el.offsetHeight);
       });
     });
     ro.observe(el);
@@ -50,17 +59,17 @@ export function AlbumPreview({ id, onClose, previousRowHeight, onResize }: { id:
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, []);
+  }, [drawer, id]);
   // focus moves to the first track row once the album is loaded
   useEffect(() => {
-    if (album) ref.current?.querySelector<HTMLElement>("[data-tl-row]")?.focus({ preventScroll: true });
-  }, [album]);
+    if (album && takeFocus) ref.current?.querySelector<HTMLElement>("[data-tl-row]")?.focus({ preventScroll: true });
+  }, [album]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section
       ref={ref}
       className="al-preview"
-      style={!album && previousRowHeight ? { minBlockSize: `calc(${previousRowHeight}px - var(--space-400) * 2)` } : undefined}
+      style={!album && heldHeight ? { minBlockSize: heldHeight } : undefined}
       role="region"
       aria-label={t("album.preview.label", { title: album?.title ?? "" })}
       onKeyDown={(e) => {

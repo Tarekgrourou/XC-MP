@@ -12,6 +12,7 @@ import { player } from "../../library/player";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import type { TrackRow } from "../../library/types";
 import { list, t, type MessageKey } from "../../i18n";
+import { drawerKey } from "../../shell/drawer";
 import { saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { FavoriteButton } from "../../ui/Favorite";
@@ -74,7 +75,7 @@ export function ArtistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
       <CompactBar band={bandRef} scrollRef={scrollRef} art={<span data-round><ArtistAvatar name={artist.name} size="sm" /></span>} title={artist.name} playLabel={t("album.play")} disabled={off} onPlay={() => void actions.playGroup("artist", artist.id, artist.name, "play")} />
       <ArtistHeader artist={artist} extra={extra} bandRef={bandRef} />
       {extra?.top.length ? <TopTracks tracks={extra.top} name={artist.name} scrollRef={scrollRef} /> : null}
-      {extra && extra.albums.length + extra.eps.length + extra.appears.length ? <Discography extra={extra} name={artist.name} /> : null}
+      {extra && extra.albums.length + extra.eps.length + extra.appears.length ? <Discography extra={extra} name={artist.name} entry={entry} /> : null}
       {artist.tracks > 0 ? <ArtistTracks artistId={artist.id} name={artist.name} total={extra?.tracks ?? artist.tracks} durationSec={extra?.durationSec} scrollRef={scrollRef} changed={changed} /> : null}
       {extra ? <ArtistAbout extra={extra} /> : null}
     </div>
@@ -94,7 +95,7 @@ const discOrder: Record<DiscSort, (a: AlbumRow, b: AlbumRow) => number> = {
 };
 
 /** Albums (CR-25): albums and EPs and singles in one grid with its own sort; Appears on as a second row. */
-function Discography({ extra, name }: { extra: ArtistExtra; name: string }) {
+function Discography({ extra, name, entry }: { extra: ArtistExtra; name: string; entry: NavEntry }) {
   const [sort, setSort] = useState<DiscSort>("new");
   const menu = useMenu();
   const own = [...extra.albums, ...extra.eps].sort(discOrder[sort]);
@@ -115,11 +116,11 @@ function Discography({ extra, name }: { extra: ArtistExtra; name: string }) {
         </>
       }
     >
-      {own.length ? <AlbumGrid albums={own} label={t("artist.discography.label", { name })} /> : null}
+      {own.length ? <AlbumGrid albums={own} drawer={drawerKey(entry, "albums")} label={t("artist.discography.label", { name })} /> : null}
       {appears.length ? (
         <div className="ar-disc">
           <h3 className="t-caption ar-year-head">{t("artist.sec.appears", { n: appears.length })}</h3>
-          <AlbumGrid albums={appears} label={`${t("artist.discography.label", { name })} · ${t("artist.sec.appears", { n: appears.length })}`} />
+          <AlbumGrid albums={appears} drawer={drawerKey(entry, "appears")} label={`${t("artist.discography.label", { name })} · ${t("artist.sec.appears", { n: appears.length })}`} />
         </div>
       ) : null}
     </DetailSection>

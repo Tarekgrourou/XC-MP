@@ -465,8 +465,8 @@ fn rescan(st: State<AppState>) -> Res<()> {
 
 #[tauri::command(rename_all = "camelCase")]
 #[allow(clippy::too_many_arguments)]
-fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>, scope: Option<albums::AlbumScope>) -> albums::AlbumViewInfo {
-    st.lib.albums_query_locating(sort, dir, format, source, scope.unwrap_or_default(), block_start, n, locate.unwrap_or_default())
+fn albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, format: albums::FormatFilter, source: Option<i64>, block_start: usize, n: usize, locate: Option<Vec<Option<i64>>>, scope: Option<albums::AlbumScope>) -> albums::AlbumViewInfo {
+    st.lib.albums_query_locating(sort, dir, format, source, scope.unwrap_or_default(), block_start, n, &locate.unwrap_or_default())
 }
 
 /// Selected albums in an album view (Select all, Ctrl / Shift clicks): their ids and track ids.
@@ -807,8 +807,8 @@ fn favorites_query(st: State<AppState>, sort: SortSpec, filter: String, block_st
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn favorite_albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, block_start: usize, n: usize, locate: Option<[Option<i64>; 2]>) -> albums::AlbumViewInfo {
-    st.lib.albums_query_locating(sort, dir, albums::FormatFilter::All, None, albums::AlbumScope::Favorites, block_start, n, locate.unwrap_or_default())
+fn favorite_albums_query(st: State<AppState>, sort: albums::AlbumSort, dir: i8, block_start: usize, n: usize, locate: Option<Vec<Option<i64>>>) -> albums::AlbumViewInfo {
+    st.lib.albums_query_locating(sort, dir, albums::FormatFilter::All, None, albums::AlbumScope::Favorites, block_start, n, &locate.unwrap_or_default())
 }
 
 #[tauri::command(rename_all = "camelCase")]
