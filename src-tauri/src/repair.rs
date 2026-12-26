@@ -245,9 +245,14 @@ pub fn refresh_album_artists(c: &Connection) -> rusqlite::Result<()> {
     ))
 }
 
+#[cfg(test)]
+thread_local!(pub(crate) static CLEANUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+
 /// Albums / artists / genres no track points at any more, and unavailable sources that have no tracks left.
 /// Then the CR-04 artist fallback for albums whose tracks changed.
 pub fn cleanup(c: &Connection) -> rusqlite::Result<()> {
+    #[cfg(test)]
+    CLEANUPS.with(|n| n.set(n.get() + 1));
     refresh_album_artists(c)?;
     c.execute_batch(
         "DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks WHERE album_id IS NOT NULL);

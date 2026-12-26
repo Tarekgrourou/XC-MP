@@ -101,6 +101,12 @@ pub fn impact(c: &Connection, ids: &[i64]) -> R<Impact> {
 /// Tracks leave the library with everything that hangs on them, in the caller's transaction. Plays are kept.
 /// `exclude`: the paths stay out of later scans and can be restored; else (Remove source) they are forgotten.
 pub fn remove_tracks(tx: &Connection, ids: &[i64], exclude: bool) -> R<()> {
+    remove_rows(tx, ids, exclude)?;
+    crate::repair::cleanup(tx)
+}
+
+/// `remove_tracks` without tidying up the albums, artists and genres that are empty now: the caller does that.
+fn remove_rows(tx: &Connection, ids: &[i64], exclude: bool) -> R<()> {
     let a = arr(ids);
     // a removed track that is playing can still count a play, so an excluded one always gets a row
     tx.execute(
@@ -137,7 +143,7 @@ pub fn remove_tracks(tx: &Connection, ids: &[i64], exclude: bool) -> R<()> {
     ] {
         tx.execute(sql, params![a])?;
     }
-    crate::repair::cleanup(tx)
+    Ok(())
 }
 
 struct Slot {
@@ -247,9 +253,21 @@ pub struct DeleteReport {
 /// Sends each file away with `recycle`, then removes exactly those tracks from the library, batch by batch, so the
 /// folder watcher finds nothing to mark missing. No exclusion: a file restored from the bin comes back as new.
 pub fn delete_files(c: &mut Connection, ids: &[i64], busy: &HashSet<i64>, recycle: &dyn Fn(&Path) -> Result<(), Reason>, progress: &dyn Fn(usize, usize)) -> R<DeleteReport> {
+    let mut rep = DeleteReport::default();
+    let done = delete_batches(c, ids, busy, recycle, progress, &mut rep);
+    // M11: once for all files, also when it stopped half-way (it looks at every album, a second at 100k)
+    if !rep.recycled.is_empty() {
+        let _g = gate_for_change();
+        let tx = c.transaction()?;
+        crate::repair::cleanup(&tx)?;
+        tx.commit()?;
+    }
+    done.map(|()| rep)
+}
+
+fn delete_batches(c: &mut Connection, ids: &[i64], busy: &HashSet<i64>, recycle: &dyn Fn(&Path) -> Result<(), Reason>, progress: &dyn Fn(usize, usize), rep: &mut DeleteReport) -> R<()> {
     const BATCH: usize = 25;
     let rows = deletable(c, ids)?;
-    let mut rep = DeleteReport::default();
     let mut done = 0;
     for batch in rows.chunks(BATCH) {
         let mut gone = Vec::new();
@@ -262,14 +280,14 @@ pub fn delete_files(c: &mut Connection, ids: &[i64], busy: &HashSet<i64>, recycl
         if !gone.is_empty() {
             let _g = gate_for_change();
             let tx = c.transaction()?;
-            remove_tracks(&tx, &gone, false)?;
+            remove_rows(&tx, &gone, false)?;
             tx.commit()?;
         }
         rep.recycled.append(&mut gone);
         done += batch.len();
         progress(done, rows.len());
     }
-    Ok(rep)
+    Ok(())
 }
 
 // ---------- add / restore ----------
@@ -725,6 +743,35 @@ mod tests {
                 self.c.execute("INSERT INTO play_events(track_id, played_at) VALUES (?1, ?2)", params![id, now_ms() - 1000 * (i + 1)]).unwrap();
             }
         }
+    }
+
+    /// M11: deleting many files tidies albums, artists and genres once at the end, not after every batch; also when it
+    /// stops half-way.
+    #[test]
+    fn a_long_deletion_tidies_up_once() {
+        let mut t = setup("tidy");
+        let ids: Vec<i64> = (0..60)
+            .map(|i| {
+                let id = 5000 + i;
+                t.c.execute("INSERT INTO albums(id, gkey, folder) VALUES (?1, ?1, 'f')", [id]).unwrap();
+                t.c.execute("INSERT INTO tracks(id, source_id, path, mtime, size, title, album_id, added_at) VALUES (?1, ?2, 'X:/' || ?1, 0, 1, 't', ?1, 0)", params![id, t.src]).unwrap();
+                id
+            })
+            .collect();
+        let runs = || crate::repair::CLEANUPS.with(|n| n.replace(0));
+        let left = |t: &T| t.q("SELECT COUNT(*) FROM albums WHERE id >= 5000");
+        // the third batch fails: the first two are gone, with their albums
+        t.c.execute_batch("CREATE TRIGGER stop BEFORE DELETE ON tracks WHEN old.id = 5055 BEGIN SELECT RAISE(ABORT, 'stop'); END").unwrap();
+        runs();
+        assert!(delete_files(&mut t.c, &ids, &HashSet::new(), &|_| Ok(()), &|_, _| {}).is_err());
+        assert_eq!((runs(), left(&t)), (1, 10));
+        t.c.execute_batch("DROP TRIGGER stop").unwrap();
+        assert_eq!(delete_files(&mut t.c, &ids, &HashSet::new(), &|_| Ok(()), &|_, _| {}).unwrap().recycled.len(), 10);
+        assert_eq!((runs(), left(&t)), (1, 0));
+        // nothing deleted: nothing to tidy
+        delete_files(&mut t.c, &ids, &HashSet::new(), &|_| Ok(()), &|_, _| {}).unwrap();
+        assert_eq!(runs(), 0);
+        let _ = std::fs::remove_dir_all(&t.dir);
     }
 
     /// CR-30: a fully removed album is one Albums row (with its tag title, kept by v10); a partly removed one leaves
