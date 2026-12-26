@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Cleanup phase 4 (consistency and dead code)
+- **An open album drawer stays open (T2)** when you leave Home, Albums, an artist, a genre or a decade and come back, for as long as the app runs.
+- **Browse stays lit (T8a)** in the sidebar on artist, genre and decade pages.
+- **Genre and Decade pages keep their command bar in view (T8b)** while you scroll, as in Browse.
+- **Lists load again after an error (M13).** Rows that failed to load stayed blank; now they are asked for again.
+- **A failed action says so (M13):** playing, queue, favorites, ratings, playlists, pins and music folders show a message instead of nothing.
+- **Covers stay while a drive is offline (M14).** Such an album could also be remembered as having no cover.
+- **Smart playlists: "Lossless" now includes Hi-Res (M18).** The label says so. **Existing smart playlists that use it can grow.**
+- **Queue panel (M15):** "Save as playlist" and "…" are gone; neither did anything. Screen readers no longer read the running time aloud.
+- **Undo after Add to playlist** takes out only the tracks it added, also when the playlist was changed in between.
+- **Top rated:** a row that scrolls under a still pointer keeps its own stars. It could show 4 stars for a track rated 5.
+- **Loved artists:** long names stay inside their cell. Row numbers in Songs follow the digits setting.
+- About 1,600 lines of unused code, 131 unused texts and 10 unused commands were removed (M17).
+
 ### Cleanup phase 3 (speed and freezes)
 - **The window no longer waits for the library (H11).** Searching, opening pages, rating and playlist changes run beside it, also during a full rescan. A change made while a scan writes waits its turn; it used to fail with "database is locked" and get lost.
 - **Next, then seek (H11):** a seek or a queue change right after Next acts on the new track, not on the one still sounding.
