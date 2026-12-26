@@ -28,7 +28,7 @@
 
 ## 1.3.0-rc.2 · 2026-12-25
 
-Cleanup phases 1 and 2 (`docs/BUILD-PROMPTS-CLEANUP.md`), on top of the merged 1.4-A, 1.4-B and 1.4-C work (export and restore of user data, relinking moved files, favorites that survive a retag, M3U playlists and `.lrc` lyrics). Back up `%APPDATA%\com.xcmp.desktop` before installing.
+Cleanup phases 1 and 2 (`docs/archive/BUILD-PROMPTS-CLEANUP.md`), on top of the merged 1.4-A, 1.4-B and 1.4-C work (export and restore of user data, relinking moved files, favorites that survive a retag, M3U playlists and `.lrc` lyrics). Back up `%APPDATA%\com.xcmp.desktop` before installing.
 
 ### Cleanup phase 2 (playback and daily bugs)
 - **Taskbar and Alt+Tab (T1, T3)** show Windows' own preview of the window again. The drawn player card is gone; the Previous, Play / Pause, Next and Love buttons, the badge and the window title stay.

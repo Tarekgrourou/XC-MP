@@ -3,7 +3,7 @@
 Engineering detail per stage, for Claude Code. The overview is `docs/STATUS.md`. Risk detail: `docs/archive/RISKS-detail.md`; summary in `docs/TESTING.md`.
 
 ## 1.1 (branch `1.1`)
-Updated 2026-12-07: all stages A–H built; **1.1.0-rc.1** installer ready, install and manual checks waiting for Tarek. Plan and gates: `docs/archive/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
+Updated 2026-12-07: all stages A–H built; **1.1.0-rc.1** built 2026-12-07; superseded by 1.3.0. Plan and gates: `docs/archive/PLAN-1.1.md`; design delta: `docs/design/v1.1/`.
 
 | Stage | What | State |
 |---|---|---|
