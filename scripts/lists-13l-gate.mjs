@@ -237,6 +237,16 @@ try {
   }
   await js(() => window.__xcmpSetPrefs({ lang: "en" }));
 
+  // WebView2's own menu must not open: it stays on the screen, and a click on its Refresh reloads the page. The
+  // listener notes each time it would have, then stops it. The gate ran into this on 1.3.1 (a jump to Home).
+  await js(() => {
+    window.__browserMenu = [];
+    window.addEventListener("contextmenu", (e) => {
+      if (!e.defaultPrevented) window.__browserMenu.push(`${e.target.tagName}.${e.target.className?.baseVal ?? e.target.className}`);
+      e.preventDefault();
+    });
+  });
+  const browserMenus = () => js(() => window.__browserMenu.splice(0));
   const sheet = [];
   for (const L of LISTS) {
     await pause();
@@ -323,6 +333,17 @@ try {
       record(L.name, "drag row 1 below row 3", moved, `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
       if (moved) await inv("playlist_move", { id: playlist.id, from: [2], to: 0 }).catch(() => {});
     }
+  }
+
+  const inLists = await browserMenus();
+  record("Lists", "no browser menu from the Menu key or a right-click", !inLists.length, JSON.stringify(inLists));
+  for (const [sel, want] of [["nav", 0], [".workspace", 0], [".tb-health", 0], ["input", 1]]) {
+    const at = await js((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && { x: Math.round(r.left + 6), y: Math.round(r.top + r.height / 2) }; }, sel);
+    if (at) await click(at, { button: "right" });
+    await app.sleep(250);
+    const seen = await browserMenus();
+    record("Window", `browser menu on ${sel}: ${want ? "kept" : "none"}`, !!at && seen.length === want, JSON.stringify(seen));
+    await closeMenu();
   }
 
   // a button reached with Tab keeps Enter and Space; the row gets them back once ↓ moves to it

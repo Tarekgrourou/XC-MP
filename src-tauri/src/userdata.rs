@@ -391,6 +391,23 @@ fn album_here(tx: &Connection, ex: &Export, ids: &[Option<i64>], key: &str) -> R
     Ok(crate::carry::majority(&votes).cloned().flatten())
 }
 
+/// Which playlist here each one in the file is, by name (None: not here, so it is added). Each playlist here stands for
+/// one in the file at most: two of the same name in the file are two playlists. The same creation date goes first (an
+/// earlier restore keeps it), then the oldest. `sql` lists id, name and created_at, oldest first.
+fn same_name<'a>(tx: &Connection, sql: &str, file: impl Iterator<Item = (&'a str, i64)>) -> R<Vec<Option<i64>>> {
+    let mut here: Vec<(i64, String, i64)> = tx.prepare(sql)?.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<R<_>>()?;
+    let file: Vec<(&str, i64)> = file.collect();
+    let mut found = vec![None; file.len()];
+    for dated in [true, false] {
+        for (slot, (name, at)) in found.iter_mut().zip(&file).filter(|(slot, _)| slot.is_none()) {
+            if let Some(i) = here.iter().position(|h| h.1 == *name && (!dated || h.2 == *at)) {
+                *slot = Some(here.remove(i).0);
+            }
+        }
+    }
+    Ok(found)
+}
+
 /// Adds the export to `tx`. `dry`: count only (the transaction is rolled back by the caller).
 pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreReport> {
     let id = |t: usize| ids.get(t).copied().flatten();
@@ -423,8 +440,9 @@ pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreRepo
     }
     // playlists: one of the same name already here is kept as it is
     let mut list_ids: Vec<Option<i64>> = Vec::with_capacity(ex.playlists.len());
-    for p in &ex.playlists {
-        if let Some(have) = tx.query_row("SELECT id FROM playlists WHERE name = ?1 AND deleted_at IS NULL", params![p.name], |r| r.get::<_, i64>(0)).optional()? {
+    let here = same_name(tx, "SELECT id, name, created_at FROM playlists WHERE deleted_at IS NULL ORDER BY id", ex.playlists.iter().map(|p| (p.name.as_str(), p.created_at)))?;
+    for (p, have) in ex.playlists.iter().zip(here) {
+        if let Some(have) = have {
             rep.playlists_kept += 1;
             list_ids.push(Some(have));
             continue;
@@ -446,8 +464,9 @@ pub fn apply(tx: &Connection, ex: &Export, ids: &[Option<i64>]) -> R<RestoreRepo
         list_ids.push(Some(pid));
     }
     let mut smart_ids: Vec<Option<i64>> = Vec::with_capacity(ex.smart_playlists.len());
-    for s in &ex.smart_playlists {
-        if let Some(have) = tx.query_row("SELECT id FROM smart_playlists WHERE name = ?1 AND deleted_at IS NULL", params![s.name], |r| r.get::<_, i64>(0)).optional()? {
+    let here = same_name(tx, "SELECT id, name, created_at FROM smart_playlists WHERE deleted_at IS NULL ORDER BY id", ex.smart_playlists.iter().map(|s| (s.name.as_str(), s.created_at)))?;
+    for (s, have) in ex.smart_playlists.iter().zip(here) {
+        if let Some(have) = have {
             rep.playlists_kept += 1;
             smart_ids.push(Some(have));
             continue;
@@ -589,6 +608,49 @@ mod tests {
         let rep = apply(&tx, &ex, &ids).unwrap();
         assert_eq!((rep.favorites, rep.ratings, rep.plays, rep.playlists, rep.pins), (0, 0, 0, 0, 0), "{rep:?}");
         drop(tx);
+        drop((a, b));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 1.3.1: two playlists of the same name in the file are two playlists. All come back with their own content and
+    /// pin, a second restore adds nothing, and one that is already here is not added again.
+    #[test]
+    fn playlists_of_the_same_name_all_come_back() {
+        let base = std::env::temp_dir().join(format!("xcmp-ud-names-{}", std::process::id()));
+        let files = [("D:\\M\\1.flac", "One", 100_000), ("D:\\M\\2.flac", "Two", 200_000)];
+        let a = lib(&base.join("a"), &files);
+        a.execute_batch(
+            "INSERT INTO playlists(id, name, created_at, updated_at) VALUES (1, 'Mix', 10, 10), (2, 'Mix', 20, 20);
+             INSERT INTO playlist_items(playlist_id, pos, track_id, added_at) VALUES (1, 0, 1, 5), (2, 0, 2, 5);
+             INSERT INTO smart_playlists(id, name, match_any, rules, created_at, updated_at) VALUES (1, 'Smart playlist', 0, '[{\"field\":\"loved\"}]', 10, 10), (2, 'Smart playlist', 1, '[{\"field\":\"loved\"}]', 20, 20);
+             INSERT INTO pins(kind, ref, pos) VALUES ('playlist', '2', 0), ('smart', '2', 1);",
+        )
+        .unwrap();
+        let ex = collect(&a, "test").unwrap();
+        let ids = [Some(1), Some(2)];
+        let lists = |c: &Connection| -> Vec<(i64, i64)> {
+            c.prepare("SELECT p.created_at, i.track_id FROM playlists p JOIN playlist_items i ON i.playlist_id = p.id ORDER BY p.created_at").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().collect::<R<_>>().unwrap()
+        };
+        let smarts = |c: &Connection| -> Vec<(i64, i64)> {
+            c.prepare("SELECT created_at, match_any FROM smart_playlists ORDER BY created_at").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().collect::<R<_>>().unwrap()
+        };
+        // an empty library: both of each, and the pins are on the second ones
+        let b = lib(&base.join("b"), &files);
+        let rep = apply(&b, &ex, &ids).unwrap();
+        assert_eq!((rep.playlists, rep.playlists_kept, rep.pins), (4, 0, 2), "{rep:?}");
+        assert_eq!((lists(&b), smarts(&b)), (vec![(10, 1), (20, 2)], vec![(10, 0), (20, 1)]));
+        let pinned: (i64, i64) = b
+            .query_row("SELECT (SELECT created_at FROM playlists WHERE id = (SELECT ref FROM pins WHERE kind = 'playlist')), (SELECT created_at FROM smart_playlists WHERE id = (SELECT ref FROM pins WHERE kind = 'smart'))", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(pinned, (20, 20));
+        // again: nothing new
+        let rep = apply(&b, &ex, &ids).unwrap();
+        assert_eq!((rep.playlists, rep.playlists_kept, rep.pins), (0, 4, 0), "{rep:?}");
+        // the first ones deleted here: they come back, the second ones are not doubled
+        b.execute_batch("DELETE FROM playlist_items WHERE playlist_id = (SELECT id FROM playlists WHERE created_at = 10); DELETE FROM playlists WHERE created_at = 10; DELETE FROM smart_playlists WHERE created_at = 10;").unwrap();
+        let rep = apply(&b, &ex, &ids).unwrap();
+        assert_eq!((rep.playlists, rep.playlists_kept), (2, 2), "{rep:?}");
+        assert_eq!((lists(&b), smarts(&b)), (vec![(10, 1), (20, 2)], vec![(10, 0), (20, 1)]));
         drop((a, b));
         let _ = std::fs::remove_dir_all(&base);
     }
