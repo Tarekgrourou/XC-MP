@@ -1,8 +1,12 @@
 <img width="1280" height="320" alt="XC-MP" src="https://github.com/user-attachments/assets/274b6b32-c67f-4927-b2c2-98af9c7553ae" />
 
+
 XC-MP is a Windows desktop music player and library manager for large **local** collections. Add your music folders, find any track quickly, and listen to FLAC albums without gaps. No account, no streaming, no telemetry.
 
 <img width="1918" height="1079" alt="Screenshot 2026-12-29 011555 1" src="https://github.com/user-attachments/assets/27f2a559-9c1d-48ae-99e0-69ab21c90264" />
+
+<img width="1919" height="1079" alt="Screenshot 2026-12-29 012024 1" src="https://github.com/user-attachments/assets/5688809f-f10e-4584-bb49-b7fee8fd833f" />
+
 
 ## Features
 
