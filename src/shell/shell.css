@@ -11,8 +11,12 @@
   background: var(--surface-window);
   color: var(--text-primary);
 }
-.shell[data-resizing] {
+/* while an edge is dragged the pointer can run ahead of it, over buttons too (the handle holds the pointer) */
+.shell[data-resizing],
+.shell[data-resizing] * {
   cursor: col-resize;
+}
+.shell[data-resizing] {
   user-select: none;
 }
 
@@ -227,12 +231,8 @@
 }
 .resize-handle:hover::after,
 .resize-handle:focus-visible::after,
-.shell[data-resizing] .resize-handle::after {
+.resize-handle:active::after {
   background: var(--border-strong);
-}
-.shell[data-resizing] .resize-handle {
-  inline-size: 100vw;
-  inset-inline: auto;
 }
 
 /* ---------- Sidebar ---------- */
