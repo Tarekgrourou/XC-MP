@@ -6,6 +6,8 @@
   overflow: clip;
   display: grid;
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr) var(--playbar-h);
+  /* the only column is the window width, never the width of its content (1.4 F-5) */
+  grid-template-columns: minmax(0, 1fr);
   background: var(--surface-window);
   color: var(--text-primary);
 }
