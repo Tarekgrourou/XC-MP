@@ -77,9 +77,10 @@ const PlayButton = ({ onClick, disabled }: { onClick: () => void; disabled?: boo
     {t("album.play")}
   </Button>
 );
-const SeeAll = ({ onClick }: { onClick: () => void }) => (
+/** `total` turns "See all" into "View all {n}" (CR-33). */
+const SeeAll = ({ onClick, total }: { onClick: () => void; total?: number }) => (
   <Button variant="ghost" size="sm" className="section-action" onClick={onClick}>
-    {t("home.added.seeAll")}
+    {total ? t("home.viewAll", { n: num(total) }) : t("home.added.seeAll")}
   </Button>
 );
 
@@ -123,7 +124,7 @@ export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
           action={
             <>
               <PlayButton onClick={() => void playAlbums(h.added, t("home.added"))} />
-              <SeeAll onClick={() => navigate("recently-added")} />
+              <SeeAll total={h.addedTotal} onClick={() => navigate("recently-added")} />
             </>
           }
         >
@@ -133,11 +134,6 @@ export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
             drawer={drawerKey(entry, "added")}
             oneRow
             subOf={addedSub}
-            total={Math.max(h.added.length, h.addedTotal)}
-            more={{
-              unit: (n) => t("browse.more.albums", { n }),
-              onOpen: () => navigate("recently-added"),
-            }}
           />
         </Section>
       ) : null}
@@ -165,13 +161,6 @@ export function HomePage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Ref
             label={t("home.rediscover")}
             drawer={drawerKey(entry, "rediscover")}
             oneRow
-            more={{
-              unit: (n) => t("browse.more.albums", { n }),
-              onOpen: () => {
-                setPrefs(h.rediscoverNever ? { albumsSort: "plays", albumsDir: 1 } : { albumsSort: "lastPlayed", albumsDir: 1 });
-                navigate("albums", {});
-              },
-            }}
           />
         </Section>
       ) : null}

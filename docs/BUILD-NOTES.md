@@ -394,3 +394,10 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **`.shell` has one column, `minmax(0, 1fr)`:** content can never widen the app, so tables measure the real width and drop columns.
 - **Resize handles** keep their 8 px during a drag; the handle holds the pointer, `:active` draws its line, `.shell[data-resizing] *` sets the cursor.
 - Gate: `XCMP_WORK=<folder with a library.db copy> node scripts/fixes-14x-gate.mjs` (about 50 s; `XCMP_ONLY=layout` or `text` for half). Made for the bench build, so far run only on a debug build with the dev server (`XCMP_EXE`): start the server after the last edit, because an edited module is served under a second address and the script would drive the wrong copy.
+
+## 1.4-P player bar and title bar (2027-01-01)
+- **The player bar is one flex row.** `.pb-right` is `display: contents`, so its controls are items of the row. The seek bar has a least width per window width (`--seek-min` from `data-seek`, steps in `breakpoints.ts`). When it gets there, `.pb-volume` shrinks first (factor 1000), then `.pb-now`. `.pb-volume` needs its explicit minimum: the browser otherwise counts the slider's full length and Now playing shrinks first.
+- **Shuffle and repeat** (`ModeButton`): hidden pills with every word hold the slot's width, so nothing moves when the state changes. No `aria-pressed`: the name says the state.
+- **Queue button:** pressed only while the panel is open on the Queue tab (`queueShown` in `Shell.tsx`).
+- **No token for 320:** the search field is 8 × `space-1000`, down to 5 ×.
+- Gate: `XCMP_WORK=<folder with a library.db copy> node scripts/player-14p-gate.mjs` (about 40 s; `XCMP_ONLY=widths` or `use` for half). Same two ways to run it as the 1.4-X gate.

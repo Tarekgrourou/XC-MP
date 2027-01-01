@@ -77,9 +77,9 @@
   cursor: default;
 }
 .tb-search {
-  /* No width in the registry or dmp50-logic.js: 200 = 5 × space-1000 (noted in CHANGELOG.md). */
-  flex: 0 1 calc(var(--space-1000) * 5);
-  min-inline-size: 0;
+  /* CR-34: 320 = 8 × space-1000 (no token for it), down to the 200 it had before = 5 × space-1000 */
+  flex: 0 1 calc(var(--space-1000) * 8);
+  min-inline-size: calc(var(--space-1000) * 5);
   display: flex;
   align-items: center;
   gap: var(--space-200);
@@ -978,12 +978,13 @@
 }
 
 /* ---------- Playback bar (registry: surface.panel · border.subtle · h 76) ---------- */
-/* Now playing · transport and flexible seek · output, queue and volume. */
+/* Now playing · transport and flexible seek · output, volume, queue and modes.
+   The seek bar has a least width per window width (--seek-min, CR-36). When it gets there the volume slider gives
+   way first (120 to 64), then Now playing. */
 .playbar {
-  display: grid;
-  grid-template-columns: minmax(calc(var(--space-1000) * 4), calc(var(--space-1000) * 6.5)) minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: var(--space-400);
+  gap: var(--space-100);
   padding-inline: var(--space-400);
   background: var(--surface-panel);
   border-block-start: var(--border-1) solid var(--border-subtle);
@@ -1001,10 +1002,12 @@
   cursor: default;
 }
 .pb-now {
+  flex: 0 1 calc(var(--space-1000) * 6.5);
   display: flex;
   align-items: center;
   gap: var(--space-300);
-  min-inline-size: 0;
+  min-inline-size: calc(var(--space-1000) * 3.75);
+  margin-inline-end: var(--space-300);
 }
 .pb-now-text {
   min-inline-size: 0;
@@ -1020,11 +1023,30 @@
   color: var(--text-secondary);
 }
 /* Give the center more room by narrowing Now Playing below the wide breakpoint. */
-.shell[data-transport="narrow"] .playbar {
-  grid-template-columns: minmax(calc(var(--space-1000) * 3.75), calc(var(--space-1000) * 5.5)) minmax(0, 1fr) auto;
+.shell[data-transport="narrow"] .pb-now {
+  flex-basis: calc(var(--space-1000) * 5.5);
+}
+.shell[data-seek="xs"] .pb-now {
+  flex-basis: calc(var(--space-1000) * 5);
+}
+.shell[data-seek="xs"] {
+  --seek-min: calc(var(--space-800) * 3);
+}
+.shell[data-seek="sm"] {
+  --seek-min: calc(var(--space-1000) * 5.5);
+}
+.shell[data-seek="md"] {
+  --seek-min: calc(var(--space-1000) * 5);
+}
+.shell[data-seek="lg"] {
+  --seek-min: calc(var(--space-1000) * 6.75);
+}
+.shell[data-seek="xl"] {
+  --seek-min: calc(var(--space-1000) * 17.5);
 }
 .pb-center {
-  min-inline-size: 0;
+  flex: 1 0 auto;
+  margin-inline-end: var(--space-300);
   display: flex;
   align-items: center;
   gap: var(--space-300);
@@ -1035,6 +1057,38 @@
   gap: var(--space-200);
   flex: none;
 }
+.pb-mode {
+  display: inline-grid;
+  align-items: center;
+  min-inline-size: var(--control-md);
+  block-size: var(--control-md);
+  color: var(--text-secondary);
+}
+.pb-pill {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-100);
+  block-size: var(--control-sm);
+  border-radius: var(--radius-full);
+  transition:
+    background var(--duration-fast) var(--ease-std),
+    color var(--duration-fast) var(--ease-std);
+}
+.pb-pill[data-room] {
+  visibility: hidden;
+  padding-inline: var(--space-200);
+}
+.pb-mode:hover .pb-pill {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.pb-mode .pb-pill[data-on] {
+  background: var(--surface-selected);
+  color: var(--accent);
+}
+/* full-screen player: the 1 on its repeat button */
 .repeat-one::after {
   content: "1";
   position: absolute;
@@ -1045,15 +1099,14 @@
   font-weight: var(--type-badge-weight);
 }
 .pb-seek {
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   gap: var(--space-200);
 }
 .pb-seek-slider {
   flex: 1;
-  min-inline-size: 0;
+  min-inline-size: var(--seek-min);
 }
 /* Build correction (docs/design/CHANGELOG.md): seek fill is accent at all times. Accent = playback state (D-01). */
 .pb-seek-slider .xc-slider-fill {
@@ -1066,12 +1119,9 @@
 .pb-time-end {
   border-radius: var(--radius-sm);
 }
+/* its controls sit in the bar's own row, so the volume can shrink before Now playing does */
 .pb-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-100);
-  min-inline-size: 0;
+  display: contents;
 }
 .pb-output {
   display: flex;
@@ -1110,20 +1160,46 @@
   display: none;
 }
 .pb-volume {
+  flex: 0 1000 auto;
+  /* the mute button and the shortest slider */
+  min-inline-size: calc(var(--control-md) + var(--space-100) + var(--space-800) * 2);
   display: flex;
   align-items: center;
   gap: var(--space-100);
 }
 .pb-vol-slider {
   /* No width in the registry or dmp50-logic.js: 120 = 3 × space-1000 (noted in CHANGELOG.md). */
+  flex: 0 1 auto;
   inline-size: calc(var(--space-1000) * 3);
+  min-inline-size: calc(var(--space-800) * 2);
+}
+.pb-queue {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  block-size: var(--control-md);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast) var(--ease-std),
+    color var(--duration-fast) var(--ease-std);
+}
+.pb-queue:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.pb-queue[aria-pressed="true"] {
+  background: var(--surface-selected);
+  color: var(--accent);
 }
 
 /* Output menu (minimal popover until XC-Menu in Stage 5) · S-10 warning state on the output button */
 .pb-output-wrap {
   position: relative;
-  min-inline-size: 0;
-  flex: 0 1 auto;
+  flex: none;
 }
 .pb-output {
   max-inline-size: 100%;

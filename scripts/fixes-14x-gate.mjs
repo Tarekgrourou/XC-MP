@@ -111,7 +111,7 @@ async function layout(a) {
   await a.size(960);
   const isOpen = () => js(() => document.querySelector(".rpanel").hasAttribute("data-open"));
   const drawer = async (open) => {
-    if ((await isOpen()) !== open) await js(() => document.querySelector(".titlebar .icon-btn[aria-pressed], .titlebar [aria-pressed]").click());
+    if ((await isOpen()) !== open) await js(() => document.querySelector(".pb-queue").click());
     await a.settle(500);
   };
   const uncovered = () =>

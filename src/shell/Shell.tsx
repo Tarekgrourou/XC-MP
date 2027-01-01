@@ -27,15 +27,20 @@ import "./shell.css";
 
 export function Shell() {
   const prefs = usePrefs();
-  const { mode, transport } = useBreakpoint();
+  const { mode, transport, seek } = useBreakpoint();
   // Docked panel visibility is a preference; the drawer and the rail overlay are session state and start closed.
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarOverlay, setSidebarOverlay] = useState(false);
 
   const docked = mode === "dock";
-  const queueOpen = docked ? prefs.panelOpen : drawerOpen;
-  const toggleQueue = () => (docked ? setPrefs({ panelOpen: !prefs.panelOpen }) : setDrawerOpen(!drawerOpen));
-  const closePanel = () => (docked ? setPrefs({ panelOpen: false }) : setDrawerOpen(false));
+  const panelOpen = docked ? prefs.panelOpen : drawerOpen;
+  const setPanelOpen = (open: boolean) => (docked ? setPrefs({ panelOpen: open }) : setDrawerOpen(open));
+  // CR-36: the Queue button goes to the Queue tab; it closes the panel only when that tab is the one shown
+  const queueShown = panelOpen && prefs.panelTab === "queue";
+  const toggleQueue = () => {
+    if (!queueShown) setPrefs({ panelTab: "queue" });
+    setPanelOpen(!queueShown);
+  };
 
   useEffect(() => installHistoryShortcuts(), []);
   useEffect(() => installSearchShortcut(), []);
@@ -63,8 +68,8 @@ export function Shell() {
   const overlayOpen = drawerOpen || sidebarOverlay;
 
   return (
-    <div className="shell" data-layout={mode} data-transport={transport} style={style}>
-      <TitleBar mode={mode} queueOpen={queueOpen} onToggleQueue={toggleQueue} />
+    <div className="shell" data-layout={mode} data-transport={transport} data-seek={seek} style={style}>
+      <TitleBar mode={mode} />
       <div className="shell-main">
         {mode === "rail" ? <Rail onOpenSidebar={() => setSidebarOverlay(true)} /> : null}
         <aside
@@ -82,12 +87,12 @@ export function Shell() {
         <aside
           className="rpanel panel"
           data-overlay={!docked || undefined}
-          data-open={queueOpen || undefined}
+          data-open={panelOpen || undefined}
           aria-label={t("shell.rightPanel")}
-          aria-hidden={!queueOpen || undefined}
-          inert={!queueOpen}
+          aria-hidden={!panelOpen || undefined}
+          inert={!panelOpen}
         >
-          <RightPanel onClose={closePanel} />
+          <RightPanel onClose={() => setPanelOpen(false)} />
           {docked ? <ResizeHandle kind="panel" label={t("shell.resizePanel")} /> : null}
         </aside>
         {overlayOpen ? (
@@ -101,7 +106,7 @@ export function Shell() {
           />
         ) : null}
       </div>
-      <PlayBar queueOpen={queueOpen} onToggleQueue={toggleQueue} />
+      <PlayBar queueOpen={queueShown} onToggleQueue={toggleQueue} />
       <SearchPalette />
       <DragLayer />
       <FileDrop />

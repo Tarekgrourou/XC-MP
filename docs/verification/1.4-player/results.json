@@ -1,0 +1,2344 @@
+{
+ "table": [
+  {
+   "bug": "CR-36",
+   "check": "960 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "960 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "960 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":196,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":196,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1000 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1000 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":100,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":100,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1099 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1099 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":175,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":175,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "en 1920: S and R go through the states, with their names, words and pill",
+   "ok": true,
+   "detail": "[{\"name\":\"Shuffle off\",\"on\":false,\"word\":\"\",\"h\":28,\"icon\":\"#xc-shuffle\",\"bg\":\"rgba(0, 0, 0, 0)\",\"round\":\"9999px\"},{\"name\":\"Shuffle on\",\"on\":true,\"word\":\"On\",\"h\":28,\"icon\":\"#xc-shuffle\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"},{\"name\":\"Repeat off\",\"on\":false,\"word\":\"\",\"h\":28,\"icon\":\"#xc-repeat\",\"bg\":\"rgba(0, 0, 0, 0)\",\"round\":\"9999px\"},{\"name\":\"Repeat all\",\"on\":true,\"word\":\"All\",\"h\":28,\"icon\":\"#xc-repeat\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"},{\"name\":\"Repeat one\",\"on\":true,\"word\":\"One\",\"h\":28,\"icon\":\"#xc-repeat-one\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"}]"
+  },
+  {
+   "bug": "CR-35",
+   "check": "en 1920: nothing in the transport moves",
+   "ok": true,
+   "detail": "[\"292,50.75,350.75,32,390.75,40,438.75,32,478.75,57.109375,580.96875,722.75\"]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, short queue: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1100 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1100 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, short queue, hour-long track: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":212,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":212,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "en 1920: after Repeat one comes Repeat off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1279 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1279 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":335,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":335,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, short queue: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1280 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1280 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, short queue, hour-long track: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":254,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":254,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1366 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1366 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":224,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":224,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1399 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1399 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":257,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":257,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":250,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":250,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1400 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":250,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1400 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":250,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":214,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":214,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":289,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":289,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1439 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":289,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1439 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":289,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":253,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":253,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "ar 1920: S and R go through the states, with their names, words and pill",
+   "ok": true,
+   "detail": "[{\"name\":\"العشوائي متوقف\",\"on\":false,\"word\":\"\",\"h\":28,\"icon\":\"#xc-shuffle\",\"bg\":\"rgba(0, 0, 0, 0)\",\"round\":\"9999px\"},{\"name\":\"العشوائي مفعّل\",\"on\":true,\"word\":\"مفعّل\",\"h\":28,\"icon\":\"#xc-shuffle\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"},{\"name\":\"التكرار متوقف\",\"on\":false,\"word\":\"\",\"h\":28,\"icon\":\"#xc-repeat\",\"bg\":\"rgba(0, 0, 0, 0)\",\"round\":\"9999px\"},{\"name\":\"تكرار الكل\",\"on\":true,\"word\":\"الكل\",\"h\":28,\"icon\":\"#xc-repeat\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"},{\"name\":\"تكرار الأغنية\",\"on\":true,\"word\":\"واحدة\",\"h\":28,\"icon\":\"#xc-repeat-one\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"}]"
+  },
+  {
+   "bug": "CR-35",
+   "check": "ar 1920: nothing in the transport moves",
+   "ok": true,
+   "detail": "[\"571.96875,60.140625,640.109375,32,680.109375,40,728.109375,32,768.109375,62.5,875.71875,700\"]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, short queue: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":290,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":290,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1440 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":290,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1440 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":290,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, short queue, hour-long track: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":104,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":104,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "ar 1920: after Repeat one comes Repeat off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":449,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":449,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1599 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":449,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1599 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":449,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":413,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":413,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":403,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":403,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1600 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":403,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1600 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":403,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":367,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":367,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":722,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":722,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1919 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":722,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1919 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":722,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":686,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":686,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, short queue: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":723,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":723,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1920 en, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":723,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1920 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":723,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, short queue, hour-long track: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":107,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":107,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "en 1280: S and R go through the states, with their names, words and pill",
+   "ok": true,
+   "detail": "[{\"name\":\"Shuffle off\",\"on\":false,\"word\":\"\",\"h\":28,\"icon\":\"#xc-shuffle\",\"bg\":\"rgba(0, 0, 0, 0)\",\"round\":\"9999px\"},{\"name\":\"Shuffle on\",\"on\":true,\"word\":\"\",\"h\":28,\"icon\":\"#xc-shuffle\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"},{\"name\":\"Repeat off\",\"on\":false,\"word\":\"\",\"h\":28,\"icon\":\"#xc-repeat\",\"bg\":\"rgba(0, 0, 0, 0)\",\"round\":\"9999px\"},{\"name\":\"Repeat all\",\"on\":true,\"word\":\"\",\"h\":28,\"icon\":\"#xc-repeat\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"},{\"name\":\"Repeat one\",\"on\":true,\"word\":\"\",\"h\":28,\"icon\":\"#xc-repeat-one\",\"bg\":\"color(srgb 0.911137 0.929255 0.982314)\",\"round\":\"9999px\"}]"
+  },
+  {
+   "bug": "CR-35",
+   "check": "en 1280: nothing in the transport moves",
+   "ok": true,
+   "detail": "[\"291.953125,32,331.953125,32,371.953125,40,419.953125,32,459.953125,32,537.0625,200\"]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "960 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "960 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":95,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":196,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":196,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "en 1280: after Repeat one comes Repeat off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1000 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1000 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":111,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":100,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":100,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "a click turns shuffle off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1099 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1099 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":175,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":175,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, short queue: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1100 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1100 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":91,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, short queue, hour-long track: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":212,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":212,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1279 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1279 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":370,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":335,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":335,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, short queue: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1280 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1280 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":93,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, short queue, hour-long track: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":254,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":254,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1366 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1366 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":259,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":224,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":224,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1399 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1399 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":292,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":257,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":257,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1400 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1400 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":119,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":119,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920: the Queue button opens, switches to and closes the Queue tab",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":274,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":274,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1439 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":274,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1439 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":274,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":238,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":238,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, short queue: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":275,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":275,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1440 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":275,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1440 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":275,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, short queue, hour-long track: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":89,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":89,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":434,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":434,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1599 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":434,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1599 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":434,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":398,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":398,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":363,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":363,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1600 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":363,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1600 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":363,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":327,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":327,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, short queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":682,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":682,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1919 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":682,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1919 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":682,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, short queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":646,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":646,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, short queue: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":103,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, short queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":103,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1920 ar, short queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":103,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1920 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":103,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, short queue, hour-long track: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":67,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, short queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":67,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"7\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280: the Queue button opens, switches to and closes the Queue tab",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "the name has the count, also with the word hidden",
+   "ok": true,
+   "detail": "{\"total\":2,\"name\":\"Queue 2\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "960 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "960 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":171,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":171,\"search\":320,\"bar\":4,\"title\":4,\"drag\":306,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "the count follows the queue",
+   "ok": true,
+   "detail": "Queue 3"
+  },
+  {
+   "bug": "CR-36",
+   "check": "order: output, volume, Queue, mini player, full screen; no queue button in the title bar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1000 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1000 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":75,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":75,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":346,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1099 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1099 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":150,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":150,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":445,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, long queue: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1100 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1100 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, long queue, hour-long track: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":187,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":187,\"search\":320,\"bar\":4,\"title\":4,\"drag\":446,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1279 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1279 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":310,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":310,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":625,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, long queue: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1280 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1280 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, long queue, hour-long track: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":229,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":229,\"search\":320,\"bar\":4,\"title\":4,\"drag\":626,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1366 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1366 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":119,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":119,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":712,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1399 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1399 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":232,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":232,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":745,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":225,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":225,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1400 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":225,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1400 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":225,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":109,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":109,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":746,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":264,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":264,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1439 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":264,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1439 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":264,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":228,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":228,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":785,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "full screen: button and F11",
+   "ok": true,
+   "detail": "{\"byButton\":true,\"closed\":true,\"byKey\":true}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, long queue: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":115,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":115,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1440 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":115,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1440 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":115,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, long queue, hour-long track: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":79,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":79,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":644,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":424,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":424,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1599 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":424,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1599 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":424,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":388,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":388,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":803,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":378,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":378,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1600 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":378,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1600 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":378,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":342,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":342,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":804,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":697,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":697,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1919 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":697,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1919 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":697,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":661,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":661,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1123,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "mini player: button",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, long queue: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":118,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":118,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1920 en, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":118,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1920 en: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":118,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, long queue, hour-long track: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":82,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 en, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":82,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1124,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "mini player: Ctrl M",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "960 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "960 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":71,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":171,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "960 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":64,\"now\":171,\"search\":320,\"bar\":4,\"title\":4,\"drag\":333,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1000 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1000 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":111,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":75,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1000 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":96,\"vol\":75,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":373,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1099 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1099 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":186,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":150,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1099 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":150,\"vol\":120,\"now\":200,\"search\":320,\"bar\":4,\"title\":4,\"drag\":472,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "Settings › Window has the artwork switch, on by default",
+   "ok": true,
+   "detail": "{\"before\":\"true\",\"after\":\"false\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, long queue: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1100 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1100 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":67,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, long queue, hour-long track: seek bar ≥ 220, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":187,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1100 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":220,\"vol\":64,\"now\":187,\"search\":320,\"bar\":4,\"title\":4,\"drag\":473,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1279 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1279 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":346,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":310,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1279 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":310,\"vol\":120,\"now\":220,\"search\":320,\"bar\":4,\"title\":4,\"drag\":652,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, long queue: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1280 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1280 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":69,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, long queue, hour-long track: seek bar ≥ 200, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":229,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1280 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":64,\"now\":229,\"search\":320,\"bar\":4,\"title\":4,\"drag\":653,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1366 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1366 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":235,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":119,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1366 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":119,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":739,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "same text in the title bar and the palette",
+   "ok": true,
+   "detail": "{\"bar\":\"Search the whole library\",\"field\":\"Search the whole library\",\"key\":\"Ctrl K\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1399 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1399 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":268,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":232,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1399 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":232,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":772,\"word\":false,\"pill\":false,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "order from the start (en)",
+   "ok": true,
+   "detail": "[8,82,410,1058.28125,1288,1332]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1400 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1400 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":210,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":94,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1400 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":200,\"vol\":94,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":773,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "order from the start (ar)",
+   "ok": true,
+   "detail": "[1366,1038,314.421875,156,120,8]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":249,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":249,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1439 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":249,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1439 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":249,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":213,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1439 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":213,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":812,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, long queue: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":100,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":100,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1440 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":100,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1440 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":100,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, long queue, hour-long track: seek bar ≥ 270, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":64,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1440 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":270,\"vol\":64,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":716,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":409,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":409,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1599 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":409,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1599 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":409,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":373,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1599 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":373,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":875,\"word\":false,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-33",
+   "check": "1920: both shelves end in a cover",
+   "ok": true,
+   "detail": "[{\"more\":false,\"cards\":7,\"cols\":7,\"link\":\"View all 423\",\"note\":\"Albums added in the last 30 days · 423\"},{\"more\":false,\"cards\":7,\"cols\":7,\"link\":\"See all\",\"note\":\"Albums you’ve never played · a new order each day\"}]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":338,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":338,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1600 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":338,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1600 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":338,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":302,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1600 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":302,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":876,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-33",
+   "check": "1440: both shelves end in a cover",
+   "ok": true,
+   "detail": "[{\"more\":false,\"cards\":4,\"cols\":4,\"link\":\"View all 423\",\"note\":\"Albums added in the last 30 days · 423\"},{\"more\":false,\"cards\":4,\"cols\":4,\"link\":\"See all\",\"note\":\"Albums you’ve never played · a new order each day\"}]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, long queue: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":657,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":657,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1919 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":657,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1919 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":657,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, long queue, hour-long track: seek bar ≥ 96, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":621,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1919 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":621,\"vol\":120,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1195,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-33",
+   "check": "1366: both shelves end in a cover",
+   "ok": true,
+   "detail": "[{\"more\":false,\"cards\":6,\"cols\":6,\"link\":\"View all 423\",\"note\":\"Albums added in the last 30 days · 423\"},{\"more\":false,\"cards\":6,\"cols\":6,\"link\":\"See all\",\"note\":\"Albums you’ve never played · a new order each day\"}]"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, long queue: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":78,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, long queue: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":78,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-34",
+   "check": "1920 ar, long queue: title bar fits, search 200 to 320",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":78,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-35",
+   "check": "1920 ar: words from 1400, Queue from 1600",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":78,\"now\":260,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, long queue, hour-long track: seek bar ≥ 700, nothing overlaps",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":64,\"now\":238,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "CR-36",
+   "check": "1920 ar, long queue, hour-long track: the volume slider gives only what is needed, then Now playing",
+   "ok": true,
+   "detail": "{\"seek\":700,\"vol\":64,\"now\":238,\"search\":320,\"bar\":4,\"title\":4,\"drag\":1196,\"word\":true,\"pill\":true,\"count\":\"5,037\"}"
+  },
+  {
+   "bug": "all",
+   "check": "widths: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-33",
+   "check": "960: both shelves end in a cover",
+   "ok": true,
+   "detail": "[{\"more\":false,\"cards\":5,\"cols\":5,\"link\":\"View all 423\",\"note\":\"Albums added in the last 30 days · 423\"},{\"more\":false,\"cards\":5,\"cols\":5,\"link\":\"See all\",\"note\":\"Albums you’ve never played · a new order each day\"}]"
+  },
+  {
+   "bug": "CR-33",
+   "check": "View all opens Recently added",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-36",
+   "check": "Tab goes through the bar to Queue, Mini player, Full screen",
+   "ok": true,
+   "detail": "[[\"Favorite: Fucking Your Girl\",\"2px\"],[\"Shuffle on\",\"2px\"],[\"Previous\",\"2px\"],[\"Play\",\"2px\"],[\"Next\",\"2px\"],[\"Repeat one\",\"2px\"],[\"Seek\",\"2px\"],[\"Showing time remaining · click for track length\",\"2px\"],[\"Audio output: Speakers (PRO X 2 LIGHTSPEED), FLAC 16/44.1\",\"2px\"],[\"Mute\",\"2px\"],[\"Volume\",\"2px\"],[\"Queue 8\",\"2px\"],[\"Mini player\",\"2px\"],[\"Full screen\",\"2px\"]]"
+  },
+  {
+   "bug": "all",
+   "check": "use: console clean",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

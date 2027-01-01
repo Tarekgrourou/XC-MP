@@ -1,19 +1,20 @@
-// XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · queue · volume.
+// XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · volume · queue · mini player · full screen.
 // Driven by the Rust engine (src/library/player.ts). The browser preview has no engine: nothing plays there.
-// Listening modes (PB-06): the artwork opens the last mode used; the modes menu sits after the volume.
-import { t } from "../i18n";
+// Listening modes (PB-06): the artwork opens the last mode used (Settings › Window); each mode has its own button.
+import { num, t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
+import type { IconName } from "../ui/icon-names";
 import { IconButton, Slider } from "../ui/controls";
 import { formatTime } from "../i18n/format";
-import { player, usePlayer, type OutputDevice, type RepeatMode } from "../library/player";
+import { player, usePlayer, useQueue, type OutputDevice, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { wheelNotches } from "../library/seek";
 import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
-import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
+import { useBreakpoint } from "./breakpoints";
 import { openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
@@ -60,29 +61,39 @@ function OutputMenu({ current, onClose }: { current: string | null; onClose: () 
   );
 }
 
-/** PB-06 Listening modes: grouped menu (mini player, full screen, artwork behaviour). */
-function ModesButton({ disabled }: { disabled: boolean }) {
-  const prefs = usePrefs();
-  const menu = useMenu();
-  const entries: MenuEntry[] = [
-    { kind: "heading", id: "h", label: t("lm.modes") },
-    { id: "mini", icon: "miniwin", label: t("lm.mini"), sub: t("lm.mini.sub"), shortcut: "Ctrl M", disabled, onSelect: openMini },
-    { id: "fs", icon: "m-fs", label: t("lm.fs"), sub: t("lm.fs.sub"), shortcut: "F11", disabled, onSelect: openFullScreen },
-    { kind: "separator", id: "s" },
-    { id: "last", label: t("lm.artLast"), checked: prefs.lmArtLast, onSelect: () => setPrefs({ lmArtLast: !prefs.lmArtLast }) },
-  ];
+/** CR-35: shuffle and repeat. On is a filled pill with the state in a word. The slot always has the width of the
+    longest word (the hidden pills hold it), so a change never moves the transport. */
+function ModeButton({ icon, label, shortcut, word, words, onClick }: { icon: IconName; label: string; shortcut: string; word: string | null; words: string[]; onClick: () => void }) {
+  const { modeWords } = useBreakpoint();
   return (
-    <>
-      <IconButton
-        icon="m-modes"
-        label={t("lm.modes")}
-        size="md"
-        aria-haspopup="menu"
-        aria-expanded={!!menu.state}
-        onClick={(e) => menu.openFromButton(e.currentTarget, "end")}
-      />
-      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("lm.modes")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-    </>
+    <button type="button" className="pb-mode" aria-label={label} title={`${label} (${shortcut})`} onClick={onClick}>
+      {modeWords
+        ? words.map((w) => (
+            <span key={w} className="pb-pill" data-room aria-hidden>
+              <Icon name={icon} size="md" />
+              <span className="t-badge">{w}</span>
+            </span>
+          ))
+        : null}
+      <span className="pb-pill" data-on={word !== null || undefined}>
+        <Icon name={icon} size="md" />
+        {modeWords && word ? <span className="t-badge">{word}</span> : null}
+      </span>
+    </button>
+  );
+}
+
+/** CR-36: Queue and the number of tracks still to come (added by you, then the rest of the context). */
+function QueueButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const q = useQueue();
+  const { queueWord } = useBreakpoint();
+  const count = num((q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0));
+  return (
+    <button type="button" className="pb-queue" aria-pressed={open} aria-label={`${t("pb.queue")} ${count}`} title={t(open ? "pb.queue.hide" : "pb.queue.show")} onClick={onToggle}>
+      <Icon name="queue" size="md" className="mirror" />
+      {queueWord ? <span className="t-body-strong">{t("pb.queue")}</span> : null}
+      <span className="t-tech">{count}</span>
+    </button>
   );
 }
 
@@ -143,7 +154,14 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
       {/* Transport, seek and times never mirror (README § RTL). */}
       <div className="pb-center" dir="ltr">
         <div className="pb-transport">
-          <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" pressed={shuffle} onClick={() => void player.setShuffle(!shuffle)} />
+          <ModeButton
+            icon="shuffle"
+            label={t(shuffle ? "pb.shuffle.on" : "pb.shuffle.off")}
+            shortcut="S"
+            word={shuffle ? t("pb.word.on") : null}
+            words={[t("pb.word.on")]}
+            onClick={() => void player.setShuffle(!shuffle)}
+          />
           <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" disabled={nothing} onClick={() => void player.previous()} />
           <IconButton
             icon={playing ? "pause" : "play"}
@@ -155,13 +173,12 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             onClick={() => void player.toggle()}
           />
           <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" disabled={nothing} onClick={() => void player.next()} />
-          <IconButton
-            icon="repeat"
+          <ModeButton
+            icon={repeat === "one" ? "repeat-one" : "repeat"}
             label={t(`pb.repeat.${repeat}`)}
             shortcut="R"
-            size="md"
-            pressed={repeat !== "off"}
-            className={repeat === "one" ? "repeat-one" : undefined}
+            word={repeat === "off" ? null : t(`pb.word.${repeat}`)}
+            words={[t("pb.word.all"), t("pb.word.one")]}
             onClick={() => void player.setRepeat(NEXT_REPEAT[repeat])}
           />
         </div>
@@ -204,7 +221,6 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           </button>
           {menuOpen ? <OutputMenu current={prefs.outputId} onClose={() => setMenuOpen(false)} /> : null}
         </div>
-        <IconButton icon="queue" label={t("pb.queue")} size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
         <div className="pb-volume" dir="ltr" ref={volumeRef}>
           <IconButton
             icon={prefs.muted || prefs.volume === 0 ? "mute" : "vol"}
@@ -222,7 +238,9 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             valueText={(v) => `${Math.round(v * 100)} %`}
           />
         </div>
-        <ModesButton disabled={nothing} />
+        <QueueButton open={queueOpen} onToggle={onToggleQueue} />
+        <IconButton icon="miniwin" label={t("lm.mini")} shortcut="Ctrl M" size="md" disabled={nothing} onClick={openMini} />
+        <IconButton icon="m-fs" label={t("lm.fs")} shortcut="F11" size="md" disabled={nothing} onClick={openFullScreen} />
       </div>
     </footer>
   );
