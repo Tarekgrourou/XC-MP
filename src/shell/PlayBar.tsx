@@ -1,19 +1,19 @@
-// XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · queue · volume.
+// XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · volume · queue · mini player · full screen.
 // Driven by the Rust engine (src/library/player.ts). The browser preview has no engine: nothing plays there.
-// Listening modes (PB-06): the artwork opens the last mode used; the modes menu sits after the volume.
-import { t } from "../i18n";
+// Listening modes (PB-06): the artwork opens the last mode used (Settings › Window); each mode has its own button.
+import { num, t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { IconButton, Slider } from "../ui/controls";
 import { formatTime } from "../i18n/format";
-import { player, usePlayer, type OutputDevice, type RepeatMode } from "../library/player";
+import { player, usePlayer, useQueue, type OutputDevice, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { wheelNotches } from "../library/seek";
 import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
-import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
+import { useBreakpoint } from "./breakpoints";
 import { openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
@@ -60,29 +60,17 @@ function OutputMenu({ current, onClose }: { current: string | null; onClose: () 
   );
 }
 
-/** PB-06 Listening modes: grouped menu (mini player, full screen, artwork behaviour). */
-function ModesButton({ disabled }: { disabled: boolean }) {
-  const prefs = usePrefs();
-  const menu = useMenu();
-  const entries: MenuEntry[] = [
-    { kind: "heading", id: "h", label: t("lm.modes") },
-    { id: "mini", icon: "miniwin", label: t("lm.mini"), sub: t("lm.mini.sub"), shortcut: "Ctrl M", disabled, onSelect: openMini },
-    { id: "fs", icon: "m-fs", label: t("lm.fs"), sub: t("lm.fs.sub"), shortcut: "F11", disabled, onSelect: openFullScreen },
-    { kind: "separator", id: "s" },
-    { id: "last", label: t("lm.artLast"), checked: prefs.lmArtLast, onSelect: () => setPrefs({ lmArtLast: !prefs.lmArtLast }) },
-  ];
+/** CR-36: Queue and the number of tracks still to come (added by you, then the rest of the context). */
+function QueueButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const q = useQueue();
+  const { queueWord } = useBreakpoint();
+  const count = num((q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0));
   return (
-    <>
-      <IconButton
-        icon="m-modes"
-        label={t("lm.modes")}
-        size="md"
-        aria-haspopup="menu"
-        aria-expanded={!!menu.state}
-        onClick={(e) => menu.openFromButton(e.currentTarget, "end")}
-      />
-      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("lm.modes")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
-    </>
+    <button type="button" className="pb-queue" aria-pressed={open} aria-label={`${t("pb.queue")} ${count}`} title={t(open ? "pb.queue.hide" : "pb.queue.show")} onClick={onToggle}>
+      <Icon name="queue" size="md" className="mirror" />
+      {queueWord ? <span className="t-body-strong">{t("pb.queue")}</span> : null}
+      <span className="t-tech">{count}</span>
+    </button>
   );
 }
 
@@ -204,7 +192,6 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           </button>
           {menuOpen ? <OutputMenu current={prefs.outputId} onClose={() => setMenuOpen(false)} /> : null}
         </div>
-        <IconButton icon="queue" label={t("pb.queue")} size="md" mirror pressed={queueOpen} onClick={onToggleQueue} />
         <div className="pb-volume" dir="ltr" ref={volumeRef}>
           <IconButton
             icon={prefs.muted || prefs.volume === 0 ? "mute" : "vol"}
@@ -222,7 +209,9 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             valueText={(v) => `${Math.round(v * 100)} %`}
           />
         </div>
-        <ModesButton disabled={nothing} />
+        <QueueButton open={queueOpen} onToggle={onToggleQueue} />
+        <IconButton icon="miniwin" label={t("lm.mini")} shortcut="Ctrl M" size="md" disabled={nothing} onClick={openMini} />
+        <IconButton icon="m-fs" label={t("lm.fs")} shortcut="F11" size="md" disabled={nothing} onClick={openFullScreen} />
       </div>
     </footer>
   );

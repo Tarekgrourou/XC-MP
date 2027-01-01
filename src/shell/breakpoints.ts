@@ -9,6 +9,8 @@ const BREAKPOINTS = {
   drawer: 1100,
   /** transport column 480 at ≥ 1280, else 400 */
   transportWide: 1280,
+  /** the player bar writes "Queue" next to its count (CR-36) */
+  queueWord: 1600,
   /** minimum window (mirrored in src-tauri/tauri.conf.json, which cannot import this file) */
   minWidth: 960,
   minHeight: 600,
@@ -27,6 +29,14 @@ const subscribe = (cb: () => void) => {
   return () => window.removeEventListener("resize", cb);
 };
 
+/** Steps of the seek bar's least width in the player bar (CR-36; the widths are in shell.css). */
+const SEEK_STEPS = [
+  [1920, "xl"],
+  [1440, "lg"],
+  [1280, "md"],
+  [1100, "sm"],
+] as const;
+
 /** Breakpoints follow the real window width (INTERACTION-PATTERNS: "Breakpoints follow the window"). */
 export function useBreakpoint() {
   const width = useSyncExternalStore(subscribe, () => window.innerWidth);
@@ -34,5 +44,7 @@ export function useBreakpoint() {
     width,
     mode: layoutModeFor(width),
     transport: width >= BREAKPOINTS.transportWide ? ("wide" as const) : ("narrow" as const),
+    seek: SEEK_STEPS.find(([from]) => width >= from)?.[1] ?? ("xs" as const),
+    queueWord: width >= BREAKPOINTS.queueWord,
   };
 }
