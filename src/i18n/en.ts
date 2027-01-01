@@ -133,7 +133,6 @@ export const en = {
   "audio.files": "Audio files",
 
   // ---------- global search (Ctrl K) ----------
-  "search.placeholder": "Search library",
   "search.label": "Search the whole library",
   "search.scope": "Whole library",
   "search.hint.open": "↵ open",
@@ -384,6 +383,7 @@ export const en = {
   "tb.close": "Close",
   "tb.back": "Back",
   "tb.forward": "Forward",
+  "tb.search": "Search the whole library",
   "tb.health": "Library health: scan, sources and issues",
   "tb.settings": "Settings",
   "nav.home": "Home",

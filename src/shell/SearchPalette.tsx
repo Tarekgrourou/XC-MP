@@ -242,7 +242,7 @@ function Palette({ initial }: { initial: string }) {
             aria-autocomplete="list"
             aria-activedescendant={flat.length ? `sp-opt-${active}` : undefined}
             aria-label={t("search.label")}
-            placeholder={t("search.placeholder")}
+            placeholder={t("tb.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

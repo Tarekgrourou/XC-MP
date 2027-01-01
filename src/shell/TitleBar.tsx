@@ -1,4 +1,4 @@
-// XC-TitleBar: back · forward · (drag area) · library health · search (Ctrl K) · settings · window controls.
+// XC-TitleBar: back · forward · search (Ctrl K) · (drag area) · library health · settings · window controls.
 import { openSettings } from "../settings/SettingsDialog";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
@@ -61,6 +61,11 @@ export function TitleBar({ mode }: Props) {
         <IconButton icon="back" label={t("tb.back")} shortcut="Alt ←" size="md" mirror disabled={!nav.canBack} onClick={goBack} />
         <IconButton icon="fwd" label={t("tb.forward")} shortcut="Alt →" size="md" mirror disabled={!nav.canForward} onClick={goForward} />
       </div>
+      <button type="button" className="tb-search" aria-label={t("tb.search")} aria-keyshortcuts="Control+K" disabled={noLibrary} onClick={() => openSearch()}>
+        <Icon name="search" size="sm" />
+        <span className="tb-search-text t-body">{t("tb.search")}</span>
+        <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>
+      </button>
       <div className="tb-drag" data-tauri-drag-region />
       <button
         ref={chipRef}
@@ -74,11 +79,6 @@ export function TitleBar({ mode }: Props) {
       >
         <span className="tb-health-dot" data-tone={health.tone} aria-hidden />
         <span className="t-meta">{health.text}</span>
-      </button>
-      <button type="button" className="tb-search" aria-label={t("search.placeholder")} aria-keyshortcuts="Control+K" disabled={noLibrary} onClick={() => openSearch()}>
-        <Icon name="search" size="sm" />
-        <span className="tb-search-text t-body">{t("search.placeholder")}</span>
-        <kbd className="tb-kbd t-badge" dir="ltr">Ctrl K</kbd>
       </button>
       <IconButton icon="settings" label={t("tb.settings")} size="md" onClick={() => openSettings()} />
       <WindowControls />

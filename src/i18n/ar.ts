@@ -147,7 +147,6 @@ export const ar: Catalogue = {
   "audio.files": "ملفات الصوت",
 
   // ---------- global search (Ctrl K) ----------
-  "search.placeholder": "ابحث في المكتبة",
   "search.label": "البحث في المكتبة كلها",
   "search.scope": "المكتبة كلها",
   "search.hint.open": "↵ فتح",
@@ -398,6 +397,7 @@ export const ar: Catalogue = {
   "tb.close": "إغلاق",
   "tb.back": "رجوع",
   "tb.forward": "تقدّم",
+  "tb.search": "البحث في المكتبة كلها",
   "tb.health": "حالة المكتبة: الفحص والمصادر والمشكلات",
   "tb.settings": "الإعدادات",
   "nav.home": "الرئيسية",
