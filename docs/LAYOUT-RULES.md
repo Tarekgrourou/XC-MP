@@ -88,6 +88,15 @@ Every "box" works the same: album cards and tiles (Albums, Browse shelves, More 
 3. **Album-card preview** (Albums grid, Home shelves, Artist discography, Album "More by", Genre / Decade Albums): a single click anywhere on the art or the text toggles the inline preview (track list under the card's row) at once, with no delay. Only the centred ▶ circle plays, and it never toggles the preview. Double-click, or "Open album" in the preview, opens the album page. Enter toggles, Ctrl + Enter opens, Esc or the preview's ✕ closes it. Ctrl / Shift-click on the text still selects (Albums page). Accepted trade-off (Tek, 12 Dec 2026): on a double-click the preview shows for the time between the two presses (about 120 ms at a normal speed) before the album page opens; no hold delay is added.
 Known trade-off: on the smallest tiles (about 100 px) the text zone is small. Keep the whole text block, including the sub-line, as the hit area and give it a 32 px minimum height.
 
+### Exceptions from 1.4 (Tek, 1 Jan 2027)
+From `docs/design/v1.4/README.md` › Rules this package changes. Each applies once its stage is built; the details are in `docs/design/v1.4/CHANGE-REQUESTS.md`.
+| Existing rule | Change | Where |
+|---|---|---|
+| R4: "+N more" is the last column of a shelf | Not on the two Home shelves. Browse, Artist and Album shelves keep it | CR-33 (stage P) |
+| PB-06: one Listening modes menu in the player bar | Replaced by two buttons. Its setting moves to Settings | CR-36 (stage P) |
+| 1.3 decision of 20 Dec: Most played is reached from Home only | It is also a tab in Favorites. The Home entry stays | CR-45 (stage L) |
+| R2: detail page actions wrap when narrow | On the album page with Resume showing, actions fold into ⋯ first | CR-43 (stage L) |
+
 ---
 
 ## Stage L1 · Rhythm + header/toolbar (S)

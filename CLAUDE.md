@@ -20,11 +20,19 @@ When two goals conflict, the higher one wins.
 Read `docs/STATUS.md` first: current version, next actions, where everything lives. Then `docs/BUILD-NOTES.md` for engineering detail. Update STATUS at the end of any task that changes it.
 
 ## Design source of truth
-**Current version: 1.3.1** (`main`; one short-lived branch per task). Design packages stack as deltas: **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
+**Current version: 1.3.1** (`main`; one short-lived branch per task); **1.4 is being built** (1.4.0-beta.N). Design packages stack as deltas: **1.4** (`docs/design/v1.4/`, Design freeze · 2027-01-01, CR-33–CR-49 and the fixes F-1–F-5) on **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
 
 Built differently from the packages, by decision (`docs/DECISIONS.md`, `docs/LAYOUT-RULES.md`):
 - The drawn taskbar card of CR-21 is dropped (B-04): Windows shows its own live preview. The buttons, badge and window title stay.
 - The command bar stays in view on Browse, Genre and Decade pages only (R1).
+
+1.4 order of authority:
+1. `docs/design/v1.4/CHANGE-REQUESTS.md` (CR-33 to CR-49) and `BUGS.md` (F-1 to F-5)
+2. `docs/design/v1.4/STRINGS.md`
+3. `docs/design/v1.4/ref/`: pictures of the target, not code to copy. Where an image and the text differ, the text is right.
+4. The 1.3, 1.2, 1.1 and v1.0 packages, for everything 1.4 doesn't touch. No new tokens, icons or dependencies in 1.4: tokens win over any colour or size in an image.
+
+`docs/design/v1.4/PARKED.md` is not scope.
 
 1.3 order of authority:
 1. `docs/design/v1.3/CHANGE-REQUESTS.md` (CR-22 to CR-32)
