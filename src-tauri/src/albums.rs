@@ -110,17 +110,6 @@ pub struct AlbumViewInfo {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AlbumTrack {
-    #[serde(flatten)]
-    pub row: Row,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub disc: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub track_no: Option<i64>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct AlbumDetail {
     #[serde(flatten)]
     pub album: AlbumRow,
@@ -138,7 +127,7 @@ pub struct AlbumDetail {
     pub discs: u32,
     pub missing: u32,
     pub folder: String,
-    pub tracks_list: Vec<AlbumTrack>,
+    pub tracks_list: Vec<Row>,
 }
 
 pub struct AlbumIndex {
@@ -496,11 +485,11 @@ impl Library {
     pub fn album_detail(&self, id: i64) -> rusqlite::Result<Option<AlbumDetail>> {
         let Some(idx) = self.album_index() else { return Ok(None) };
         let Some(album) = idx.get(id, &self.favs.read().unwrap()) else { return Ok(None) };
-        let (order, folder, genres, missing): (Vec<(i64, Option<i64>, Option<i64>)>, String, Vec<(Option<i64>, Option<String>)>, u32) = {
+        let (order, folder, genres, missing): (Vec<(i64, Option<i64>)>, String, Vec<(Option<i64>, Option<String>)>, u32) = {
             let c = self.reader();
             let folder: String = c.query_row("SELECT folder FROM albums WHERE id = ?1", params![id], |r| r.get(0))?;
             let mut st = c.prepare_cached(
-                "SELECT t.id, t.disc, t.track_no, g.name, t.missing, g.id FROM tracks t LEFT JOIN genres g ON g.id = t.genre_id
+                "SELECT t.id, t.disc, g.name, t.missing, g.id FROM tracks t LEFT JOIN genres g ON g.id = t.genre_id
                  WHERE t.album_id = ?1 ORDER BY COALESCE(t.disc, 1), t.track_no, t.path, t.id",
             )?;
             let mut order = Vec::new();
@@ -508,9 +497,9 @@ impl Library {
             let mut missing = 0;
             let mut q = st.query(params![id])?;
             while let Some(r) = q.next()? {
-                order.push((r.get(0)?, r.get(1)?, r.get(2)?));
-                genres.push((r.get(5)?, r.get(3)?));
-                if r.get::<_, bool>(4)? {
+                order.push((r.get(0)?, r.get(1)?));
+                genres.push((r.get(4)?, r.get(2)?));
+                if r.get::<_, bool>(3)? {
                     missing += 1;
                 }
             }
@@ -525,8 +514,7 @@ impl Library {
         let mixed_formats = formats.len() > 1;
         let format = if formats.len() == 1 && !unknown { formats.into_iter().next() } else { None };
         let discs = order.iter().filter_map(|o| o.1).max().unwrap_or(1).max(1) as u32;
-        let tracks_list = rows.into_iter().zip(order).map(|(row, (_, disc, track_no))| AlbumTrack { row, disc, track_no }).collect();
-        Ok(Some(AlbumDetail { album, genre, genre_id, format, mixed_formats, discs, missing, folder, tracks_list }))
+        Ok(Some(AlbumDetail { album, genre, genre_id, format, mixed_formats, discs, missing, folder, tracks_list: rows }))
     }
 }
 

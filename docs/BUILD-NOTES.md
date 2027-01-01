@@ -322,7 +322,7 @@ Built 2026-12-24 on `1.4/m3u-lrc`; gate `scripts/m3u-14c-gate.mjs`, numbers in `
 - **Export (`m3u.rs`):** UTF-8 `.m3u8`, `#EXTINF` with length and "Artist - Title". Paths are relative (`/`) on the same drive, absolute otherwise. "Export as M3U…" is in the menus of playlists and smart playlists (sidebar, Playlists page, their own pages); a smart playlist writes the tracks it holds now.
 - **Import:** path first, then the longest shared end of the path (`pick`): artist folder + album + name is enough; album + name needs the length to agree or a name that is unique in the library; the name alone needs both. A length off by more than 2 s rules a track out. Two equal candidates match neither. Entries not in the library are skipped and counted; nothing found makes no playlist. A taken name gets a number.
 - **Reading** (`decode`, `entries`) is shared with Open with: UTF-8, UTF-16, else the Windows code page; `file://` addresses with any escape; `..` resolved.
-- **Lyrics (`lyrics.rs`):** `Song.lrc` next to `Song.flac`. Timed wins over plain; on a tie the tags win. Word times (`<00:12.34>`) are dropped.
+- **Lyrics (`lyrics.rs`; the result has a kind since 1.4-Q):** `Song.lrc` next to `Song.flac`. Timed wins over plain; on a tie the tags win. Word times (`<00:12.34>`) are dropped.
 - **Favorites:** the "Nothing loved or rated" page shows only when no album or artist is loved either; Loved & rated then says "No loved or rated tracks yet".
 - File dialogs go through `src/library/file-dialog.ts` (gates answer them with `__xcmpGatePick`).
 - **Toasts:** `pushInfoToast({ failed: true })` shows the warning mark. All failure messages used to show the success check.
@@ -401,3 +401,15 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Queue button:** pressed only while the panel is open on the Queue tab (`queueShown` in `Shell.tsx`).
 - **No token for 320:** the search field is 8 × `space-1000`, down to 5 ×.
 - Gate: `XCMP_WORK=<folder with a library.db copy> node scripts/player-14p-gate.mjs` (about 40 s; `XCMP_ONLY=widths` or `use` for half). Same two ways to run it as the 1.4-X gate.
+
+## 1.4-Q queue, info, lyrics (2027-01-02)
+- **Row format:** each row ends in u16 disc · u16 track number (0 = none). Encoder `encode_rows` (`library.rs`), decoder `src/library/rows.ts`, and `scripts/tests/fixtures/rows.hex`, which the tests of both sides read: change all three in one commit. After a change the failing Rust test prints the new bytes.
+- **`Row` has the numbers**, so `AlbumTrack` in Rust is gone: a flattened row with its own `disc` would write the key twice.
+- **`track_lyrics` gives a kind** (`lyrics::Found`): `lyrics` with the data, `instrumental`, `none`, `error`. Lyrics in one place win over trouble in the other. A file that is gone is an `error`; a track that is not in the library is `none`. Tags get the scanner's second, more forgiving try, so a playable song with odd tags is not an error.
+- **lofty has two lyrics keys:** Vorbis and MP4 lyrics are `Lyrics`, ID3 `USLT` only `UnsyncLyrics`. Ask for both.
+- **UI (part 2):** `src/shell/queue-parts.tsx` is shared by the panel and `src/modes/FsQueue.tsx`: `RepeatOneNotice`, `playUpNext`, and `useRowKeys` (rows marked `data-q`, one tab stop, the focus goes to the first row after a play redraws the list).
+- **Full screen: the keys work only while the focus is inside the dialog.** Anything that removes a focused element there must put the focus somewhere. React sends no blur for an element it removes, which is how the code can tell.
+- **Synced lyrics** stop following only on the user's own input (wheel, touch, scroll bar, keys), never on a scroll event: the app's own scrolling sends those too.
+- **Info › Position** waits for the album head, so it does not change from "Track 1" to "Disc 2, track 1".
+- Gate: `node scripts/queue-14q-gate.mjs` (about a minute; `XCMP_ONLY=queue|lyrics|looks`).
+- `scanbench search` times `rows_bin` (rows and their binary form) since this stage; before, only the rows.

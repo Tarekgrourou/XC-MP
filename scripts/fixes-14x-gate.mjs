@@ -209,10 +209,10 @@ async function text(a) {
   await fake(); // the real clipboard is the user's
   const copy = async (where, scope, n) => {
     const r = await js(async (s, n) => {
-      const btns = [...document.querySelectorAll(s + " button")].filter((b) => /^(Copy path|Copied)$/.test(b.getAttribute("aria-label") ?? ""));
+      const btns = [...document.querySelectorAll(s + " button")].filter((b) => /^(Copy path|Copy folder|Copied)$/.test(b.getAttribute("aria-label") ?? ""));
       const b = btns[n];
       if (!b) return null;
-      const path = (b.closest(".path-copy, .info-path")?.querySelector(".path-copy-text, .info-path-val"))?.textContent;
+      const path = (b.closest(".path-copy, .kv-row")?.querySelector(".path-copy-text, .kv-val"))?.textContent;
       window.__copied = null;
       b.click();
       await new Promise((r) => setTimeout(r, 150));

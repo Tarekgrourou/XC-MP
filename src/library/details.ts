@@ -1,6 +1,6 @@
 // CR-09 detail pages (Stage D): the facts beside the Album, Artist and Playlist lists, the artist's split
 // discography and all-tracks order, and playlist sorts other than Custom order. Rust owns the data.
-import { decodeRows } from "./client";
+import { decodeRows } from "./rows";
 import type { TrackRow } from "./types";
 import type { AlbumRow } from "./albums";
 import type { PlaylistRow } from "./collections";

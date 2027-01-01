@@ -88,6 +88,11 @@ pub struct Row {
     pub artist_id: Option<i64>,
     /// 1.1 (CR-08): 0 = unrated
     pub rating: u8,
+    /// 1.4 N14: as tagged; absent when the file has none
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disc: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub track_no: Option<u32>,
 }
 
 impl Row {
@@ -802,7 +807,13 @@ impl Library {
     }
 }
 
-/// The compact row format (see `rows_bin`); also used for playlist rows (5D).
+/// A disc or track number from the database: 0 and anything negative is no number.
+fn number(n: Option<i64>) -> Option<u32> {
+    n.and_then(|n| u32::try_from(n).ok()).filter(|n| *n > 0)
+}
+
+/// The compact row format (see `rows_bin`); also used for playlist rows (5D). Its decoder is `src/library/rows.ts`: change
+/// both in one commit, with `scripts/tests/fixtures/rows.hex`, which the tests of both sides read.
 pub fn encode_rows(rows: &[Row]) -> Vec<u8> {
     {
         let mut b = Vec::with_capacity(rows.len() * 96 + 4);
@@ -847,6 +858,10 @@ pub fn encode_rows(rows: &[Row]) -> Vec<u8> {
             b.extend_from_slice(&(r.album_id.unwrap_or(0).max(0) as u32).to_le_bytes());
             b.extend_from_slice(&(r.artist_id.unwrap_or(0).max(0) as u32).to_le_bytes());
             b.push(r.rating);
+            // u16 disc · u16 track number (0 none; a number that does not fit is left out, never cut)
+            for n in [r.disc, r.track_no] {
+                b.extend_from_slice(&n.and_then(|n| u16::try_from(n).ok()).unwrap_or(0).to_le_bytes());
+            }
         }
         b
     }
@@ -1114,7 +1129,8 @@ impl Library {
                     g.name, t.added_at, t.size,
                     (SELECT COUNT(*) FROM play_events pe WHERE pe.track_id = t.id),
                     (SELECT MAX(played_at) FROM play_events pe WHERE pe.track_id = t.id), t.album_id,
-                    (SELECT ta.artist_id FROM track_artists ta WHERE ta.track_id = t.id ORDER BY ta.pos LIMIT 1), t.rating
+                    (SELECT ta.artist_id FROM track_artists ta WHERE ta.track_id = t.id ORDER BY ta.pos LIMIT 1), t.rating,
+                    t.disc, t.track_no
              FROM tracks t
              LEFT JOIN albums al ON al.id = t.album_id
              LEFT JOIN favorites f ON f.track_id = t.id
@@ -1154,6 +1170,8 @@ impl Library {
                 album_id: r.get(20)?,
                 artist_id: r.get(21)?,
                 rating: r.get::<_, i64>(22)?.clamp(0, 5) as u8,
+                disc: number(r.get(23)?),
+                track_no: number(r.get(24)?),
             };
             by_id.insert(row.id, row);
         }
@@ -1172,6 +1190,41 @@ mod tests {
         assert_eq!(format_label(Some("FLAC"), Some(96000), Some(24), None).as_deref(), Some("FLAC 24/96"));
         assert_eq!(format_label(Some("MP3"), Some(44100), None, Some(320)).as_deref(), Some("MP3 320"));
         assert_eq!(format_label(None, Some(44100), Some(16), None), None);
+    }
+
+    /// N14: a row with both numbers, with neither, with a disc only, and one whose numbers don't fit. The same bytes are
+    /// decoded in scripts/tests/rows.test.mjs.
+    #[test]
+    fn rows_encode_to_the_shared_bytes() {
+        let full = Row {
+            id: 7,
+            title: "Été".into(),
+            artist: Some("Ann".into()),
+            album: Some("ألبوم".into()),
+            year: Some(1999),
+            duration_sec: 61.5,
+            format: Some("FLAC 16/44.1".into()),
+            favorite: true,
+            genre: Some("Jazz".into()),
+            bitrate: Some(900),
+            sample_rate: Some(44100),
+            plays: 3,
+            added_at: 1_700_000_000_000,
+            last_played: Some(1_700_000_100_000),
+            path: "C:/m/1.flac".into(),
+            size: 1234,
+            album_id: Some(5),
+            artist_id: Some(6),
+            rating: 4,
+            disc: Some(2),
+            track_no: Some(11),
+            ..Default::default()
+        };
+        let bare = |id, disc, track_no| Row { id, title: format!("t{id}"), path: format!("p{id}"), disc, track_no, ..Default::default() };
+        let rows = [full, bare(8, None, None), bare(9, Some(1), None), bare(10, Some(70_000), Some(65_535))];
+        let hex: String = encode_rows(&rows).iter().map(|b| format!("{b:02x}")).collect();
+        let shared: String = include_str!("../../scripts/tests/fixtures/rows.hex").split_whitespace().collect();
+        assert_eq!(hex, shared, "the row format changed: change src/library/rows.ts and rows.hex too");
     }
 
     #[test]
@@ -1228,6 +1281,31 @@ mod view_tests {
         let lib = Arc::new(Library::open(&dir.join("library.db")).unwrap());
         lib.rebuild().unwrap();
         (dir, lib)
+    }
+
+    /// N14: rows and album heads have the numbers from the tags.
+    #[test]
+    fn rows_have_disc_and_track_number() {
+        let (dir, lib) = many("discs", 4);
+        let c = db::open(&dir.join("library.db")).unwrap();
+        c.execute_batch(
+            "INSERT INTO albums(id, gkey, folder, title) VALUES (1, 'a', 'C:/m', 'Two'), (2, 'b', 'C:/n', 'Untagged');
+             UPDATE tracks SET album_id = 1, disc = 1, track_no = 9 WHERE id = 1;
+             UPDATE tracks SET album_id = 1, disc = 2 WHERE id = 2;
+             UPDATE tracks SET album_id = 2 WHERE id = 3;
+             UPDATE tracks SET disc = 0, track_no = -1 WHERE id = 4;",
+        )
+        .unwrap();
+        lib.rebuild().unwrap();
+        let rows = lib.rows_by_ids(&[1, 2, 3, 4]).unwrap();
+        assert_eq!(rows.iter().map(|r| (r.disc, r.track_no)).collect::<Vec<_>>(), [(Some(1), Some(9)), (Some(2), None), (None, None), (None, None)]);
+        assert_eq!(lib.album_heads(&[1, 2]).unwrap().iter().map(|h| h.discs).collect::<Vec<_>>(), [2, 1]);
+        // the album page's rows: each number once in the JSON
+        let page = lib.album_detail(1).unwrap().unwrap();
+        assert_eq!(page.discs, 2);
+        let json = serde_json::to_string(&page.tracks_list[0]).unwrap();
+        assert_eq!((json.matches("\"disc\":1").count(), json.matches("\"trackNo\":9").count(), json.matches("\"disc\"").count()), (1, 1, 1));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// M9: whoever asks for a rebuild gets an index that has what was in the database when they asked, however many

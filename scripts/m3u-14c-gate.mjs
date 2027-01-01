@@ -189,7 +189,7 @@ await session("one", db1, async ({ app, js, invoke, until }) => {
   // ---------- lyrics ----------
   const ly = await invoke("track_lyrics", { id: id["Sea One"] });
   record("Lyrics", "Song.lrc next to the file: two timed lines", ly?.synced && ly.lines.length === 2 && ly.lines[1][1] === "Second line", JSON.stringify(ly));
-  record("Lyrics", "no .lrc: none", (await invoke("track_lyrics", { id: id["Sea Two"] })) === null);
+  record("Lyrics", "no .lrc: none", (await invoke("track_lyrics", { id: id["Sea Two"] }))?.kind === "none");
 
   // ---------- Arabic ----------
   await js(() => window.__xcmpSetPrefs({ lang: "ar" }));

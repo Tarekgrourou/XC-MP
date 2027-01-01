@@ -2,7 +2,8 @@
 // The backend owns the data; this module sends commands, shows the toast with Undo, and keeps a small override
 // map so every cached row (table blocks, tracklists, shelves, the play bar) shows a change at once.
 import { useSyncExternalStore } from "react";
-import { decodeRows, decodeWindow, usingRealLibrary } from "./client";
+import { usingRealLibrary } from "./client";
+import { decodeRows, decodeWindow } from "./rows";
 import { act, pushInfoToast } from "./player";
 import { t } from "../i18n";
 import type { TrackRow } from "./types";

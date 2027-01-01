@@ -1,0 +1,646 @@
+{
+ "table": [
+  {
+   "bug": "CR-40",
+   "check": "nothing playing: as built",
+   "ok": true,
+   "detail": "Nothing playing"
+  },
+  {
+   "bug": "N14",
+   "check": "rows over the real bridge have disc and track number",
+   "ok": true,
+   "detail": "[[\"One 1\",null,1],[\"One 2\",null,2],[\"One 3\",null,3],[\"One 4\",null,4],[\"Two 1.1\",1,1],[\"Two 1.2\",1,2],[\"Two 1.3\",1,3],[\"Two 2.1\",2,1],[\"Two 2.2\",2,2],[\"Timed\",null,1],[\"Plain MP3\",null,2],[\"No words\",null,3],[\"Nothing\",null,4],[\"Locked\",null,5]]"
+  },
+  {
+   "bug": "CR-37",
+   "check": "empty queue: as built",
+   "ok": true,
+   "detail": "{\"heads\":[\"History\"],\"notes\":[],\"rest\":[],\"added\":[],\"footer\":\"0 tracks · 0 min\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "Plain MP3: its own screen",
+   "ok": true,
+   "detail": "{\"text\":\"Plain text, not syncedPlain 0\\nPlain 1\\nPlain 2\\nPlain 3\\nPlain 4\\nPlain 5\\nPlain 6\\nPlain 7\\nPlai\",\"kind\":\"lyrics\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "No words: its own screen",
+   "ok": true,
+   "detail": "{\"text\":\"InstrumentalThe file is tagged as having no words.\",\"kind\":\"instrumental\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "Nothing: its own screen",
+   "ok": true,
+   "detail": "{\"text\":\"No lyrics for this trackAdd lyrics to the file's tags, or put an .lrc file with the same n\",\"kind\":\"none\"}"
+  },
+  {
+   "bug": "CR-37",
+   "check": "two-disc album: count, length, source line, disc headings",
+   "ok": true,
+   "detail": "{\"heads\":[\"Up next|4 · 3 min\",\"History\"],\"notes\":[\"Rest of the album: Two Discs\"],\"rest\":[\"#Disc 1\",\"Two 1.2\",\"Two 1.3\",\"#Disc 2\",\"Two 2.1\",\"Two 2.2\"],\"added\":[],\"footer\":\"4 tracks · 3 min\"}"
+  },
+  {
+   "bug": "CR-37",
+   "check": "3 added tracks: their own part, first",
+   "ok": true,
+   "detail": "{\"heads\":[\"Added by you|3 · 2 min\",\"Up next|4 · 3 min\",\"History\"],\"notes\":[\"Plays first, in this order\",\"Rest of the album: Two Discs\"],\"rest\":[\"#Disc 1\",\"Two 1.2\",\"Two 1.3\",\"#Disc 2\",\"Two 2.1\",\"Two 2.2\"],\"added\":[\"One 1\",\"One 2\",\"One 3\"],\"footer\":\"7 tracks · 4 min\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "a locked .lrc: the error, and playback goes on",
+   "ok": true,
+   "detail": "{\"text\":\"The lyrics could not be readThe file may be open in another program. Playback is not affected.Try again\",\"before\":[\"playing\",130],\"after\":[\"playing\",760]}"
+  },
+  {
+   "bug": "CR-37",
+   "check": "Added by you: Alt ↓ moves, Delete removes",
+   "ok": true,
+   "detail": "{\"moved\":[\"One 2\",\"One 1\",\"One 3\"],\"removed\":[\"One 2\",\"One 3\"]}"
+  },
+  {
+   "bug": "CR-37",
+   "check": "Up next has no remove or drag",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-37",
+   "check": "shuffle: said in the source line, no disc headings",
+   "ok": true,
+   "detail": "{\"heads\":[\"Added by you|2 · 1 min\",\"Up next|4 · 3 min\",\"History\"],\"notes\":[\"Plays first, in this order\",\"Rest of the album: Two Discs · shuffled\"],\"rest\":[\"Two 1.3\",\"Two 1.2\",\"Two 2.2\",\"Two 2.1\"],\"added\":[\"One 2\",\"One 3\"],\"footer\":\"6 tracks · 4 min\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "Try again shows Loading, and the focus is kept",
+   "ok": true,
+   "detail": "{\"seen\":[\"Reading lyrics from the file\",\"The lyrics could not be readThe file may be open in another program. Playback is not affected.Try again\"],\"focus\":\"xc-btn lyr-retry\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "after the file is free, Try again shows the lyrics",
+   "ok": true,
+   "detail": "Synced with the song. Select a line to go there.Now it can be readSecond"
+  },
+  {
+   "bug": "CR-40",
+   "check": "a fast read never shows Loading",
+   "ok": true,
+   "detail": "[\"\",\"Synced with the song. Select a line to go there.Line 0Line 1\"]"
+  },
+  {
+   "bug": "CR-37",
+   "check": "Up next by keyboard: one tab stop, ↓, Enter plays, focus stays",
+   "ok": true,
+   "detail": "{\"stops\":1,\"title\":\"Two 1.3\",\"now\":\"Two 1.3\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "synced: the note, one tab stop, the current line in view",
+   "ok": true,
+   "detail": "{\"line\":\"Line 30\",\"n\":30,\"top\":274,\"h\":720,\"scroll\":470,\"back\":false,\"stops\":1,\"focus\":\"Line 0\"}"
+  },
+  {
+   "bug": "CR-37",
+   "check": "Clear empties Added by you",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-37",
+   "check": "150 left of a playlist: real count, no length, “and 50 more”",
+   "ok": true,
+   "detail": "{\"heads\":[\"Up next|150\",\"History\"],\"notes\":[\"From: Long mix\",\"and 50 more\"],\"rows\":100}"
+  },
+  {
+   "bug": "CR-37",
+   "check": "a double-click plays the row",
+   "ok": true,
+   "detail": "[\"Up next|149\",\"History\"]"
+  },
+  {
+   "bug": "CR-37",
+   "check": "a playlist that ends in one album stays “From”",
+   "ok": true,
+   "detail": "[\"From: Mix\"]"
+  },
+  {
+   "bug": "CR-40",
+   "check": "its own scrolling does not stop following",
+   "ok": true,
+   "detail": "{\"line\":\"Line 33\",\"n\":33,\"top\":274,\"h\":720,\"scroll\":542,\"back\":false,\"stops\":1,\"focus\":\"Line 0\"}"
+  },
+  {
+   "bug": "CR-38",
+   "check": "the notice under the card; the tracks stay; the footer waits",
+   "ok": true,
+   "detail": "{\"text\":\"Repeat oneTwo 1.1 will play again.Turn off\",\"role\":true,\"icon\":\"#xc-repeat-one\",\"footer\":\"Waiting until Repeat one is off\",\"after\":true,\"rows\":4,\"moves\":\"none\"}"
+  },
+  {
+   "bug": "CR-38",
+   "check": "the tracks below still play, and the notice follows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-38",
+   "check": "Turn off: repeat off, focus on the card",
+   "ok": true,
+   "detail": "np-card"
+  },
+  {
+   "bug": "CR-40",
+   "check": "the wheel stops following and brings Back to current line",
+   "ok": true,
+   "detail": "{\"off\":{\"line\":\"Line 33\",\"n\":33,\"top\":774,\"h\":720,\"scroll\":42,\"back\":true,\"stops\":1,\"focus\":\"Line 0\"},\"still\":{\"line\":\"Line 36\",\"n\":36,\"top\":846,\"h\":720,\"scroll\":42,\"back\":true,\"stops\":1,\"focus\":\"Line 0\"}}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "notice, Added by you, Up next, all buttons, one tab stop",
+   "ok": true,
+   "detail": "{\"one\":\"Repeat oneTwo 1.1 will play again.Turn off\",\"heads\":[\"Added by you\",\"Up next\"],\"rows\":[\"One 1\",\"One 2\",\"Two 1.2\",\"Two 1.3\",\"Two 2.1\",\"Two 2.2\"],\"buttons\":true,\"stops\":1,\"note\":\"\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "Back to current line follows again; focus on the line",
+   "ok": true,
+   "detail": "{\"line\":\"Line 37\",\"n\":37,\"top\":274,\"h\":720,\"scroll\":638,\"back\":false,\"stops\":1,\"focus\":\"Line 36\"}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "Turn off here too; focus stays in the player",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-40",
+   "check": "pressing a line goes there and follows",
+   "ok": true,
+   "detail": "{\"from\":37,\"went\":{\"line\":\"Line 41\",\"n\":41,\"top\":274,\"h\":720,\"scroll\":734,\"back\":false,\"stops\":1,\"focus\":\"Line 41\"}}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "a row in Added by you plays now",
+   "ok": true,
+   "detail": "{\"now\":\"One 2\",\"rows\":[\"One 1\",\"Two 1.2\",\"Two 1.3\",\"Two 2.1\",\"Two 2.2\"]}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "↓ goes from one part to the next, Enter jumps, focus stays in the list",
+   "ok": true,
+   "detail": "{\"over\":\"Two 1.3\",\"now\":\"Two 1.3\",\"focus\":\"fs-queue-row\"}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "Q and Esc as before",
+   "ok": true,
+   "detail": "{\"shut\":true,\"esc\":true}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "keys: Tab lands on the current line, ↓ skips the pause, Enter goes there",
+   "ok": true,
+   "detail": "{\"start\":\"Line 18\",\"skip\":{\"at\":\"Line 21\",\"back\":true,\"stops\":1},\"pos\":21000,\"now\":{\"line\":\"Line 21\",\"n\":21,\"top\":274,\"h\":720,\"scroll\":254,\"back\":false,\"stops\":1,\"focus\":\"Line 21\"}}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "a track change with the focus on a line keeps it in the panel",
+   "ok": true,
+   "detail": "lyr-root"
+  },
+  {
+   "bug": "CR-49",
+   "check": "300 added tracks: only rows in view drawn, Home and End work",
+   "ok": true,
+   "detail": "{\"drawn\":24,\"last\":\"Two 2.2\",\"at\":\"0\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "a new track follows again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-49",
+   "check": "nothing follows: said so",
+   "ok": true,
+   "detail": "{\"heads\":[],\"rows\":[],\"buttons\":true,\"stops\":0,\"note\":\"Nothing after this track.\"}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "full screen: same states, lines and keys",
+   "ok": true,
+   "detail": "{\"top\":290,\"h\":764,\"note\":\"Synced with the song. Select a line to go there.\"}"
+  },
+  {
+   "bug": "all",
+   "check": "lyrics: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-39",
+   "check": "five groups in order",
+   "ok": true,
+   "detail": "[\"Track\",\"Album\",\"Audio\",\"File\",\"Listening stats\"]"
+  },
+  {
+   "bug": "CR-39",
+   "check": "two discs: position and contents",
+   "ok": true,
+   "detail": "{\"Track\":{\"Title\":\"Two 2.1\",\"Artist\":\"Ann\",\"Position\":\"Disc 2, track 1\",\"Duration\":\"0:40\",\"Genre\":\"Ambient\"},\"Album\":{\"Album\":\"Two Discs\",\"Album artist\":\"Ann\",\"Year\":\"2001\",\"Contents\":\"5 tracks · 2 discs · 3 min\"},\"Audio\":{\"Format\":\"WAV\",\"Sample rate\":\"8 kHz\",\"Bit depth\":\"16-bit\",\"Bitrate\":\"128 kbps\",\"Plays through\":\"Speakers (PRO X 2 LIGHTSPEED)\"},\"File\":{\"Name\":\"2-01.wav\",\"Folder\":\"C:\\\\Users\\\\Tarek\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\s\\\\969656406420\\\\scratchpad\\\\stageq\\\\gate\\\\music-1798846652042\\\\Two Discs\",\"Size\":\"625.2 KB\"},\"Listening stats\":{\"Rating\":\"\",\"Loved\":\"No\",\"Plays\":\"0\",\"Added\":\"2 Jan 2027\"}}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "audio and file",
+   "ok": true,
+   "detail": "{\"a\":{\"Format\":\"WAV\",\"Sample rate\":\"8 kHz\",\"Bit depth\":\"16-bit\",\"Bitrate\":\"128 kbps\",\"Plays through\":\"Speakers (PRO X 2 LIGHTSPEED)\"},\"f\":{\"Name\":\"2-01.wav\",\"Folder\":\"C:\\\\Users\\\\Tarek\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\s\\\\969656406420\\\\scratchpad\\\\stageq\\\\gate\\\\music-1798846652042\\\\Two Discs\",\"Size\":\"625.2 KB\"}}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "stats: Loved, not Favorite; a track never played has no Last played",
+   "ok": true,
+   "detail": "{\"Rating\":\"\",\"Loved\":\"No\",\"Plays\":\"0\",\"Added\":\"2 Jan 2027\"}"
+  },
+  {
+   "bug": "N15",
+   "check": "real MP3s: every one answers, none is an error",
+   "ok": true,
+   "detail": "{\"none\":81}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "Copy on Name and Folder; a blocked copy says so",
+   "ok": true,
+   "detail": "{\"copies\":[\"Copy name\",\"Copy folder\"],\"got\":[\"2-01.wav\",\"C:\\\\Users\\\\Tarek\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\s\\\\969656406420\\\\scratchpad\\\\stageq\\\\gate\\\\music-1798846652042\\\\Two Discs\"],\"said\":true,\"blocked\":\"Copy was blocked\"}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "Show in folder is under File",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-39",
+   "check": "a group folds",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1920 light en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "one disc: “Track 2”, no discs in Contents",
+   "ok": true,
+   "detail": "{\"Track\":{\"Title\":\"One 2\",\"Artist\":\"Ann\",\"Position\":\"Track 2\",\"Duration\":\"0:30\",\"Genre\":\"Ambient\"},\"Album\":{\"Album\":\"One Disc\",\"Album artist\":\"Ann\",\"Year\":\"2001\",\"Contents\":\"4 tracks · 2 min\"},\"Audio\":{},\"File\":{\"Name\":\"02.wav\",\"Folder\":\"C:\\\\Users\\\\Tarek\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\s\\\\969656406420\\\\scratchpad\\\\stageq\\\\gate\\\\music-1798846652042\\\\One Disc\",\"Size\":\"468.9 KB\"},\"Listening stats\":{\"Rating\":\"\",\"Loved\":\"No\",\"Plays\":\"0\",\"Added\":\"2 Jan 2027\"}}"
+  },
+  {
+   "bug": "all",
+   "check": "queue: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-39",
+   "check": "1920 light en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1920 light en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1440 light en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1440 light en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1440 light en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1366 light en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1366 light en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1366 light en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "960 light en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "960 light en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "960 light en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "1440 light en: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "960 light en: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1920 dark en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1920 dark en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1920 dark en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1440 dark en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1440 dark en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1440 dark en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1366 dark en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1366 dark en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1366 dark en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "960 dark en, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "960 dark en, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "960 dark en, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"w\":320}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "1440 dark en: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "960 dark en: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1920 light ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1920 light ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1920 light ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1440 light ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1440 light ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1440 light ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1366 light ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1366 light ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1366 light ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "960 light ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "960 light ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "960 light ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "1440 light ar: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "960 light ar: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1920 dark ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1920 dark ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1920 dark ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1440 dark ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1440 dark ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1440 dark ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "1366 dark ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "1366 dark ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "1366 dark ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-37/38",
+   "check": "960 dark ar, queue: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-39",
+   "check": "960 dark ar, info: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-40",
+   "check": "960 dark ar, lyrics: nothing cut, sticking out or too small",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"w\":320}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "1440 dark ar: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "CR-49",
+   "check": "960 dark ar: the queue fits beside the player",
+   "ok": true,
+   "detail": "{\"x\":0,\"in\":true,\"rows\":10}"
+  },
+  {
+   "bug": "all",
+   "check": "looks: console clean",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

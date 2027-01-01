@@ -67,6 +67,9 @@ export interface TrackRow {
   unsupported?: boolean;
   /** The track's source is offline (S-09). */
   offline?: boolean;
+  /** disc and track number from the tags, absent when the file has none (1.4 N14) */
+  disc?: number;
+  trackNo?: number;
   /** 1.1 (CR-08): 1–5 stars, absent when unrated */
   rating?: number;
 }

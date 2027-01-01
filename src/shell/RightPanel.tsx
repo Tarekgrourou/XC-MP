@@ -4,20 +4,23 @@ import { useFav } from "../library/collections";
 import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
+import { albumHeads } from "../library/browse";
 import { beginDrag, onDrop } from "../ui/drag";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
-import { t as tr, num } from "../i18n";
-import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz, formatTime } from "../i18n/format";
+import { t as tr, tx, num } from "../i18n";
+import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz, formatSize, formatTime } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
 import { useQuietVirtualizer, useScrollMargin } from "../ui/quiet-virtual";
 import { LyricsTab } from "./LyricsTab";
-import { drawnRows, VIRTUAL_OVER } from "./up-next";
+import { drawnRows, restOf, VIRTUAL_OVER } from "./up-next";
+import { playUpNext, RepeatOneNotice, useRowKeys } from "./queue-parts";
+import { formatLength } from "../pages/albums/AlbumTracklist";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { CopyPathButton } from "../ui/CopyPath";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
-import { player, usePlayer, usePosition, useQueue } from "../library/player";
+import { player, usePlayer, usePosition, useQueue, type QueueView } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { BoxArt, BoxText, EqBars } from "../ui/box";
 import { usePlayHistory } from "../library/lists";
@@ -40,7 +43,7 @@ function Thumb({ artId, size }: { artId?: number; size: "xs" | "sm" }) {
   );
 }
 
-function NowPlaying() {
+function NowPlaying({ cardRef }: { cardRef?: RefObject<HTMLDivElement | null> }) {
   const p = usePlayer();
   const pos = usePosition();
   if (!p.track) {
@@ -54,7 +57,7 @@ function NowPlaying() {
     );
   }
   return (
-    <div className="np-card" data-live>
+    <div ref={cardRef} tabIndex={cardRef ? -1 : undefined} className="np-card" data-live>
       <Thumb artId={artIdOf(p.track)} size="sm" />
       <div className="np-text">
         {/* a new track is announced; the running time below is not */}
@@ -71,7 +74,7 @@ function NowPlaying() {
 
 /** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
     selects; double-click plays. A context row jumps to its place in the list. */
-function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
+function QueueRow({ track, label, style, onRemove, index, keys, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; keys?: string; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
   const [hot, setHot] = useState(false);
   const playable = !!play && !track.missing && !track.unsupported && !track.offline;
   return (
@@ -80,7 +83,7 @@ function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onC
       style={style}
       aria-label={label}
       data-q={index}
-      data-drop-index={index}
+      data-drop-index={onRemove ? index : undefined}
       data-box="track"
       data-selected={selected || undefined}
       tabIndex={tabIndex}
@@ -90,7 +93,7 @@ function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onC
       onPointerEnter={() => setHot(true)}
       onPointerLeave={() => setHot(false)}
       onDoubleClick={playable ? play : undefined}
-      aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}
+      aria-keyshortcuts={keys}
     >
       <BoxArt shape="cover" className="queue-art" active={hot} playable={playable} play={play} label={tr("row.play", { title: track.title })}>
         <Thumb artId={artIdOf(track)} size="xs" />
@@ -110,15 +113,7 @@ function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onC
   );
 }
 
-/** Play an Up next entry now: move it to the front, then skip to it (no queue jump command yet). */
-async function playUpNext(i: number) {
-  if (!player.available) return;
-  if (i > 0) await player.moveUpNext(i, 0);
-  await player.next();
-  await player.resume();
-}
-
-/** Up next ("Added by you"): ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
+/** Added by you: ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
     Shift F10 / menu key / right-click: Move up · Move down · Remove from queue. Focus follows the moved entry.
     M10: over 80 entries only the rows in view are drawn. */
 function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefObject<HTMLElement | null> }) {
@@ -208,6 +203,7 @@ function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefO
             track={t}
             style={virtual ? { transform: `translateY(${i * rowH}px)` } : undefined}
             index={i}
+            keys="Alt+ArrowUp Alt+ArrowDown Delete"
             tabIndex={i === f ? 0 : -1}
             label={tr("q.posUpNext", { title: t.title, i: i + 1, n })}
             onFocus={() => setFocus(i)}
@@ -228,40 +224,90 @@ function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefO
   );
 }
 
+/** Up next: what is left of the list that plays, at most the 100 tracks the queue sends. ↑ ↓ move, Enter, a double-click
+    or the cover plays from there; no reorder or remove (1.4 README, decision 3). */
+function RestList({ q }: { q: QueueView }) {
+  const rows = q.contextUpcoming;
+  const ref = useRef<HTMLOListElement>(null);
+  const keys = useRowKeys(ref, rows.length, rows);
+  const { discAt } = restOf(q);
+  const play = (i: number) => void player.jump(q.contextStart + i, rows[i].id);
+  const canPlay = (t: TrackRow) => !t.missing && !t.unsupported && !t.offline;
+  return (
+    <ol
+      ref={ref}
+      className="q-list"
+      onFocus={keys.onFocus}
+      onBlur={keys.onBlur}
+      onKeyDown={(e) => {
+        if (keys.move(e) || e.key !== "Enter") return;
+        e.preventDefault();
+        if (rows[keys.f] && canPlay(rows[keys.f])) play(keys.f);
+      }}
+    >
+      {rows.map((t, i) => (
+        <Fragment key={`${t.id}-${i}`}>
+          {discAt[i] ? (
+            <li className="q-disc t-meta">
+              <Icon name="disc" size="xs" />
+              {tr("album.disc", { n: discAt[i] })}
+            </li>
+          ) : null}
+          <QueueRow
+            track={t}
+            index={i}
+            tabIndex={i === keys.f ? 0 : -1}
+            onFocus={() => keys.setFocus(i)}
+            label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })}
+            play={() => play(i)}
+          />
+        </Fragment>
+      ))}
+    </ol>
+  );
+}
+
+/** "3 · 1 h 5 min"; only the count when the length isn't known. */
+const countAndLength = (n: number, sec: number | null) => (sec ? `${num(n)} · ${formatLength(sec)}` : num(n));
+
 function QueueTab() {
   const q = useQueue();
+  const { track, repeat } = usePlayer();
+  const nowRef = useRef<HTMLDivElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = usePlayHistory(historyOpen);
   const scrollRef = useRef<HTMLDivElement>(null);
   const total = (q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0);
   const mins = Math.round((q?.remainingMs ?? 0) / 60000);
+  const rest = q && q.contextName && q.contextRemaining > 0 ? restOf(q) : null;
   return (
     <>
       <div ref={scrollRef} className="rp-scroll" data-drop="queue">
         <h3 className="t-caption q-caption q-now">{tr("q.nowPlaying")}</h3>
-        <NowPlaying />
+        <NowPlaying cardRef={nowRef} />
+        <RepeatOneNotice onOff={() => nowRef.current?.focus()} />
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
             <div className="q-head">
-              <h3 id="q-next" className="t-caption q-caption">{tr("q.upNext")}</h3>
-              <span className="t-tech q-count">{num(q.upNext.length)}</span>
+              <h3 id="q-next" className="t-caption q-caption">{tr("q.addedByYou")}</h3>
+              <span className="t-meta q-count">{countAndLength(q.upNext.length, q.upNext.reduce((s, t) => s + t.durationSec, 0))}</span>
               <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>{tr("q.clear")}</Button>
             </div>
-            <p className="t-meta q-note">{q.contextName ? tr("q.addedBefore", { context: q.contextName }) : tr("q.addedByYou")}</p>
+            <p className="t-meta q-note">{tr("q.addedNote")}</p>
             <UpNextList tracks={q.upNext} scrollRef={scrollRef} />
           </section>
         ) : null}
-        {q && q.contextName && q.contextRemaining > 0 ? (
+        {q && rest ? (
           <section className="q-section" aria-labelledby="q-from">
             <div className="q-head">
-              <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
-              <span className="t-meta q-from-name meta" dir="auto">{q.contextName}</span>
+              <h3 id="q-from" className="t-caption q-caption">{tr("q.upNext")}</h3>
+              <span className="t-meta q-count q-count-end">{countAndLength(q.contextRemaining, rest.sec)}</span>
             </div>
-            <ol className="q-list">
-              {q.contextUpcoming.map((t, i) => (
-                <QueueRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} play={() => void player.jump(q.contextStart + i, t.id)} />
-              ))}
-            </ol>
+            <p className="t-meta q-note q-source">
+              {tx(rest.album ? "q.restAlbum" : "q.from", { name: <span key="name" className="meta" dir="auto">{q.contextName}</span> })}
+              {q.shuffle ? ` · ${tr("q.shuffled")}` : null}
+            </p>
+            <RestList q={q} />
             {q.contextRemaining > q.contextUpcoming.length ? (
               <p className="t-meta q-note">{tr("q.andMore", { n: q.contextRemaining - q.contextUpcoming.length })}</p>
             ) : null}
@@ -288,7 +334,7 @@ function QueueTab() {
       </div>
       <footer className="rp-footer">
         <span className="t-meta rp-footer-meta">
-          {tr("q.minutes", { n: total, m: mins })}
+          {track && repeat === "one" ? tr("q.one.waiting") : tr("q.minutes", { n: total, m: mins })}
         </span>
       </footer>
     </>
@@ -298,7 +344,7 @@ function QueueTab() {
 type Fact = [string, string | null | undefined, ("ltr" | "auto")?];
 
 /** XC-MetaFacts · collapsible group (Info panel, B8): label 104 · value, only fields the library has. */
-function FactGroup({ title, rows, extra, lead }: { title: string; rows: Fact[]; extra?: React.ReactNode; lead?: React.ReactNode }) {
+function FactGroup({ title, rows, extra, lead, foot }: { title: string; rows: Fact[]; extra?: React.ReactNode; lead?: React.ReactNode; /** under the list: an action */ foot?: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   const shown = rows.filter(([, v]) => v);
   if (!shown.length && !extra && !lead) return null;
@@ -320,19 +366,19 @@ function FactGroup({ title, rows, extra, lead }: { title: string; rows: Fact[]; 
           {extra}
         </dl>
       ) : null}
+      {open ? foot : null}
     </section>
   );
 }
 
-/** 1.1 (G2 02, 06): "Your library" first: Rating (Clear only when rated), Favorite, Plays, Added. App data only. */
-function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | null }) {
+/** Listening stats (G2 02, 06; 1.4 CR-39): Rating (Clear only when rated), Loved, Plays, Last played, Added. App data only. */
+function StatsGroup({ track, props }: { track: TrackRow; props: Properties | null }) {
   const rating = useRating(track.id, track.rating);
   const fav = useFav("track", track.id, track.favorite);
   const off = !actions.available || track.missing || !!track.offline;
-  const plays = props ? (props.lastPlayed ? tr("info.playsLast", { n: num(props.plays), when: formatDateTime(props.lastPlayed) }) : num(props.plays)) : null;
   return (
     <FactGroup
-      title={tr("info.grp.library")}
+      title={tr("info.grp.stats")}
       lead={
         <div className="kv-row info-rating">
           <dt className="t-meta kv-key">{tr("rating.label")}</dt>
@@ -347,20 +393,22 @@ function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | n
         </div>
       }
       rows={[
-        [tr("info.favorite"), tr(fav ? "info.yes" : "info.no")],
-        [tr("info.plays"), plays],
+        [tr("info.loved"), tr(fav ? "info.yes" : "info.no")],
+        [tr("info.plays"), props ? num(props.plays) : null],
+        [tr("info.lastPlayed"), props?.lastPlayed ? formatDateTime(props.lastPlayed) : null],
         [tr("info.added"), props ? formatDate(props.addedAt) : null],
       ]}
     />
   );
 }
 
-function CopyPath({ path }: { path: string }) {
+/** A value with its Copy button (File › Name, Folder). */
+function CopyFact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="kv-row info-path">
-      <dt className="t-meta kv-key">{tr("props.path")}</dt>
-      <dd className="t-tech kv-val info-path-val" dir="ltr">{path}</dd>
-      <CopyPathButton path={path} />
+    <div className="kv-row">
+      <dt className="t-meta kv-key">{label}</dt>
+      <dd className="t-tech kv-val" dir="ltr">{value}</dd>
+      <CopyPathButton path={value} what={label} />
     </div>
   );
 }
@@ -369,6 +417,12 @@ function InfoTab() {
   const p = usePlayer();
   const t = p.track;
   const [props, setProps] = useState<Properties | null>(null);
+  const albumId = t?.albumId;
+  useSyncExternalStore(albumHeads.subscribe, albumHeads.getVersion);
+  const head = albumId ? albumHeads.get(albumId) : undefined;
+  useEffect(() => {
+    if (albumId && !head) albumHeads.want([albumId]);
+  }, [albumId, head]);
   useEffect(() => {
     setProps(null);
     let live = true;
@@ -387,36 +441,76 @@ function InfoTab() {
     );
   }
   const f = props;
+  const path = f?.path ?? t.path ?? "";
+  const cut = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1;
+  // "D:\\Music", but "D:\\" for a file at the top of the drive
+  const folder = path.slice(0, cut).replace(/(?<=[^:])[\\/]$/, "");
+  const size = f?.size ?? t.size;
+  const disc = t.disc ?? f?.disc;
+  const no = t.trackNo ?? f?.trackNo;
+  // an album in the library says how many discs it has (on its way at first: no position yet, rather than one that changes)
+  const discs = t.albumId ? head?.discs : 1;
+  const position = !discs ? null : discs > 1 && disc ? (no ? tr("info.pos.disc", { d: disc, n: no }) : tr("album.disc", { n: disc })) : no ? tr("info.pos.track", { n: no }) : null;
+  const contents = head ? [tr("album.tracks", { n: head.tracks }), head.discs > 1 ? tr("info.discs", { n: head.discs }) : "", head.durationMs ? formatLength(head.durationMs / 1000) : ""].filter(Boolean).join(" · ") : null;
   return (
     <div className="rp-scroll">
       <NowPlaying />
-      {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
-      {t.id >= 0 ? <LibraryGroup track={t} props={f} /> : null}
       <FactGroup
         title={tr("info.grp.track")}
         rows={[
           [tr("info.title"), t.title],
           [tr("info.artist"), t.artist],
-          [tr("info.album"), t.album],
-          [tr("props.albumArtist"), f?.albumArtist && f.albumArtist !== t.artist ? f.albumArtist : null],
-          [tr("props.disc"), f?.disc ? num(f.disc) : null, "ltr"],
-          [tr("props.track"), f?.trackNo ? num(f.trackNo) : null, "ltr"],
+          [tr("info.position"), position],
           [tr("info.duration"), t.durationSec > 0 ? formatTime(t.durationSec) : null, "ltr"],
-          [tr("info.year"), t.year ? String(t.year) : null, "ltr"],
           [tr("props.genre"), t.genre ?? f?.genre],
         ]}
       />
       <FactGroup
-        title={tr("info.grp.source")}
+        title={tr("info.grp.album")}
+        rows={[
+          [tr("info.album"), t.album],
+          [tr("props.albumArtist"), f?.albumArtist],
+          [tr("info.year"), t.year ? String(t.year) : null, "ltr"],
+          [tr("info.contents"), contents],
+        ]}
+      />
+      <FactGroup
+        title={tr("info.grp.audio")}
         rows={[
           [tr("props.format"), f?.codec ?? t.format, "ltr"],
           [tr("props.sampleRate"), f?.sampleRate ? formatKhz(f.sampleRate) : null, "ltr"],
           [tr("props.bitDepth"), f?.bitDepth ? formatBits(f.bitDepth) : null, "ltr"],
           [tr("props.bitrate"), f?.bitrate ? formatKbps(f.bitrate) : null, "ltr"],
+          [tr("info.plays.through"), p.output?.name],
         ]}
       />
-      <FactGroup title={tr("props.file")} rows={[]} extra={f?.path ? <CopyPath path={f.path} /> : null} />
-      <FactGroup title={tr("info.output")} rows={[[tr("info.output"), p.output?.name]]} />
+      <FactGroup
+        title={tr("info.grp.file")}
+        rows={[]}
+        extra={
+          path ? (
+            <>
+              <CopyFact label={tr("info.name")} value={path.slice(cut)} />
+              {folder ? <CopyFact label={tr("info.folder")} value={folder} /> : null}
+              {size ? (
+                <div className="kv-row">
+                  <dt className="t-meta kv-key">{tr("info.size")}</dt>
+                  <dd className="t-tech kv-val" dir="ltr">{formatSize(size)}</dd>
+                </div>
+              ) : null}
+            </>
+          ) : null
+        }
+        foot={
+          path && t.id >= 0 ? (
+            <Button icon="explorer" className="info-reveal" disabled={!actions.available || t.missing || !!t.offline} onClick={() => void actions.reveal(t.id)}>
+              {tr("ctx.showInFolder")}
+            </Button>
+          ) : null
+        }
+      />
+      {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
+      {t.id >= 0 ? <StatsGroup track={t} props={f} /> : null}
     </div>
   );
 }

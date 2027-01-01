@@ -203,6 +203,8 @@ pub struct AlbumHead {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub year: Option<i32>,
     pub tracks: i64,
+    /// 1.4 N14: highest disc number, at least 1 (as `AlbumDetail`)
+    pub discs: u32,
     pub duration_ms: i64,
     /// most common quality badge among its tracks; absent when unknown (D-04)
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -422,7 +424,7 @@ impl Library {
         let values: Rc<Vec<rusqlite::types::Value>> = Rc::new(ids.iter().map(|i| rusqlite::types::Value::Integer(*i)).collect());
         let c = self.reader.lock().unwrap();
         let mut st = c.prepare_cached(
-            "SELECT al.id, al.title, ar.name, al.artist_id, al.year, COUNT(t.id), COALESCE(SUM(t.duration_ms), 0)
+            "SELECT al.id, al.title, ar.name, al.artist_id, al.year, COUNT(t.id), COALESCE(SUM(t.duration_ms), 0), COALESCE(MAX(t.disc), 1)
              FROM albums al LEFT JOIN artists ar ON ar.id = al.artist_id LEFT JOIN tracks t ON t.album_id = al.id
              WHERE al.id IN rarray(?1) GROUP BY al.id",
         )?;
@@ -436,6 +438,7 @@ impl Library {
                     year: r.get(4)?,
                     tracks: r.get(5)?,
                     duration_ms: r.get(6)?,
+                    discs: r.get::<_, i64>(7)?.max(1) as u32,
                     format: None,
                 })
             })?
