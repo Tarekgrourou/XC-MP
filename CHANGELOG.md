@@ -8,10 +8,18 @@
 - **Shuffle and repeat say their state:** a filled pill with On, All or One. In windows under 1400 px the word is hidden.
 - **Search sits at the start of the title bar**, wider, and says it searches the whole library.
 
+### Queue, info and lyrics
+- **The queue has two named parts:** Added by you, which plays first, and Up next, which says where it comes from. Albums with more than one disc show disc headings, and each part shows its number of tracks and its length.
+- **Repeat one is explained** in the queue, with a Turn off button.
+- **The full-screen queue shows the same parts,** and every row plays when pressed, added tracks included.
+- **Track info is in five groups:** Track, Album, Audio, File and Listening stats. It shows the disc and track number, and the file's name, folder and size, with Copy and Show in folder.
+- **Lyrics say what they are:** synced, plain text, instrumental, none, or could not be read (with Try again). Press a synced line to go there. Scrolling stops following the song until you press Back to current line.
+
 ### Home
 - **New in library and Rediscover end in an album** instead of a "+N more" tile. New in library says "View all" with the total.
 
 ### Fixed
+- **Full-screen player:** closing Lyrics or Queue from the keyboard no longer leaves its shortcuts dead.
 - **Lyrics inside MP3 files show.** The app only looked for them where FLAC and M4A files keep theirs, so an MP3's own lyrics were never found.
 - **A very long album title no longer pushes the queue panel out of the window** in Albums › Split. The title is cut with an ellipsis, as everywhere else.
 - **No stray line in the middle of the window** while the sidebar or the right panel is resized. Only the edge you drag shows its line.

@@ -1,20 +1,20 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2027-01-02 (1.4 stage Q, part 1). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2027-01-02 (1.4 stage Q). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
 | **Current version** | **1.3.1** (2026-12-27), a small release on 1.3.0. Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.1`, on the merge of the `release/1.3.1` PR. Before it: `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | 1.4, at 1.4.0-beta.0: stages 0 (setup), X (the five fixes, `docs/verification/1.4-fix/numbers.md`) and P (player bar and title bar, `docs/verification/1.4-player/numbers.md`) done and merged. Stage Q part 1, the Rust half (N14, N15), is done on `1.4/queue` (`docs/verification/1.4-queue/numbers.md`). 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
-| **Building next** | **1.4, stage Q part 2, the UI**: queue, info, lyrics and full screen, CR-37 to CR-40 and CR-49 (prompt in `docs/design/v1.4/prompts/BUILD-PROMPTS-1.4.md`). Then L, F, R. Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **In progress** | 1.4, at 1.4.0-beta.0: stages 0 (setup), X (the five fixes, `docs/verification/1.4-fix/numbers.md`) and P (player bar and title bar, `docs/verification/1.4-player/numbers.md`) done and merged. Stage Q (queue, info, lyrics, full screen) is built and tested on `1.4/queue`, not merged yet (`docs/verification/1.4-queue/numbers.md`). 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
+| **Building next** | **1.4, stage L, lists** (prompt in `docs/design/v1.4/prompts/BUILD-PROMPTS-1.4.md`). Then F, R. Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Say "go" for 1.4 stage Q part 2 | Tek |
-| 2 | 1.4 stage Q part 2 (CR-37, 38, 49, 39, 40) on `1.4/queue` | Claude Code |
+| 1 | Review and merge 1.4 stage Q (`1.4/queue`) | Tek |
+| 2 | 1.4 stage L (lists), plan first | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
