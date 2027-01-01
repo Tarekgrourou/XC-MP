@@ -10,7 +10,6 @@
 .trm-root {
   position: fixed;
   inset: 0;
-  user-select: none;
 }
 .trm-panel {
   position: absolute;

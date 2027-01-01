@@ -15,6 +15,7 @@ import { LyricsTab } from "./LyricsTab";
 import { drawnRows, VIRTUAL_OVER } from "./up-next";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, PanelTabs } from "../ui/controls";
+import { CopyPathButton } from "../ui/CopyPath";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
 import { player, usePlayer, usePosition, useQueue } from "../library/player";
 import type { TrackRow } from "../library/types";
@@ -355,22 +356,11 @@ function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | n
 }
 
 function CopyPath({ path }: { path: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const id = window.setTimeout(() => setCopied(false), 2000);
-    return () => window.clearTimeout(id);
-  }, [copied]);
   return (
     <div className="kv-row info-path">
       <dt className="t-meta kv-key">{tr("props.path")}</dt>
       <dd className="t-tech kv-val info-path-val" dir="ltr">{path}</dd>
-      <IconButton
-        icon={copied ? "check" : "dup"}
-        label={tr(copied ? "info.copied" : "info.copyPath")}
-        size="xs"
-        onClick={() => void navigator.clipboard.writeText(path).then(() => setCopied(true))}
-      />
+      <CopyPathButton path={path} />
     </div>
   );
 }

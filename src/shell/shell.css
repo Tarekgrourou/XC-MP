@@ -16,9 +16,6 @@
 .shell[data-resizing] * {
   cursor: col-resize;
 }
-.shell[data-resizing] {
-  user-select: none;
-}
 
 .panel {
   background: var(--surface-panel);
@@ -33,7 +30,6 @@
   gap: var(--space-100);
   padding-inline: var(--space-200);
   min-inline-size: 0;
-  user-select: none;
 }
 .tb-history,
 .tb-window {
@@ -955,7 +951,6 @@
 }
 .info-path-val {
   overflow-wrap: anywhere;
-  user-select: text;
 }
 .kv-key {
   flex: 0 0 var(--art-md);

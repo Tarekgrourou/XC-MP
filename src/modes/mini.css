@@ -11,7 +11,6 @@
   overflow: hidden;
   background: var(--surface-panel);
   color: var(--text-primary);
-  user-select: none;
 }
 .mini-art {
   position: relative;

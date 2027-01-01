@@ -316,3 +316,20 @@
   flex: 0 1 auto;
   padding-inline: var(--space-300);
 }
+
+/* a path with its Copy button: the path is LTR in both directions and lines up with the interface edge */
+.path-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-100);
+}
+/* centred on the path's first line */
+.path-copy > button {
+  margin-block: calc((1lh - var(--control-xs)) / 2);
+}
+.path-copy-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: match-parent;
+  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
+}

@@ -477,7 +477,6 @@
   padding-inline: var(--space-150);
   border-radius: var(--radius-md);
   cursor: default;
-  user-select: none;
 }
 .al-split-row:hover {
   background: var(--surface-hover);

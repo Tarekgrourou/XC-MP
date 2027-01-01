@@ -21,6 +21,15 @@ body {
   background: var(--surface-window);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  /* interface text is not selectable and shows the arrow, as in any desktop app; only fields take text */
+  user-select: none;
+  cursor: default;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  cursor: text;
 }
 
 button,

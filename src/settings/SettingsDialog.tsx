@@ -6,6 +6,7 @@ import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { Segmented, Toggle } from "../ui/controls";
+import { PathWithCopy } from "../ui/CopyPath";
 import { ToolButton } from "../pages/TableControls";
 import { t, type MessageKey } from "../i18n";
 import { PREF_DEFAULTS, SLEEP_LENGTHS, setPrefs, usePrefs, type Prefs } from "../prefs/prefs";
@@ -307,9 +308,9 @@ function About() {
       {dirs ? (
         <dl className="set-about-dirs">
           <dt className="t-meta">{t("set.about.data")}</dt>
-          <dd className="t-meta set-path" dir="ltr">{dirs.data}</dd>
+          <dd className="t-meta"><PathWithCopy path={dirs.data} /></dd>
           <dt className="t-meta">{t("set.about.logs")}</dt>
-          <dd className="t-meta set-path" dir="ltr">{dirs.logs}</dd>
+          <dd className="t-meta"><PathWithCopy path={dirs.logs} /></dd>
           <dd className="t-meta set-row-help">{t("set.about.logsHelp")}</dd>
         </dl>
       ) : null}

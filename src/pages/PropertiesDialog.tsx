@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { actions, type Properties } from "../library/actions";
 import { Dialog } from "../ui/Dialog";
 import { Button } from "../ui/controls";
+import { PathWithCopy } from "../ui/CopyPath";
 import { t, num, type MessageKey } from "../i18n";
 import { formatBits, formatDateTime, formatKbps, formatKhz, formatSize, formatTime } from "../i18n/format";
 import "./properties.css";
@@ -78,7 +79,11 @@ export function PropertiesDialog({ id, onClose }: { id: number; onClose: () => v
               {shown.map(([k, v, dir]) => (
                 <div key={k} className="xc-props-row">
                   <dt className="t-meta">{t(k)}</dt>
-                  <dd className="t-body" dir={dir}>{v}</dd>
+                  {k === "props.path" ? (
+                    <dd className="t-body"><PathWithCopy path={String(v)} /></dd>
+                  ) : (
+                    <dd className="t-body" dir={dir}>{v}</dd>
+                  )}
                 </div>
               ))}
             </div>
