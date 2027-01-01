@@ -2,9 +2,11 @@
 // selected (base.css), so this is how a path is copied.
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
+import { pushInfoToast } from "../library/player";
 import { IconButton } from "./controls";
 
-export function CopyPathButton({ path }: { path: string }) {
+/** `what`: what is copied, for the button's name; without it, the path. */
+export function CopyPathButton({ path, what }: { path: string; what?: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -14,9 +16,9 @@ export function CopyPathButton({ path }: { path: string }) {
   return (
     <IconButton
       icon={copied ? "check" : "dup"}
-      label={t(copied ? "info.copied" : "info.copyPath")}
+      label={copied ? t("info.copied") : what ? t("info.copy", { what: what.toLowerCase() }) : t("info.copyPath")}
       size="xs"
-      onClick={() => void navigator.clipboard.writeText(path).then(() => setCopied(true))}
+      onClick={() => void navigator.clipboard.writeText(path).then(() => setCopied(true), () => pushInfoToast({ text: t("info.copyFailed"), failed: true }))}
     />
   );
 }

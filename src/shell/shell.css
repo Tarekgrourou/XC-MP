@@ -960,14 +960,25 @@
   padding-inline: var(--space-100);
   border-block-end: var(--border-1) solid var(--divider);
 }
-/* B8: Info panel groups (XC-MetaFacts collapsible group); the path wraps and can be selected */
+/* B8: Info panel groups (XC-MetaFacts collapsible group). Values wrap, never cut; the key stays on the first line */
 .info-group .kv {
   margin-block-start: var(--space-100);
 }
-.info-path {
-  align-items: flex-start;
+.info-group .kv-row {
+  align-items: baseline;
+  padding-block: var(--space-100);
 }
-/* Your library › Rating (G2 02): stars, then Clear only when rated */
+.info-group .kv-val {
+  overflow-wrap: anywhere;
+}
+.info-group .kv-row > .xc-icon-btn {
+  align-self: flex-start;
+}
+.info-reveal {
+  margin-block-start: var(--space-300);
+  margin-inline-start: var(--space-100);
+}
+/* Listening stats › Rating (G2 02): stars, then Clear only when rated */
 .info-rating-val {
   display: flex;
   align-items: center;
@@ -982,9 +993,6 @@
 }
 .info-rating-clear:focus-visible {
   outline: var(--border-2) solid var(--focus-ring);
-}
-.info-path-val {
-  overflow-wrap: anywhere;
 }
 .kv-key {
   flex: 0 0 var(--art-md);

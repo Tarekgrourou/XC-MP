@@ -4,11 +4,12 @@ import { useFav } from "../library/collections";
 import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
+import { albumHeads } from "../library/browse";
 import { beginDrag, onDrop } from "../ui/drag";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
 import { t as tr, tx, num } from "../i18n";
-import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz, formatTime } from "../i18n/format";
+import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz, formatSize, formatTime } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
 import { useQuietVirtualizer, useScrollMargin } from "../ui/quiet-virtual";
 import { LyricsTab } from "./LyricsTab";
@@ -343,7 +344,7 @@ function QueueTab() {
 type Fact = [string, string | null | undefined, ("ltr" | "auto")?];
 
 /** XC-MetaFacts · collapsible group (Info panel, B8): label 104 · value, only fields the library has. */
-function FactGroup({ title, rows, extra, lead }: { title: string; rows: Fact[]; extra?: React.ReactNode; lead?: React.ReactNode }) {
+function FactGroup({ title, rows, extra, lead, foot }: { title: string; rows: Fact[]; extra?: React.ReactNode; lead?: React.ReactNode; /** under the list: an action */ foot?: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   const shown = rows.filter(([, v]) => v);
   if (!shown.length && !extra && !lead) return null;
@@ -365,19 +366,19 @@ function FactGroup({ title, rows, extra, lead }: { title: string; rows: Fact[]; 
           {extra}
         </dl>
       ) : null}
+      {open ? foot : null}
     </section>
   );
 }
 
-/** 1.1 (G2 02, 06): "Your library" first: Rating (Clear only when rated), Favorite, Plays, Added. App data only. */
-function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | null }) {
+/** Listening stats (G2 02, 06; 1.4 CR-39): Rating (Clear only when rated), Loved, Plays, Last played, Added. App data only. */
+function StatsGroup({ track, props }: { track: TrackRow; props: Properties | null }) {
   const rating = useRating(track.id, track.rating);
   const fav = useFav("track", track.id, track.favorite);
   const off = !actions.available || track.missing || !!track.offline;
-  const plays = props ? (props.lastPlayed ? tr("info.playsLast", { n: num(props.plays), when: formatDateTime(props.lastPlayed) }) : num(props.plays)) : null;
   return (
     <FactGroup
-      title={tr("info.grp.library")}
+      title={tr("info.grp.stats")}
       lead={
         <div className="kv-row info-rating">
           <dt className="t-meta kv-key">{tr("rating.label")}</dt>
@@ -392,20 +393,22 @@ function LibraryGroup({ track, props }: { track: TrackRow; props: Properties | n
         </div>
       }
       rows={[
-        [tr("info.favorite"), tr(fav ? "info.yes" : "info.no")],
-        [tr("info.plays"), plays],
+        [tr("info.loved"), tr(fav ? "info.yes" : "info.no")],
+        [tr("info.plays"), props ? num(props.plays) : null],
+        [tr("info.lastPlayed"), props?.lastPlayed ? formatDateTime(props.lastPlayed) : null],
         [tr("info.added"), props ? formatDate(props.addedAt) : null],
       ]}
     />
   );
 }
 
-function CopyPath({ path }: { path: string }) {
+/** A value with its Copy button (File › Name, Folder). */
+function CopyFact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="kv-row info-path">
-      <dt className="t-meta kv-key">{tr("props.path")}</dt>
-      <dd className="t-tech kv-val info-path-val" dir="ltr">{path}</dd>
-      <CopyPathButton path={path} />
+    <div className="kv-row">
+      <dt className="t-meta kv-key">{label}</dt>
+      <dd className="t-tech kv-val" dir="ltr">{value}</dd>
+      <CopyPathButton path={value} what={label} />
     </div>
   );
 }
@@ -414,6 +417,12 @@ function InfoTab() {
   const p = usePlayer();
   const t = p.track;
   const [props, setProps] = useState<Properties | null>(null);
+  const albumId = t?.albumId;
+  useSyncExternalStore(albumHeads.subscribe, albumHeads.getVersion);
+  const head = albumId ? albumHeads.get(albumId) : undefined;
+  useEffect(() => {
+    if (albumId && !head) albumHeads.want([albumId]);
+  }, [albumId, head]);
   useEffect(() => {
     setProps(null);
     let live = true;
@@ -432,36 +441,76 @@ function InfoTab() {
     );
   }
   const f = props;
+  const path = f?.path ?? t.path ?? "";
+  const cut = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1;
+  // "D:\\Music", but "D:\\" for a file at the top of the drive
+  const folder = path.slice(0, cut).replace(/(?<=[^:])[\\/]$/, "");
+  const size = f?.size ?? t.size;
+  const disc = t.disc ?? f?.disc;
+  const no = t.trackNo ?? f?.trackNo;
+  // an album in the library says how many discs it has (on its way at first: no position yet, rather than one that changes)
+  const discs = t.albumId ? head?.discs : 1;
+  const position = !discs ? null : discs > 1 && disc ? (no ? tr("info.pos.disc", { d: disc, n: no }) : tr("album.disc", { n: disc })) : no ? tr("info.pos.track", { n: no }) : null;
+  const contents = head ? [tr("album.tracks", { n: head.tracks }), head.discs > 1 ? tr("info.discs", { n: head.discs }) : "", head.durationMs ? formatLength(head.durationMs / 1000) : ""].filter(Boolean).join(" · ") : null;
   return (
     <div className="rp-scroll">
       <NowPlaying />
-      {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
-      {t.id >= 0 ? <LibraryGroup track={t} props={f} /> : null}
       <FactGroup
         title={tr("info.grp.track")}
         rows={[
           [tr("info.title"), t.title],
           [tr("info.artist"), t.artist],
-          [tr("info.album"), t.album],
-          [tr("props.albumArtist"), f?.albumArtist && f.albumArtist !== t.artist ? f.albumArtist : null],
-          [tr("props.disc"), f?.disc ? num(f.disc) : null, "ltr"],
-          [tr("props.track"), f?.trackNo ? num(f.trackNo) : null, "ltr"],
+          [tr("info.position"), position],
           [tr("info.duration"), t.durationSec > 0 ? formatTime(t.durationSec) : null, "ltr"],
-          [tr("info.year"), t.year ? String(t.year) : null, "ltr"],
           [tr("props.genre"), t.genre ?? f?.genre],
         ]}
       />
       <FactGroup
-        title={tr("info.grp.source")}
+        title={tr("info.grp.album")}
+        rows={[
+          [tr("info.album"), t.album],
+          [tr("props.albumArtist"), f?.albumArtist],
+          [tr("info.year"), t.year ? String(t.year) : null, "ltr"],
+          [tr("info.contents"), contents],
+        ]}
+      />
+      <FactGroup
+        title={tr("info.grp.audio")}
         rows={[
           [tr("props.format"), f?.codec ?? t.format, "ltr"],
           [tr("props.sampleRate"), f?.sampleRate ? formatKhz(f.sampleRate) : null, "ltr"],
           [tr("props.bitDepth"), f?.bitDepth ? formatBits(f.bitDepth) : null, "ltr"],
           [tr("props.bitrate"), f?.bitrate ? formatKbps(f.bitrate) : null, "ltr"],
+          [tr("info.plays.through"), p.output?.name],
         ]}
       />
-      <FactGroup title={tr("props.file")} rows={[]} extra={f?.path ? <CopyPath path={f.path} /> : null} />
-      <FactGroup title={tr("info.output")} rows={[[tr("info.output"), p.output?.name]]} />
+      <FactGroup
+        title={tr("info.grp.file")}
+        rows={[]}
+        extra={
+          path ? (
+            <>
+              <CopyFact label={tr("info.name")} value={path.slice(cut)} />
+              {folder ? <CopyFact label={tr("info.folder")} value={folder} /> : null}
+              {size ? (
+                <div className="kv-row">
+                  <dt className="t-meta kv-key">{tr("info.size")}</dt>
+                  <dd className="t-tech kv-val" dir="ltr">{formatSize(size)}</dd>
+                </div>
+              ) : null}
+            </>
+          ) : null
+        }
+        foot={
+          path && t.id >= 0 ? (
+            <Button icon="explorer" className="info-reveal" disabled={!actions.available || t.missing || !!t.offline} onClick={() => void actions.reveal(t.id)}>
+              {tr("ctx.showInFolder")}
+            </Button>
+          ) : null
+        }
+      />
+      {/* not for a file opened from Windows that is not in the library (negative id): no rating, heart or plays */}
+      {t.id >= 0 ? <StatsGroup track={t} props={f} /> : null}
     </div>
   );
 }
