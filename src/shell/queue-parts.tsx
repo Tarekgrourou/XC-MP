@@ -1,7 +1,37 @@
-// What the queue panel and the full-screen queue share (1.4 CR-37, CR-49): playing an added track, the keys of a list
-// of rows with one tab stop.
+// What the queue panel and the full-screen queue share (1.4 CR-37, 38, 49): the Repeat one notice, playing an added
+// track, the keys of a list of rows with one tab stop.
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
-import { player } from "../library/player";
+import { player, usePlayer } from "../library/player";
+import { t, tx } from "../i18n";
+import { Icon } from "../ui/Icon";
+import { Button } from "../ui/controls";
+
+/** Repeat one is why nothing below plays (CR-38). The status box is always there, so its text is read once when it comes.
+    `onOff`: the button goes away with the notice, so the caller takes the focus. */
+export function RepeatOneNotice({ onOff }: { onOff: () => void }) {
+  const { track, repeat } = usePlayer();
+  return (
+    <div role="status">
+      {track && repeat === "one" ? (
+        <div className="q-one">
+          <Icon name="repeat-one" size="sm" className="q-one-icon" />
+          <span className="q-one-text">
+            <span className="t-body-strong">{t("q.one.title")}</span>
+            <span className="t-meta">{tx("q.one.body", { title: <span key="title" className="meta" dir="auto">{track.title}</span> })}</span>
+          </span>
+          <Button
+            onClick={() => {
+              onOff();
+              void player.setRepeat("off");
+            }}
+          >
+            {t("q.one.off")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** Play an Added by you entry now: move it to the front, then skip to it (no queue jump command yet). */
 export async function playUpNext(i: number) {

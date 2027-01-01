@@ -13,7 +13,7 @@ import { actions, type Properties } from "../library/actions";
 import { useQuietVirtualizer, useScrollMargin } from "../ui/quiet-virtual";
 import { LyricsTab } from "./LyricsTab";
 import { drawnRows, restOf, VIRTUAL_OVER } from "./up-next";
-import { playUpNext, useRowKeys } from "./queue-parts";
+import { playUpNext, RepeatOneNotice, useRowKeys } from "./queue-parts";
 import { formatLength } from "../pages/albums/AlbumTracklist";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, PanelTabs } from "../ui/controls";
@@ -42,7 +42,7 @@ function Thumb({ artId, size }: { artId?: number; size: "xs" | "sm" }) {
   );
 }
 
-function NowPlaying() {
+function NowPlaying({ cardRef }: { cardRef?: RefObject<HTMLDivElement | null> }) {
   const p = usePlayer();
   const pos = usePosition();
   if (!p.track) {
@@ -56,7 +56,7 @@ function NowPlaying() {
     );
   }
   return (
-    <div className="np-card" data-live>
+    <div ref={cardRef} tabIndex={cardRef ? -1 : undefined} className="np-card" data-live>
       <Thumb artId={artIdOf(p.track)} size="sm" />
       <div className="np-text">
         {/* a new track is announced; the running time below is not */}
@@ -271,6 +271,8 @@ const countAndLength = (n: number, sec: number | null) => (sec ? `${num(n)} · $
 
 function QueueTab() {
   const q = useQueue();
+  const { track, repeat } = usePlayer();
+  const nowRef = useRef<HTMLDivElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = usePlayHistory(historyOpen);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -281,7 +283,8 @@ function QueueTab() {
     <>
       <div ref={scrollRef} className="rp-scroll" data-drop="queue">
         <h3 className="t-caption q-caption q-now">{tr("q.nowPlaying")}</h3>
-        <NowPlaying />
+        <NowPlaying cardRef={nowRef} />
+        <RepeatOneNotice onOff={() => nowRef.current?.focus()} />
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
             <div className="q-head">
@@ -330,7 +333,7 @@ function QueueTab() {
       </div>
       <footer className="rp-footer">
         <span className="t-meta rp-footer-meta">
-          {tr("q.minutes", { n: total, m: mins })}
+          {track && repeat === "one" ? tr("q.one.waiting") : tr("q.minutes", { n: total, m: mins })}
         </span>
       </footer>
     </>

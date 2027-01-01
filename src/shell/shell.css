@@ -768,6 +768,30 @@
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
 }
+.np-card:focus-visible {
+  outline: var(--border-2) solid var(--focus-ring);
+  outline-offset: calc(var(--border-2) * -1);
+}
+/* Repeat one, under the card (1.4 CR-38) */
+.q-one {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  padding: var(--space-200) var(--space-300);
+  border-radius: var(--radius-lg);
+  background: var(--surface-selected);
+}
+.q-one-icon {
+  flex: none;
+  color: var(--accent);
+}
+.q-one-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
 /* E14 queue: the playing track's card takes the selected-playing fill and the accent title */
 .np-card[data-live] {
   background: var(--surface-selected-playing);
