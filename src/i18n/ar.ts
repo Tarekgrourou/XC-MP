@@ -674,6 +674,7 @@ export const ar: Catalogue = {
   "q.one.body": "ستُشغَّل {title} مرة أخرى.",
   "q.one.off": "إيقاف",
   "q.one.waiting": "في الانتظار حتى يتوقف التكرار",
+  "fs.queue.end": "لا شيء بعد هذه الأغنية.",
   "q.andMore": { zero: "ولا أغاني أخرى", one: "وأغنية أخرى", two: "وأغنيتان أخريان", few: "و{n} أغانٍ أخرى", many: "و{n} أغنية أخرى", other: "و{n} أغنية أخرى" },
   "q.minutes": p(tracks, "{x} · {m} د"),
   "np.playing": "قيد التشغيل",

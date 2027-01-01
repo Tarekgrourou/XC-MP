@@ -10,8 +10,9 @@ import { FavoriteButton } from "../ui/Favorite";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { LyricsTab } from "../shell/LyricsTab";
+import { FsQueue } from "./FsQueue";
 import { formatTime } from "../i18n/format";
-import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
+import { player, usePlayer, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { useBreakpoint } from "../shell/breakpoints";
 import { closeFsPanel, exitFullScreen, openMini, toggleFsPanel, useFullScreen } from "./modes";
@@ -22,28 +23,6 @@ const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", on
 
 function Art({ artId, title }: { artId?: number; title?: string }) {
   return artId ? <AlbumArtLive id={artId} px={600} className="fs-art" title={title} /> : <span className="fs-art"><CoverPlaceholder /></span>;
-}
-
-function QueueSide() {
-  const q = useQueue();
-  const rows = [...(q?.upNext ?? []), ...(q?.contextUpcoming ?? [])].slice(0, 8);
-  return (
-    <div className="fs-side fs-queue">
-      <h2 className="t-caption fs-side-title">{t("q.upNext")}</h2>
-      <ol className="fs-queue-list">
-        {rows.map((r, i) => (
-          <li key={`${r.id}-${i}`} className="fs-queue-row">
-            {artIdOf(r) ? <AlbumArtLive id={artIdOf(r)!} px={256} className="fs-queue-art" /> : <span className="fs-queue-art"><CoverPlaceholder /></span>}
-            <span className="fs-queue-text">
-              <span className="t-heading fs-ellipsis" dir="auto">{r.title}</span>
-              {r.artist ? <span className="t-body fs-muted fs-ellipsis" dir="auto">{r.artist}</span> : null}
-            </span>
-            <span className="t-tech fs-muted" dir="ltr">{formatTime(r.durationSec)}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 }
 
 export function FullScreenPlayer() {
@@ -184,7 +163,7 @@ function FullScreen() {
             <LyricsTab variant="full" />
           </div>
         ) : panel === "queue" ? (
-          <QueueSide />
+          <FsQueue onLost={() => ref.current?.querySelector<HTMLElement>(".fs-play")?.focus()} />
         ) : null}
       </div>
     </dialog>

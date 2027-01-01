@@ -61,6 +61,7 @@ export function useRowKeys(list: RefObject<HTMLElement | null>, n: number, rows:
     setFocus(0);
     const first = row(0);
     if (first) first.focus();
+    else if (n) want.current = 0; // not drawn yet: after the next render
     else lost?.();
   }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   return {

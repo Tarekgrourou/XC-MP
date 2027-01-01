@@ -652,6 +652,7 @@ export const en = {
   "q.one.body": "{title} will play again.",
   "q.one.off": "Turn off",
   "q.one.waiting": "Waiting until Repeat one is off",
+  "fs.queue.end": "Nothing after this track.",
   "q.andMore": "and {n} more",
   "q.minutes": { one: "{n} track · {m} min", other: "{n} tracks · {m} min" },
   "np.playing": "Playing",
