@@ -12,6 +12,7 @@
 - **New in library and Rediscover end in an album** instead of a "+N more" tile. New in library says "View all" with the total.
 
 ### Fixed
+- **Lyrics inside MP3 files show.** The app only looked for them where FLAC and M4A files keep theirs, so an MP3's own lyrics were never found.
 - **A very long album title no longer pushes the queue panel out of the window** in Albums › Split. The title is cut with an ellipsis, as everywhere else.
 - **No stray line in the middle of the window** while the sidebar or the right panel is resized. Only the edge you drag shows its line.
 - **Interface text no longer gets highlighted** by dragging or Ctrl A, and the text cursor shows only over fields. Paths in Properties and Settings › About have a Copy button instead.
