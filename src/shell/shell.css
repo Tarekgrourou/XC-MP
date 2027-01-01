@@ -6,12 +6,15 @@
   overflow: clip;
   display: grid;
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr) var(--playbar-h);
+  /* the only column is the window width, never the width of its content (1.4 F-5) */
+  grid-template-columns: minmax(0, 1fr);
   background: var(--surface-window);
   color: var(--text-primary);
 }
-.shell[data-resizing] {
+/* while an edge is dragged the pointer can run ahead of it, over buttons too (the handle holds the pointer) */
+.shell[data-resizing],
+.shell[data-resizing] * {
   cursor: col-resize;
-  user-select: none;
 }
 
 .panel {
@@ -27,7 +30,6 @@
   gap: var(--space-100);
   padding-inline: var(--space-200);
   min-inline-size: 0;
-  user-select: none;
 }
 .tb-history,
 .tb-window {
@@ -138,6 +140,8 @@
   border-radius: var(--radius-xl);
   overflow: auto;
   overscroll-behavior: contain;
+  /* page layers (pinned bars) stay inside the page, under the drawers (1.4 F-4) */
+  isolation: isolate;
 }
 .rpanel {
   position: relative;
@@ -223,12 +227,8 @@
 }
 .resize-handle:hover::after,
 .resize-handle:focus-visible::after,
-.shell[data-resizing] .resize-handle::after {
+.resize-handle:active::after {
   background: var(--border-strong);
-}
-.shell[data-resizing] .resize-handle {
-  inline-size: 100vw;
-  inset-inline: auto;
 }
 
 /* ---------- Sidebar ---------- */
@@ -951,7 +951,6 @@
 }
 .info-path-val {
   overflow-wrap: anywhere;
-  user-select: text;
 }
 .kv-key {
   flex: 0 0 var(--art-md);

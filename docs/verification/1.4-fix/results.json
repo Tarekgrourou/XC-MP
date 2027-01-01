@@ -1,0 +1,400 @@
+{
+ "table": [
+  {
+   "bug": "F-2",
+   "check": "Home: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Browse: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Album: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-5",
+   "check": "Sample rate and Bitrate on: 1366",
+   "ok": true,
+   "detail": "{\"title\":[0,1366],\"main\":[0,1366],\"play\":[0,1366],\"ws\":[272,1358],\"over\":0,\"columnsButton\":1322,\"barRight\":1330,\"heads\":11}"
+  },
+  {
+   "bug": "F-5",
+   "check": "Sample rate and Bitrate on: 1100",
+   "ok": true,
+   "detail": "{\"title\":[0,1100],\"main\":[0,1100],\"play\":[0,1100],\"ws\":[272,1092],\"over\":0,\"columnsButton\":1066,\"barRight\":1064,\"heads\":8}"
+  },
+  {
+   "bug": "F-5",
+   "check": "Sample rate and Bitrate on: 960",
+   "ok": true,
+   "detail": "{\"title\":[0,960],\"main\":[0,960],\"play\":[0,960],\"ws\":[36,952],\"over\":0,\"columnsButton\":916,\"barRight\":924,\"heads\":9}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Panel queue: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-5",
+   "check": "Sample rate and Bitrate on: 1100",
+   "ok": true,
+   "detail": "{\"title\":[0,1100],\"main\":[0,1100],\"play\":[0,1100],\"ws\":[272,1092],\"over\":0,\"columnsButton\":1066,\"barRight\":1064,\"heads\":8}"
+  },
+  {
+   "bug": "F-5",
+   "check": "Sample rate and Bitrate on: 1366",
+   "ok": true,
+   "detail": "{\"title\":[0,1366],\"main\":[0,1366],\"play\":[0,1366],\"ws\":[272,1358],\"over\":0,\"columnsButton\":1322,\"barRight\":1330,\"heads\":11}"
+  },
+  {
+   "bug": "F-5",
+   "check": "Sample rate and Bitrate on: 1920",
+   "ok": true,
+   "detail": "{\"title\":[0,1920],\"main\":[0,1920],\"play\":[0,1920],\"ws\":[272,1584],\"over\":0,\"columnsButton\":1548,\"barRight\":1556,\"heads\":11}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Panel info: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Panel lyrics: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Info: Copy copies the path",
+   "ok": true,
+   "detail": "{\"same\":true,\"says\":\"Copied\",\"size\":[24,24]}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Settings dialog: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Settings › About, library data: Copy copies the path",
+   "ok": true,
+   "detail": "{\"same\":true,\"says\":\"Copied\",\"size\":[24,24]}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Settings › About, logs: Copy copies the path",
+   "ok": true,
+   "detail": "{\"same\":true,\"says\":\"Copied\",\"size\":[24,24]}"
+  },
+  {
+   "bug": "F-5",
+   "check": "every column on, custom widths: 1366",
+   "ok": true,
+   "detail": "{\"title\":[0,1366],\"main\":[0,1366],\"play\":[0,1366],\"ws\":[272,1358],\"over\":0,\"columnsButton\":1322,\"barRight\":1330,\"heads\":7}"
+  },
+  {
+   "bug": "F-5",
+   "check": "every column on, custom widths: 1100",
+   "ok": true,
+   "detail": "{\"title\":[0,1100],\"main\":[0,1100],\"play\":[0,1100],\"ws\":[272,1092],\"over\":0,\"columnsButton\":1066,\"barRight\":1064,\"heads\":6}"
+  },
+  {
+   "bug": "F-3",
+   "check": "labels show the arrow; buttons, sliders and edges keep theirs",
+   "ok": true,
+   "detail": "{\"heading\":\"default\",\"label\":\"default\",\"button\":\"pointer\",\"slider\":\"pointer\",\"panel edge\":\"col-resize\"}"
+  },
+  {
+   "bug": "F-3",
+   "check": "nothing but fields can show the text cursor",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "bug": "F-5",
+   "check": "every column on, custom widths: 960",
+   "ok": true,
+   "detail": "{\"title\":[0,960],\"main\":[0,960],\"play\":[0,960],\"ws\":[36,952],\"over\":0,\"columnsButton\":916,\"barRight\":924,\"heads\":6}"
+  },
+  {
+   "bug": "F-5",
+   "check": "every column on, custom widths: 1100",
+   "ok": true,
+   "detail": "{\"title\":[0,1100],\"main\":[0,1100],\"play\":[0,1100],\"ws\":[272,1092],\"over\":0,\"columnsButton\":1066,\"barRight\":1064,\"heads\":6}"
+  },
+  {
+   "bug": "F-5",
+   "check": "every column on, custom widths: 1366",
+   "ok": true,
+   "detail": "{\"title\":[0,1366],\"main\":[0,1366],\"play\":[0,1366],\"ws\":[272,1358],\"over\":0,\"columnsButton\":1322,\"barRight\":1330,\"heads\":7}"
+  },
+  {
+   "bug": "F-5",
+   "check": "every column on, custom widths: 1920",
+   "ok": true,
+   "detail": "{\"title\":[0,1920],\"main\":[0,1920],\"play\":[0,1920],\"ws\":[272,1584],\"over\":0,\"columnsButton\":1548,\"barRight\":1556,\"heads\":7}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Filter: typing, Ctrl A, double-click and drag work",
+   "ok": true,
+   "detail": "{\"all\":[\"abba road\",0,9,\"text\"],\"word\":[0,5],\"drag\":[0,7]}"
+  },
+  {
+   "bug": "F-3",
+   "check": "Filter: text cursor",
+   "ok": true,
+   "detail": "text"
+  },
+  {
+   "bug": "F-4",
+   "check": "Browse Songs (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Search: typing, Ctrl A, double-click and drag work",
+   "ok": true,
+   "detail": "{\"all\":[\"abba road\",0,9,\"text\"],\"word\":[0,5],\"drag\":[0,7]}"
+  },
+  {
+   "bug": "F-3",
+   "check": "Search: text cursor",
+   "ok": true,
+   "detail": "text"
+  },
+  {
+   "bug": "F-4",
+   "check": "Browse Artists (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Playlist rename: typing, Ctrl A, double-click and drag work",
+   "ok": true,
+   "detail": "{\"all\":[\"abba road\",0,9,\"text\"],\"word\":[0,5],\"drag\":[0,3]}"
+  },
+  {
+   "bug": "F-3",
+   "check": "Playlist rename: text cursor",
+   "ok": true,
+   "detail": "text"
+  },
+  {
+   "bug": "F-4",
+   "check": "Browse Genres (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Browse Decades (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Rule editor, name: typing, Ctrl A, double-click and drag work",
+   "ok": true,
+   "detail": "{\"all\":[\"abba road\",0,9,\"text\"],\"word\":[0,5],\"drag\":[0,7]}"
+  },
+  {
+   "bug": "F-3",
+   "check": "Rule editor, name: text cursor",
+   "ok": true,
+   "detail": "text"
+  },
+  {
+   "bug": "F-4",
+   "check": "Genre (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Songs: Ctrl A selects every row",
+   "ok": true,
+   "detail": "{\"rows\":32,\"picked\":32,\"text\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Album: Ctrl A selects every row",
+   "ok": true,
+   "detail": "{\"rows\":8,\"picked\":8,\"text\":0}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Decade (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Playlist: Ctrl A selects every row",
+   "ok": true,
+   "detail": "{\"rows\":4,\"picked\":4,\"text\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Albums Grid: Ctrl A selects every row",
+   "ok": true,
+   "detail": "{\"rows\":20,\"picked\":20,\"text\":0}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Albums Grid (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Albums List (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "a track dragged to the queue is added",
+   "ok": true,
+   "detail": "{\"before\":1,\"after\":2,\"during\":[0,true]}"
+  },
+  {
+   "bug": "F-2",
+   "check": "a track dragged to a playlist is added",
+   "ok": true,
+   "detail": "{\"after\":5,\"target\":[136,563.6875]}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Albums Split (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Properties: Ctrl A and a drag select nothing",
+   "ok": true,
+   "detail": "{\"keys\":0,\"drag\":0}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Properties: Copy copies the path",
+   "ok": true,
+   "detail": "{\"same\":true,\"says\":\"Copied\",\"size\":[24,24]}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Album, scrolled (en): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-2",
+   "check": "Properties in Arabic: the path starts at the interface edge, Copy after it",
+   "ok": true,
+   "detail": "{\"starts\":0,\"buttonAfter\":true}"
+  },
+  {
+   "bug": "all",
+   "check": "text: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "F-4",
+   "check": "Browse Artists (ar): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-4",
+   "check": "Album, scrolled (ar): the queue covers the page",
+   "ok": true,
+   "detail": "{\"bad\":0,\"n\":2808,\"pinned\":true}"
+  },
+  {
+   "bug": "F-4",
+   "check": "a press beside the drawer, on the command bar, closes it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "F-4",
+   "check": "a dialog opens above the drawer",
+   "ok": true,
+   "detail": "on top"
+  },
+  {
+   "bug": "F-4",
+   "check": "a page menu opens above the page",
+   "ok": true,
+   "detail": "on top"
+  },
+  {
+   "bug": "F-1",
+   "check": "sidebar (en), pointer 30 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,294,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "sidebar (en), pointer 700 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,368,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "panel (en), pointer 30 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,1614,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "panel (en), pointer -700 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,1464,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "sidebar (ar), pointer 30 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,1678,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "sidebar (ar), pointer -700 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,1544,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "panel (ar), pointer 30 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,358,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "F-1",
+   "check": "panel (ar), pointer 700 px: 8 px, one line, at the edge, resize cursor",
+   "ok": true,
+   "detail": "{\"me\":[8,448,true],\"other\":[8,false],\"cursor\":[\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\",\"col-resize\"]}"
+  },
+  {
+   "bug": "all",
+   "check": "layout: console clean",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

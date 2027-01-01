@@ -387,3 +387,10 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Restore and names:** `userdata.rs` `same_name` pairs each playlist in the file with at most one here: same name and creation date first, then the oldest of that name.
 - **Gate data made from Claude Code:** copy `library.db` alone, with XC-MP closed. The Claude app can show an old private `library.db-wal` over the real file, which looks like a damaged database.
 - **Gates side by side:** give each its own `XCMP_PORT`, 10 apart (some gates use the next port too).
+
+## 1.4-X fixes (2027-01-01)
+- **Selection is off for the whole app** (`base.css`, `body`); only `input`, `textarea` and `[contenteditable="true"]` take text. Don't add `user-select` per component. Something worth copying gets a button: `ui/CopyPath.tsx` (`PathWithCopy`, `CopyPathButton`).
+- **`.workspace` is its own stacking context** (`isolation: isolate`): a `z-index` in page CSS only orders things inside the page. Drawers, menus and dialogs are always above it.
+- **`.shell` has one column, `minmax(0, 1fr)`:** content can never widen the app, so tables measure the real width and drop columns.
+- **Resize handles** keep their 8 px during a drag; the handle holds the pointer, `:active` draws its line, `.shell[data-resizing] *` sets the cursor.
+- Gate: `XCMP_WORK=<folder with a library.db copy> node scripts/fixes-14x-gate.mjs` (about 50 s; `XCMP_ONLY=layout` or `text` for half). Made for the bench build, so far run only on a debug build with the dev server (`XCMP_EXE`): start the server after the last edit, because an edited module is served under a second address and the script would drive the wrong copy.

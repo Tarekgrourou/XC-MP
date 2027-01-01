@@ -142,7 +142,7 @@
 .set-about h3 {
   margin: 0;
 }
-/* Stage 6: where the library data and logs live (paths are LTR in both directions, selectable to copy) */
+/* Stage 6: where the library data and logs live (paths are LTR in both directions, each with a Copy button) */
 .set-about-dirs {
   display: grid;
   gap: var(--space-050);
@@ -156,12 +156,6 @@
 }
 .set-about-dirs dd {
   margin: 0;
-}
-.set-path {
-  text-align: match-parent;
-  text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
-  overflow-wrap: anywhere;
-  user-select: text;
 }
 
 /* XC-SignalPath · settings: label col 104 · meta 12 · verdict in text */

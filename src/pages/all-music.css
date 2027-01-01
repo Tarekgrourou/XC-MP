@@ -196,7 +196,6 @@
   block-size: var(--row-track);
   border-radius: var(--radius-md);
   cursor: default;
-  user-select: none;
 }
 .tm-row:hover {
   background: var(--surface-hover);

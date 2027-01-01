@@ -4,6 +4,10 @@
 
 ### Fixed
 - **A very long album title no longer pushes the queue panel out of the window** in Albums › Split. The title is cut with an ellipsis, as everywhere else.
+- **No stray line in the middle of the window** while the sidebar or the right panel is resized. Only the edge you drag shows its line.
+- **Interface text no longer gets highlighted** by dragging or Ctrl A, and the text cursor shows only over fields. Paths in Properties and Settings › About have a Copy button instead.
+- **In a narrow window the open queue covers the page.** The command bar was drawn over it.
+- **The app is never wider than its window**, whatever columns are on in Songs.
 
 ## 1.3.1 · 2026-12-27
 
