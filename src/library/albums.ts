@@ -56,10 +56,8 @@ export interface AlbumView {
   positions: (number | null)[];
 }
 
-export interface AlbumTrack extends TrackRow {
-  disc?: number;
-  trackNo?: number;
-}
+/** TrackRow has the disc and track number. */
+export type AlbumTrack = TrackRow;
 
 export interface AlbumDetail extends AlbumRow {
   genre?: string;

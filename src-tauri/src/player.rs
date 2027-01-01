@@ -551,6 +551,8 @@ impl Player {
             album_id: None,
             artist_id: None,
             rating: 0,
+            disc: p.disc,
+            track_no: p.track_no,
         };
         if let Some(art) = crate::ART.get() {
             art.add_loose(id, path);

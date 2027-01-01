@@ -56,6 +56,8 @@ interface AlbumHead {
   artistId?: number;
   year?: number;
   tracks: number;
+  /** highest disc number, at least 1 (as AlbumDetail) */
+  discs: number;
   durationMs: number;
   format?: string;
 }
