@@ -356,6 +356,7 @@ export const en = {
   "home.ago.h": "{n} h ago",
   "home.added": "New in library",
   "home.added.seeAll": "See all",
+  "home.viewAll": "View all {n}",
   "home.rediscover": "Rediscover",
   "cell.added": "added {when}",
   "cell.played": "played {when}",

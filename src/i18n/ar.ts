@@ -370,6 +370,7 @@ export const ar: Catalogue = {
   "home.ago.h": "قبل {n} س",
   "home.added": "جديد في مكتبتك",
   "home.added.seeAll": "عرض الكل",
+  "home.viewAll": "عرض الكل ({n})",
   "home.rediscover": "أعد الاكتشاف",
   "cell.added": "أُضيف {when}",
   "cell.played": "شُغّل {when}",
