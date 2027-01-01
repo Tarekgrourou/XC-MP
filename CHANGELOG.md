@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Player bar and title bar
+- **One Queue button, in the player bar**, with the number of tracks still to come. It opens the queue, switches to it from Info or Lyrics, and closes it. The button in the title bar is gone.
+- **Mini player and Full screen have their own buttons** in place of the Listening modes menu. "Clicking the artwork opens the last mode used" is now in Settings › General › Window.
+- **Shuffle and repeat say their state:** a filled pill with On, All or One. In windows under 1400 px the word is hidden.
+- **Search sits at the start of the title bar**, wider, and says it searches the whole library.
+
+### Home
+- **New in library and Rediscover end in an album** instead of a "+N more" tile. New in library says "View all" with the total.
+
 ### Fixed
 - **A very long album title no longer pushes the queue panel out of the window** in Albums › Split. The title is cut with an ellipsis, as everywhere else.
 - **No stray line in the middle of the window** while the sidebar or the right panel is resized. Only the edge you drag shows its line.
