@@ -14,7 +14,7 @@ Updated 2027-01-01. Versions only. Unscheduled ideas live in the Claude Design b
 ## In progress
 | Version | What | State |
 |---|---|---|
-| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue and lists (CR-33–CR-49) and five fixes (F-1–F-5). Stages: 0 Setup → X Fixes → P Player and shell → Q Queue → L Lists → F Find → R Release | 1.4.0-beta.0 (2027-01-01): setup only, no app change yet |
+| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue and lists (CR-33–CR-49) and five fixes (F-1–F-5). Stages: 0 Setup → X Fixes → P Player and shell → Q Queue → L Lists → F Find → R Release | Stages 0 and X (F-1–F-5) built, 2027-01-01 |
 
 ## Built, not released
 Nothing.
