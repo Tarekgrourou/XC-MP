@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **A very long album title no longer pushes the queue panel out of the window** in Albums › Split. The title is cut with an ellipsis, as everywhere else.
+
 ## 1.3.1 · 2026-12-27
 
 A small release on top of 1.3.0: Songs moves to the shared list code, the Quality dropdown gets its counts, and Loved & rated gets a Quality filter. The database is unchanged (v11).

@@ -117,6 +117,8 @@
   padding-inline: var(--space-200);
   padding-block-end: var(--space-200);
   min-block-size: 0;
+  /* a long one-line title must not widen the row past the window */
+  min-inline-size: 0;
 }
 
 /* Width priority: the workspace keeps 560; the right panel gives up width first, then the sidebar.
