@@ -1358,8 +1358,55 @@
   color: var(--status-warning);
 }
 
-/* Lyrics tab: timed lines follow playback (prototype); plain text otherwise */
+/* Lyrics tab (1.4 CR-40): one screen per state; timed lines follow playback */
+.lyr-root,
+.lyr-box {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lyr-box {
+  position: relative;
+}
+.lyr-back {
+  position: absolute;
+  inset-block-end: var(--space-300);
+  inset-inline: 0;
+  inline-size: max-content;
+  margin-inline: auto;
+}
+.lyr-retry {
+  margin-block-start: var(--space-200);
+}
+.lyr-skel {
+  flex: none;
+  block-size: var(--space-300);
+  margin-block-end: var(--space-400);
+  border-radius: var(--radius-sm);
+  background: var(--surface-skeleton);
+}
+.lyr-skel:nth-child(1) {
+  inline-size: 74%;
+}
+.lyr-skel:nth-child(2) {
+  inline-size: 56%;
+}
+.lyr-skel:nth-child(3) {
+  inline-size: 82%;
+}
+.lyr-skel:nth-child(4) {
+  inline-size: 41%;
+}
+.lyr-skel:nth-child(5) {
+  inline-size: 68%;
+}
+.lyr-skel:nth-child(6) {
+  inline-size: 60%;
+}
 .lyr {
+  /* offsetTop of a line is measured from here */
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: var(--space-300) var(--space-400) var(--space-1000);
@@ -1370,11 +1417,9 @@
   outline: var(--border-2) solid var(--focus-ring);
   outline-offset: calc(var(--border-2) * -1);
 }
-.lyr-caption {
-  margin-block-end: var(--space-250);
+.lyr-note {
+  margin: 0 0 var(--space-250);
   color: var(--text-muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
 }
 .lyr-line {
   line-height: var(--space-600);
@@ -1383,6 +1428,17 @@
   text-align: -webkit-match-parent; /* Chromium / WebView2 has only the prefixed value */
   color: var(--text-secondary);
   transition: color var(--duration-slow) var(--ease-std);
+}
+/* a line with words is a button */
+button.lyr-line {
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+button.lyr-line:hover {
+  color: var(--text-primary);
+}
+button.lyr-line:focus-visible {
+  outline-offset: 0;
 }
 .lyr-line[data-state="on"] {
   color: var(--text-primary);

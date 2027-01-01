@@ -310,7 +310,15 @@ export const ar: Catalogue = {
   "lyrics.nothing": "لا شيء قيد التشغيل",
   "lyrics.none.title": "لا كلمات لهذه الأغنية",
   "lyrics.none.body": "أضف الكلمات إلى وسوم الملف، أو ضع بجانبه ملف ‎.lrc بالاسم نفسه.",
-  "lyrics.synced": "كلمات متزامنة · {title}",
+  "lyrics.loading": "قراءة الكلمات من الملف",
+  "lyrics.synced.note": "متزامنة مع الأغنية. اختر سطرًا للانتقال إليه.",
+  "lyrics.plain.note": "نص عادي غير متزامن",
+  "lyrics.back": "العودة إلى السطر الحالي",
+  "lyrics.instr.title": "موسيقى دون غناء",
+  "lyrics.instr.body": "الملف موسوم بأنه دون كلمات.",
+  "lyrics.error.title": "تعذّرت قراءة الكلمات",
+  "lyrics.error.body": "قد يكون الملف مفتوحًا في برنامج آخر. لا يتأثر التشغيل.",
+  "lyrics.retry": "إعادة المحاولة",
   "lyrics.label": "كلمات {title}",
 
   // ---------- Home ----------

@@ -296,7 +296,15 @@ export const en = {
   "lyrics.nothing": "Nothing playing",
   "lyrics.none.title": "No lyrics for this track",
   "lyrics.none.body": "Add lyrics to the file's tags, or put an .lrc file with the same name next to it.",
-  "lyrics.synced": "Synced lyrics · {title}",
+  "lyrics.loading": "Reading lyrics from the file",
+  "lyrics.synced.note": "Synced with the song. Select a line to go there.",
+  "lyrics.plain.note": "Plain text, not synced",
+  "lyrics.back": "Back to current line",
+  "lyrics.instr.title": "Instrumental",
+  "lyrics.instr.body": "The file is tagged as having no words.",
+  "lyrics.error.title": "The lyrics could not be read",
+  "lyrics.error.body": "The file may be open in another program. Playback is not affected.",
+  "lyrics.retry": "Try again",
   "lyrics.label": "Lyrics of {title}",
 
   // ---------- Home ----------
