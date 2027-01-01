@@ -1,19 +1,20 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2026-12-27 (1.3.1). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2027-01-01 (1.4 setup). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
 | **Current version** | **1.3.1** (2026-12-27), a small release on 1.3.0. Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.1`, on the merge of the `release/1.3.1` PR. Before it: `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | Nothing. 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
-| **Building next** | 1.4 is not decided beyond 1.4-C (`docs/ROADMAP.md` › Next). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **In progress** | 1.4, at 1.4.0-beta.0: setup done (stage 0), no app change yet. 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
+| **Building next** | **1.4, stage X**: the five fixes F-1 to F-5 (`docs/design/v1.4/BUGS.md`; prompt in `docs/design/v1.4/prompts/BUILD-PROMPTS-1.4.md`). Then P, Q, L, F, R. Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Pick what comes after 1.3.1 (`docs/ROADMAP.md` › Next) | Tek |
+| 1 | Merge the 1.4 setup PR | Tek |
+| 2 | 1.4 stage X, on branch `1.4/fixes`: reproduce all five bugs, plan, wait for "go" | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
@@ -39,7 +40,7 @@
 | `CHANGELOG.md` | What changed in each release |
 | `docs/BUILD-NOTES.md` | Engineering notes per stage, commands, test hooks (for Claude Code) |
 | `docs/DECISIONS.md`, `docs/LAYOUT-RULES.md` | Build decisions; layout rules R1–R7 |
-| `docs/design/` | Frozen design packages: v1.0 (root), `v1.1/`, `v1.2/`, `v1.3/` |
+| `docs/design/` | Frozen design packages: v1.0 (root), `v1.1/`, `v1.2/`, `v1.3/`, `v1.4/` |
 | `docs/verification/` | Gate results per stage (screenshots: see its README) |
 | `docs/research/` | R1–R6 reports |
 | `docs/archive/` | Finished plans, prompts, the 1.0 bug list, roadmap rev 3, risk detail. Read only for history. |

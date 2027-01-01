@@ -1,6 +1,6 @@
 # XC-MP · Roadmap
 
-Updated 2026-12-27. Versions only. Unscheduled ideas live in the Claude Design board **XC-MP · Idea Bank**; an idea moves here when it's picked for a version. The old roadmap (rev 3, with the feature-gap tables and reasoning) is `docs/archive/ROADMAP-rev3.md`.
+Updated 2027-01-01. Versions only. Unscheduled ideas live in the Claude Design board **XC-MP · Idea Bank**; an idea moves here when it's picked for a version. The old roadmap (rev 3, with the feature-gap tables and reasoning) is `docs/archive/ROADMAP-rev3.md`.
 
 ## Shipped and built
 | Version | What | State |
@@ -11,10 +11,15 @@ Updated 2026-12-27. Versions only. Unscheduled ideas live in the Claude Design b
 | **1.3** | Design freeze 1.3 (CR-22–CR-32): one list system, detail pages, album versions and Files, Favorites redesign, playlist pages, Most played, Recently added, Smart playlists, Removed page. Plus 1.4-A (export and restore, daily backup, moved files), 1.4-B (hearts and pins follow a retag), 1.4-C (M3U, `.lrc`) and the five cleanup phases | **1.3.0** (2026-12-26). See `docs/STATUS.md` |
 | **1.3.1** | All Music on the shared list (M16, `docs/verification/m16/numbers.md`), quality counts and the Loved & rated Quality filter (`docs/verification/quality-counts/numbers.md`), fixes | **1.3.1** (2026-12-27) |
 
+## In progress
+| Version | What | State |
+|---|---|---|
+| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue and lists (CR-33–CR-49) and five fixes (F-1–F-5). Stages: 0 Setup → X Fixes → P Player and shell → Q Queue → L Lists → F Find → R Release | 1.4.0-beta.0 (2027-01-01): setup only, no app change yet |
+
 ## Built, not released
 Nothing.
 
-## Next (after 1.3.1, not decided)
+## Next (after 1.4, not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
 - ESLint for the frontend (new development dependency, proposed in cleanup phase 5)
 - ◆ Folder page (CR-31), Fix tags on Album › Files (CR-24), left out of 1.3
@@ -24,6 +29,20 @@ Candidates already promised or left open. Tek picks; anything that changes UI go
 - ◆ Playlist folders
 - ◆ Queue album headers and a format line per row; taskbar progress bar; selection footer totals
 - ◆ UI scale
+
+Parked from the 1.4 review (Tek, 2027-01-01). Each needs its own design round and Tek's word first:
+- ◆ Home redesign, customizable (`docs/design/v1.4/PARKED.md` §1)
+- ◆ Sidebar collapse (`docs/design/v1.4/PARKED.md` §2, no. 10)
+- ◆ Album modes (`docs/design/v1.4/PARKED.md` §2, no. 26)
+- ◆ Library health (`docs/design/v1.4/PARKED.md` §2, no. 48)
+
+Keep in mind, not scheduled; look at them when designing near them:
+- ◆ Playlists in the main navigation (`docs/design/v1.4/PARKED.md` §3, no. 7)
+- ◆ Library explorer: foldable, text tabs, a find field (`docs/design/v1.4/PARKED.md` §3, no. 9)
+- ◆ Title, artist and artwork in the player bar are links (`docs/design/v1.4/PARKED.md` §3, no. 15)
+- ◆ Panel tabs always show their names (`docs/design/v1.4/PARKED.md` §3, no. 19)
+- ◆ Browse tabs named at every width (`docs/design/v1.4/PARKED.md` §3, no. 22)
+- ◆ Loved is not Rated (`docs/design/v1.4/PARKED.md` §3, no. 35)
 
 ## Later (only with a real need)
 - Equalizer (scope in `docs/archive/ROADMAP-rev3.md` §3)
