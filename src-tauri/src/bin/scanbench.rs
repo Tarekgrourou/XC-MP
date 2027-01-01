@@ -255,8 +255,9 @@ fn search(dbp: &Path) -> Value {
         let start = ((seed >> 33) as usize) % v.count.max(1);
         let start = start / 200 * 200;
         let t = Instant::now();
-        let rows = lib.rows(v.view_id, start, 200).unwrap();
-        assert!(!rows.is_empty());
+        // as the scroll path does it: the rows and their binary form
+        let rows = lib.rows_bin(v.view_id, start, 200).unwrap();
+        assert!(rows.len() > 4);
         fetch.push(t.elapsed().as_secs_f64() * 1000.0);
     }
     // Sort columns (cold, then cached).
@@ -500,6 +501,7 @@ fn seed_history(dbp: &Path) -> Value {
 
 /// 5C: every lyrics fixture through the real reader, checked against <lib>/lyrics-manifest.json.
 fn lyrics_check(libdir: &Path) -> Value {
+    use xcmp_lib::lyrics::Found;
     let m: HashMap<String, String> = serde_json::from_str(&std::fs::read_to_string(libdir.join("lyrics-manifest.json")).unwrap()).unwrap();
     let (mut ok, mut wrong, mut ms) = (0, Vec::new(), Vec::new());
     for (path, case) in &m {
@@ -507,9 +509,11 @@ fn lyrics_check(libdir: &Path) -> Value {
         let l = xcmp_lib::lyrics::read(Path::new(path));
         ms.push(t.elapsed().as_secs_f64() * 1000.0);
         let got = match &l {
-            None => "none",
-            Some(l) if l.synced => "synced",
-            Some(_) => "plain",
+            Found::None => "none",
+            Found::Instrumental => "instrumental",
+            Found::Error => "error",
+            Found::Lyrics(l) if l.synced => "synced",
+            Found::Lyrics(_) => "plain",
         };
         let want = match case.as_str() {
             "lrc" | "lrc-offset-tags" => "synced",
@@ -518,9 +522,8 @@ fn lyrics_check(libdir: &Path) -> Value {
         };
         if got == want { ok += 1 } else { wrong.push(json!({ "path": path, "case": case, "got": got })) }
     }
-    // a file without lyrics, and a missing file
-    let none = xcmp_lib::lyrics::read(Path::new("Z:/does/not/exist.flac")).is_none();
-    json!({ "files": m.len(), "ok": ok, "wrong": wrong, "readMs": pct(ms), "missingFileIsNone": none })
+    let gone = xcmp_lib::lyrics::read(Path::new("Z:/does/not/exist.flac")) == Found::Error;
+    json!({ "files": m.len(), "ok": ok, "wrong": wrong, "readMs": pct(ms), "missingFileIsError": gone })
 }
 
 fn home_bench(dbp: &Path) -> Value {

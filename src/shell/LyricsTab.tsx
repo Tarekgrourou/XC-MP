@@ -14,6 +14,9 @@ interface Lyrics {
   synced: boolean;
 }
 
+/** `track_lyrics` (1.4 N15): which of the panel's states it is, with the lyrics when there are any. */
+type LyricsResult = ({ kind: "lyrics" } & Lyrics) | { kind: "instrumental" | "none" | "error" };
+
 const invoke = <T,>(cmd: string, args?: Record<string, unknown>) => import("@tauri-apps/api/core").then((m) => m.invoke<T>(cmd, args));
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -60,8 +63,8 @@ export function LyricsTab({ variant = "panel" }: { variant?: "panel" | "full" } 
     setLyr(undefined);
     if (!track || !usingRealLibrary) return setLyr(null);
     let live = true;
-    void invoke<Lyrics | null>("track_lyrics", { id: track.id }).then(
-      (l) => live && setLyr(l),
+    void invoke<LyricsResult>("track_lyrics", { id: track.id }).then(
+      (l) => live && setLyr(l.kind === "lyrics" ? l : null),
       () => live && setLyr(null),
     );
     return () => {

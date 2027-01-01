@@ -527,12 +527,14 @@ fn artist_albums(st: State<AppState>, id: i64) -> Res<Vec<albums::AlbumRow>> {
 
 /// Lyrics for the current track (its tags or the .lrc next to it). Off the command thread: reading tags touches the file.
 #[tauri::command]
-async fn track_lyrics(st: State<'_, AppState>, id: i64) -> Res<Option<lyrics::Lyrics>> {
+async fn track_lyrics(st: State<'_, AppState>, id: i64) -> Res<lyrics::Found> {
+    use rusqlite::OptionalExtension;
     let db = st.lib.db_path().to_path_buf();
     tauri::async_runtime::spawn_blocking(move || {
         let c = db::open_reader(&db).map_err(err)?;
-        let path: Option<String> = c.query_row("SELECT path FROM tracks WHERE id = ?1 AND missing = 0", [id], |r| r.get(0)).ok();
-        Ok(path.and_then(|p| lyrics::read(std::path::Path::new(&p))))
+        let path: Option<String> = c.query_row("SELECT path FROM tracks WHERE id = ?1", [id], |r| r.get(0)).optional().map_err(err)?;
+        // not in the library (a file opened from Windows, a track just removed): none
+        Ok(path.map_or(lyrics::Found::None, |p| lyrics::read(std::path::Path::new(&p))))
     })
     .await
     .map_err(err)?
