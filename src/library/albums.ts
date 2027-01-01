@@ -78,6 +78,8 @@ export const albums = {
   rows: (viewId: number, start: number, n: number) => invoke<(AlbumRow | null)[]>("albums_rows", { viewId, start, n }).then((rows) => rows.map((r) => r ?? undefined)),
   /** a selection in a view (positions), or every album when positions is null: album ids and their tracks */
   selection: (viewId: number, positions: number[] | null) => invoke<{ albums: number[]; tracks: number[] }>("albums_selection", { viewId, positions }),
+  /** where the album goes on, by the same rule as Home (1.4 N17); null: nothing to resume */
+  resume: (id: number) => invoke<{ at: number; trackId: number; nextTitle: string } | null>("album_resume", { id }),
   detail: (id: number) => invoke<AlbumDetail | null>("album_detail", { id }),
 };
 
@@ -101,6 +103,8 @@ export const artUrl = (id: number, px: 256 | 512 | 600, version: number) => `${A
 export interface Unfinished extends AlbumRow {
   /** 1-based position of the next track */
   at: number;
+  /** the track itself: a missing file moves the places, not this */
+  trackId: number;
   nextTitle: string;
   lastPlayed: number;
   /** distinct tracks played in the last 30 days (approx.) */

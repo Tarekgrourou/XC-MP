@@ -36,7 +36,7 @@ async function resume(u: Unfinished) {
   if (!d) return;
   void player.playIds(
     d.tracksList.map((x) => x.id),
-    Math.max(0, Math.min(d.tracksList.length - 1, u.at - 1)),
+    Math.max(0, d.tracksList.findIndex((x) => x.id === u.trackId)),
     d.title,
   );
 }

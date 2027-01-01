@@ -457,6 +457,12 @@ fn albums_rows(st: State<AppState>, view_id: u64, start: usize, n: usize) -> Vec
     st.lib.albums_rows(view_id, start, n)
 }
 
+/// Where the album goes on, by Home's rule (1.4 N17); null when there is nothing to resume.
+#[tauri::command]
+fn album_resume(st: State<AppState>, id: i64) -> Res<Option<home::ResumeAt>> {
+    st.lib.album_resume(id).map_err(err)
+}
+
 #[tauri::command]
 fn album_detail(st: State<AppState>, id: i64) -> Res<Option<albums::AlbumDetail>> {
     st.lib.album_detail(id).map_err(err)
@@ -1444,7 +1450,7 @@ pub fn run() {
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain,
             queue_view, queue_jump, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,
-            albums_query, albums_rows, albums_selection, album_detail, art_stats, art_cache_size, art_cache_clear, artists_query, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
+            albums_query, albums_rows, albums_selection, album_detail, album_resume, art_stats, art_cache_size, art_cache_clear, artists_query, artist_detail, artist_albums, home_data, home_rediscover_refresh, most_played, recently_added, play_history, track_lyrics, library_ready,
             library_search, library_properties, library_reveal, library_missing, library_relink, player_shuffle_view, player_play_group,
             fav_set, fav_restore, rating_set, rating_restore, favorites_overview, favorites_summary, favorites_loved, habits, habits_forgotten_ids,
             userdata_export, userdata_preview, userdata_restore, playlist_export, playlist_import,
