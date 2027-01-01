@@ -54,6 +54,10 @@ function FullScreen() {
     // the opener may be gone (a menu item): fall back to the play-bar artwork, which opens this mode again
     return () => (opener?.isConnected && opener !== document.body ? opener : document.querySelector<HTMLElement>(".pb-art"))?.focus();
   }, []);
+  // a panel closed with the focus in it (Q, L, Esc): keep the focus in the dialog, or its keys stop working
+  useEffect(() => {
+    if (!ref.current?.contains(document.activeElement)) ref.current?.querySelector<HTMLElement>(".fs-play")?.focus();
+  }, [panel]);
   // nothing left to show (queue ended and cleared): leave full screen
   useEffect(() => {
     if (!live.track) exitFullScreen();

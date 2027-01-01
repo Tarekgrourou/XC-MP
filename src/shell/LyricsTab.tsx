@@ -172,7 +172,8 @@ export function LyricsTab({ variant = "panel" }: { variant?: "panel" | "full" } 
   const [slow, setSlow] = useState(false);
   const [retry, setRetry] = useState({ id: 0, n: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
-  const keepFocus = useRef(false);
+  const inside = useRef(false);
+  const waiting = useRef(false);
   const id = track?.id;
   const tries = retry.id === id ? retry.n : 0;
 
@@ -193,14 +194,20 @@ export function LyricsTab({ variant = "panel" }: { variant?: "panel" | "full" } 
       window.clearTimeout(timer);
     };
   }, [id, tries]);
-  // Try again goes away with its message: the focus waits on the panel, then goes to what came
+  // a focused line or Try again goes away with its state: the focus waits on the panel, then goes to what came
+  // (in full screen the keys work only while the focus is in the player)
   useEffect(() => {
-    if (!keepFocus.current) return;
     const root = rootRef.current;
-    if (!found) return root?.focus();
-    keepFocus.current = false;
+    if (!found) {
+      waiting.current = inside.current && !root?.contains(document.activeElement);
+      if (waiting.current) root?.focus();
+      return;
+    }
+    if (!waiting.current) return;
+    waiting.current = false;
+    if (document.activeElement !== root) return; // moved on meanwhile
     (root?.querySelector<HTMLElement>("button[tabindex='0'], .rp-empty button, .lyr[tabindex='0']") ?? root)?.focus();
-  }, [found, tries]);
+  }, [found]);
 
   const state = () => {
     if (!track) return <Message icon="lyrics" title={t("lyrics.nothing")} />;
@@ -229,7 +236,8 @@ export function LyricsTab({ variant = "panel" }: { variant?: "panel" | "full" } 
         <Button
           className="lyr-retry"
           onClick={() => {
-            keepFocus.current = true;
+            setSlow(true);
+            setFound(null);
             setRetry({ id: track.id, n: tries + 1 });
           }}
         >
@@ -238,5 +246,10 @@ export function LyricsTab({ variant = "panel" }: { variant?: "panel" | "full" } 
       </Message>
     );
   };
-  return <div ref={rootRef} className="lyr-root" tabIndex={-1}>{state()}</div>;
+  return (
+    // React sends no blur while it changes the page, so `inside` stays true when a focused line is taken away
+    <div ref={rootRef} className="lyr-root" tabIndex={-1} onFocus={() => void (inside.current = true)} onBlur={() => void (inside.current = false)}>
+      {state()}
+    </div>
+  );
 }
