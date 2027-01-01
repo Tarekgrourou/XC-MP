@@ -1057,6 +1057,38 @@
   gap: var(--space-200);
   flex: none;
 }
+.pb-mode {
+  display: inline-grid;
+  align-items: center;
+  min-inline-size: var(--control-md);
+  block-size: var(--control-md);
+  color: var(--text-secondary);
+}
+.pb-pill {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-100);
+  block-size: var(--control-sm);
+  border-radius: var(--radius-full);
+  transition:
+    background var(--duration-fast) var(--ease-std),
+    color var(--duration-fast) var(--ease-std);
+}
+.pb-pill[data-room] {
+  visibility: hidden;
+  padding-inline: var(--space-200);
+}
+.pb-mode:hover .pb-pill {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.pb-mode .pb-pill[data-on] {
+  background: var(--surface-selected);
+  color: var(--accent);
+}
+/* full-screen player: the 1 on its repeat button */
 .repeat-one::after {
   content: "1";
   position: absolute;

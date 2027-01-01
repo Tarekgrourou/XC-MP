@@ -5,6 +5,7 @@ import { num, t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
+import type { IconName } from "../ui/icon-names";
 import { IconButton, Slider } from "../ui/controls";
 import { formatTime } from "../i18n/format";
 import { player, usePlayer, useQueue, type OutputDevice, type RepeatMode } from "../library/player";
@@ -57,6 +58,28 @@ function OutputMenu({ current, onClose }: { current: string | null; onClose: () 
         </button>
       ))}
     </div>
+  );
+}
+
+/** CR-35: shuffle and repeat. On is a filled pill with the state in a word. The slot always has the width of the
+    longest word (the hidden pills hold it), so a change never moves the transport. */
+function ModeButton({ icon, label, shortcut, word, words, onClick }: { icon: IconName; label: string; shortcut: string; word: string | null; words: string[]; onClick: () => void }) {
+  const { modeWords } = useBreakpoint();
+  return (
+    <button type="button" className="pb-mode" aria-label={label} title={`${label} (${shortcut})`} onClick={onClick}>
+      {modeWords
+        ? words.map((w) => (
+            <span key={w} className="pb-pill" data-room aria-hidden>
+              <Icon name={icon} size="md" />
+              <span className="t-badge">{w}</span>
+            </span>
+          ))
+        : null}
+      <span className="pb-pill" data-on={word !== null || undefined}>
+        <Icon name={icon} size="md" />
+        {modeWords && word ? <span className="t-badge">{word}</span> : null}
+      </span>
+    </button>
   );
 }
 
@@ -131,7 +154,14 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
       {/* Transport, seek and times never mirror (README § RTL). */}
       <div className="pb-center" dir="ltr">
         <div className="pb-transport">
-          <IconButton icon="shuffle" label={t("pb.shuffle")} shortcut="S" size="md" pressed={shuffle} onClick={() => void player.setShuffle(!shuffle)} />
+          <ModeButton
+            icon="shuffle"
+            label={t(shuffle ? "pb.shuffle.on" : "pb.shuffle.off")}
+            shortcut="S"
+            word={shuffle ? t("pb.word.on") : null}
+            words={[t("pb.word.on")]}
+            onClick={() => void player.setShuffle(!shuffle)}
+          />
           <IconButton icon="prev" label={t("pb.previous")} shortcut="Ctrl ←" size="md" disabled={nothing} onClick={() => void player.previous()} />
           <IconButton
             icon={playing ? "pause" : "play"}
@@ -143,13 +173,12 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             onClick={() => void player.toggle()}
           />
           <IconButton icon="next" label={t("pb.next")} shortcut="Ctrl →" size="md" disabled={nothing} onClick={() => void player.next()} />
-          <IconButton
-            icon="repeat"
+          <ModeButton
+            icon={repeat === "one" ? "repeat-one" : "repeat"}
             label={t(`pb.repeat.${repeat}`)}
             shortcut="R"
-            size="md"
-            pressed={repeat !== "off"}
-            className={repeat === "one" ? "repeat-one" : undefined}
+            word={repeat === "off" ? null : t(`pb.word.${repeat}`)}
+            words={[t("pb.word.all"), t("pb.word.one")]}
             onClick={() => void player.setRepeat(NEXT_REPEAT[repeat])}
           />
         </div>
