@@ -140,6 +140,8 @@
   border-radius: var(--radius-xl);
   overflow: auto;
   overscroll-behavior: contain;
+  /* page layers (pinned bars) stay inside the page, under the drawers (1.4 F-4) */
+  isolation: isolate;
 }
 .rpanel {
   position: relative;
