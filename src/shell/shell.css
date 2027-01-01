@@ -832,12 +832,22 @@
   padding-block-end: var(--space-100);
   color: var(--text-muted);
 }
-.q-from-name {
-  min-inline-size: 0;
+.q-count-end {
+  margin-inline-start: auto;
+}
+/* one line; the name is the part that gets cut */
+.q-source {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--text-secondary);
+}
+.q-disc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-150);
+  block-size: var(--space-600);
+  padding-inline: var(--space-100);
+  color: var(--text-muted);
 }
 .q-list {
   list-style: none;

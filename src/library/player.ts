@@ -37,7 +37,7 @@ interface PlayerState {
   canPlay: boolean;
 }
 
-interface QueueView {
+export interface QueueView {
   now: TrackRow | null;
   upNext: TrackRow[];
   contextName: string | null;

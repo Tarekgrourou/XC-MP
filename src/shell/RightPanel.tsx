@@ -5,19 +5,21 @@ import { RatingStars } from "../ui/Rating";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { beginDrag, onDrop } from "../ui/drag";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui/Menu";
-import { t as tr, num } from "../i18n";
+import { t as tr, tx, num } from "../i18n";
 import { formatBits, formatDate, formatDateTime, formatKbps, formatKhz, formatTime } from "../i18n/format";
 import { actions, type Properties } from "../library/actions";
 import { useQuietVirtualizer, useScrollMargin } from "../ui/quiet-virtual";
 import { LyricsTab } from "./LyricsTab";
-import { drawnRows, VIRTUAL_OVER } from "./up-next";
+import { drawnRows, restOf, VIRTUAL_OVER } from "./up-next";
+import { playUpNext, useRowKeys } from "./queue-parts";
+import { formatLength } from "../pages/albums/AlbumTracklist";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, PanelTabs } from "../ui/controls";
 import { CopyPathButton } from "../ui/CopyPath";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
-import { player, usePlayer, usePosition, useQueue } from "../library/player";
+import { player, usePlayer, usePosition, useQueue, type QueueView } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { BoxArt, BoxText, EqBars } from "../ui/box";
 import { usePlayHistory } from "../library/lists";
@@ -71,7 +73,7 @@ function NowPlaying() {
 
 /** Queue row, R7 two zones: the cover plays (Up next: moves the entry to the front and skips to it), the text
     selects; double-click plays. A context row jumps to its place in the list. */
-function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
+function QueueRow({ track, label, style, onRemove, index, keys, tabIndex, onFocus, onContext, onPointerDown, play, selected, onSelect }: { track: TrackRow; label: string; style?: CSSProperties; onRemove?: () => void; index?: number; keys?: string; tabIndex?: number; onFocus?: () => void; onContext?: (e: MouseEvent<HTMLLIElement>) => void; onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void; play?: () => void; selected?: boolean; onSelect?: () => void }) {
   const [hot, setHot] = useState(false);
   const playable = !!play && !track.missing && !track.unsupported && !track.offline;
   return (
@@ -80,7 +82,7 @@ function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onC
       style={style}
       aria-label={label}
       data-q={index}
-      data-drop-index={index}
+      data-drop-index={onRemove ? index : undefined}
       data-box="track"
       data-selected={selected || undefined}
       tabIndex={tabIndex}
@@ -90,7 +92,7 @@ function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onC
       onPointerEnter={() => setHot(true)}
       onPointerLeave={() => setHot(false)}
       onDoubleClick={playable ? play : undefined}
-      aria-keyshortcuts={index !== undefined ? "Alt+ArrowUp Alt+ArrowDown Delete" : undefined}
+      aria-keyshortcuts={keys}
     >
       <BoxArt shape="cover" className="queue-art" active={hot} playable={playable} play={play} label={tr("row.play", { title: track.title })}>
         <Thumb artId={artIdOf(track)} size="xs" />
@@ -110,15 +112,7 @@ function QueueRow({ track, label, style, onRemove, index, tabIndex, onFocus, onC
   );
 }
 
-/** Play an Up next entry now: move it to the front, then skip to it (no queue jump command yet). */
-async function playUpNext(i: number) {
-  if (!player.available) return;
-  if (i > 0) await player.moveUpNext(i, 0);
-  await player.next();
-  await player.resume();
-}
-
-/** Up next ("Added by you"): ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
+/** Added by you: ↑ ↓ move focus, Alt ↑ / Alt ↓ move the entry (build value, 2026-12-02), Delete removes,
     Shift F10 / menu key / right-click: Move up · Move down · Remove from queue. Focus follows the moved entry.
     M10: over 80 entries only the rows in view are drawn. */
 function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefObject<HTMLElement | null> }) {
@@ -208,6 +202,7 @@ function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefO
             track={t}
             style={virtual ? { transform: `translateY(${i * rowH}px)` } : undefined}
             index={i}
+            keys="Alt+ArrowUp Alt+ArrowDown Delete"
             tabIndex={i === f ? 0 : -1}
             label={tr("q.posUpNext", { title: t.title, i: i + 1, n })}
             onFocus={() => setFocus(i)}
@@ -228,6 +223,52 @@ function UpNextList({ tracks, scrollRef }: { tracks: TrackRow[]; scrollRef: RefO
   );
 }
 
+/** Up next: what is left of the list that plays, at most the 100 tracks the queue sends. ↑ ↓ move, Enter, a double-click
+    or the cover plays from there; no reorder or remove (1.4 README, decision 3). */
+function RestList({ q }: { q: QueueView }) {
+  const rows = q.contextUpcoming;
+  const ref = useRef<HTMLOListElement>(null);
+  const keys = useRowKeys(ref, rows.length, rows);
+  const { discAt } = restOf(q);
+  const play = (i: number) => void player.jump(q.contextStart + i, rows[i].id);
+  const canPlay = (t: TrackRow) => !t.missing && !t.unsupported && !t.offline;
+  return (
+    <ol
+      ref={ref}
+      className="q-list"
+      onFocus={keys.onFocus}
+      onBlur={keys.onBlur}
+      onKeyDown={(e) => {
+        if (keys.move(e) || e.key !== "Enter") return;
+        e.preventDefault();
+        if (rows[keys.f] && canPlay(rows[keys.f])) play(keys.f);
+      }}
+    >
+      {rows.map((t, i) => (
+        <Fragment key={`${t.id}-${i}`}>
+          {discAt[i] ? (
+            <li className="q-disc t-meta">
+              <Icon name="disc" size="xs" />
+              {tr("album.disc", { n: discAt[i] })}
+            </li>
+          ) : null}
+          <QueueRow
+            track={t}
+            index={i}
+            tabIndex={i === keys.f ? 0 : -1}
+            onFocus={() => keys.setFocus(i)}
+            label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })}
+            play={() => play(i)}
+          />
+        </Fragment>
+      ))}
+    </ol>
+  );
+}
+
+/** "3 · 1 h 5 min"; only the count when the length isn't known. */
+const countAndLength = (n: number, sec: number | null) => (sec ? `${num(n)} · ${formatLength(sec)}` : num(n));
+
 function QueueTab() {
   const q = useQueue();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -235,6 +276,7 @@ function QueueTab() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const total = (q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0);
   const mins = Math.round((q?.remainingMs ?? 0) / 60000);
+  const rest = q && q.contextName && q.contextRemaining > 0 ? restOf(q) : null;
   return (
     <>
       <div ref={scrollRef} className="rp-scroll" data-drop="queue">
@@ -243,25 +285,25 @@ function QueueTab() {
         {q && q.upNext.length ? (
           <section className="q-section" aria-labelledby="q-next">
             <div className="q-head">
-              <h3 id="q-next" className="t-caption q-caption">{tr("q.upNext")}</h3>
-              <span className="t-tech q-count">{num(q.upNext.length)}</span>
+              <h3 id="q-next" className="t-caption q-caption">{tr("q.addedByYou")}</h3>
+              <span className="t-meta q-count">{countAndLength(q.upNext.length, q.upNext.reduce((s, t) => s + t.durationSec, 0))}</span>
               <Button variant="ghost" className="q-action" onClick={() => void player.clearUpNext()}>{tr("q.clear")}</Button>
             </div>
-            <p className="t-meta q-note">{q.contextName ? tr("q.addedBefore", { context: q.contextName }) : tr("q.addedByYou")}</p>
+            <p className="t-meta q-note">{tr("q.addedNote")}</p>
             <UpNextList tracks={q.upNext} scrollRef={scrollRef} />
           </section>
         ) : null}
-        {q && q.contextName && q.contextRemaining > 0 ? (
+        {q && rest ? (
           <section className="q-section" aria-labelledby="q-from">
             <div className="q-head">
-              <h3 id="q-from" className="t-caption q-caption">{tr("q.thenFrom")}</h3>
-              <span className="t-meta q-from-name meta" dir="auto">{q.contextName}</span>
+              <h3 id="q-from" className="t-caption q-caption">{tr("q.upNext")}</h3>
+              <span className="t-meta q-count q-count-end">{countAndLength(q.contextRemaining, rest.sec)}</span>
             </div>
-            <ol className="q-list">
-              {q.contextUpcoming.map((t, i) => (
-                <QueueRow key={`${t.id}-${i}`} track={t} label={tr("q.posContext", { title: t.title, context: q.contextName ?? "", i: i + 1 })} play={() => void player.jump(q.contextStart + i, t.id)} />
-              ))}
-            </ol>
+            <p className="t-meta q-note q-source">
+              {tx(rest.album ? "q.restAlbum" : "q.from", { name: <span key="name" className="meta" dir="auto">{q.contextName}</span> })}
+              {q.shuffle ? ` · ${tr("q.shuffled")}` : null}
+            </p>
+            <RestList q={q} />
             {q.contextRemaining > q.contextUpcoming.length ? (
               <p className="t-meta q-note">{tr("q.andMore", { n: q.contextRemaining - q.contextUpcoming.length })}</p>
             ) : null}
