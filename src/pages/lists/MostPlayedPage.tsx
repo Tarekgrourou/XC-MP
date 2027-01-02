@@ -1,7 +1,7 @@
 // 1.3 CR-29 N4 · Most played (E17 `mp`): glyph band → Tracks (top 100, P5 ranked rows, Period on the heading) →
 // Albums (top 50) → Artists (top 50). Plays are counted in the period as in Favorites › Habits; the list follows new
 // plays (`play-recorded`) and library changes. Entry: Home › Heavy rotation "Show all".
-import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { num, t, type MessageKey } from "../../i18n";
 import { library } from "../../library/client";
 import { lists, usePlayRecorded, type MostPlayed, type MostPlayedPeriod } from "../../library/lists";
@@ -25,11 +25,20 @@ const PERIODS: { key: MostPlayedPeriod; label: MessageKey }[] = [
   { key: "days30", label: "mp.period.days30" },
 ];
 
-export function MostPlayedPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> }) {
+type Props = { entry: NavEntry; scrollRef: RefObject<HTMLElement | null> };
+
+export const MostPlayedPage = (p: Props) => (
+  <div className="page ls-page dh-page">
+    <MostPlayedLists {...p} band={(ids) => <ListBand glyph="levels" title={t("mp.title")} meta={t("mp.meta")} ids={ids} />} />
+  </div>
+);
+
+/** Tracks, Albums and Artists with the Period menu: the page, and the Most played tab in Favorites (1.4 CR-45), which has no band. */
+export function MostPlayedLists({ entry, scrollRef, band }: Props & { band?: (ids: number[]) => ReactNode }) {
   const client = library();
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const plays = usePlayRecorded();
-  const [period, setPeriod] = useState<MostPlayedPeriod>(PERIODS.some((p) => p.key === entry.tab) ? (entry.tab as MostPlayedPeriod) : "all");
+  const [period, setPeriod] = useState<MostPlayedPeriod>(PERIODS.some((p) => p.key === entry.period) ? (entry.period as MostPlayedPeriod) : "all");
   const [data, setData] = useState<MostPlayed | null>(null);
   const menu = useMenu();
   useEffect(() => {
@@ -39,7 +48,7 @@ export function MostPlayedPage({ entry, scrollRef }: { entry: NavEntry; scrollRe
       live = false;
     };
   }, [client, period, changed, plays]);
-  useEffect(() => saveEntry(entry, { tab: period }), [entry, period]);
+  useEffect(() => saveEntry(entry, { period }), [entry, period]);
 
   const title = t("mp.title");
   const tracks = data?.tracks ?? [];
@@ -62,10 +71,10 @@ export function MostPlayedPage({ entry, scrollRef }: { entry: NavEntry; scrollRe
     art: <ArtistAvatar name={a.name} size="md" />,
     open: () => navigate("artist", { artistId: a.id }),
   }));
-  if (!data) return <div className="page ls-page dh-page" aria-busy />;
+  if (!data) return null;
   return (
-    <div className="page ls-page dh-page">
-      <ListBand glyph="levels" title={title} meta={t("mp.meta")} ids={tracks.map((r) => r.id)} />
+    <>
+      {band?.(tracks.map((r) => r.id))}
       <DetailSection
         id="mp-tracks-h"
         title={t("ls.sec.tracks")}
@@ -109,6 +118,6 @@ export function MostPlayedPage({ entry, scrollRef }: { entry: NavEntry; scrollRe
           <Ranked rows={artists} label={t("ls.sec.artists")} />
         </DetailSection>
       ) : null}
-    </div>
+    </>
   );
 }

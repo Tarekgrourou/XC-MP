@@ -752,6 +752,8 @@ export const en = {
   "fv.tabs": "Favorites views",
   "fv.tab.overview": "Overview",
   "fv.tab.loved": "Loved & rated",
+  "fv.tab.most": "Most played",
+  "fv.most.note": "Counted from plays, whether or not you loved or rated the track.",
   "fv.tab.habits": "Habits",
   "hb.period": "Period",
   "hb.p.days7": "{n} days",

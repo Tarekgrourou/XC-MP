@@ -788,6 +788,8 @@ export const ar: Catalogue = {
   "fv.tabs": "عروض المفضلة",
   "fv.tab.overview": "نظرة عامة",
   "fv.tab.loved": "المحبوبة والمقيّمة",
+  "fv.tab.most": "الأكثر تشغيلًا",
+  "fv.most.note": "محسوبة من مرات التشغيل، سواء أحببتَ الأغنية أو قيّمتها أم لا.",
   "fv.tab.habits": "العادات",
   "hb.period": "المدة",
   "hb.p.days7": "{n} أيام",

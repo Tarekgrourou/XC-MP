@@ -1,6 +1,6 @@
 // Favorites (1.1 CR-17, G6 01–04; 1.3 CR-28): the page header on every tab ("Favorites", "n loved · n rated · length ·
 // n artists", From menu · Shuffle · Play favorites; not a playlist, so no mosaic or band)
-// → command bar tabs Overview · Loved & rated · Habits (R1; Ctrl 1–3 while the page has focus). Overview: Top rated
+// → command bar tabs Overview · Loved & rated · Most played · Habits (R1; Ctrl 1–4 while the page has focus). Overview: Top rated
 // full width, then Recently loved and Loved artists. Loved & rated: the loved ∪ rated table (LovedTab). Nothing loved
 // or rated: the plain page header and one empty state.
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
@@ -23,6 +23,7 @@ import { ArtistAvatar } from "../artists/ArtistAvatar";
 import { Section } from "../home/HomePage";
 import { LovedTab } from "./LovedTab";
 import { HabitsTab } from "./HabitsTab";
+import { MostPlayedLists } from "../lists/MostPlayedPage";
 import "../home/home.css";
 import "./favorites.css";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
@@ -31,9 +32,9 @@ import { trackMenu } from "../../ui/tracklist/track-menu";
 import { albumMenu } from "../albums/AlbumGrid";
 import { PropertiesDialog } from "../PropertiesDialog";
 
-type Tab = "overview" | "loved" | "habits";
-const TABS: Tab[] = ["overview", "loved", "habits"];
-const TAB_ICONS: IconName[] = ["grid", "heart", "clock"];
+type Tab = "overview" | "loved" | "most" | "habits";
+const TABS: Tab[] = ["overview", "loved", "most", "habits"];
+const TAB_ICONS: IconName[] = ["grid", "heart", "levels", "clock"];
 const FROM: PlayFrom[] = ["loved", "lovedFourUp", "five"];
 
 /** "today" · "yesterday" · a date, by the local day. */
@@ -70,7 +71,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   };
   const onKey = (e: KeyboardEvent) => {
     if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
-    const i = ["1", "2", "3"].indexOf(e.key);
+    const i = ["1", "2", "3", "4"].indexOf(e.key);
     if (i < 0) return;
     e.preventDefault();
     choose(TABS[i]);
@@ -80,7 +81,7 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   // no loved or rated track; Overview still shows loved albums and artists
   const noTracks = sum !== null && sum.all === 0;
   const nothing = noTracks && !sum.recentlyLoved.length && !sum.lovedArtists.length;
-  const header = () => <Header sum={sum} />;
+  const header = () => <Header sum={sum} plain={tab === "most"} />;
   // R1: Overview and Habits show tabs only; Loved & rated adds filter, Show and Sort (Quality waits for Rust, see STATUS)
   const tabs = (
     <Tabs<Tab>
@@ -107,7 +108,12 @@ export function FavoritesPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
           {header()}
           <CommandBar label={t("fv.tabs")} fitKey={fitKey} tabs={tabs} />
           <div id="fv-panel" role="tabpanel" aria-labelledby={`fv-tab-${tab}`} className="fv-panel">
-            {sum === null || tab === "habits" ? null : tab === "loved" || nothing ? <Empty tracks={!nothing} /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
+            {tab === "most" ? (
+              <div className="dh-page">
+                <p className="t-meta fv-most-note">{t("fv.most.note")}</p>
+                <MostPlayedLists entry={entry} scrollRef={scrollRef} />
+              </div>
+            ) : sum === null || tab === "habits" ? null : tab === "loved" || nothing ? <Empty tracks={!nothing} /> : <Overview scrollRef={scrollRef} sum={sum} onAll5={() => choose("loved", "five")} onLoved={() => choose("loved", "all")} />}
           </div>
         </>
       )}
@@ -149,9 +155,10 @@ function Overview({ sum, onAll5, onLoved, scrollRef }: { scrollRef: RefObject<HT
   );
 }
 
-/** CR-28 page header: "Favorites" + "n loved · n rated · length · n artists"; From menu · Shuffle · Play favorites.
+/** `plain` (Most played, 1.4 CR-45): no actions, they would play the favorites, not what the tab shows.
+ *  CR-28 page header: "Favorites" + "n loved · n rated · length · n artists"; From menu · Shuffle · Play favorites.
  *  Not a playlist: no mosaic, no band. Nothing loved or rated: the title and meta only. */
-function Header({ sum }: { sum: FavSummary | null }) {
+function Header({ sum, plain }: { sum: FavSummary | null; plain: boolean }) {
   const { favFrom } = usePrefs();
   const fromMenu = useMenu();
   if (!sum || sum.all === 0) return <PageHeader title={t("fv.title")} meta={sum ? t("fv.meta", { loved: num(sum.loved), rated: num(sum.rated) }) : null} />;
@@ -165,7 +172,7 @@ function Header({ sum }: { sum: FavSummary | null }) {
     <PageHeader
       title={t("fv.title")}
       meta={meta}
-      actions={
+      actions={plain ? undefined : (
         <>
           <Button variant="secondary" size="md" className="fv-from" aria-haspopup="menu" aria-label={t("fv.from.label", { from: fromLabel })} onClick={(e) => fromMenu.openFromButton(e.currentTarget)}>
             <span className="fv-from-k">{t("fv.from")}</span>
@@ -188,7 +195,7 @@ function Header({ sum }: { sum: FavSummary | null }) {
             {t("fv.play")}
           </Button>
         </>
-      }
+      )}
     />
   );
 }

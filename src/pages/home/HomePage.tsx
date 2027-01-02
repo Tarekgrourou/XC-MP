@@ -332,7 +332,7 @@ function Rotation({ list, plays30, scrollRef }: { list: HomeRotation[]; plays30:
       id="rot"
       title={t("home.rotation")}
       note={t("home.rotation.note", { n: num(plays30), days: 30 })}
-      action={<SeeAll onClick={() => navigate("most-played", { tab: "days30" })} />}
+      action={<SeeAll onClick={() => navigate("most-played", { period: "days30" })} />}
     >
       <SimpleTrackList
         id="ho-rot"

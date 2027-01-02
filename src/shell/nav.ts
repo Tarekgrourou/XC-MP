@@ -34,6 +34,8 @@ export interface NavEntry {
   tab?: string;
   /** Favorites › Loved & rated: the filter chip (all | loved | five | fourUp | rated | notRated) */
   chip?: string;
+  /** Most played, the page and the Favorites tab (1.4 CR-45): all | year | days30 */
+  period?: string;
   /** Favorites › Loved & rated: the quality (0 all · 1 lossless · 2 hi-res · 3 lossy); Browse keeps its own */
   lovedQuality?: 0 | 1 | 2 | 3;
   /** genre page (0 = No genre tag) / decade page (-1 = Unknown year), CR-10 */
