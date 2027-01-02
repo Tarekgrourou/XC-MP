@@ -22,7 +22,7 @@ mkdirSync(out, { recursive: true });
   db.exec(`UPDATE tracks SET added_at = ${Date.now()} WHERE id IN (SELECT id FROM tracks ORDER BY id DESC LIMIT 3)`);
   db.close();
 }
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2h-${Date.now()}`) } });
+const app = await launch({ exe: process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2h-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const inv = (cmd, args = {}) => js((cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args), cmd, args);
 const table = [];
@@ -147,7 +147,7 @@ try {
   await pick("Sort:", "Date added");
 
   // ---------- 1100 + panel, dark, Arabic ----------
-  await go("most-played", { tab: "all" });
+  await go("most-played", { period: "all" });
   await size(1100);
   await js(() => window.__xcmpSetPrefs({ panelOpen: true }));
   await app.sleep(1500);
@@ -163,7 +163,7 @@ try {
   await shot("home-1100-panel.png");
   await js(() => window.__xcmpSetPrefs({ panelOpen: false }));
   await size(1440);
-  await go("most-played", { tab: "all" });
+  await go("most-played", { period: "all" });
   await js(() => window.__xcmpSetPrefs({ theme: "dark" }));
   await app.sleep(900);
   await shot("most-played-dark.png");

@@ -1,0 +1,970 @@
+{
+ "table": [
+  {
+   "bug": "CR-43",
+   "check": "never played: Play only",
+   "ok": true,
+   "detail": "{\"b\":[\"Play\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"\",\"name\":null,\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Play\",\"on\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\"}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "tooltips of Play next and Add to queue",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "N17",
+   "check": "the album page and Home say the same",
+   "ok": true,
+   "detail": "{\"page\":{\"at\":3,\"trackId\":3,\"nextTitle\":\"A song title long enough to be cut in a button\"},\"home\":{\"id\":1,\"title\":\"Half\",\"artist\":\"Ann\",\"artistId\":1,\"year\":2001,\"tracks\":4,\"durationSec\":120,\"compilation\":false,\"offline\":false,\"favorite\":false,\"format\":\"WAV 16/8\",\"hiRes\":false,\"genre\":\"Ambient\",\"sourceId\":1,\"added\":1798848778732,\"plays\":0,\"rated\":0,\"at\":3,\"trackId\":3,\"nextTitle\":\"A song title long enough to be cut in a button\",\"lastPlayed\":1798762380216,\"heard\":2,\"leftSec\":60}}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "half played: Resume at track 3, its title in the tooltip",
+   "ok": true,
+   "detail": "{\"b\":[\"Resume at track 3\",\"Play from beginning\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"A song title long enough to be cut in a button\",\"name\":null,\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Resume at track 3\",\"on\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\"}"
+  },
+  {
+   "bug": "CR-41",
+   "check": "numbers from the tags, disc.track with two discs, none without a number",
+   "ok": true,
+   "detail": "{\"Half 1\":{\"n\":\"1\",\"f\":\"\",\"at\":\"2\"},\"Half 2\":{\"n\":\"2\",\"f\":\"\",\"at\":\"3\"},\"A song title long enough to be cut in a button\":{\"n\":\"3\",\"f\":\"\",\"at\":\"4\"},\"Half 4\":{\"n\":\"4\",\"f\":\"\",\"at\":\"5\"},\"Mixed 1\":{\"n\":\"1\",\"f\":\"\",\"at\":\"6\"},\"Mixed 2\":{\"n\":\"2\",\"f\":\"\",\"at\":\"7\"},\"Mixed 3\":{\"n\":\"3\",\"f\":\"\",\"at\":\"8\"},\"Mixed 4\":{\"n\":\"4\",\"f\":\"MP3 128\",\"at\":\"9\"},\"Never 1\":{\"n\":\"1\",\"f\":\"\",\"at\":\"10\"},\"Never 2\":{\"n\":\"2\",\"f\":\"\",\"at\":\"11\"},\"Never 3\":{\"n\":\"3\",\"f\":\"\",\"at\":\"12\"},\"Plain 1\":{\"n\":\"\",\"f\":\"\",\"at\":\"13\"},\"Plain 2\":{\"n\":\"\",\"f\":\"\",\"at\":\"14\"},\"Plain 3\":{\"n\":\"\",\"f\":\"\",\"at\":\"15\"},\"Two 1.1\":{\"n\":\"1.1\",\"f\":\"\",\"at\":\"16\"},\"Two 1.2\":{\"n\":\"1.2\",\"f\":\"\",\"at\":\"17\"},\"Two 1.3\":{\"n\":\"1.3\",\"f\":\"\",\"at\":\"18\"},\"Two 2.1\":{\"n\":\"2.1\",\"f\":\"\",\"at\":\"19\"},\"Two 2.2\":{\"n\":\"2.2\",\"f\":\"\",\"at\":\"20\"}}"
+  },
+  {
+   "bug": "CR-41",
+   "check": "the screen reader keeps the place in the list",
+   "ok": true,
+   "detail": "[\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"10\",\"11\",\"12\",\"13\",\"14\",\"15\",\"16\",\"17\",\"18\",\"19\",\"20\"]"
+  },
+  {
+   "bug": "CR-42",
+   "check": "no Album column; a format only where it differs",
+   "ok": true,
+   "detail": "{\"cols\":[\"artist\",\"format\",\"plays\"],\"rows\":{\"Half 1\":{\"n\":\"1\",\"f\":\"\",\"at\":\"2\"},\"Half 2\":{\"n\":\"2\",\"f\":\"\",\"at\":\"3\"},\"A song title long enough to be cut in a button\":{\"n\":\"3\",\"f\":\"\",\"at\":\"4\"},\"Half 4\":{\"n\":\"4\",\"f\":\"\",\"at\":\"5\"},\"Mixed 1\":{\"n\":\"1\",\"f\":\"\",\"at\":\"6\"},\"Mixed 2\":{\"n\":\"2\",\"f\":\"\",\"at\":\"7\"},\"Mixed 3\":{\"n\":\"3\",\"f\":\"\",\"at\":\"8\"},\"Mixed 4\":{\"n\":\"4\",\"f\":\"MP3 128\",\"at\":\"9\"},\"Never 1\":{\"n\":\"1\",\"f\":\"\",\"at\":\"10\"},\"Never 2\":{\"n\":\"2\",\"f\":\"\",\"at\":\"11\"},\"Never 3\":{\"n\":\"3\",\"f\":\"\",\"at\":\"12\"},\"Plain 1\":{\"n\":\"\",\"f\":\"\",\"at\":\"13\"},\"Plain 2\":{\"n\":\"\",\"f\":\"\",\"at\":\"14\"},\"Plain 3\":{\"n\":\"\",\"f\":\"\",\"at\":\"15\"},\"Two 1.1\":{\"n\":\"1.1\",\"f\":\"\",\"at\":\"16\"},\"Two 1.2\":{\"n\":\"1.2\",\"f\":\"\",\"at\":\"17\"},\"Two 1.3\":{\"n\":\"1.3\",\"f\":\"\",\"at\":\"18\"},\"Two 2.1\":{\"n\":\"2.1\",\"f\":\"\",\"at\":\"19\"},\"Two 2.2\":{\"n\":\"2.2\",\"f\":\"\",\"at\":\"20\"}}}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "it plays from there, leaves shuffle on, and the button becomes Pause",
+   "ok": true,
+   "detail": "{\"h\":{\"b\":[\"Pause\",\"Play from beginning\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"\",\"name\":null,\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Pause\",\"on\":\"Pause\"},\"shuffle\":true}"
+  },
+  {
+   "bug": "CR-41",
+   "check": "the playing row shows its bars in #",
+   "ok": true,
+   "detail": "{\"n\":true,\"all\":1,\"title\":0}"
+  },
+  {
+   "bug": "CR-42",
+   "check": "Columns: Album is off and unavailable, and says why",
+   "ok": true,
+   "detail": "[\"AlbumIn the album heading\",\"false\",\"true\"]"
+  },
+  {
+   "bug": "CR-43",
+   "check": "paused: Resume and the title cut, full title and time in the tooltip",
+   "ok": true,
+   "detail": "{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"A song title long enough to be cut in a button · From 0:01\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Resume A song title long enough…\",\"on\":\"Resume A song title long enough…\"}"
+  },
+  {
+   "bug": "CR-42",
+   "check": "a column moves past the hidden Album in one step",
+   "ok": true,
+   "detail": "{\"from\":[\"artist\",\"format\",\"plays\"],\"moved\":[\"format\",\"artist\",\"plays\"],\"back\":[\"artist\",\"format\",\"plays\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "Resume goes on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-43",
+   "check": "Play from beginning starts at track 1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-43",
+   "check": "its song playing inside a playlist: still Play",
+   "ok": true,
+   "detail": "{\"b\":[\"Play\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"\",\"name\":null,\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Play\",\"on\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\"}"
+  },
+  {
+   "bug": "CR-42",
+   "check": "Flat: Album is back, the saved columns as they were",
+   "ok": true,
+   "detail": "{\"flat\":[\"album\",\"artist\",\"format\",\"plays\"],\"before\":\"null\",\"after\":\"{\\\"active\\\":\\\"default\\\",\\\"current\\\":{\\\"cols\\\":[\\\"album\\\",\\\"artist\\\",\\\"format\\\",\\\"plays\\\"],\\\"widths\\\":{},\\\"sort\\\":{\\\"key\\\":\\\"artist\\\",\\\"dir\\\":1},\\\"density\\\":null},\\\"saved\\\":[],\\\"v\\\":2}\"}"
+  },
+  {
+   "bug": "CR-41",
+   "check": "Flat: the running count, every format",
+   "ok": true,
+   "detail": "[{\"n\":\"1\",\"f\":\"WAV 16/8\",\"at\":\"2\"},{\"n\":\"2\",\"f\":\"WAV 16/8\",\"at\":\"3\"},{\"n\":\"3\",\"f\":\"WAV 16/8\",\"at\":\"4\"},{\"n\":\"4\",\"f\":\"WAV 16/8\",\"at\":\"5\"}]"
+  },
+  {
+   "bug": "CR-44",
+   "check": "genre and decade pages say their rule",
+   "ok": true,
+   "detail": "{\"d\":[\"Albums released 2000 to 2009, by the year in their tags. A remaster tagged with its reissue year lands in that later decade.\"],\"ge\":[\"From the genre tag in each file. A track with several genres appears in each of them.\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "the compact bar follows the same rule",
+   "ok": true,
+   "detail": "{\"shown\":true,\"text\":\"Resume Two 1.1\"}"
+  },
+  {
+   "bug": "CR-44",
+   "check": "No genre tag and Unknown year say so",
+   "ok": true,
+   "detail": "[\"These tracks have no genre in their tags.\",\"These albums have no release year in their tags.\"]"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1920 en: one line, 0 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Resume A song title long enough…\",\"on\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\"},\"menu\":[\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-45",
+   "check": "tabs in order, Ctrl 3 and Ctrl 4",
+   "ok": true,
+   "detail": "{\"tabs\":[\"Overview\",\"Loved & rated0\",\"Most played\",\"Habits\"],\"three\":\"fv-tab-most\",\"four\":\"fv-tab-habits\"}"
+  },
+  {
+   "bug": "CR-45",
+   "check": "nothing loved yet: Most played shows its lists",
+   "ok": true,
+   "detail": "{\"note\":\"Counted from plays, whether or not you loved or rated the track.\",\"heads\":[\"Tracks\",\"Albums\",\"Artists\"],\"first\":\"Half 1\",\"actions\":0,\"controls\":0,\"period\":\"Period: All time\"}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1440 en: one line, 3 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":3,\"bar\":\"Resume A song title long enough…\",\"on\":\"\"},\"menu\":[\"Shuffle\",\"Play next\",\"Add to queue\",\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1366 en: one line, 0 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\",\"Shuffle\",\"Play next\",\"Add to queue\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"Resume A song title long enough…\",\"on\":\"\"},\"menu\":[\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-45",
+   "check": "From, Shuffle and Play favorites are hidden on this tab only",
+   "ok": true,
+   "detail": "{\"most\":0,\"overview\":3}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1280 en: one line, 1 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\",\"Shuffle\",\"Play next\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":1,\"bar\":\"Resume A song title long enough…\",\"on\":\"\"},\"menu\":[\"Add to queue\",\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1200 en: one line, 2 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\",\"Shuffle\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":2,\"bar\":\"Resume A song title long enough…\",\"on\":\"\"},\"menu\":[\"Play next\",\"Add to queue\",\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-45",
+   "check": "Back: the same tab and period",
+   "ok": true,
+   "detail": "{\"note\":\"Counted from plays, whether or not you loved or rated the track.\",\"heads\":[\"Tracks\",\"Albums\",\"Artists\"],\"first\":\"Half 1\",\"actions\":0,\"controls\":0,\"period\":\"Period: 30 days\"}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1100 en: one line, 3 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":3,\"bar\":\"Resume A song title long enough…\",\"on\":\"\"},\"menu\":[\"Shuffle\",\"Play next\",\"Add to queue\",\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "960 en: one line, 1 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"Resume A song title long enough…\",\"Play from beginning\",\"Shuffle\",\"Play next\"],\"tip\":\"A song title long enough to be cut in a button · From 0:00\",\"name\":\"Resume A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":1,\"bar\":\"Resume A song title long enough…\",\"on\":\"\"},\"menu\":[\"Add to queue\",\"Add to playlist\",\"Show in folder\",\"Remove album from library…\",\"Delete album files…\"]}"
+  },
+  {
+   "bug": "CR-45",
+   "check": "its own page as before, without the note",
+   "ok": true,
+   "detail": "{\"heads\":[\"Tracks\",\"Albums\",\"Artists\"],\"first\":\"Half 1\",\"actions\":0,\"controls\":0,\"period\":\"Period: 30 days\"}"
+  },
+  {
+   "bug": "CR-46",
+   "check": "no smart playlist: the tab stays and offers one",
+   "ok": true,
+   "detail": "{\"tabs\":[\"All2\",\"Made by hand2\",\"Smart0\"],\"on\":\"pls-tab-smart\",\"rows\":[],\"empty\":\"No smart playlists yetNew smart playlist\"}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1920 ar: one line, 0 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\",\"تشغيل عشوائي\",\"تشغيل التالي\",\"إضافة إلى قائمة الانتظار\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\"},\"menu\":[\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1440 ar: one line, 3 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":3,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\"},\"menu\":[\"تشغيل عشوائي\",\"تشغيل التالي\",\"إضافة إلى قائمة الانتظار\",\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-46",
+   "check": "New smart playlist opens the editor; the new one shows, labelled",
+   "ok": true,
+   "detail": "{\"editor\":true,\"p\":{\"tabs\":[\"All3\",\"Made by hand2\",\"Smart1\"],\"on\":\"pls-tab-smart\",\"rows\":[\"Auto A|Smart\"]}}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1366 ar: one line, 0 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\",\"تشغيل عشوائي\",\"تشغيل التالي\",\"إضافة إلى قائمة الانتظار\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":0,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\"},\"menu\":[\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-46",
+   "check": "All, then Made by hand by arrow key, the filter inside it",
+   "ok": true,
+   "detail": "{\"all\":[\"Auto A|Smart\",\"By hand B\",\"By hand A\"],\"p\":{\"tabs\":[\"All3\",\"Made by hand2\",\"Smart1\"],\"on\":\"pls-tab-plain\",\"rows\":[\"By hand B\",\"By hand A\"]},\"filtered\":[\"By hand B\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1280 ar: one line, 1 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\",\"تشغيل عشوائي\",\"تشغيل التالي\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":1,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\"},\"menu\":[\"إضافة إلى قائمة الانتظار\",\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "1200 ar: one line, 1 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\",\"تشغيل عشوائي\",\"تشغيل التالي\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":1,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\"},\"menu\":[\"إضافة إلى قائمة الانتظار\",\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-46",
+   "check": "the tab is kept for Back, not for a new visit",
+   "ok": true,
+   "detail": "{\"kept\":\"pls-tab-plain\",\"fresh\":\"pls-tab-all\"}"
+  },
+  {
+   "bug": "CR-46",
+   "check": "a smart playlist's page says what it is",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "all",
+   "check": "lists: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-43",
+   "check": "1100 ar: one line, 3 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":3,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\"},\"menu\":[\"تشغيل عشوائي\",\"تشغيل التالي\",\"إضافة إلى قائمة الانتظار\",\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "960 ar: one line, 1 in ⋯",
+   "ok": true,
+   "detail": "{\"r\":{\"b\":[\"استئناف A song title long enough…\",\"تشغيل من البداية\",\"تشغيل عشوائي\",\"تشغيل التالي\"],\"tip\":\"A song title long enough to be cut in a button · من 0:00\",\"name\":\"استئناف A song title long enough to be cut in a button\",\"line\":true,\"fits\":true,\"fold\":1,\"bar\":\"استئناف A song title long enough…\",\"on\":\"\"},\"menu\":[\"إضافة إلى قائمة الانتظار\",\"إضافة إلى قائمة تشغيل\",\"إظهار في المجلد\",\"إزالة الألبوم من المكتبة…\",\"حذف ملفات الألبوم…\"]}"
+  },
+  {
+   "bug": "CR-43",
+   "check": "the row folds and unfolds",
+   "ok": true,
+   "detail": "[0,3,1,2]"
+  },
+  {
+   "bug": "all",
+   "check": "album: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "looks",
+   "check": "album 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":100.4375,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":100.4375,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":100.890625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":54.40625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":100.890625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":54.40625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":100.890625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":54.40625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":100.890625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":54.40625,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":93.6875,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":75.75,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":48.25,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"ltr\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":82.171875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "album 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":82.171875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":82.171875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":82.171875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":95.1875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "browse 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":47.203125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":54.40625,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":95.1875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":95.1875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":95.1875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":54.40625,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":95.1875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "decade 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":95.1875,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":87.984375,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "favorites 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":74.25,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "playlists 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":53.078125,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "all",
+   "check": "dark: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "smart 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"lines\":0,\"tabs\":99,\"dir\":\"rtl\"}"
+  },
+  {
+   "bug": "all",
+   "check": "light: console clean",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
