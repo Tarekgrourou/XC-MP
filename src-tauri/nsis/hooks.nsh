@@ -4,8 +4,12 @@
 ; XC-MP. CUE and Opus are not registered.
 ;
 ; One class per type since 1.5, each with its own name and icon ($INSTDIR\file-icons, bundle.resources in tauri.conf.json).
-; XCMP.Audio and XCMP.Playlist (1.1 to 1.4) stay registered: Windows keeps that name for people who chose XC-MP then,
-; and deleting it would reset their choice. They are only taken off the "Open with" lists, or XC-MP would show twice.
+; XCMP.Audio and XCMP.Playlist (1.1 to 1.4) stay registered: Windows keeps that name for people who chose XC-MP then.
+; For a type where that is the stored choice, the old class must stay on the "Open with" list too: without it Windows no
+; longer trusts the choice and asks again (tested, docs/verification/1.5-logo). XC-MP still shows once. For every other
+; type it is taken off, so that choosing XC-MP picks the new class and its icon. The choice itself is only read.
+
+!define XCMP_FILEEXTS "Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts"
 
 !macro XCMP_PROGID PROGID NAME ICON
   WriteRegStr HKCU "Software\Classes\${PROGID}" "" "${NAME}"
@@ -15,7 +19,18 @@
 
 !macro XCMP_TYPE EXT PROGID OLD
   WriteRegStr HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${PROGID}" ""
-  DeleteRegValue HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${OLD}"
+  Push $0
+  Push $1
+  ReadRegStr $0 HKCU "${XCMP_FILEEXTS}\.${EXT}\UserChoice" "ProgId"
+  ReadRegStr $1 HKCU "${XCMP_FILEEXTS}\.${EXT}\UserChoiceLatest\ProgId" "ProgId"
+  ${If} $0 == "${OLD}"
+  ${OrIf} $1 == "${OLD}"
+    WriteRegStr HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${OLD}" ""
+  ${Else}
+    DeleteRegValue HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${OLD}"
+  ${EndIf}
+  Pop $1
+  Pop $0
   WriteRegStr HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe\SupportedTypes" ".${EXT}" ""
 !macroend
 

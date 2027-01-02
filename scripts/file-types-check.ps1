@@ -33,6 +33,59 @@ public static class Assoc {
 }
 '@
 
+New-Item shots -ItemType Directory -Force | Out-Null
+function Shot($name) {
+  $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+  $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save("$PWD\shots\$name.png"); $g.Dispose(); $i.Dispose()
+}
+
+Add-Type -AssemblyName WindowsBase, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, IntPtr e); }
+"@
+$auto = [Windows.Automation.AutomationElement]; $all = [Windows.Automation.Condition]::TrueCondition
+function Windows-Now { $auto::RootElement.FindAll('Children', $all) | Where-Object { $_.Current.ClassName -notmatch 'Shell_TrayWnd|Progman|CASCADIA' -and $_.Current.Name -ne 'System Properties' } }
+function Click($e) { $r = $e.Current.BoundingRectangle; [M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 300; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 1 }
+function Find($w, $name) { foreach ($e in $w.FindAll('Descendants', $all)) { if ($e.Current.Name -match $name -and -not $e.Current.BoundingRectangle.IsEmpty) { return $e } } }
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices; using System.Threading;
+public static class O {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct X { public int cb; public int mask; public IntPtr h; public string verb; public string file; public string pars; public string dir; public int show; public IntPtr inst; public IntPtr idl; public string cls; public IntPtr key; public int hot; public IntPtr icon; public IntPtr proc; }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool ShellExecuteExW(ref X x);
+  public static void Props(string f) { var t = new Thread(() => { var x = new X(); x.cb = Marshal.SizeOf(x); x.mask = 0xC; x.verb = "properties"; x.file = f; x.show = 1; ShellExecuteExW(ref x); System.Windows.Forms.Application.Run(); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
+}
+"@ -ReferencedAssemblies System.Windows.Forms
+# Windows hides this window from automation, so its parts are found in a picture of the screen: the wide blue button, and
+# the blue word New under an app Windows has not offered before (XC-MP)
+function Blue($c) { $c.B -gt 150 -and $c.R -lt 60 -and $c.G -gt 70 -and $c.G -lt 130 }
+function Picker {
+  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+  $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $g.Dispose()
+  $button = $null; $new = $null
+  for ($y = 60; $y -lt 690; $y += 2) {
+    if (-not $new) { $n = 0; for ($x = 357; $x -lt 386; $x++) { if (Blue $i.GetPixel($x, $y)) { $n++ } }; if ($n -ge 3 -and $n -lt 20) { $new = $y } }
+    if ((Blue $i.GetPixel(530, $y)) -and (Blue $i.GetPixel(700, $y)) -and (Blue $i.GetPixel(560, $y))) { $button = $y + 14; break }
+  }
+  $i.Dispose(); if ($button -or $new) { @{ Button = $button; New = $new } }
+}
+function Click-At($x, $y) { [M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 1 }
+# as a person: Properties, Change, an app, Set default. Windows seals the choice itself. An app Windows has not offered
+# before is found by the word New; otherwise it is the second one in the window.
+function Choose([string]$ext, [string]$tag) {
+  $f = "$env:RUNNER_TEMP\a song.$ext"; Set-Content -LiteralPath $f 'not music'
+  [O]::Props($f); Start-Sleep 3
+  Click (Find (Windows-Now | Where-Object { $_.Current.Name -match 'Properties' } | Select-Object -First 1) '^Change')
+  $p = $null; foreach ($i in 1..16) { Start-Sleep -Milliseconds 500; $p = Picker; if ($p) { break } }
+  Start-Sleep 1; $p = Picker; Shot "$tag-$ext-1"
+  if ($p.New) { Click-At 420 ($p.New - 8) } else { Click-At 420 298 }
+  Shot "$tag-$ext-2"; $p = Picker
+  if ($p.Button) { Click-At 615 $p.Button }
+  Start-Sleep 2; Shot "$tag-$ext-3"
+  Windows-Now | Where-Object { $_.Current.Name -match 'Properties' } | ForEach-Object { $ok = Find $_ '^OK$'; if ($ok) { Click $ok } }
+  Get-Process OpenWith -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
+}
+
 $types = [ordered]@{ flac = 'FLAC audio'; wav = 'WAV audio'; aiff = 'AIFF audio'; mp3 = 'MP3 audio'; m4a = 'M4A audio'; aac = 'AAC audio'; ogg = 'OGG audio'; m3u = 'M3U playlist'; m3u8 = 'M3U8 playlist' }
 $exts = @($types.Keys) + 'aif'
 $classes = 'HKCU:\Software\Classes'
@@ -61,7 +114,7 @@ function Get-Choices {
   }
   $o | ConvertTo-Json
 }
-function Test-Registered([string]$when) {
+function Test-Registered([string]$when, [string[]]$keeps = @()) {
   foreach ($t in $types.Keys) {
     $icon = Join-Path $dir "file-icons\$t.ico"
     $same = (Test-Path $icon) -and (Get-FileHash $icon).Hash -eq (Get-FileHash "docs/design/v1.5/brand/file-icons/$t.ico").Hash
@@ -72,27 +125,21 @@ function Test-Registered([string]$when) {
     $want = if ($e -eq 'aif') { 'XCMP.aiff' } else { "XCMP.$e" }
     $ours = @(Get-Listed $e | Where-Object { $_ -like 'XCMP.*' })
     $shown = @([Assoc]::Handlers(".$e") | Where-Object { $_ -eq $exe })
-    Test-That "${when}: .$e lists $want only, and Windows shows XC-MP once in Open with" ($ours.Count -eq 1 -and $ours[0] -eq $want -and $shown.Count -eq 1) "listed: $ours; shown: $([Assoc]::Handlers(".$e"))"
+    $all = if ($keeps -contains $e) { "XCMP.Audio $want" } else { $want }
+    Test-That "${when}: .$e lists $all, and Windows shows XC-MP once in Open with" ((($ours | Sort-Object) -join ' ') -eq $all -and $shown.Count -eq 1) "listed: $ours; shown: $([Assoc]::Handlers(".$e"))"
   }
 }
-function Set-Class([string]$ext, [string]$class) {
-  if (-not (Test-Path -LiteralPath "$classes\.$ext")) { New-Item "$classes\.$ext" | Out-Null }
-  Set-Item -LiteralPath "$classes\.$ext" -Value $class
-}
-function Clear-Class([string]$ext) {
-  $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\.$ext", $true)
-  if ($k) { $k.DeleteValue('', $false); $k.Close() }
-}
+function Get-Choice([string]$ext) { (Get-Choices | ConvertFrom-Json)."$ext choice" }
+# a double click, and who starts
 function Test-Opens([string]$when, [string]$ext) {
-  $command = [Assoc]::Query(".$ext", 1)
-  Test-That "${when}: Windows opens .$ext with XC-MP" ($command -eq "`"$exe`" `"%1`"") $command
   $file = Join-Path $env:RUNNER_TEMP "a song.$ext"
   Set-Content -LiteralPath $file 'not music: only who opens it counts'
-  Start-Process $file
+  Start-Process explorer.exe "`"$file`""
   $line = $null
-  foreach ($i in 1..40) { $line = (Get-CimInstance Win32_Process -Filter "Name='xcmp.exe'").CommandLine; if ($line) { break }; Start-Sleep -Milliseconds 250 }
-  Test-That "${when}: opening a .$ext file starts XC-MP with that file" ("$line" -like "*a song.$ext*") $line
-  Get-Process xcmp -ErrorAction Ignore | Stop-Process -Force
+  foreach ($i in 1..32) { $line = (Get-CimInstance Win32_Process -Filter "Name='xcmp.exe'").CommandLine; if ($line) { break }; Start-Sleep -Milliseconds 250 }
+  Shot "opens-$ext-$((Get-ChildItem shots).Count)"
+  Test-That "${when}: a double click on a .$ext file starts XC-MP with that file" ("$line" -like "*a song.$ext*") "$line; choice $(Get-Choice $ext)"
+  Get-Process xcmp, OpenWith, wmplayer, setup_wm -ErrorAction Ignore | Stop-Process -Force
   Start-Sleep 2
 }
 function Uninstall-Silently([string]$when) {
@@ -110,43 +157,43 @@ function Uninstall-Silently([string]$when) {
 $oldVersion = '1.4.0'
 $newVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
 
-# GitHub's machine comes with Media Player chosen for .flac. Windows seals that choice (UserChoice) with a hash, so a script
-# can't put XC-MP there: it is removed, and the choice is made one level below, as the ending's own class. .ogg comes
-# without a choice, so there nothing has to be removed.
-foreach ($n in 'UserChoice', 'UserChoiceLatest') {
-  $k = "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.flac\$n"
-  if (Test-Path -LiteralPath "Registry::$($k -replace '^HKCU', 'HKEY_CURRENT_USER')") { reg delete $k /f | Out-Null }
-}
+# GitHub's machine: Media Player is chosen for .flac and .mp3, nothing for .ogg
 $clean = Get-Choices
-Test-That 'no choice is stored for .flac and .ogg before the test' (-not ($clean | ConvertFrom-Json).'flac choice' -and -not ($clean | ConvertFrom-Json).'ogg choice') $clean
 
 Install-Silently $Old $oldVersion
-Test-That '1.4.0 lists XCMP.Audio for .flac' ((Get-Listed 'flac') -contains 'XCMP.Audio')
-Test-That '1.4.0 changed no default' ((Get-Choices) -eq $clean) (Get-Choices)
-Set-Class 'flac' 'XCMP.Audio'
-Set-Class 'ogg' 'XCMP.Audio'
+Test-That '1.4.0 changed no choice' ((Get-Choices) -eq $clean) (Get-Choices)
+Choose 'flac' '1-old'
+Test-That '1.4.0, chosen for .flac in Windows: the stored choice is XCMP.Audio' ((Get-Choice 'flac') -eq 'XCMP.Audio') (Get-Choice 'flac')
 Test-Opens '1.4.0, chosen' 'flac'
-Test-Opens '1.4.0, chosen' 'ogg'
+Test-Opens '1.4.0, nothing chosen' 'ogg'
 $chosen = Get-Choices
 
 Install-Silently $New $newVersion
-Test-Opens "updated to $newVersion" 'flac'
-Test-Opens "updated to $newVersion" 'ogg'
-Test-Registered 'updated'
-Test-That 'the update changed no default' ((Get-Choices) -eq $chosen) (Get-Choices)
+Test-That 'the update changed no choice' ((Get-Choices) -eq $chosen) (Get-Choices)
+Test-Registered 'updated' 'flac'
+Test-Opens 'updated, chosen in 1.4' 'flac'
+Test-Opens 'updated, nothing chosen' 'ogg'
+Test-That 'updated: .ogg has the OGG icon' ([Assoc]::Query('.ogg', 15) -eq (Join-Path $dir 'file-icons\ogg.ico')) ([Assoc]::Query('.ogg', 15))
+Install-Silently $New $newVersion
+Test-Opens 'installed once more' 'flac'
+
+# the known limit of CR-54: the app icon stays until XC-MP is chosen again, which takes another app in between
+Choose 'flac' '2-other'
+Test-That '.flac: another app chosen' ((Get-Choice 'flac') -notlike 'XCMP*') (Get-Choice 'flac')
+Install-Silently $New $newVersion
+Choose 'flac' '3-again'
+Test-That '.flac: XC-MP chosen again gives the FLAC icon' ((Get-Choice 'flac') -eq 'XCMP.flac' -and [Assoc]::Query('.flac', 15) -eq (Join-Path $dir 'file-icons\flac.ico')) "$(Get-Choice 'flac') $([Assoc]::Query('.flac', 15))"
+Test-Opens 'chosen again' 'flac'
 Uninstall-Silently 'after the update'
 
-# the choices made above were this script's
-Clear-Class 'flac'
-Clear-Class 'ogg'
+$before = Get-Choices
 Install-Silently $New $newVersion
 Test-Registered 'first install'
-Test-That 'a first install changed no default' ((Get-Choices) -eq $clean) (Get-Choices)
+Test-That 'a first install changed no choice' ((Get-Choices) -eq $before) (Get-Choices)
 $wav = [Assoc]::Query('.wav', 15)
-Set-Class 'flac' 'XCMP.flac'
-$icon = [Assoc]::Query('.flac', 15)
-Test-That 'chosen again for .flac: it gets the FLAC icon and opens XC-MP, .wav stays as it was' ($icon -eq (Join-Path $dir 'file-icons\flac.ico') -and [Assoc]::Query('.flac', 1) -eq "`"$exe`" `"%1`"" -and [Assoc]::Query('.wav', 15) -eq $wav) "$icon; $wav"
-Clear-Class 'flac'
+Choose 'mp3' '4-first'
+Test-That '.mp3 chosen: the MP3 icon, and .wav stays as it was' ((Get-Choice 'mp3') -eq 'XCMP.mp3' -and [Assoc]::Query('.mp3', 15) -eq (Join-Path $dir 'file-icons\mp3.ico') -and [Assoc]::Query('.wav', 15) -eq $wav) "$(Get-Choice 'mp3') $([Assoc]::Query('.mp3', 15))"
+Test-Opens 'chosen' 'mp3'
 Uninstall-Silently 'after a first install'
 
 if ($script:failed) { Write-Host "`n$($script:failed) failed"; exit 1 }

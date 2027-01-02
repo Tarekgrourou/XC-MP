@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   # temporary, for the first runs before this file is on main
   push:
-    branches: [1.5/logo]
+    branches: [1.5/file-types]
 
 permissions:
   contents: read
@@ -69,4 +69,12 @@ jobs:
         with:
           path: installers
       - run: ./scripts/file-types-check.ps1 -Old (Get-Item installers/installer-old/*.exe) -New (Get-Item installers/installer-new/*.exe)
-        shell: pwsh
+        shell: powershell
+      # what was on the screen at each choice and double click
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7
