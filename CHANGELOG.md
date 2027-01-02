@@ -3,6 +3,7 @@
 ## 1.5.0 · in progress
 
 - **New logo:** app, taskbar, tray and installer icons, and the app tile in Settings › About.
+- **File icons:** FLAC, WAV, AIFF, MP3, M4A, AAC, OGG, M3U and M3U8 each have their own icon and name in Windows, for the types you choose XC-MP for. XC-MP still takes over no type by itself. Types you chose it for in 1.4 keep opening in it, with the app icon.
 
 ## 1.4.0 · 2027-01-02
 

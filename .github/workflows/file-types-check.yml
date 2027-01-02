@@ -4,9 +4,6 @@ name: File types check
 
 on:
   workflow_dispatch:
-  # temporary, for the first runs before this file is on main
-  push:
-    branches: [1.5/file-types]
 
 permissions:
   contents: read
