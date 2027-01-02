@@ -108,8 +108,8 @@ function Install-Silently([string]$setup, [string]$version) {
 function Get-Choices {
   $o = [ordered]@{}
   foreach ($e in $exts) {
-    $o["$e user"] = [string](Get-Default "$classes\.$e")
-    $o["$e machine"] = [string](Get-Default "HKLM:\Software\Classes\.$e")
+    $o["$e user"] = "$(Get-Default "$classes\.$e")"
+    $o["$e machine"] = "$(Get-Default "HKLM:\Software\Classes\.$e")"
     $u = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.$e\UserChoice"
     $o["$e choice"] = if (Test-Path -LiteralPath $u) { [string](Get-ItemProperty -LiteralPath $u).ProgId } else { '' }
   }
