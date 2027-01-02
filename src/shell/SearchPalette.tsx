@@ -1,5 +1,6 @@
 // XC-SearchPalette · global search (Ctrl K) over songs, artists, albums, playlists and genres (1.4 CR-47).
 // role=combobox + listbox · ↑ ↓ move · Enter opens · Ctrl Enter plays (registry, INTERACTION-PATTERNS § Search) · Esc closes.
+// Empty field: the recent searches (1.4 CR-48); Enter runs one, Delete removes it.
 // Enter opens the result's page; a song opens its album at that song. The same is on the selected row as Play and Open, for the mouse.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -8,8 +9,9 @@ import { player } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
-import { Button } from "../ui/controls";
-import { fold, rankName } from "./search-text";
+import { Button, IconButton } from "../ui/controls";
+import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
+import { addRecent, fold, rankName } from "./search-text";
 import { BoxArt } from "../ui/box";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
@@ -145,6 +147,7 @@ function Palette({ initial }: { initial: string }) {
     const id = ++seq.current;
     if (!q || !actions.available) {
       setResult(null);
+      setActive(0);
       return;
     }
     void actions.search(q, PER_GROUP).then((r) => {
@@ -173,6 +176,10 @@ function Palette({ initial }: { initial: string }) {
   }, [query, plain, smarts]);
   const groups = useMemo(() => groupsOf(result, lists), [result, lists]);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const q = query.trim();
+  const saved = usePrefs().recentSearches;
+  const recent = q ? [] : saved;
+  const rows = q ? flat.length : recent.length;
 
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`#sp-opt-${active}`)?.scrollIntoView({ block: "nearest" });
@@ -181,11 +188,26 @@ function Palette({ initial }: { initial: string }) {
   const close = () => closeSearch();
   const clear = () => {
     setQuery("");
+    setActive(0);
     inputRef.current?.focus();
   };
+  /** a recent search: fill the field and run it */
+  const run = (text: string) => {
+    setQuery(text);
+    inputRef.current?.focus();
+  };
+  const setRecent = (recentSearches: string[]) => {
+    setPrefs({ recentSearches });
+    setActive((a) => Math.max(0, Math.min(a, recentSearches.length - 1)));
+    inputRef.current?.focus();
+  };
+  const remove = (text: string) => setRecent(saved.filter((x) => x !== text));
+  /** saved when a result is opened or played, not while typing */
+  const remember = () => setPrefs({ recentSearches: addRecent(getPrefs().recentSearches, query) });
 
   /** Enter or a click: the result's page. */
   const openItem = (it: Item) => {
+    remember();
     close();
     if (it.kind === "album") navigate("album", { albumId: it.hit.id });
     else if (it.kind === "artist") navigate("artist", { artistId: it.hit.id });
@@ -198,6 +220,7 @@ function Palette({ initial }: { initial: string }) {
   /** Ctrl Enter: play the result. */
   const playItem = (it: Item) => {
     if (!canPlay(it)) return;
+    remember();
     close();
     if (it.kind === "track") void player.playIds([it.row.id], 0, t("search.context"));
     else if (it.kind === "artist" || it.kind === "album" || it.kind === "genre") void actions.playGroup(it.kind, it.hit.id, it.hit.name, "play");
@@ -213,13 +236,17 @@ function Palette({ initial }: { initial: string }) {
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       inputRef.current?.focus();
-      if (flat.length) setActive((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + flat.length) % flat.length);
+      if (rows) setActive((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + rows) % rows);
     } else if (e.key === "Enter" && !onButton) {
       e.preventDefault();
+      if (!q) return recent[active] === undefined ? undefined : run(recent[active]);
       const it = flat[active];
       if (!it) return;
       if (e.ctrlKey || e.metaKey) playItem(it);
       else openItem(it);
+    } else if (e.key === "Delete" && !onButton && !q && recent[active] !== undefined) {
+      e.preventDefault();
+      remove(recent[active]);
     } else if (e.key === "Tab") {
       e.preventDefault(); // between the field and the buttons that are not in a row; rows are reached with the arrows
       const stops = [inputRef.current!, ...e.currentTarget.querySelectorAll<HTMLElement>("button:not([tabindex='-1'])")];
@@ -227,7 +254,6 @@ function Palette({ initial }: { initial: string }) {
     }
   };
 
-  const q = query.trim();
   const none = q !== "" && result !== null && flat.length === 0;
   let index = -1;
 
@@ -242,10 +268,10 @@ function Palette({ initial }: { initial: string }) {
             type="text"
             dir="auto"
             role="combobox"
-            aria-expanded={flat.length > 0}
+            aria-expanded={rows > 0}
             aria-controls="sp-list"
             aria-autocomplete="list"
-            aria-activedescendant={flat.length ? `sp-opt-${active}` : undefined}
+            aria-activedescendant={rows ? `sp-opt-${active}` : undefined}
             aria-label={t("search.label")}
             placeholder={t("tb.search")}
             value={query}
@@ -265,7 +291,30 @@ function Palette({ initial }: { initial: string }) {
         </div>
 
         <div ref={listRef} onMouseDown={(e) => e.preventDefault() /* the field keeps the focus */} id="sp-list" className="sp-list" role="listbox" aria-label={t("search.label")}>
-          {!q ? <p className="sp-empty t-body">{t("search.empty")}</p> : null}
+          {!q && !recent.length ? <p className="sp-empty t-body">{t("search.empty")}</p> : null}
+          {recent.length ? (
+            <div role="group" aria-labelledby="sp-g-recent">
+              <div className="sp-group sp-recent-head" role="presentation">
+                <span id="sp-g-recent" className="t-caption">
+                  {t("search.recent")}
+                </span>
+                <Button variant="ghost" onClick={() => setRecent([])}>
+                  {t("search.recentClear")}
+                </Button>
+              </div>
+              {recent.map((text, i) => (
+                <div key={text} id={`sp-opt-${i}`} role="option" aria-selected={i === active} className="sp-opt sp-recent" onPointerEnter={() => setActive(i)} onClick={() => run(text)}>
+                  <Icon name="clock" size="md" />
+                  <span className="sp-text">
+                    <span className="sp-label t-body" dir="auto">
+                      {text}
+                    </span>
+                  </span>
+                  <IconButton icon="close" label={t("search.recentRemove", { q: text })} size="xs" tabIndex={-1} onClick={(e) => (e.stopPropagation(), remove(text))} />
+                </div>
+              ))}
+            </div>
+          ) : null}
           {none ? (
             <div className="sp-empty">
               <p className="t-heading">{t("search.noResults.title")}</p>

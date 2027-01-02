@@ -1,5 +1,6 @@
 // Persisted UI preferences (README § State). The Tauri store is the source of truth;
 // a localStorage mirror lets the first paint use the right theme before the store loads.
+import { cleanRecent } from "../shell/search-text";
 import { configureLocale } from "../i18n";
 import { useSyncExternalStore } from "react";
 import { TOKENS } from "../styles/token-names";
@@ -59,6 +60,8 @@ export interface Prefs {
   albumsListCols: ("plays" | "added" | "genre" | "source")[];
   /** Playlists page (CR-06) */
   playlistsSort: "updated" | "lastPlayed" | "name" | "created";
+  /** the last searches that led somewhere, newest first, 8 at most (1.4 CR-48) */
+  recentSearches: string[];
   /** Artists page: sort and direction */
   artistsSort: "name" | "plays" | "recent" | "added";
   artistsDir: 1 | -1;
@@ -122,6 +125,7 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   favFrom: "loved",
   albumsListCols: [],
   playlistsSort: "updated",
+  recentSearches: [],
   artistsSort: "name",
   artistsDir: 1,
   openOn: "home",
@@ -194,6 +198,7 @@ function sanitize(p: Partial<Prefs>): Prefs {
     favFrom: p.favFrom === "lovedFourUp" || p.favFrom === "five" ? p.favFrom : "loved",
     albumsListCols: Array.isArray(p.albumsListCols) ? (["plays", "added", "genre", "source"] as const).filter((c) => (p.albumsListCols as unknown[]).includes(c)) : [],
     playlistsSort: pick(p.playlistsSort, ["updated", "lastPlayed", "name", "created"] as const, DEFAULTS.playlistsSort),
+    recentSearches: cleanRecent(p.recentSearches),
     artistsSort: pick(p.artistsSort, ["name", "plays", "recent", "added"] as const, DEFAULTS.artistsSort),
     artistsDir: p.artistsDir === -1 ? -1 : 1,
     // 1.0 "all-music" / "artists" pages live in Browse now
