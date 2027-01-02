@@ -620,7 +620,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                             // the chosen device isn't there: S-10 instead of falling back to another one
                             log_err(&format!("open output: {e}"));
                             let id = c.want_device.clone().unwrap_or_default();
-                            c.lost = Some(DeviceInfo { id, name: "Output device".into(), is_default: false });
+                            c.lost = Some(DeviceInfo::unknown(id));
                             c.restored_sent = false;
                             events(Event::OutputLost { device: "Output device".into() });
                         }
@@ -707,7 +707,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                         }
                         Err(e) => {
                             log_err(&format!("set output: {e}"));
-                            c.lost = lost.or_else(|| Some(DeviceInfo { id: c.want_device.clone().unwrap_or_default(), name: "Output device".into(), is_default: false }));
+                            c.lost = lost.or_else(|| Some(DeviceInfo::unknown(c.want_device.clone().unwrap_or_default())));
                             c.restored_sent = false;
                             events(Event::OutputLost { device: c.lost.as_ref().map_or_else(String::new, |d| d.name.clone()) });
                         }
@@ -834,7 +834,7 @@ fn control_thread(sink: Sink, feed: Arc<dyn Feed>, events: Box<dyn Fn(Event) + S
                 c.state = State::Paused;
             }
             let name = dev.as_ref().map_or("Output device".to_string(), |d| d.name.clone());
-            c.lost = dev.or_else(|| Some(DeviceInfo { id: String::new(), name: name.clone(), is_default: false }));
+            c.lost = dev.or_else(|| Some(DeviceInfo::unknown(String::new())));
             c.restored_sent = false;
             events(Event::OutputLost { device: name });
             events(Event::Status(c.status()));

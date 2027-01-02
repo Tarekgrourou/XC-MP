@@ -3,18 +3,19 @@
 // Listening modes (PB-06): the artwork opens the last mode used (Settings › Window); each mode has its own button.
 import { num, t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { IconButton, Slider } from "../ui/controls";
 import { formatTime } from "../i18n/format";
-import { player, usePlayer, useQueue, type OutputDevice, type RepeatMode } from "../library/player";
+import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { wheelNotches } from "../library/seek";
 import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { useBreakpoint } from "./breakpoints";
+import { OutputPicker } from "./OutputPicker";
 import { openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
@@ -22,43 +23,6 @@ const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", on
 interface Props {
   queueOpen: boolean;
   onToggleQueue: () => void;
-}
-
-/** Device menu (S-10 "Choose output"). Minimal popover until XC-Menu lands in Stage 5. */
-function OutputMenu({ current, onClose }: { current: string | null; onClose: () => void }) {
-  const [devices, setDevices] = useState<OutputDevice[] | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    void player.outputs().then(setDevices);
-    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && onClose();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-  const choose = (id: string | null) => {
-    setPrefs({ outputId: id });
-    void player.setOutput(id);
-    onClose();
-  };
-  return (
-    <div ref={ref} className="pb-menu" role="menu" aria-label={t("pb.output")}>
-      <button type="button" role="menuitemradio" aria-checked={current === null} className="pb-menu-item t-body" onClick={() => choose(null)}>
-        <Icon name="speaker" size="sm" />
-        {t("pb.systemDefault")}
-      </button>
-      {devices === null ? <p className="t-meta pb-menu-note">{t("pb.lookingForDevices")}</p> : null}
-      {devices?.map((d) => (
-        <button key={d.id} type="button" role="menuitemradio" aria-checked={current === d.id} className="pb-menu-item t-body" onClick={() => choose(d.id)}>
-          <Icon name={current === d.id ? "check" : "speaker"} size="sm" />
-          <span dir="auto">{d.name}</span>
-        </button>
-      ))}
-    </div>
-  );
 }
 
 /** CR-35: shuffle and repeat. On is a filled pill with the state in a word. The slot always has the width of the
@@ -103,7 +67,9 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const live = usePlayer();
 
   const [showRemaining, setShowRemaining] = useState(true);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const outputRef = useRef<HTMLButtonElement>(null);
+  const closePicker = useCallback(() => setPickerOpen(false), []);
 
   // volume / mute from prefs → engine
   useEffect(() => {
@@ -204,13 +170,14 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
       <div className="pb-right">
         <div className="pb-output-wrap">
           <button
+            ref={outputRef}
             type="button"
             className="pb-output"
             data-lost={live.outputLost || undefined}
             aria-haspopup="menu"
-            aria-expanded={menuOpen}
+            aria-expanded={pickerOpen}
             aria-label={t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: live.outputLost ? t("pb.outputDisconnected") : (outputName ?? t("pb.systemDefault")), quality: quality ?? "" })}
-            onClick={() => player.available && setMenuOpen(!menuOpen)}
+            onClick={() => player.available && setPickerOpen(!pickerOpen)}
           >
             <Icon name={live.outputLost ? "warn" : "speaker"} size="md" />
             <span className="pb-output-text">
@@ -219,7 +186,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             </span>
             <Icon name="down" size="xs" />
           </button>
-          {menuOpen ? <OutputMenu current={prefs.outputId} onClose={() => setMenuOpen(false)} /> : null}
+          {pickerOpen ? <OutputPicker opener={outputRef} onClose={closePicker} /> : null}
         </div>
         <div className="pb-volume" dir="ltr" ref={volumeRef}>
           <IconButton

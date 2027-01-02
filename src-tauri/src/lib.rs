@@ -1063,8 +1063,8 @@ fn player_set_queue_end(st: State<AppState>, wrap: bool) {
     st.player.set_queue_end_wrap(wrap);
 }
 #[tauri::command]
-fn player_outputs(st: State<AppState>) -> Vec<audio::output::DeviceInfo> {
-    st.player.outputs()
+fn player_outputs(st: State<AppState>, chosen: Option<String>) -> Vec<audio::output::DeviceInfo> {
+    st.player.outputs(chosen.as_deref())
 }
 #[tauri::command]
 fn player_set_output(st: State<AppState>, id: Option<String>) {

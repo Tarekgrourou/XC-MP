@@ -3,6 +3,9 @@
 // Dates follow Settings › Language & region: order (day month year, month day year, ISO) and digits.
 import { list, locale, t } from "./index";
 
+/** A name, a quality or a version inside a sentence keeps its own direction (what <bdi> does, for plain strings). */
+export const isolate = (s: string) => `\u2068${s}\u2069`;
+
 const dec1 = new Intl.NumberFormat("en", { maximumFractionDigits: 1, useGrouping: false });
 const west = (n: number) => String(n);
 

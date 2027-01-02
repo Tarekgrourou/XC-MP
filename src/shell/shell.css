@@ -1044,6 +1044,7 @@
    The seek bar has a least width per window width (--seek-min, CR-36). When it gets there the volume slider gives
    way first (120 to 64), then Now playing. */
 .playbar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-100);
@@ -1260,7 +1261,6 @@
 
 /* Output menu (minimal popover until XC-Menu in Stage 5) · S-10 warning state on the output button */
 .pb-output-wrap {
-  position: relative;
   flex: none;
 }
 .pb-output {
@@ -1272,13 +1272,14 @@
 .pb-output[data-lost] .pb-output-device {
   color: var(--status-warning);
 }
-.pb-menu {
+/* Output picker (1.5 CR-57): 320 wide, above the button, at the bar's end edge like the other menus there */
+.op {
   position: absolute;
   z-index: 5;
   inset-block-end: calc(100% + var(--space-200));
-  inset-inline-end: 0;
-  min-inline-size: calc(var(--space-1000) * 6);
-  padding: var(--space-100);
+  inset-inline-end: var(--space-400);
+  inline-size: calc(var(--space-1000) * 8);
+  padding: var(--space-200);
   border-radius: var(--radius-xl);
   background: var(--surface-overlay);
   box-shadow: var(--elev-3);
@@ -1291,26 +1292,94 @@
     opacity: 0;
   }
 }
-.pb-menu-item {
+.op-head {
   display: flex;
   align-items: center;
-  gap: var(--space-200);
-  min-block-size: var(--control-sm);
-  padding-inline: var(--space-200);
+  justify-content: space-between;
+  gap: var(--space-300);
+  block-size: var(--control-sm);
+  margin-block-end: var(--space-100);
+  padding-inline: var(--space-300);
+  white-space: nowrap;
+}
+.op-sub {
+  color: var(--text-secondary);
+}
+.op-line {
+  flex: none;
+  block-size: var(--border-1);
+  margin: var(--space-150) var(--space-300);
+  background: var(--divider);
+}
+.op-list {
+  display: flex;
+  flex-direction: column;
+  /* five devices, then it scrolls */
+  max-block-size: calc(var(--space-600) * 2 * 5);
+  overflow-y: auto;
+}
+.op-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  block-size: calc(var(--space-600) * 2);
+  padding-inline: var(--space-300);
   border-radius: var(--radius-md);
   color: var(--text-primary);
   text-align: start;
 }
-.pb-menu-item:hover {
+.op-row:hover,
+.op-row:focus-visible {
   background: var(--surface-hover);
 }
-.pb-menu-item[aria-checked="true"] {
+.op-row:focus-visible {
+  outline-offset: calc(var(--border-2) * -1);
+}
+.op-row[aria-checked="true"] {
   background: var(--surface-selected);
 }
-.pb-menu-note {
+.op-row[aria-disabled="true"] {
+  background: none;
+  cursor: default;
+}
+.op-settings {
+  block-size: var(--control-lg);
+}
+.op-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-500);
+  color: var(--text-secondary);
+}
+.op-row[role="menuitemradio"] .op-icon .icon {
+  inline-size: var(--space-500);
+  block-size: var(--space-500);
+}
+.op-row[aria-checked="true"] .op-icon,
+.op-check {
+  color: var(--accent);
+}
+.op-row[data-missing] .op-icon,
+.op-row[data-missing] .op-sub {
+  color: var(--status-warning);
+}
+.op-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.op-text > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-note {
   margin: 0;
-  padding: var(--space-200);
-  color: var(--text-muted);
+  padding: var(--space-200) var(--space-300);
+  color: var(--text-secondary);
 }
 
 /* Toasts sit above the playback bar, centred */
