@@ -70,14 +70,20 @@ public static class O {
   public static void Props(string f) { var t = new Thread(() => { var x = new X(); x.cb = Marshal.SizeOf(x); x.mask = 0xC; x.verb = "properties"; x.file = f; x.show = 1; ShellExecuteExW(ref x); System.Windows.Forms.Application.Run(); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
 }
 "@ -ReferencedAssemblies System.Windows.Forms
-# Windows' window is not among the root's children: taken from the point where it is drawn
+# Windows hides this window from automation, so its parts are found in a picture of the screen: the wide blue button, and
+# the blue word New under an app Windows has not offered before (XC-MP)
+function Blue($c) { $c.B -gt 150 -and $c.R -lt 60 -and $c.G -gt 70 -and $c.G -lt 130 }
 function Picker {
-  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-  $e = $auto::FromPoint((New-Object Windows.Point ($b.Width / 2), ($b.Height / 2)))
-  $walk = [Windows.Automation.TreeWalker]::RawViewWalker
-  while ($e) { $up = $walk.GetParent($e); if (-not $up -or $up -eq $auto::RootElement) { break }; $e = $up }
-  if ($e -and (Get-Process -Id $e.Current.ProcessId).Name -eq 'OpenWith') { $e }
+  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+  $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $g.Dispose()
+  $button = $null; $new = $null
+  for ($y = 60; $y -lt 720; $y += 2) {
+    if (-not $new) { $n = 0; for ($x = 357; $x -lt 386; $x++) { if (Blue $i.GetPixel($x, $y)) { $n++ } }; if ($n -ge 3 -and $n -lt 20) { $new = $y } }
+    if ((Blue $i.GetPixel(530, $y)) -and (Blue $i.GetPixel(700, $y)) -and (Blue $i.GetPixel(560, $y))) { $button = $y + 14; break }
+  }
+  $i.Dispose(); if ($button) { @{ Button = $button; New = $new } }
 }
+function Click-At($x, $y) { [M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 1 }
 # as a person: Properties, Change, XC-MP, Set default
 function Choose($ext, $tag) {
   $f = "$env:RUNNER_TEMP\song.$ext"; Set-Content $f 'not music'
@@ -86,10 +92,10 @@ function Choose($ext, $tag) {
   Click (Find $w '^Change')
   $p = $null; foreach ($i in 1..16) { Start-Sleep -Milliseconds 500; $p = Picker; if ($p) { break } }
   Start-Sleep 1; Shot "$tag-$ext-1"
-  if (-not $p) { Write-Host 'FAIL  no picker by point' } else {
-    Dump $p
-    $x = Find $p '^XC-MP'; if ($x) { Click $x } else { Write-Host 'FAIL  XC-MP not found' }; Shot "$tag-$ext-2"
-    $b = Find $p '^(Set default|Always|OK)'; if ($b) { Click $b } else { Write-Host 'FAIL  no button' }
+  if (-not $p) { Write-Host 'FAIL  no window' } else {
+    Write-Host "ok    window: button at $($p.Button), New at $($p.New)"
+    if ($p.New -and $p.New -lt $p.Button - 40) { Click-At 420 ($p.New - 8) }; Shot "$tag-$ext-2"
+    Click-At 615 $p.Button
   }
   Start-Sleep 2; Shot "$tag-$ext-3"
   $w = Windows-Now | Where-Object { $_.Current.Name -match 'Properties' } | Select-Object -First 1
