@@ -64,7 +64,8 @@ function Picker {
   $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $g.Dispose()
   $button = $null; $new = $null
   for ($y = 60; $y -lt 690; $y += 2) {
-    if (-not $new) { $n = 0; for ($x = 357; $x -lt 386; $x++) { if (Blue $i.GetPixel($x, $y)) { $n++ } }; if ($n -ge 3 -and $n -lt 20) { $new = $y } }
+    # below 600 is the blue link "Choose an app on your PC"
+    if (-not $new -and $y -lt 600) { $n = 0; for ($x = 357; $x -lt 386; $x++) { if (Blue $i.GetPixel($x, $y)) { $n++ } }; if ($n -ge 3 -and $n -lt 20) { $new = $y } }
     if ((Blue $i.GetPixel(530, $y)) -and (Blue $i.GetPixel(700, $y)) -and (Blue $i.GetPixel(560, $y))) { $button = $y + 14; break }
   }
   $i.Dispose(); if ($button -or $new) { @{ Button = $button; New = $new } }
@@ -107,10 +108,10 @@ function Install-Silently([string]$setup, [string]$version) {
 function Get-Choices {
   $o = [ordered]@{}
   foreach ($e in $exts) {
-    $o["$e user"] = Get-Default "$classes\.$e"
-    $o["$e machine"] = Get-Default "HKLM:\Software\Classes\.$e"
+    $o["$e user"] = [string](Get-Default "$classes\.$e")
+    $o["$e machine"] = [string](Get-Default "HKLM:\Software\Classes\.$e")
     $u = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.$e\UserChoice"
-    $o["$e choice"] = if (Test-Path -LiteralPath $u) { (Get-ItemProperty -LiteralPath $u).ProgId }
+    $o["$e choice"] = if (Test-Path -LiteralPath $u) { [string](Get-ItemProperty -LiteralPath $u).ProgId } else { '' }
   }
   $o | ConvertTo-Json
 }
@@ -179,7 +180,7 @@ Test-Opens 'installed once more' 'flac'
 
 # the known limit of CR-54: the app icon stays until XC-MP is chosen again, which takes another app in between
 Choose 'flac' '2-other'
-Test-That '.flac: another app chosen' ((Get-Choice 'flac') -notlike 'XCMP*') (Get-Choice 'flac')
+Test-That '.flac: another app chosen' ((Get-Choice 'flac') -like 'WMP*') (Get-Choice 'flac')
 Install-Silently $New $newVersion
 Choose 'flac' '3-again'
 Test-That '.flac: XC-MP chosen again gives the FLAC icon' ((Get-Choice 'flac') -eq 'XCMP.flac' -and [Assoc]::Query('.flac', 15) -eq (Join-Path $dir 'file-icons\flac.ico')) "$(Get-Choice 'flac') $([Assoc]::Query('.flac', 15))"
