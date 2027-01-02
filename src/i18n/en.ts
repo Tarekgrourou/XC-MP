@@ -744,6 +744,11 @@ export const en = {
   "selection.favorite.off": { one: "Remove {n} from Favorites", other: "Remove {n} from Favorites" },
   "fv.title": "Favorites",
   "fv.meta": "{loved} loved · {rated} rated",
+  // ---------- 1.4 CR-44: the rule of a genre or decade page ----------
+  "genre.rule": "From the genre tag in each file. A track with several genres appears in each of them.",
+  "genre.rule.none": "These tracks have no genre in their tags.",
+  "decade.rule": "Albums released {a} to {b}, by the year in their tags. A remaster tagged with its reissue year lands in that later decade.",
+  "decade.rule.none": "These albums have no release year in their tags.",
   "fv.tabs": "Favorites views",
   "fv.tab.overview": "Overview",
   "fv.tab.loved": "Loved & rated",
