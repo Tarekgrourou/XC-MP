@@ -1,9 +1,13 @@
 //! Ambient (1.5 CR-58): keeps the screen on while it shows (N23), and the clock's 12 or 24 hours.
 //! The request belongs to the process, not to a thread: Tauri commands run on different ones. Windows drops it by
 //! itself when the app ends, however it ends.
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use tauri::{AppHandle, Manager};
 
 static AWAKE: Mutex<Option<Request>> = Mutex::new(None);
+/// Ambient is open, music plays and the setting is on: what the page says.
+static WANTED: AtomicBool = AtomicBool::new(false);
 
 /// Ask Windows to keep the screen on, or take that back. Asking twice holds one request.
 pub fn set_awake(on: bool) -> bool {
@@ -16,10 +20,18 @@ pub fn set_awake(on: bool) -> bool {
     held.is_some()
 }
 
+/// Keep the screen on if the page wants it and the main window can be seen. The page isn't told when its window goes
+/// to the tray, so this is decided here, again whenever the window is shown, hidden, minimized or focused.
+pub fn refresh(app: &AppHandle) -> bool {
+    let seen = || app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+    set_awake(WANTED.load(Ordering::SeqCst) && seen())
+}
+
 /// true: the screen is kept on now.
 #[tauri::command]
-pub fn ambient_awake(on: bool) -> bool {
-    set_awake(on)
+pub fn ambient_awake(app: AppHandle, on: bool) -> bool {
+    WANTED.store(on, Ordering::SeqCst);
+    refresh(&app)
 }
 
 /// Windows › Settings › Time › Short time: 24 hours?

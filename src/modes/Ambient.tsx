@@ -243,21 +243,14 @@ function useMinute(): Date {
   return now;
 }
 
-/** N23: the screen stays on only while Ambient is open and seen, music plays and the setting is on. */
+/** N23: the screen stays on only while Ambient is open, music plays and the setting is on. Rust lets go while the
+    window is hidden or minimized, and asks again when it is back: this page isn't told. */
 function useAwake(playing: boolean) {
   const { ambAwake } = usePrefs();
   const on = playing && ambAwake;
   useEffect(() => {
     if (!on) return;
-    const ask = () => void ambientHost.awake(document.visibilityState === "visible");
-    ask();
-    // hidden to the tray, the app lets go by itself; shown again, ask again
-    document.addEventListener("visibilitychange", ask);
-    window.addEventListener("focus", ask);
-    return () => {
-      document.removeEventListener("visibilitychange", ask);
-      window.removeEventListener("focus", ask);
-      void ambientHost.awake(false);
-    };
+    void ambientHost.awake(true);
+    return () => void ambientHost.awake(false);
   }, [on]);
 }

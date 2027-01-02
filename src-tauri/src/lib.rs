@@ -1446,6 +1446,10 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|w, e| {
+            // minimized, restored, or shown by the page: keep the screen on only while Ambient is seen (N23)
+            if w.label() == "main" && matches!(e, tauri::WindowEvent::Focused(_) | tauri::WindowEvent::Resized(_)) {
+                ambient::refresh(w.app_handle());
+            }
             // keep the queue and position on exit (restored paused)
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
                 // the window goes, to the tray or for good: the screen may turn off (N23)
