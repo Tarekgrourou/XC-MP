@@ -461,3 +461,13 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Playing marker:** `<BoxArt now>` or `<ArtBars>`. The parent must be `position: relative`, or the veil covers the page.
 - **Device icons** go into the sprite from `docs/design/v1.5/brand/device-icons/` (`npm run gen`).
 - **Gate:** `XCMP_WORK=<folder with library.db and library.art> node scripts/player-15p-gate.mjs` (debug build and dev server, about a minute; `XCMP_ONLY=picker-en,pins-5`). Its run folders go to the temp folder and are deleted. Don't copy `library.art` per run: thousands of small files. Scripts must load modules by the address the page used (`performance.getEntriesByType("resource")`): after an edit Vite serves a second copy.
+
+## 1.5-M Ambient (2027-01-02)
+- **State:** `fs.amb` in `modes.ts` holds where Ambient goes back to (`"fs"` or `"app"`). `openAmbient(true)` is the start by itself: it doesn't change the last mode used.
+- **Leaving:** `ambient-input.ts` listens on `window` in the capture phase and stops what it uses, so nothing reaches the page behind. It leaves on the click, not the press, and swallows the rest of a held key or a wheel turn. A modifier leaves when let go: Shift F11 is one key.
+- **Ground:** `ambient-ground.ts` draws the cover into a 192 x 108 canvas, blurs it once per song, and adds a dark layer as strong as the lightest pixel needs for the weakest text (`text-secondary`, 4.5:1 with some room). The page only scales the canvas. The cover is read with `crossOrigin` from its own address (`&amb=1`): an answer cached without CORS can't be read.
+- **End of the queue:** the engine has no track then; Ambient keeps the last song itself and closes only when nothing can play.
+- **N23:** `ambient.rs` holds one power request for the process. The page says what it wants (`ambient-host.ts`, `useAwake`); Rust holds the request only while the main window is shown and not minimized (`refresh`). WebView2 doesn't tell the page when its window goes to the tray: `visibilityState` stays "visible". A lost output counts as not playing, also where the engine still says "playing" (a missing output chosen while music plays).
+- **A Latin title in Arabic:** Chromium puts the "…" of a clamped, right-aligned line past the edge; the box has room there (`ambient.css`).
+- **Hidden players stand still:** `useSeek(ms, still)` for the play bar and the full-screen player while Ambient is over them.
+- **Gates:** `XCMP_WORK=<folder> node scripts/ambient-15m-gate.mjs` (about a minute), `scripts/ambient-hour.mjs` (70 minutes; `XCMP_MINUTES=1` to try it). Don't edit `src/` while the hour runs: the page would reload.

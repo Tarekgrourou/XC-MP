@@ -1,0 +1,2577 @@
+{
+ "numbers": {
+  "contrast, white": {
+   "canvas": true,
+   "clock": 11.06,
+   "title": 11.06,
+   "date": 4.97,
+   "sub": 4.97
+  },
+  "contrast, black": {
+   "canvas": true,
+   "clock": 19.17,
+   "title": 19.17,
+   "date": 8.61,
+   "sub": 8.61
+  },
+  "contrast, yellow": {
+   "canvas": true,
+   "clock": 10.8,
+   "title": 10.8,
+   "date": 4.85,
+   "sub": 4.85
+  },
+  "960x640 en": {
+   "cover": 364,
+   "clock": 94,
+   "time": "16:10",
+   "date": "Saturday, January 2"
+  },
+  "1100x700 en": {
+   "cover": 406,
+   "clock": 103,
+   "time": "16:10",
+   "date": "Saturday, January 2"
+  },
+  "1280x720 en": {
+   "cover": 418,
+   "clock": 106,
+   "time": "16:10",
+   "date": "Saturday, January 2"
+  },
+  "1440x900 en": {
+   "cover": 522,
+   "clock": 132,
+   "time": "16:10",
+   "date": "Saturday, January 2"
+  },
+  "contrast, none": {
+   "canvas": false,
+   "clock": 18.44,
+   "title": 18.44,
+   "date": 8.29,
+   "sub": 8.29
+  },
+  "1920x1080 en": {
+   "cover": 626,
+   "clock": 159,
+   "time": "16:10",
+   "date": "Saturday, January 2"
+  },
+  "contrast, real": {
+   "canvas": true,
+   "clock": 10.93,
+   "title": 10.93,
+   "date": 4.91,
+   "sub": 4.91
+  },
+  "3440x1440 en": {
+   "cover": 640,
+   "clock": 212,
+   "time": "16:10",
+   "date": "Saturday, January 2"
+  },
+  "960x640 ar": {
+   "cover": 364,
+   "clock": 94,
+   "time": "16:10",
+   "date": "السبت، 2 يناير"
+  },
+  "1100x700 ar": {
+   "cover": 406,
+   "clock": 103,
+   "time": "16:10",
+   "date": "السبت، 2 يناير"
+  },
+  "1280x720 ar": {
+   "cover": 418,
+   "clock": 106,
+   "time": "16:10",
+   "date": "السبت، 2 يناير"
+  },
+  "1440x900 ar": {
+   "cover": 522,
+   "clock": 132,
+   "time": "16:10",
+   "date": "السبت، 2 يناير"
+  },
+  "1920x1080 ar": {
+   "cover": 626,
+   "clock": 159,
+   "time": "16:10",
+   "date": "السبت، 2 يناير"
+  },
+  "3440x1440 ar": {
+   "cover": 640,
+   "clock": 212,
+   "time": "16:10",
+   "date": "السبت، 2 يناير"
+  }
+ },
+ "table": [
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "Shift F11 opens Ambient from the app",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "the clock button stands before Mini player",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "the first 500 ms ignore the mouse",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "by itself after 1 minute",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "back to the full-screen player, same focus",
+   "ok": true,
+   "detail": {
+    "amb": false,
+    "fs": true,
+    "focus": "Pause"
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "starting by itself isn't the last mode used",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by Esc: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by Esc: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by Space: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by Space: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "moving the mouse keeps it away",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by Space held down: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by Space held down: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "and it comes once that stops",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by a letter: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by a letter: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by L: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by L: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "not while paused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by F11: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by F11: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "again after play",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by Shift F11: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by Shift F11: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by Shift alone: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "not with a side panel open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by Shift alone: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by a click: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by a click: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "not when Off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by a click where play is: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by a click where play is: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "3 and 10 minutes set that time",
+   "ok": true,
+   "detail": [
+    180000,
+    600000
+   ]
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by the wheel: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by the wheel: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "out by a move of 12 px: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": true,
+     "focus": "Pause"
+    },
+    "back": {
+     "fs": true,
+     "focus": "Pause"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "out by a move of 12 px: back where it was, and nothing else happened",
+   "ok": true,
+   "detail": {
+    "w": {
+     "amb": false,
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "back": {
+     "fs": false,
+     "focus": "Search the whole library"
+    },
+    "was": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    },
+    "now": {
+     "state": "playing",
+     "track": 1,
+     "muted": true
+    }
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "a move of 6 px stays",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "idle",
+   "n": 1,
+   "check": "not in the app window",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "idle",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "a media key stays",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "a move of 6 px stays",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "a media key stays",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 6,
+   "check": "the menu: Mini player, Full screen, Ambient, the switch",
+   "ok": true,
+   "detail": [
+    "Mini player | Artwork card, stays on top | Ctrl M",
+    "Full screen | Artwork, lyrics and signal path | F11",
+    "Ambient | Large artwork and a clock | Shift F11",
+    "Artwork opens the last mode used"
+   ]
+  },
+  {
+   "part": "ways-fs",
+   "n": 1,
+   "check": "the clock button opens it; back to the full-screen player, focus on the button",
+   "ok": true,
+   "detail": {
+    "amb": false,
+    "fs": true,
+    "focus": "Ambient"
+   }
+  },
+  {
+   "part": "ways-fs",
+   "n": 6,
+   "check": "Esc then leaves the full-screen player",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-fs",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "the menu opens Ambient",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "back to the app, focus on the menu's button",
+   "ok": true,
+   "detail": {
+    "amb": false,
+    "fs": false,
+    "focus": "Listening modes"
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "the artwork is named after the last mode",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 1,
+   "check": "the artwork opens it; back to the app, focus on the artwork",
+   "ok": true,
+   "detail": {
+    "amb": false,
+    "fs": false,
+    "focus": "Ambient"
+   }
+  },
+  {
+   "part": "covers",
+   "n": 2,
+   "check": "white cover: every text 4.5:1 or more",
+   "ok": true,
+   "detail": {
+    "canvas": true,
+    "clock": 11.06,
+    "title": 11.06,
+    "date": 4.97,
+    "sub": 4.97
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 6,
+   "check": "F11 still opens and closes the full-screen player",
+   "ok": true,
+   "detail": {
+    "amb": false,
+    "fs": true,
+    "focus": "Pause"
+   }
+  },
+  {
+   "part": "ways-app",
+   "n": 6,
+   "check": "Ctrl M still opens the mini player",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "ways-app",
+   "n": 6,
+   "check": "the mini player has no Ambient",
+   "ok": true,
+   "detail": "Always on top,Full screen,Show main window,Close mini player · playback continues,Previous,Play,Next"
+  },
+  {
+   "part": "ways-app",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "sizes-en",
+   "n": 6,
+   "check": "the three modes are disabled only when nothing plays",
+   "ok": true,
+   "detail": {
+    "off": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "loaded": true
+   }
+  },
+  {
+   "part": "covers",
+   "n": 2,
+   "check": "black cover: every text 4.5:1 or more",
+   "ok": true,
+   "detail": {
+    "canvas": true,
+    "clock": 19.17,
+    "title": 19.17,
+    "date": 8.61,
+    "sub": 8.61
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": "settings",
+   "check": "the group stands above Window",
+   "ok": true,
+   "detail": [
+    "full screen",
+    "window",
+    "start-up",
+    "sleep timer"
+   ]
+  },
+  {
+   "part": "sizes-en",
+   "n": "settings",
+   "check": "3 min and on, by default",
+   "ok": true,
+   "detail": [
+    [
+     "Off",
+     "false"
+    ],
+    [
+     "1 min",
+     "false"
+    ],
+    [
+     "3 min",
+     "true"
+    ],
+    [
+     "10 min",
+     "false"
+    ],
+    [
+     "",
+     "true"
+    ]
+   ]
+  },
+  {
+   "part": "covers",
+   "n": 2,
+   "check": "yellow cover: every text 4.5:1 or more",
+   "ok": true,
+   "detail": {
+    "canvas": true,
+    "clock": 10.8,
+    "title": 10.8,
+    "date": 4.85,
+    "sub": 4.85
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "960 x 640: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     78,
+     138,
+     442,
+     502
+    ],
+    "col": [
+     514,
+     146,
+     898,
+     494
+    ],
+    "parts": [
+     [
+      514,
+      146,
+      767,
+      241
+     ],
+     [
+      514,
+      257,
+      689,
+      283
+     ],
+     [
+      514,
+      315,
+      898,
+      316
+     ],
+     [
+      514,
+      348,
+      898,
+      428
+     ],
+     [
+      514,
+      432,
+      898,
+      458
+     ],
+     [
+      514,
+      490,
+      898,
+      494
+     ]
+    ],
+    "lines": 2,
+    "clock": 94.08,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "960 x 640: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1100 x 700: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     99,
+     147,
+     505,
+     553
+    ],
+    "col": [
+     577,
+     172,
+     1017,
+     528
+    ],
+    "parts": [
+     [
+      577,
+      172,
+      853,
+      275
+     ],
+     [
+      577,
+      291,
+      752,
+      317
+     ],
+     [
+      577,
+      349,
+      1017,
+      350
+     ],
+     [
+      577,
+      382,
+      1017,
+      462
+     ],
+     [
+      577,
+      466,
+      1017,
+      492
+     ],
+     [
+      577,
+      524,
+      1017,
+      528
+     ]
+    ],
+    "lines": 2,
+    "clock": 102.9,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1100 x 700: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1280 x 720: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     147,
+     151,
+     565,
+     569
+    ],
+    "col": [
+     637,
+     181,
+     1149,
+     539
+    ],
+    "parts": [
+     [
+      637,
+      181,
+      920,
+      286
+     ],
+     [
+      637,
+      302,
+      811,
+      328
+     ],
+     [
+      637,
+      360,
+      1117,
+      361
+     ],
+     [
+      637,
+      393,
+      1149,
+      473
+     ],
+     [
+      637,
+      477,
+      1149,
+      503
+     ],
+     [
+      637,
+      535,
+      1117,
+      539
+     ]
+    ],
+    "lines": 2,
+    "clock": 105.84,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1280 x 720: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": 6,
+   "check": "the three modes are disabled only when nothing plays",
+   "ok": true,
+   "detail": {
+    "off": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "loaded": true
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1440 x 900: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     143,
+     189,
+     665,
+     711
+    ],
+    "col": [
+     737,
+     257,
+     1313,
+     643
+    ],
+    "parts": [
+     [
+      737,
+      257,
+      1092,
+      390
+     ],
+     [
+      737,
+      406,
+      912,
+      432
+     ],
+     [
+      737,
+      464,
+      1217,
+      465
+     ],
+     [
+      737,
+      497,
+      1313,
+      577
+     ],
+     [
+      737,
+      581,
+      1313,
+      607
+     ],
+     [
+      737,
+      639,
+      1217,
+      643
+     ]
+    ],
+    "lines": 2,
+    "clock": 132.3,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1440 x 900: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1440 x 900: cover 520, time 132",
+   "ok": true,
+   "detail": {
+    "art": [
+     143,
+     189,
+     665,
+     711
+    ],
+    "col": [
+     737,
+     257,
+     1313,
+     643
+    ],
+    "parts": [
+     [
+      737,
+      257,
+      1092,
+      390
+     ],
+     [
+      737,
+      406,
+      912,
+      432
+     ],
+     [
+      737,
+      464,
+      1217,
+      465
+     ],
+     [
+      737,
+      497,
+      1313,
+      577
+     ],
+     [
+      737,
+      581,
+      1313,
+      607
+     ],
+     [
+      737,
+      639,
+      1217,
+      643
+     ]
+    ],
+    "lines": 2,
+    "clock": 132.3,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": "settings",
+   "check": "the group stands above Window",
+   "ok": true,
+   "detail": [
+    "ملء الشاشة",
+    "النافذة",
+    "بدء التشغيل",
+    "مؤقت النوم"
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": "settings",
+   "check": "3 min and on, by default",
+   "ok": true,
+   "detail": [
+    [
+     "إيقاف",
+     "false"
+    ],
+    [
+     "1 د",
+     "false"
+    ],
+    [
+     "3 د",
+     "true"
+    ],
+    [
+     "10 د",
+     "false"
+    ],
+    [
+     "",
+     "true"
+    ]
+   ]
+  },
+  {
+   "part": "covers",
+   "n": 2,
+   "check": "none cover: every text 4.5:1 or more",
+   "ok": true,
+   "detail": {
+    "canvas": false,
+    "clock": 18.44,
+    "title": 18.44,
+    "date": 8.29,
+    "sub": 8.29
+   }
+  },
+  {
+   "part": "covers",
+   "n": 2,
+   "check": "no cover: the note",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1920 x 1080: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     329,
+     227,
+     955,
+     853
+    ],
+    "col": [
+     1027,
+     334,
+     1607,
+     746
+    ],
+    "parts": [
+     [
+      1027,
+      334,
+      1453,
+      493
+     ],
+     [
+      1027,
+      509,
+      1202,
+      535
+     ],
+     [
+      1027,
+      567,
+      1507,
+      568
+     ],
+     [
+      1027,
+      600,
+      1607,
+      680
+     ],
+     [
+      1027,
+      684,
+      1607,
+      710
+     ],
+     [
+      1027,
+      742,
+      1507,
+      746
+     ]
+    ],
+    "lines": 2,
+    "clock": 158.76,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "1920 x 1080: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "covers",
+   "n": 2,
+   "check": "real cover: every text 4.5:1 or more",
+   "ok": true,
+   "detail": {
+    "canvas": true,
+    "clock": 10.93,
+    "title": 10.93,
+    "date": 4.91,
+    "sub": 4.91
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "3440 x 1440: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     1082,
+     400,
+     1722,
+     1040
+    ],
+    "col": [
+     1794,
+     488,
+     2374,
+     952
+    ],
+    "parts": [
+     [
+      1794,
+      488,
+      2361,
+      699
+     ],
+     [
+      1794,
+      715,
+      1969,
+      741
+     ],
+     [
+      1794,
+      773,
+      2274,
+      774
+     ],
+     [
+      1794,
+      806,
+      2374,
+      886
+     ],
+     [
+      1794,
+      890,
+      2374,
+      916
+     ],
+     [
+      1794,
+      948,
+      2274,
+      952
+     ]
+    ],
+    "lines": 2,
+    "clock": 211.68,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "ltr",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "Saturday, January 2"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": 3,
+   "check": "3440 x 1440: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "960 x 640: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     534,
+     138,
+     898,
+     502
+    ],
+    "col": [
+     78,
+     146,
+     462,
+     494
+    ],
+    "parts": [
+     [
+      209,
+      146,
+      462,
+      241
+     ],
+     [
+      356,
+      257,
+      462,
+      283
+     ],
+     [
+      78,
+      315,
+      462,
+      316
+     ],
+     [
+      78,
+      348,
+      462,
+      428
+     ],
+     [
+      78,
+      432,
+      462,
+      458
+     ],
+     [
+      78,
+      490,
+      462,
+      494
+     ]
+    ],
+    "lines": 2,
+    "clock": 94.08,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "960 x 640: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1100 x 700: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     611,
+     147,
+     1017,
+     553
+    ],
+    "col": [
+     99,
+     172,
+     539,
+     528
+    ],
+    "parts": [
+     [
+      263,
+      172,
+      539,
+      275
+     ],
+     [
+      433,
+      291,
+      539,
+      317
+     ],
+     [
+      99,
+      349,
+      539,
+      350
+     ],
+     [
+      99,
+      382,
+      539,
+      462
+     ],
+     [
+      99,
+      466,
+      539,
+      492
+     ],
+     [
+      99,
+      524,
+      539,
+      528
+     ]
+    ],
+    "lines": 2,
+    "clock": 102.9,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1100 x 700: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1280 x 720: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     731,
+     151,
+     1149,
+     569
+    ],
+    "col": [
+     147,
+     181,
+     659,
+     539
+    ],
+    "parts": [
+     [
+      376,
+      181,
+      659,
+      286
+     ],
+     [
+      554,
+      302,
+      659,
+      328
+     ],
+     [
+      179,
+      360,
+      659,
+      361
+     ],
+     [
+      147,
+      393,
+      659,
+      473
+     ],
+     [
+      147,
+      477,
+      659,
+      503
+     ],
+     [
+      179,
+      535,
+      659,
+      539
+     ]
+    ],
+    "lines": 2,
+    "clock": 105.84,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1280 x 720: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "covers",
+   "n": "fade",
+   "check": "a new song crosses in 600 ms",
+   "ok": true,
+   "detail": 596
+  },
+  {
+   "part": "covers",
+   "n": "fade",
+   "check": "the clock stands still",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1440 x 900: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     791,
+     189,
+     1313,
+     711
+    ],
+    "col": [
+     143,
+     257,
+     719,
+     643
+    ],
+    "parts": [
+     [
+      364,
+      257,
+      719,
+      390
+     ],
+     [
+      613,
+      406,
+      719,
+      432
+     ],
+     [
+      239,
+      464,
+      719,
+      465
+     ],
+     [
+      143,
+      497,
+      719,
+      577
+     ],
+     [
+      143,
+      581,
+      719,
+      607
+     ],
+     [
+      239,
+      639,
+      719,
+      643
+     ]
+    ],
+    "lines": 2,
+    "clock": 132.3,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1440 x 900: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1440 x 900: cover 520, time 132",
+   "ok": true,
+   "detail": {
+    "art": [
+     791,
+     189,
+     1313,
+     711
+    ],
+    "col": [
+     143,
+     257,
+     719,
+     643
+    ],
+    "parts": [
+     [
+      364,
+      257,
+      719,
+      390
+     ],
+     [
+      613,
+      406,
+      719,
+      432
+     ],
+     [
+      239,
+      464,
+      719,
+      465
+     ],
+     [
+      143,
+      497,
+      719,
+      577
+     ],
+     [
+      143,
+      581,
+      719,
+      607
+     ],
+     [
+      239,
+      639,
+      719,
+      643
+     ]
+    ],
+    "lines": 2,
+    "clock": 132.3,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-en",
+   "n": "all",
+   "check": "always dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "sizes-en",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "covers",
+   "n": "fade",
+   "check": "reduced motion: no fade",
+   "ok": true,
+   "detail": [
+    [
+     13822.699999988079,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1920 x 1080: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     981,
+     227,
+     1607,
+     853
+    ],
+    "col": [
+     329,
+     334,
+     909,
+     746
+    ],
+    "parts": [
+     [
+      483,
+      334,
+      909,
+      493
+     ],
+     [
+      803,
+      509,
+      909,
+      535
+     ],
+     [
+      429,
+      567,
+      909,
+      568
+     ],
+     [
+      329,
+      600,
+      909,
+      680
+     ],
+     [
+      329,
+      684,
+      909,
+      710
+     ],
+     [
+      429,
+      742,
+      909,
+      746
+     ]
+    ],
+    "lines": 2,
+    "clock": 158.76,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "1920 x 1080: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "covers",
+   "n": "states",
+   "check": "paused: the icon before the title",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "3440 x 1440: nothing overlaps or leaves the screen, the long title takes two lines",
+   "ok": true,
+   "detail": {
+    "art": [
+     1734,
+     400,
+     2374,
+     1040
+    ],
+    "col": [
+     1082,
+     488,
+     1662,
+     952
+    ],
+    "parts": [
+     [
+      1095,
+      488,
+      1662,
+      699
+     ],
+     [
+      1556,
+      715,
+      1662,
+      741
+     ],
+     [
+      1182,
+      773,
+      1662,
+      774
+     ],
+     [
+      1082,
+      806,
+      1662,
+      886
+     ],
+     [
+      1082,
+      890,
+      1662,
+      916
+     ],
+     [
+      1182,
+      948,
+      1662,
+      952
+     ]
+    ],
+    "lines": 2,
+    "clock": 211.68,
+    "weight": "300",
+    "font": true,
+    "edge": [
+     0,
+     0
+    ],
+    "cursor": "none",
+    "rtl": "rtl",
+    "back": "rgb(18, 20, 24)",
+    "text": "16:10",
+    "date": "السبت، 2 يناير"
+   }
+  },
+  {
+   "part": "sizes-ar",
+   "n": 3,
+   "check": "3440 x 1440: a Latin title stands at the interface's edge",
+   "ok": true,
+   "detail": [
+    0,
+    0
+   ]
+  },
+  {
+   "part": "sizes-ar",
+   "n": "all",
+   "check": "always dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "sizes-ar",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "covers",
+   "n": "states",
+   "check": "end of the queue: it stays, paused, with the last song",
+   "ok": true,
+   "detail": {
+    "end": {
+     "amb": true,
+     "title": "Mo Move",
+     "pause": true,
+     "state": "stopped",
+     "track": true
+    },
+    "title": "Mo Move"
+   }
+  },
+  {
+   "part": "covers",
+   "n": "states",
+   "check": "and it can be left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "covers",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "the full-screen player doesn't ask",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Ambient while music plays: on",
+   "ok": true,
+   "detail": [
+    true,
+    true
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: on in Ambient",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "paused: let go",
+   "ok": true,
+   "detail": [
+    false,
+    false
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: off when paused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "playing again: on",
+   "ok": true,
+   "detail": [
+    true,
+    true
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "setting off: let go",
+   "ok": true,
+   "detail": [
+    false,
+    false
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "setting on: on",
+   "ok": true,
+   "detail": [
+    true,
+    true
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "left: let go",
+   "ok": true,
+   "detail": [
+    false,
+    false
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: off after leaving",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "open again: on",
+   "ok": true,
+   "detail": [
+    true,
+    true
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: off when the window is closed to the tray",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: and stays off when the music is paused and goes on there",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "asked for with the window away: not given",
+   "ok": true,
+   "detail": [
+    true,
+    false
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: on when the window is back",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: off when minimized",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: on when restored",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "output lost: let go",
+   "ok": true,
+   "detail": [
+    false,
+    false
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 4,
+   "check": "and Ambient stays, paused",
+   "ok": true,
+   "detail": [
+    "playing",
+    true
+   ]
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: on again with an output",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "awake",
+   "n": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "awake",
+   "n": 5,
+   "check": "Windows: off when the app is killed",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

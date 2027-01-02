@@ -42,7 +42,7 @@ export async function launch({ exe, env = {}, port = Number(process.env.XCMP_POR
   await page.cdp("Page.addScriptToEvaluateOnNewDocument", { source: ERRORS });
   await page.evaluate(ERRORS);
   if (process.env.XCMP_RELEASE) await releaseHooks(page);
-  return { ...page, attach: (match, timeout) => attach(port, match, timeout), close: () => (page.close(), proc.kill()) };
+  return { ...page, pid: proc.pid, attach: (match, timeout) => attach(port, match, timeout), close: () => (page.close(), proc.kill()) };
 }
 
 /**

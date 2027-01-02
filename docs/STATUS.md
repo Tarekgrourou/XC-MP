@@ -1,20 +1,20 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2027-01-02 (1.4.0 tagged, 1.5 stage P built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2027-01-02 (1.4.0 tagged, 1.5 stage M built). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
 | **Current version** | **1.4.0** (2027-01-02), merged to `main` and tagged `v1.4.0`. Database v11, as in 1.3.1. `main` is at 1.5.0-beta.0. |
 | **Last tag** | `v1.4.0`, on `0c18416`, the merge of the `release/1.4.0` PR. Before it: `v1.3.1`, `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | **1.5** (`docs/design/v1.5/`, CR-50 to CR-60). Stages 0 and L (logo and file icons) are merged. **Stage P** (player bar and pins) is built on `1.5/player`, not merged: `docs/verification/1.5-player/numbers.md`. |
-| **Building next** | **1.5, stage M** (Ambient, CR-58) after P, prompt in `docs/design/v1.5/prompts/BUILD-PROMPTS-1.5.md`. Open from before: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **In progress** | **1.5** (`docs/design/v1.5/`, CR-50 to CR-60). Stages 0, L (logo and file icons) and P (player bar and pins) are merged. **Stage M** (Ambient) is built on `1.5/ambient`, not merged: `docs/verification/1.5-ambient/numbers.md`. |
+| **Building next** | **1.5, stage A** (artist pictures, CR-55, N24) after M, prompt in `docs/design/v1.5/prompts/BUILD-PROMPTS-1.5.md`. Open from before: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
 | 1 | Try the beta: the three lines at the end of `docs/verification/1.5-logo/numbers.md` | Tek |
-| 2 | Stage P: unplug the chosen output while it plays, picker open and closed (`docs/verification/1.5-player/numbers.md`, last section), then merge | Tek |
+| 2 | Stage M: `powercfg /requests` while Ambient plays and when paused (`docs/verification/1.5-ambient/numbers.md`, last section), then merge. From stage P: unplug the chosen output while it plays, picker open and closed (`docs/verification/1.5-player/numbers.md`, last section) | Tek |
 | 3 | The next 1.5 stage, in a new session | Claude Code |
 | 4 | The 1.4.0 checklist, if not run yet: no result is recorded in the repo (`docs/verification/1.4.0/checklist.md`) | Tek |
 | 5 | Native review of the 1.4 Arabic (`docs/i18n/ar-1.4-review.md`) and 1.5 (`ar-1.5-review.md`) | Tek |

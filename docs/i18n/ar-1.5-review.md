@@ -17,3 +17,17 @@ Status: **draft**. All of these are in `src/i18n/ar.ts`. Same rules as `ar-1.1-r
 | `lm.mini.sub` | Artwork card, stays on top | بطاقة الغلاف، تبقى في المقدمة |
 | `lm.fs.sub` | Artwork, lyrics and signal path | الغلاف والكلمات ومسار الإشارة |
 | `pin.showLess` | Show less | عرض أقل |
+
+## Stage M: Ambient (10 new)
+| Key | English | Arabic (draft) |
+|---|---|---|
+| `lm.amb` | Ambient | العرض الهادئ |
+| `lm.amb.sub` | Large artwork and a clock | غلاف كبير وساعة |
+| `amb.region` | Ambient: {title}, {artist} | العرض الهادئ: {title}، {artist} |
+| `set.grp.fs` | Full screen | ملء الشاشة |
+| `set.ambIdle` | Start Ambient when nothing is touched | بدء العرض الهادئ عند عدم الاستخدام |
+| `set.ambIdle.help` | Only in full screen, while music plays | في وضع ملء الشاشة فقط، أثناء تشغيل الموسيقى |
+| `set.ambIdle.off` | Off | إيقاف |
+| `set.ambIdle.min` | {n} min | {n} د |
+| `set.ambAwake` | Keep the screen on in Ambient | إبقاء الشاشة قيد التشغيل في العرض الهادئ |
+| `set.ambAwake.help` | Only while music plays | أثناء تشغيل الموسيقى فقط |

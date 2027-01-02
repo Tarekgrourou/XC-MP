@@ -60,7 +60,7 @@ async function empty({ js, app }) {
   await js(() => document.querySelector('.playbar button[aria-label="Listening modes"]').click());
   await app.sleep(300);
   const modes = await js(() => [...document.querySelectorAll(".xc-menu [role^=menuitem]")].map((e) => [e.innerText.split("\n")[0], e.disabled || e.ariaDisabled === "true"]));
-  record("CR-58", "nothing loaded: the modes are disabled, the artwork switch is not", modes.length === 3 && modes[0][1] && modes[1][1] && !modes[2][1], modes);
+  record("CR-58", "nothing loaded: the modes are disabled, the artwork switch is not", modes.length === 4 && modes.slice(0, 3).every((m) => m[1]) && !modes[3][1], modes);
   record("CR-56", "nothing in the queue: no number", s.name === "Queue", s.name);
   await js(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   await app.sleep(200);
