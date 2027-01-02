@@ -1,0 +1,598 @@
+{
+ "table": [
+  {
+   "bug": "CR-47",
+   "check": "scope line, footer, empty text",
+   "ok": true,
+   "detail": "{\"scope\":\"Searching the whole libraryTo filter only the page you are on, press Ctrl F\",\"foot\":[\"↑ ↓Move\",\"EnterOpen\",\"Ctrl EnterPlay\"],\"empty\":\"Songs, artists, albums, playlists and genres\",\"clear\":0}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "typing and closing saves nothing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-47",
+   "check": "order, at most 5 each, View all where there is more",
+   "ok": true,
+   "detail": "[[\"Top result\",\"Zebra Band 1\"],[\"Songs\",\"Zebra song 1\",\"Zebra song 2\",\"Zebra song 3\",\"Zebra song 4\",\"Zebra song 5\",\"View all 7 songs\"],[\"Artists\",\"Zebra Band 2\",\"Zebra Band 3\",\"Zebra Band 4\",\"Zebra Band 5\",\"View all matching artists\"],[\"Albums\",\"Zebra 1\",\"Zebra 2\",\"Zebra 3\",\"Zebra 4\",\"Zebra 5\"],[\"Playlists\",\"Zébra mix\"]]"
+  },
+  {
+   "bug": "CR-47",
+   "check": "a playlist matches without accents",
+   "ok": true,
+   "detail": "[\"Playlists\",\"Zébra mix\"]"
+  },
+  {
+   "bug": "CR-47",
+   "check": "Play and Open on the selected row only, no tab stops",
+   "ok": true,
+   "detail": "{\"groups\":[[\"Top result\",\"Zebra Band 1\"],[\"Songs\",\"Zebra song 1\",\"Zebra song 2\",\"Zebra song 3\",\"Zebra song 4\",\"Zebra song 5\",\"View all 7 songs\"],[\"Artists\",\"Zebra Band 2\",\"Zebra Band 3\",\"Zebra Band 4\",\"Zebra Band 5\",\"View all matching artists\"],[\"Albums\",\"Zebra 1\",\"Zebra 2\",\"Zebra 3\",\"Zebra 4\",\"Zebra 5\"],[\"Playlists\",\"Zébra mix\"]],\"sel\":\"Zebra Band 1\",\"acts\":[\"Play\",\"Open\"],\"shownActs\":1,\"value\":\"zebra\",\"focus\":\"field\"}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "hover selects the row",
+   "ok": true,
+   "detail": "Zebra 1"
+  },
+  {
+   "bug": "CR-47",
+   "check": "arrows are not pulled back by a still pointer",
+   "ok": true,
+   "detail": "{\"first\":\"Zebra 1\",\"from\":12,\"moved\":2}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "View all matching artists: Browse › Artists, filtered",
+   "ok": true,
+   "detail": "{\"s\":{\"tab\":\"Artists9\",\"f\":\"zebra\"},\"allActs\":[]}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "View all songs: Ctrl Enter does nothing, Enter shows them filtered",
+   "ok": true,
+   "detail": "{\"still\":true,\"s\":{\"tab\":\"Songs49\",\"f\":\"zebra\"}}"
+  },
+  {
+   "bug": "N18",
+   "check": "the album opens at the song, its row focused and in view",
+   "ok": true,
+   "detail": "{\"title\":\"Café Lantern\",\"seen\":true,\"grid\":true,\"h1\":\"Long Road\",\"top\":1020,\"sel\":1}"
+  },
+  {
+   "bug": "N18",
+   "check": "the keys go on from there",
+   "ok": true,
+   "detail": "{\"title\":\"Road 34\",\"seen\":true,\"grid\":true,\"h1\":\"Long Road\",\"top\":1020,\"sel\":1}"
+  },
+  {
+   "bug": "N18",
+   "check": "Enter on the row plays it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-48",
+   "check": "nine searches, opened or played, leave the last eight",
+   "ok": true,
+   "detail": "[\"road 9\",\"road 8\",\"road 7\",\"road 6\",\"road 5\",\"road 4\",\"road 3\",\"road 2\"]"
+  },
+  {
+   "bug": "N18",
+   "check": "Back does not jump to the song again",
+   "ok": true,
+   "detail": "[0,false]"
+  },
+  {
+   "bug": "CR-48",
+   "check": "the empty field lists them, newest first",
+   "ok": true,
+   "detail": "{\"groups\":[[\"Recent searches\",\"road 9\",\"road 8\",\"road 7\",\"road 6\",\"road 5\",\"road 4\",\"road 3\",\"road 2\"]],\"sel\":\"road 9\",\"acts\":[],\"shownActs\":0,\"value\":\"\",\"focus\":\"field\"}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "Delete removes the selected one, the focus stays",
+   "ok": true,
+   "detail": "{\"groups\":[[\"Recent searches\",\"road 9\",\"road 7\",\"road 6\",\"road 5\",\"road 4\",\"road 3\",\"road 2\"]],\"sel\":\"road 7\",\"acts\":[],\"shownActs\":0,\"value\":\"\",\"focus\":\"field\"}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "Delete on the last row selects the new last one",
+   "ok": true,
+   "detail": "road 3"
+  },
+  {
+   "bug": "N18",
+   "check": "the same album from its own page, a row already in view: no scroll",
+   "ok": true,
+   "detail": "{\"title\":\"Road 2\",\"seen\":true,\"grid\":true,\"h1\":\"Long Road\",\"top\":0,\"sel\":1}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "Enter fills the field and runs it, without saving",
+   "ok": true,
+   "detail": "{\"r\":{\"groups\":[[\"Top result\",\"Road 7\"],[\"Songs\",\"Road 17\",\"Road 27\",\"Road 37\"]],\"sel\":\"Road 7\",\"acts\":[\"Play\",\"Open\"],\"shownActs\":1,\"value\":\"road 7\",\"focus\":\"field\"},\"before\":[\"road 9\",\"road 7\",\"road 6\",\"road 5\",\"road 4\",\"road 3\"]}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "with text in the field Delete edits the text",
+   "ok": true,
+   "detail": "oad 7"
+  },
+  {
+   "bug": "CR-47",
+   "check": "a genre: found without accents, opens its page",
+   "ok": true,
+   "detail": "{\"g\":[\"Électro\",\"7 tracks · 7 albums\",\"Genre\"],\"gp\":\"Électro\"}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "the same search again moves to the top, once",
+   "ok": true,
+   "detail": "[\"ROAD 3\",\"road 9\",\"road 7\",\"road 6\",\"road 5\",\"road 4\"]"
+  },
+  {
+   "bug": "CR-47",
+   "check": "Ctrl Enter plays a genre",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-47",
+   "check": "Arabic text, with and without marks",
+   "ok": true,
+   "detail": "[[\"Top result\",\"طرب\"],[\"Songs\",\"ليلة طَرب\"]]"
+  },
+  {
+   "bug": "CR-48",
+   "check": "the × removes one; Tab, Enter on Clear all clears",
+   "ok": true,
+   "detail": "{\"removed\":[\"road 9\",\"road 7\",\"road 6\",\"road 5\",\"road 4\"],\"on\":\"Clear all\",\"names\":[\"Remove road 9\",\"Remove road 7\",\"Remove road 6\",\"Remove road 5\",\"Remove road 4\"],\"empty\":\"Songs, artists, albums, playlists and genres\"}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "a song without an album tag: its folder's album, at the song",
+   "ok": true,
+   "detail": "{\"title\":\"Nowhere song\",\"seen\":true,\"grid\":true,\"h1\":\"Loose\",\"top\":0,\"sel\":1}"
+  },
+  {
+   "bug": "CR-48",
+   "check": "still there after a reload",
+   "ok": true,
+   "detail": "[\"road 4\"]"
+  },
+  {
+   "bug": "all",
+   "check": "recent: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "CR-47",
+   "check": "a song with no album: Songs, filtered by its title",
+   "ok": true,
+   "detail": "{\"tab\":\"Songs49\",\"f\":\"Road 7\"}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "mouse: Play plays, Open opens, a click on the row opens",
+   "ok": true,
+   "detail": "{\"playedIt\":true,\"artist\":\"Zebra Band 4\",\"al\":\"Zebra 5\"}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "no results, and Clear search",
+   "ok": true,
+   "detail": "{\"s\":[\"No resultsNothing in the library matches “qqqq”. Check the spelling, or try one word.Clear search\",\"Clear\"],\"r\":{\"groups\":[[\"Recent searches\",\"zebra 5\",\"zebra band 4\",\"zebra song 3\",\"Road 7\",\"nowhere\",\"electro\",\"Road 2\",\"cafe lan\"]],\"sel\":\"zebra 5\",\"acts\":[],\"shownActs\":0,\"value\":\"\",\"focus\":\"field\"}}"
+  },
+  {
+   "bug": "CR-47",
+   "check": "Tab reaches Clear, Enter presses it, Esc closes",
+   "ok": true,
+   "detail": "{\"onClear\":\"Clear\",\"r\":{\"groups\":[[\"Recent searches\",\"zebra 5\",\"zebra band 4\",\"zebra song 3\",\"Road 7\",\"nowhere\",\"electro\",\"Road 2\",\"cafe lan\"]],\"sel\":\"zebra 5\",\"acts\":[],\"shownActs\":0,\"value\":\"\",\"focus\":\"field\"}}"
+  },
+  {
+   "bug": "all",
+   "check": "results: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "looks",
+   "check": "results 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1920 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1440 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1920 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1366 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 960 dark en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1920 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1440 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1440 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1366 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1366 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 960 light en",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"ltr\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 960 dark ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "all",
+   "check": "dark: console clean",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1920 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1440 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 1366 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "looks",
+   "check": "recent 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":4}"
+  },
+  {
+   "bug": "looks",
+   "check": "results 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":15}"
+  },
+  {
+   "bug": "looks",
+   "check": "genre 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":12}"
+  },
+  {
+   "bug": "looks",
+   "check": "none 960 light ar",
+   "ok": true,
+   "detail": "{\"bad\":[],\"dir\":\"rtl\",\"rows\":0}"
+  },
+  {
+   "bug": "all",
+   "check": "light: console clean",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

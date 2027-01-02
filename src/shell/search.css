@@ -164,12 +164,17 @@
 .sp-initials {
   color: var(--text-secondary);
 }
-.sp-trail-sel {
+.sp-acts {
+  flex: none;
+  display: inline-flex;
+  gap: var(--space-100);
+}
+.sp-key {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-200);
+  gap: var(--space-100);
 }
-/* E14: the Enter key on the selected row, the XC-Badge ring */
+/* keys in the footer, the XC-Badge ring */
 .sp-kbd {
   display: inline-flex;
   align-items: center;
@@ -183,6 +188,24 @@
 .sp-opt[data-kind="all"] .sp-label {
   color: var(--text-link);
 }
+.sp-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sp-recent-head .t-caption {
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+.sp-recent {
+  color: var(--text-muted);
+}
+.sp-recent .sp-label {
+  color: var(--text-primary);
+}
 .sp-empty {
   padding: var(--space-500) var(--space-400);
   color: var(--text-secondary);
@@ -190,4 +213,7 @@
 }
 .sp-empty p {
   margin: 0;
+}
+.sp-empty .xc-btn {
+  margin-block-start: var(--space-300);
 }

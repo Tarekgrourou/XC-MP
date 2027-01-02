@@ -1,13 +1,17 @@
-// XC-SearchPalette · global search (Ctrl K) over tracks, albums and artists, and (1.3 CR-27) playlists and smart playlists by name.
+// XC-SearchPalette · global search (Ctrl K) over songs, artists, albums, playlists and genres (1.4 CR-47).
 // role=combobox + listbox · ↑ ↓ move · Enter opens · Ctrl Enter plays (registry, INTERACTION-PATTERNS § Search) · Esc closes.
-// Enter on an album or artist opens its page; on a track, All Music filtered to it.
+// Empty field: the recent searches (1.4 CR-48); Enter runs one, Delete removes it.
+// Enter opens the result's page; a song opens its album at that song. The same is on the selected row as Play and Open, for the mouse.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { actions, type NamedHit, type SearchResult } from "../library/actions";
+import { actions, type GenreHit, type NamedHit, type SearchResult } from "../library/actions";
 import { player } from "../library/player";
 import type { TrackRow } from "../library/types";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
+import { Button, IconButton } from "../ui/controls";
+import { getPrefs, setPrefs, usePrefs } from "../prefs/prefs";
+import { addRecent, fold, rankName } from "./search-text";
 import { BoxArt } from "../ui/box";
 import { AlbumArtLive } from "../pages/albums/AlbumArt";
 import type { IconName } from "../ui/icon-names";
@@ -48,8 +52,9 @@ type Item =
   | { kind: "artist"; hit: NamedHit }
   | { kind: "album"; hit: NamedHit }
   | { kind: "track"; row: TrackRow }
+  | { kind: "genre"; hit: GenreHit }
   | { kind: "list"; id: number; name: string; smart: boolean; tracks: number; mosaic: number[] }
-  | { kind: "all"; n: number };
+  | { kind: "all"; of: "songs" | "artists"; n: number };
 
 interface Group {
   id: string;
@@ -64,18 +69,25 @@ function groupsOf(r: SearchResult | null, lists: Item[]): Group[] {
   const top = r.top;
   const sameAsTop = (kind: string, id: number) => top !== null && top.kind === kind && top.item.id === id;
   const out: Group[] = [];
-  if (top) out.push({ id: "top", label: t("search.top"), items: [top.kind === "track" ? { kind: "track", row: top.item } : { kind: top.kind, hit: top.item }] });
+  if (top) out.push({ id: "top", label: t("search.top"), items: [top.kind === "track" ? { kind: "track", row: top.item } : top.kind === "genre" ? { kind: "genre", hit: top.item } : { kind: top.kind, hit: top.item }] });
   const artists = r.artists.filter((a) => !sameAsTop("artist", a.id));
   const albums = r.albums.filter((a) => !sameAsTop("album", a.id));
   const tracks = r.tracks.filter((x) => !sameAsTop("track", x.id));
-  if (artists.length) out.push({ id: "artists", label: t("search.artists"), items: artists.map((hit) => ({ kind: "artist", hit })) });
-  if (albums.length) out.push({ id: "albums", label: t("search.albums"), items: albums.map((hit) => ({ kind: "album", hit })) });
-  if (lists.length) out.push({ id: "lists", label: t("search.playlists"), items: lists });
-  if (tracks.length || r.trackTotal > 0) {
+  const genres = r.genres.filter((g) => !sameAsTop("genre", g.id));
+  // "View all" only when there is more than what is listed
+  if (tracks.length) {
     const items: Item[] = tracks.map((row) => ({ kind: "track", row }));
-    if (r.trackTotal > 0) items.push({ kind: "all", n: r.trackTotal });
+    if (r.trackTotal > r.tracks.length) items.push({ kind: "all", of: "songs", n: r.trackTotal });
     out.push({ id: "tracks", label: t("search.tracks"), items });
   }
+  if (artists.length) {
+    const items: Item[] = artists.map((hit) => ({ kind: "artist", hit }));
+    if (r.artistTotal > r.artists.length) items.push({ kind: "all", of: "artists", n: r.artistTotal });
+    out.push({ id: "artists", label: t("search.artists"), items });
+  }
+  if (albums.length) out.push({ id: "albums", label: t("search.albums"), items: albums.map((hit) => ({ kind: "album", hit })) });
+  if (lists.length) out.push({ id: "lists", label: t("search.playlists"), items: lists });
+  if (genres.length) out.push({ id: "genres", label: t("search.genres"), items: genres.map((hit) => ({ kind: "genre", hit })) });
   return out;
 }
 
@@ -96,7 +108,6 @@ function highlight(text: string, query: string) {
   const b = (at[j + q.length - 1] ?? text.length - 1) + 1;
   return [text.slice(0, a), text.slice(a, b), text.slice(b)];
 }
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function Label({ text, query }: { text: string; query: string }) {
   const [pre, hit, post] = highlight(text, query);
@@ -136,6 +147,7 @@ function Palette({ initial }: { initial: string }) {
     const id = ++seq.current;
     if (!q || !actions.available) {
       setResult(null);
+      setActive(0);
       return;
     }
     void actions.search(q, PER_GROUP).then((r) => {
@@ -149,18 +161,14 @@ function Palette({ initial }: { initial: string }) {
   const smarts = useSmartList();
   // playlists by name (a few hundred at most: matched here, word starts first)
   const lists = useMemo<Item[]>(() => {
-    const q = query.trim().toLocaleLowerCase();
+    const q = fold(query.trim());
     if (!q) return [];
     const all: Item[] = [
       ...smarts.map((x): Item => ({ kind: "list", id: x.id, name: x.name, smart: true, tracks: x.tracks, mosaic: x.mosaic })),
       ...plain.map((x): Item => ({ kind: "list", id: x.id, name: x.name, smart: false, tracks: x.tracks, mosaic: x.mosaic ?? [] })),
     ];
-    const rank = (n: string) => {
-      const s = n.toLocaleLowerCase();
-      return s.startsWith(q) ? 0 : s.split(/\s+/).some((w) => w.startsWith(q)) ? 1 : s.includes(q) ? 2 : -1;
-    };
     return all
-      .map((it) => [it, rank((it as { name: string }).name)] as const)
+      .map((it) => [it, rankName(fold((it as { name: string }).name), q)] as const)
       .filter(([, r]) => r >= 0)
       .sort((a, b) => a[1] - b[1])
       .slice(0, PER_GROUP)
@@ -168,61 +176,92 @@ function Palette({ initial }: { initial: string }) {
   }, [query, plain, smarts]);
   const groups = useMemo(() => groupsOf(result, lists), [result, lists]);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const q = query.trim();
+  const saved = usePrefs().recentSearches;
+  const recent = q ? [] : saved;
+  const rows = q ? flat.length : recent.length;
 
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`#sp-opt-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
-  const close = () => closeSearch();
-  const all = (filter: string) => {
-    close();
-    navigate("all-music", { filter });
+  // the pointer selects a row only when it moves: rows also pass under a still one while the arrows scroll the list
+  const pointer = useRef("");
+  const hover = (i: number) => (e: React.PointerEvent) => {
+    const at = `${e.clientX},${e.clientY}`;
+    if (pointer.current && pointer.current !== at) setActive(i);
+    pointer.current = at;
   };
-  const nameOf = (it: Item) => (it.kind === "track" ? it.row.title : it.kind === "all" ? query.trim() : it.kind === "list" ? it.name : it.hit.name);
 
-  /** Enter: open the result. Albums and artists open their page; a track opens All Music filtered to it. */
+  const close = () => closeSearch();
+  const clear = () => {
+    setQuery("");
+    setActive(0);
+    inputRef.current?.focus();
+  };
+  /** a recent search: fill the field and run it */
+  const run = (text: string) => {
+    setQuery(text);
+    inputRef.current?.focus();
+  };
+  const setRecent = (recentSearches: string[]) => {
+    setPrefs({ recentSearches });
+    setActive((a) => Math.max(0, Math.min(a, recentSearches.length - 1)));
+    inputRef.current?.focus();
+  };
+  const remove = (text: string) => setRecent(saved.filter((x) => x !== text));
+  /** saved when a result is opened or played, not while typing */
+  const remember = () => setPrefs({ recentSearches: addRecent(getPrefs().recentSearches, query) });
+
+  /** Enter or a click: the result's page. */
   const openItem = (it: Item) => {
-    if (it.kind === "album") {
-      close();
-      navigate("album", { albumId: it.hit.id });
-    } else if (it.kind === "artist") {
-      close();
-      navigate("artist", { artistId: it.hit.id });
-    } else if (it.kind === "list") {
-      close();
-      if (it.smart) navigate("smart", { smartId: it.id });
-      else navigate("playlist", { playlistId: it.id });
-    } else all(it.kind === "all" ? query.trim() : nameOf(it));
+    remember();
+    close();
+    if (it.kind === "album") navigate("album", { albumId: it.hit.id });
+    else if (it.kind === "artist") navigate("artist", { artistId: it.hit.id });
+    else if (it.kind === "genre") navigate("genre", { genre: it.hit.id, narrowName: it.hit.name });
+    else if (it.kind === "list") it.smart ? navigate("smart", { smartId: it.id }) : navigate("playlist", { playlistId: it.id });
+    else if (it.kind === "all") navigate(it.of === "songs" ? "all-music" : "artists", { filter: query.trim() });
+    else if (it.row.albumId) navigate("album", { albumId: it.row.albumId, focusTrack: it.row.id });
+    else navigate("all-music", { filter: it.row.title }); // its tags can't be read: no album
   };
   /** Ctrl Enter: play the result. */
   const playItem = (it: Item) => {
-    if (!player.available) return;
+    if (!canPlay(it)) return;
+    remember();
     close();
     if (it.kind === "track") void player.playIds([it.row.id], 0, t("search.context"));
-    else if (it.kind === "artist" || it.kind === "album") void actions.playGroup(it.kind, it.hit.id, it.hit.name, "play");
+    else if (it.kind === "artist" || it.kind === "album" || it.kind === "genre") void actions.playGroup(it.kind, it.hit.id, it.hit.name, "play");
     else if (it.kind === "list") void actions.playGroup(it.smart ? "smart" : "playlist", it.id, it.name, "play");
   };
 
-  const onKey = (e: React.KeyboardEvent) => {
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const onButton = e.target !== inputRef.current; // Clear: Enter presses it
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       close();
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (flat.length) setActive((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + flat.length) % flat.length);
-    } else if (e.key === "Enter") {
+      inputRef.current?.focus();
+      if (rows) setActive((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + rows) % rows);
+    } else if (e.key === "Enter" && !onButton) {
       e.preventDefault();
+      if (!q) return recent[active] === undefined ? undefined : run(recent[active]);
       const it = flat[active];
       if (!it) return;
       if (e.ctrlKey || e.metaKey) playItem(it);
       else openItem(it);
+    } else if (e.key === "Delete" && !onButton && !q && recent[active] !== undefined) {
+      e.preventDefault();
+      remove(recent[active]);
     } else if (e.key === "Tab") {
-      e.preventDefault(); // the field keeps focus; options are reached with the arrows
+      e.preventDefault(); // between the field and the buttons that are not in a row; rows are reached with the arrows
+      const stops = [inputRef.current!, ...e.currentTarget.querySelectorAll<HTMLElement>("button:not([tabindex='-1'])")];
+      stops[(stops.indexOf(e.target as HTMLElement) + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
     }
   };
 
-  const q = query.trim();
   const none = q !== "" && result !== null && flat.length === 0;
   let index = -1;
 
@@ -237,31 +276,58 @@ function Palette({ initial }: { initial: string }) {
             type="text"
             dir="auto"
             role="combobox"
-            aria-expanded={flat.length > 0}
+            aria-expanded={rows > 0}
             aria-controls="sp-list"
             aria-autocomplete="list"
-            aria-activedescendant={flat.length ? `sp-opt-${active}` : undefined}
+            aria-activedescendant={rows ? `sp-opt-${active}` : undefined}
             aria-label={t("search.label")}
             placeholder={t("tb.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {query ? (
+            <Button variant="ghost" onClick={clear}>
+              {t("search.clear")}
+            </Button>
+          ) : null}
           <kbd className="sp-esc t-badge">{t("search.esc")}</kbd>
         </div>
         <div className="sp-scope t-meta">
           <span className="sp-scope-name">{t("search.scope")}</span>
-          <span dir="ltr">{t("search.hint.open")}</span>
-          <span dir="ltr">{t("search.hint.play")}</span>
           <span className="sp-grow" />
           <span className="sp-scope-tip">{t("search.hint.filterList")}</span>
         </div>
 
-        <div ref={listRef} id="sp-list" className="sp-list" role="listbox" aria-label={t("search.label")}>
-          {!q ? <p className="sp-empty t-body">{t("search.empty")}</p> : null}
+        <div ref={listRef} onMouseDown={(e) => e.preventDefault() /* the field keeps the focus */} id="sp-list" className="sp-list" role="listbox" aria-label={t("search.label")}>
+          {!q && !recent.length ? <p className="sp-empty t-body">{t("search.empty")}</p> : null}
+          {recent.length ? (
+            <div role="group" aria-labelledby="sp-g-recent">
+              <div className="sp-group sp-recent-head" role="presentation">
+                <span id="sp-g-recent" className="t-caption">
+                  {t("search.recent")}
+                </span>
+                <Button variant="ghost" onClick={() => setRecent([])}>
+                  {t("search.recentClear")}
+                </Button>
+              </div>
+              {recent.map((text, i) => (
+                <div key={text} id={`sp-opt-${i}`} role="option" aria-selected={i === active} className="sp-opt sp-recent" onPointerMove={hover(i)} onClick={() => run(text)}>
+                  <Icon name="clock" size="md" />
+                  <span className="sp-text">
+                    <span className="sp-label t-body" dir="auto">
+                      {text}
+                    </span>
+                  </span>
+                  <IconButton icon="close" label={t("search.recentRemove", { q: text })} size="xs" tabIndex={-1} onClick={(e) => (e.stopPropagation(), remove(text))} />
+                </div>
+              ))}
+            </div>
+          ) : null}
           {none ? (
             <div className="sp-empty">
               <p className="t-heading">{t("search.noResults.title")}</p>
               <p className="t-body sp-muted">{t("search.noResults.body", { query: q })}</p>
+              <Button onClick={clear}>{t("search.clearSearch")}</Button>
             </div>
           ) : null}
           {groups.map((g) => (
@@ -273,12 +339,12 @@ function Palette({ initial }: { initial: string }) {
                 const i = ++index;
                 return (
                   <Option
-                    key={`${g.id}-${it.kind}-${it.kind === "track" ? it.row.id : it.kind === "all" ? "all" : it.kind === "list" ? `${it.smart ? "s" : "p"}${it.id}` : it.hit.id}`}
+                    key={`${g.id}-${it.kind}-${it.kind === "track" ? it.row.id : it.kind === "all" ? it.of : it.kind === "list" ? `${it.smart ? "s" : "p"}${it.id}` : it.hit.id}`}
                     i={i}
                     item={it}
                     query={q}
                     selected={i === active}
-                    onHover={() => setActive(i)}
+                    onHover={hover(i)}
                     onOpen={(play) => (play ? playItem(it) : openItem(it))}
                   />
                 );
@@ -288,7 +354,12 @@ function Palette({ initial }: { initial: string }) {
         </div>
 
         <div className="sp-foot t-meta">
-          <span>{t("search.foot")}</span>
+          {([["↑ ↓", "search.move"], ["Enter", "search.open"], ["Ctrl Enter", "search.play"]] as const).map(([k, label]) => (
+            <span key={k} className="sp-key">
+              <kbd className="sp-kbd t-badge" dir="ltr">{k}</kbd>
+              {t(label)}
+            </span>
+          ))}
         </div>
       </div>
     </div>,
@@ -296,7 +367,10 @@ function Palette({ initial }: { initial: string }) {
   );
 }
 
-function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item: Item; query: string; selected: boolean; onHover: () => void; onOpen: (play: boolean) => void }) {
+const canPlay = (it: Item) =>
+  player.available && it.kind !== "all" && !(it.kind === "list" && it.tracks === 0) && !(it.kind === "track" && (it.row.missing || it.row.unsupported || it.row.offline));
+
+function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item: Item; query: string; selected: boolean; onHover: (e: React.PointerEvent) => void; onOpen: (play: boolean) => void }) {
   // E14 search (P3 songs, P4 entities): two lines, then the kind (or a song's time) at the trailing edge
   let icon: IconName;
   let label: string;
@@ -314,6 +388,11 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
     label = item.hit.name;
     sub = [item.hit.sub, item.hit.year ? String(item.hit.year) : null].filter(Boolean).join(" · ");
     trail = t("search.kind.album");
+  } else if (item.kind === "genre") {
+    icon = "tag";
+    label = item.hit.name;
+    sub = [t("album.tracks", { n: item.hit.tracks }), t("albums.meta", { n: item.hit.albums })].join(" · ");
+    trail = t("search.kind.genre");
   } else if (item.kind === "list") {
     icon = item.smart ? "filter" : "playlists";
     label = item.name;
@@ -326,10 +405,9 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
     trail = t("search.kind.artist");
   } else {
     icon = "list";
-    label = t("search.seeAll", { n: item.n });
+    label = item.of === "songs" ? t("search.allSongs", { n: item.n }) : t("search.allArtists");
     sub = "";
   }
-  const playable = item.kind !== "all" && !(item.kind === "list" && item.tracks === 0) && !(item.kind === "track" && (item.row.missing || item.row.unsupported || item.row.offline));
   return (
     <div
       id={`sp-opt-${i}`}
@@ -338,10 +416,10 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
       className="sp-opt"
       data-kind={item.kind}
       data-box={item.kind === "track" ? "track" : item.kind === "all" ? undefined : item.kind === "list" ? "playlist" : item.kind}
-      onPointerEnter={onHover}
+      onPointerMove={onHover}
       onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
     >
-      <BoxArt shape={item.kind === "artist" ? "circle" : "cover"} className="sp-art" active={selected} playable={playable} play={() => onOpen(true)} label={t("row.play", { title: label })}>
+      <BoxArt shape={item.kind === "artist" ? "circle" : "cover"} className="sp-art" active={false} label={label}>
         {/* A6: tracks and albums show their album artwork (placeholder when there is none) */}
         {item.kind === "album" ? (
           <AlbumArtLive id={item.hit.id} px={256} />
@@ -361,23 +439,22 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
         {item.kind === "all" ? <span className="sp-label t-body">{label}</span> : <Label text={label} query={query} />}
         {sub ? <span className="sp-sub t-meta" dir="auto">{sub}</span> : null}
       </span>
-      {selected && playable && trail && !trailLtr ? (
-        // E14: the selected row keeps its kind and shows the Enter key
-        <span className="sp-trail sp-trail-sel t-meta">
-          {trail}
-          <kbd className="sp-kbd t-badge" dir="ltr">
-            {t("search.key.enter")}
-          </kbd>
-        </span>
-      ) : selected && playable ? (
-        <span className="sp-trail sp-trail-sel t-meta">
-          <kbd className="sp-kbd t-badge" dir="ltr">
-            {t("search.key.enter")}
-          </kbd>
-        </span>
-      ) : trail ? (
+      {trail ? (
         <span className={`sp-trail ${trailLtr ? "t-tech" : "t-meta"}`} dir={trailLtr ? "ltr" : undefined}>
           {trail}
+        </span>
+      ) : null}
+      {selected && item.kind !== "all" ? (
+        // mouse helpers: the keys do the same, so no tab stops and nothing extra to read out
+        <span className="sp-acts" aria-hidden>
+          {canPlay(item) ? (
+            <Button tabIndex={-1} onClick={(e) => (e.stopPropagation(), onOpen(true))}>
+              {t("search.play")}
+            </Button>
+          ) : null}
+          <Button tabIndex={-1} onClick={(e) => (e.stopPropagation(), onOpen(false))}>
+            {t("search.open")}
+          </Button>
         </span>
       ) : null}
     </div>

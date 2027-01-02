@@ -42,6 +42,8 @@ export interface TrackListApi {
   /** after the user's own move: select these keys and focus this row once the list has this `content` */
   place: (content: readonly number[], sel: ReadonlySet<number>, focus: number) => void;
   scrollTo: (i: number) => void;
+  /** select row i and put the keyboard focus on it, in the middle of the view if it is out of sight (not for big lists) */
+  show: (i: number) => void;
 }
 
 /** A list too long to hold its keys. Its page owns the state, says where rows went when the view changes (selection.ts
@@ -250,6 +252,15 @@ export function TrackList(p: TrackListProps) {
     clear: () => put({ sel: new Set(), focus: -1, anchor: -1, lost: -1 }),
     place: (content, keys, f) => setState((s) => place(s, content, keys, f)),
     scrollTo,
+    show: (i) => {
+      const el = p.scrollRef.current;
+      const at = virtualizer.measurementsCache[i];
+      if (!el || !at) return;
+      const head = (gridRef.current?.querySelector<HTMLElement>(".tm-head")?.offsetHeight ?? 0) + barPad(listRef.current);
+      if (at.start < el.scrollTop + head || at.end > el.scrollTop + el.clientHeight) el.scrollTop = (at.start + at.end - el.clientHeight) / 2;
+      gridRef.current?.focus({ preventScroll: true });
+      put({ focus: i, anchor: i, sel: new Set([allKeys[i]]) }); // after the focus, which picks a row itself
+    },
   };
 
   // ---------- selection, keys, menu ----------

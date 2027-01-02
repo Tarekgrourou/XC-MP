@@ -23,6 +23,13 @@
 - **Most played is a tab in Favorites**, also when nothing is loved or rated. Habits is now Ctrl 4.
 - **Playlists has the tabs All, Made by hand and Smart.** Smart playlists carry a label, and their page says that they fill themselves.
 
+### Search
+- **A song opens its album at that song,** with its row selected, instead of a filtered list.
+- **Genres are in the results,** after songs, artists, albums and playlists. "View all" shows every matching song or artist.
+- **Play and Open stand on the selected row,** and the keys are listed at the bottom. Clear empties the field.
+- **The last 8 searches** show while the field is empty: run one again, remove it, or clear them all. Only searches that led somewhere are kept.
+- **Arabic songs are found whether or not their titles have vowel marks,** and playlists are found without accents.
+
 ### Home
 - **New in library and Rediscover end in an album** instead of a "+N more" tile. New in library says "View all" with the total.
 

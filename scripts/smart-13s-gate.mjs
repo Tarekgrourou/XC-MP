@@ -14,7 +14,7 @@ const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = process.env.XCMP_OUT ? resolve(process.env.XCMP_OUT) : resolve(root, "docs/verification/1.3-s");
 mkdirSync(out, { recursive: true });
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2s-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2s-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const inv = (cmd, args = {}) => js((cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args), cmd, args);
 const table = [];
@@ -185,8 +185,8 @@ try {
   await app.sleep(1500);
   const ctx = await inv("player_state");
   if ((await inv("player_state")).state === "playing") await inv("player_toggle");
-  const from = await js(() => document.querySelector(".q-from-name")?.textContent ?? "");
-  record("Queue", "Play: the queue says Then from <name>", (ctx.contextName ?? ctx.queue?.contextName) === mine.name || from === mine.name, `${from || JSON.stringify(ctx).slice(0, 120)}`);
+  const from = await js(() => document.querySelector(".q-source")?.textContent ?? "");
+  record("Queue", "Play: the queue says From: <name> (1.4 CR-37)", (ctx.contextName ?? ctx.queue?.contextName) === mine.name || from.startsWith(`From: ${mine.name}`), `${from || JSON.stringify(ctx).slice(0, 120)}`);
   await js(() => window.__xcmpSetPrefs({ panelOpen: false }));
   await app.sleep(500);
 
@@ -221,7 +221,7 @@ try {
   await go("playlists");
   const pls = await js((n) => {
     const t = [...document.querySelectorAll(".pls-row")].find((x) => x.querySelector(".pls-name-text")?.textContent === n);
-    return { found: !!t, marked: !!t?.querySelector('.pls-mark[aria-label="Smart playlist"]'), btn: [...document.querySelectorAll(".ph-actions button, header button")].some((b) => b.textContent.trim() === "New smart playlist") };
+    return { found: !!t, marked: !!t?.querySelector(".pls-smart") /* 1.4 CR-46: a label */, btn: [...document.querySelectorAll(".ph-actions button, header button")].some((b) => b.textContent.trim() === "New smart playlist") };
   }, mine.name);
   record("Playlists", "tile with the smart mark; New smart playlist in the header", pls.found && pls.marked && pls.btn, JSON.stringify(pls));
   await shot("playlists-with-smart.png");

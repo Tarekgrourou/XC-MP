@@ -233,6 +233,17 @@ pub struct GenreRef {
     pub name: String,
 }
 
+/// 1.4 N16: a genre in the search results.
+#[derive(Debug, Clone, Serialize)]
+pub struct GenreHit {
+    pub id: i64,
+    pub name: String,
+    pub tracks: u32,
+    pub albums: u32,
+    /// as `NamedHit::rank`
+    pub rank: u8,
+}
+
 const EPOCH_2000: i64 = 946_684_800;
 
 fn groups_of(idx: &Index, kind: GroupKind, quality: u8) -> Arc<Vec<GroupAgg>> {
@@ -346,6 +357,55 @@ impl Library {
         });
         let tracks = if quality == 0 { idx.ids.len() as u32 } else { idx.quality.iter().filter(|q| **q == quality).count() as u32 };
         Ok(GroupsView { rows, tracks, ms: t0.elapsed().as_secs_f64() * 1000.0 })
+    }
+
+    /// Genres whose name matches, best match first, then the biggest. `rank` gets the folded name. Counts only the
+    /// matching genres: `groups_of` would group the whole library on the first search after every scan.
+    pub(crate) fn genre_hits(&self, idx: &Index, rank: impl Fn(&str) -> Option<u8>, n: usize) -> rusqlite::Result<Vec<GenreHit>> {
+        let mut hits: Vec<GenreHit> = {
+            let c = self.reader.lock().unwrap();
+            let mut st = c.prepare_cached("SELECT id, name FROM genres")?;
+            let mut r = st.query([])?;
+            let mut m = Vec::new();
+            while let Some(r) = r.next()? {
+                let (id, name): (i64, String) = (r.get(0)?, r.get(1)?);
+                if let Some(rank) = rank(&crate::identity::fold(&name)) {
+                    m.push(GenreHit { id, name, tracks: 0, albums: 0, rank });
+                }
+            }
+            m
+        };
+        if hits.is_empty() {
+            return Ok(vec![]);
+        }
+        let size = idx.genre_list.iter().max().map_or(0, |g| *g as usize + 1);
+        let mut tracks = vec![0u32; size];
+        for g in &idx.genre_list {
+            tracks[*g as usize] += 1;
+        }
+        hits.iter_mut().for_each(|h| h.tracks = tracks.get(h.id as usize).copied().unwrap_or(0));
+        hits.retain(|h| h.tracks > 0);
+        hits.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.tracks.cmp(&a.tracks)).then(a.name.len().cmp(&b.name.len())).then(a.id.cmp(&b.id)));
+        hits.truncate(n);
+        // albums of the ones shown: genre id → its place in `hits`
+        let mut place = vec![usize::MAX; size];
+        hits.iter().enumerate().for_each(|(i, h)| place[h.id as usize] = i);
+        let mut albums: Vec<Vec<i64>> = vec![Vec::new(); hits.len()];
+        for (i, album) in idx.album_of.iter().enumerate().filter(|(_, a)| **a != 0) {
+            for g in &idx.genre_list[idx.genre_off[i] as usize..idx.genre_off[i + 1] as usize] {
+                if let Some(seen) = albums.get_mut(place[*g as usize])
+                    && seen.last() != Some(album)
+                {
+                    seen.push(*album);
+                }
+            }
+        }
+        for (h, mut a) in hits.iter_mut().zip(albums) {
+            a.sort_unstable();
+            a.dedup();
+            h.albums = a.len() as u32;
+        }
+        Ok(hits)
     }
 
     /// Album ids of a genre or decade (any quality), most played first; empty for other scopes.
@@ -563,6 +623,49 @@ mod tests {
         let t = Tracks { album: &album, artist: &artist, year: &year, album_year: &album_year, duration: &duration, plays: &plays, last: &last, quality: &q, genre_off: &off, genre_list: &list };
         let g = aggregate(&t, GroupKind::Decades, 0);
         assert_eq!(g.iter().find(|g| g.key == 2000).unwrap().albums, vec![12, 11]);
+    }
+
+    /// 1.4 N16: genres in the search, ranked like the other names; one no track has is left out.
+    #[test]
+    fn search_finds_genres() {
+        use crate::library::Library;
+        let dir = std::env::temp_dir().join(format!("xcmp-genres-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("library.db");
+        let c = crate::db::open(&db).unwrap();
+        c.execute("INSERT INTO sources(path, status) VALUES ('M:/', 'ok')", []).unwrap();
+        c.execute_batch(
+            "INSERT INTO artists(id, name, fold) VALUES (1, 'Jazz Band', 'jazz band');
+             INSERT INTO genres(id, name, fold) VALUES (1, 'Jazz', 'jazz'), (2, 'Acid Jazz', 'acid jazz'), (3, 'Électro', 'electro'), (4, 'طرب', 'طرب'), (5, 'Jazz Nobody', 'jazz nobody'), (6, 'Jazzy', 'jazzy');
+             INSERT INTO albums(id, gkey, folder, title) VALUES (10, 'a', 'f', 'One'), (11, 'b', 'f', 'Two');",
+        )
+        .unwrap();
+        for (id, album) in [(1, 10), (2, 10), (3, 11)] {
+            c.execute("INSERT INTO tracks(id, source_id, path, title, album_id, mtime, size, added_at) VALUES (?1, 1, ?2, 'Song', ?3, 0, 0, 0)", params![id, format!("M:/{id}.x"), album]).unwrap();
+            c.execute("INSERT INTO track_artists(track_id, artist_id, pos) VALUES (?1, 1, 0)", params![id]).unwrap();
+        }
+        c.execute_batch("INSERT INTO track_genres(track_id, genre_id, pos) VALUES (1, 1, 0), (1, 2, 1), (1, 6, 2), (2, 2, 0), (2, 6, 1), (3, 2, 0), (3, 3, 1), (3, 4, 2);").unwrap();
+        // as a scan writes it: the full-text index keeps the vowel marks
+        c.execute_batch("UPDATE tracks SET title = 'ليلة طَرب' WHERE id = 3; INSERT INTO tracks_fts(rowid, title) VALUES (3, 'ليلة طَرب');").unwrap();
+        drop(c);
+        let lib = Library::open(&db).unwrap();
+        lib.rebuild().unwrap();
+        let hits = |q: &str, n: usize| lib.search(q, n).unwrap().genres.into_iter().map(|g| (g.name, g.tracks, g.albums)).collect::<Vec<_>>();
+        // names that start with it, the biggest first; then a word that does
+        assert_eq!(hits("JAZZ", 5), vec![("Jazzy".into(), 2, 1), ("Jazz".into(), 1, 1), ("Acid Jazz".into(), 3, 2)]);
+        assert_eq!(hits("jazz", 1).len(), 1);
+        assert_eq!(hits("elec", 5), vec![("Électro".into(), 1, 1)]);
+        assert_eq!(hits("طَرب", 5), vec![("طرب".into(), 1, 1)]);
+        assert!(hits("zzz", 5).is_empty());
+        for q in ["طرب", "طَرب"] {
+            assert_eq!(lib.search(q, 5).unwrap().track_total, 1, "{q}");
+        }
+        // top result: a genre only when nothing else matches as well
+        let top = |q: &str| lib.search(q, 5).unwrap().top.unwrap()["kind"].as_str().unwrap().to_string();
+        assert_eq!((top("jazz"), top("electro")), ("artist".into(), "genre".into()));
+        assert_eq!(lib.search("jazz", 5).unwrap().artist_total, 1);
+        drop(lib);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Songs › Grouped through the real query path: album groups in album-artist order, starts returned with the

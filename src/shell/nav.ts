@@ -20,6 +20,8 @@ export interface NavEntry {
   albumGrid?: AlbumGridPosition;
   /** album page */
   albumId?: number;
+  /** album page: scroll to this track and focus its row, once (1.4 N18) */
+  focusTrack?: number;
   /** Albums › Split: the album shown in the detail pane */
   splitId?: number;
   /** artist page */

@@ -91,7 +91,7 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
     <div className="page al-page dh-page">
       <AlbumBar album={album} resume={resume} bandRef={bandRef} scrollRef={scrollRef} />
       <AlbumHeader album={album} resume={resume} extra={extra} bandRef={bandRef} />
-      <AlbumTracks album={album} scrollRef={scrollRef} />
+      <AlbumTracks album={album} scrollRef={scrollRef} entry={entry} />
       {extra ? <AlbumVersions versions={extra.versions} /> : null}
       {extra ? <AlbumAbout album={album} extra={extra} /> : null}
       {more.length && album.artist ? (

@@ -50,7 +50,15 @@ export interface NamedHit {
   rank: number;
 }
 
-type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow };
+/** 1.4 N16 */
+export interface GenreHit {
+  id: number;
+  name: string;
+  tracks: number;
+  albums: number;
+}
+
+type TopHit = { kind: "artist" | "album"; item: NamedHit } | { kind: "track"; item: TrackRow } | { kind: "genre"; item: GenreHit };
 
 export interface SearchResult {
   query: string;
@@ -61,6 +69,9 @@ export interface SearchResult {
   tracks: TrackRow[];
   trackRanks: number[];
   trackTotal: number;
+  /** how many artists match */
+  artistTotal: number;
+  genres: GenreHit[];
 }
 
 export type GroupMode = "play" | "shuffle" | "next" | "queue";
