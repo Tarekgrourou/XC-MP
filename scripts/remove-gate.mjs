@@ -44,7 +44,7 @@ before.plays += 3;
 const plRows = () => sql("SELECT pos, track_id FROM playlist_items WHERE playlist_id = ? ORDER BY pos", pl).map((r) => `${r.pos}:${r.track_id}`).join();
 const plBefore = plRows();
 
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2rm-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2rm-${Date.now()}`) } });
 const { evaluate, invoke, until, sleep } = app;
 try {
   await until(`!!window.__xcmpSetPrefs && !!window.__TAURI_INTERNALS__`);

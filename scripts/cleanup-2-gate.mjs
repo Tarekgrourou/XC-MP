@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { launch } from "./webview-cdp.mjs";
 
 const [, , fixtures, exeArg] = process.argv;
-const exe = exeArg ?? resolve(import.meta.dirname, "../src-tauri/target/release/xcmp.exe");
+const exe = exeArg ?? process.env.XCMP_EXE ?? resolve(import.meta.dirname, "../src-tauri/target/release/xcmp.exe");
 const dir = mkdtempSync(join(tmpdir(), "xcmp-c2-"));
 // nothing of the installed app is used: own library, own browser profile (its cached preferences). The window positions
 // have one file for all; it is put back at the end.
@@ -118,16 +118,16 @@ try {
   };
   await seekChecks(app, ".pb-seek-slider[role=slider], .pb-seek-slider [role=slider]", "play bar");
 
-  // ---------- T4 ----------
+  // ---------- T4 ---------- (1.4 CR-37: every row has data-q; Up next is the q-from section)
   await start(0, false);
   await app.invoke("queue_add", { ids: [ids[4]], next: false });
   if (!(await rect(app, ".queue-row"))?.w) await app.evaluate(`[...document.querySelectorAll(".pb-right button")].find((b) => b.getAttribute("aria-pressed") === "false")?.click()`);
-  await wait(async () => (await rect(app, ".queue-row:not([data-q])", 1))?.w > 0);
+  await wait(async () => (await rect(app, "[aria-labelledby=q-from] .queue-row", 1))?.w > 0);
   await app.sleep(500); // the panel slides in
-  const ctxTitles = await app.evaluate(`[...document.querySelectorAll(".queue-row:not([data-q])")].map((r) => r.querySelector(".box-title").textContent)`);
+  const ctxTitles = await app.evaluate(`[...document.querySelectorAll("[aria-labelledby=q-from] .queue-row")].map((r) => r.querySelector(".box-title").textContent)`);
   const target = (await app.invoke("queue_view")).contextUpcoming[1];
   const at = ctxTitles.lastIndexOf(target.title);
-  const row = await rect(app, ".queue-row:not([data-q]) .queue-text", at);
+  const row = await rect(app, "[aria-labelledby=q-from] .queue-row .queue-text", at);
   await mouse(app, "mousePressed", row.x + 10, row.y);
   await mouse(app, "mouseReleased", row.x + 10, row.y);
   await mouse(app, "mousePressed", row.x + 10, row.y, { clickCount: 2 });

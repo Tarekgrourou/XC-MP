@@ -436,3 +436,12 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **The pointer selects a row only when it moves.** Rows also pass under a still pointer while the arrows scroll the list.
 - **With the dev server, Back to an album starts at the top:** React StrictMode mounts twice and the list then resets the scroll. Builds restore it. Check scroll positions on a build.
 - Gate: `node scripts/find-14f-gate.mjs` (about a minute; `XCMP_ONLY=results|recent|light|dark`). `sweep-13q` and `smart-13s` take `XCMP_EXE` too (Vite with `VITE_BENCH=1`); side by side, give each its own `XCMP_PORT`.
+
+## 1.4.0 release tests (2027-01-02)
+- **Testing the installer's own app:** it has no test hooks. `XCMP_RELEASE=1` makes `webview-cdp.mjs` find `setPrefs`, `navigate` and `openSettings` in the page's code through the debugger and give them the bench names. They are found by their shape, so a rewrite of one of the three stops with "release hooks not found": update `FIND`. `__xcmpT` and `__xcmpFormatDate` are not there.
+- **The exe in the installer is not `target/release/xcmp.exe`:** the bundler changes a few bytes. Unpack the setup file with 7-Zip into a scratch folder and test that one. Don't run the setup: it replaces the installed app.
+- **Every app gate takes `XCMP_EXE`**; `csp`, `modes` and `stage6` take `XCMP_WORK` (the folder with `d5.db`).
+- **`stage6` needs a debug exe and `npx vite --mode bench`**, by itself: a cold dev server beside another gate is too slow for it.
+- **Test windows open at full size since PR 53**, so the queue panel is docked and may be open already. A script that wants it open must look at `aria-pressed` first.
+- **`scanbench` paths:** pass the source folder as the database has it (`D:/XCMP-TestLib/Music`, forward slashes). Another spelling is a second library and reads every file. For `cold` followed by `verify` use `D:\XCMP-TestLib`: with forward slashes `verify` matches no path and compares no tags (`checked: 0`). `playtest` wants the folder above: `D:\XCMP-Fixtures`.
+- **Lines no stage gate covers:** `node scripts/rest-14r-gate.mjs` (about 20 s).

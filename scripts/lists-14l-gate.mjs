@@ -5,7 +5,7 @@
 // a copy of a real one. Two apps at a time.
 import { launch } from "./webview-cdp.mjs";
 import { DatabaseSync } from "node:sqlite";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -159,6 +159,13 @@ const head = (a) =>
     };
   });
 
+/** the preferences: from the page on the dev server, from the saved file in a build (written a moment after a change) */
+const readPrefs = async (a) => {
+  if (await a.js(() => location.port === "1420")) return a.js(async () => (await import("/src/prefs/prefs.ts")).getPrefs());
+  await a.settle(700);
+  return JSON.parse(readFileSync(a.db.replace(/\.db$/, ".prefs.json"), "utf8")).prefs;
+};
+
 // ---------- album page ----------
 async function album(a) {
   const { app, js, id } = a;
@@ -264,7 +271,7 @@ async function lists(a) {
   await a.until(() => document.querySelectorAll(".tm-index").length > 15);
   await a.settle(600);
   const n = (g, t) => g.rows[t]?.n;
-  const savedCols = () => js(async () => JSON.stringify((await import("/src/prefs/prefs.ts")).getPrefs?.()?.allMusic ?? null));
+  const savedCols = async () => JSON.stringify((await readPrefs(a)).allMusic ?? null);
   const before = await savedCols();
   let g = await grid();
   record("CR-41", "numbers from the tags, disc.track with two discs, none without a number", n(g, "Two 1.3") === "1.3" && n(g, "Two 2.1") === "2.1" && n(g, "Half 2") === "2" && n(g, "Never 1") === "1" && n(g, "Plain 1") === "" && !g.wide, g.rows);

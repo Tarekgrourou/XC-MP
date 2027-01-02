@@ -12,7 +12,7 @@ const arg = (k, d) => (process.argv.includes(`--${k}`) ? process.argv[process.ar
 const db = resolve(process.argv[2]);
 const real = join(process.env.APPDATA, "com.xcmp.desktop");
 if (db.toLowerCase().startsWith(real.toLowerCase())) throw new Error("that is the real library: pass a copy");
-const exe = resolve(arg("exe", resolve(import.meta.dirname, "../src-tauri/target/release/xcmp.exe")));
+const exe = resolve(arg("exe", process.env.XCMP_EXE ?? resolve(import.meta.dirname, "../src-tauri/target/release/xcmp.exe")));
 const part = arg("part", null);
 const shots = arg("shots", null);
 if (shots) mkdirSync(shots, { recursive: true });
@@ -180,7 +180,7 @@ try {
   const acts = {
     fav_set: () => js(() => document.querySelector('.pb-now [aria-pressed]')?.click()),
     player_toggle: () => js(() => document.querySelector(".pb-transport .xc-icon-btn:nth-child(3)")?.click()),
-    player_set_shuffle: () => js(() => document.querySelector(".pb-transport .xc-icon-btn:nth-child(1)")?.click()),
+    player_set_shuffle: () => js(() => document.querySelector(".pb-transport .pb-mode")?.click()),  // 1.4 CR-35: a pill of its own
   };
   await go("browse", { tab: "songs" });
   await app.sleep(600);

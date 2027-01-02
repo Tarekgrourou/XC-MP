@@ -41,7 +41,45 @@ export async function launch({ exe, env = {}, port = Number(process.env.XCMP_POR
   await page.cdp("Page.enable");
   await page.cdp("Page.addScriptToEvaluateOnNewDocument", { source: ERRORS });
   await page.evaluate(ERRORS);
+  if (process.env.XCMP_RELEASE) await releaseHooks(page);
   return { ...page, attach: (match, timeout) => attach(port, match, timeout), close: () => (page.close(), proc.kill()) };
+}
+
+/**
+ * XCMP_RELEASE=1: the installer's own build has no test hooks. The debugger can read a module's variables, so the
+ * functions the gates need are found by their code and given the names the bench build uses. After a reload too.
+ */
+async function releaseHooks(page) {
+  const FIND = {
+    __xcmpSetPrefs: /function ([\w$]+)\(\w+\)\{[^{}]*\{\.\.\.[^{}]*\}[^{}]*localStorage\.setItem/,
+    __xcmpNavigate: /function ([\w$]+)\(\w+,\w+\)\{if\(\w+===[`"']all-music[`"']\)/,
+    __xcmpOpenSettings: /function ([\w$]+)\(\w+=[`"']general[`"']\)/,
+  };
+  const install = async () => {
+    await page.until("document.readyState === 'complete' && !!document.querySelector('.playbar')");
+    const src = await page.evaluate("document.querySelector('script[type=module][src]').src");
+    // not fetch: the app's content policy allows none
+    const { frame } = (await page.cdp("Page.getResourceTree")).frameTree;
+    const got = await page.cdp("Page.getResourceContent", { frameId: frame.id, url: src });
+    const code = got.base64Encoded ? Buffer.from(got.content, "base64").toString() : got.content;
+    const names = Object.entries(FIND).map(([hook, re]) => [hook, re.exec(code)?.[1]]);
+    const missing = names.filter(([, n]) => !n);
+    if (missing.length) throw new Error(`release hooks not found: ${missing.map(([h]) => h)}`);
+    // any function the module exports leads to the module's scope
+    const fn = (await page.cdp("Runtime.evaluate", { expression: `import(${JSON.stringify(src)}).then((m) => Object.values(m).find((v) => typeof v === "function"))`, awaitPromise: true })).result;
+    const scopes = (await page.cdp("Runtime.getProperties", { objectId: fn.objectId, ownProperties: true })).internalProperties.find((p) => p.name === "[[Scopes]]").value;
+    for (const s of (await page.cdp("Runtime.getProperties", { objectId: scopes.objectId, ownProperties: true })).result) {
+      if (!s.value?.objectId) continue;
+      const vars = (await page.cdp("Runtime.getProperties", { objectId: s.value.objectId, ownProperties: true })).result;
+      for (const [hook, name] of names) {
+        const v = vars.find((x) => x.name === name)?.value;
+        if (v?.objectId) await page.cdp("Runtime.callFunctionOn", { objectId: v.objectId, functionDeclaration: `function () { window.${hook} = this; }` });
+      }
+    }
+    if (!(await page.evaluate("typeof window.__xcmpNavigate === 'function'"))) throw new Error("release hooks not reached");
+  };
+  await install();
+  page.onEvent((m) => m.method === "Page.loadEventFired" && void install().catch((e) => console.log(String(e))));
 }
 
 /** Another page of the same app (e.g. the mini player window): the first target whose URL contains `match`. */

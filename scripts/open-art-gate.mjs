@@ -41,7 +41,7 @@ clean.exec("DELETE FROM session WHERE key IN ('queue', 'position_ms')");
 clean.close();
 
 const start = (args) =>
-  launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), args, env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2art-${Date.now()}`) } });
+  launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), args, env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2art-${Date.now()}`) } });
 const results = [];
 const check = (name, ok, info = "") => (results.push({ name, ok: !!ok, info }), console.log(ok ? "PASS" : "FAIL", name, info));
 /** what an art slot shows: "cover <w>x<h> <src>", "letter X", "note", or "loading" */
@@ -62,7 +62,12 @@ await app.evaluate(`window.__xcmpSetPrefs({ panelOpen: true, panelTab: "queue" }
 await app.sleep(3000);
 
 // Up next holds the other two while the first plays
-const queue = await app.evaluate(`[...document.querySelectorAll(".queue-row")].slice(0, 2).map((r) => (${shown})(r.querySelector(".queue-art")))`);
+// covers are made once, on the first look: with an empty cache they wait for the ones Home asked for before
+const queueArt = () => app.evaluate(`[...document.querySelectorAll(".queue-row")].slice(0, 2).map((r) => (${shown})(r.querySelector(".queue-art")))`);
+const t0 = Date.now();
+let queue = await queueArt();
+for (; queue.includes("loading") && Date.now() - t0 < 20_000; queue = await queueArt()) await app.sleep(100);
+console.log(`queue covers after ${Date.now() - t0 + 3000} ms`, JSON.stringify(await app.invoke("art_stats")));
 check("queue: folder.jpg file shows its cover", queue[0]?.startsWith("cover"), queue[0]);
 check("queue: file without art shows missing cover B (note below 96 px)", queue[1] === "note", queue[1]);
 for (const [i, c] of cases.entries()) {

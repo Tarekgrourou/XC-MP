@@ -16,7 +16,7 @@ const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = resolve(root, "docs/verification/layout-l1-4");
 mkdirSync(out, { recursive: true });
-const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
+const exe = resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe"));
 const app = await launch({ exe, env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2l14-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const go = async (page, init) => {

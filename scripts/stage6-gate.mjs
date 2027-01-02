@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, "..");
 const exe = process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe");
 const out = resolve(root, "docs/verification/stage-6");
 mkdirSync(out, { recursive: true });
-const gateDir = String.raw`C:\Users\Tarek\AppData\Local\Temp\xcmp-gate`;
+const gateDir = process.env.XCMP_WORK ?? String.raw`C:\Users\Tarek\AppData\Local\Temp\xcmp-gate`; // holds d5.db: a 100k library after `scanbench collections`
 const dbPath = resolve(gateDir, "stage6.db");
 for (const ext of ["", "-wal", "-shm"]) rmSync(dbPath + ext, { force: true });
 copyFileSync(resolve(gateDir, "d5.db"), dbPath);

@@ -5,7 +5,7 @@
 // a copy of a real one. Two apps at a time.
 import { launch } from "./webview-cdp.mjs";
 import { DatabaseSync } from "node:sqlite";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -173,7 +173,13 @@ function palette(a) {
   const closed = () => a.until(() => !document.querySelector(".sp"));
   return { ctrl, open, type, look, to, closed };
 }
-const recents = (a) => a.js(async () => (await import("/src/prefs/prefs.ts")).getPrefs().recentSearches);
+/** the preferences: from the page on the dev server, from the saved file in a build (written a moment after a change) */
+const readPrefs = async (a) => {
+  if (await a.js(() => location.port === "1420")) return a.js(async () => (await import("/src/prefs/prefs.ts")).getPrefs());
+  await a.settle(700);
+  return JSON.parse(readFileSync(a.db.replace(/\.db$/, ".prefs.json"), "utf8")).prefs;
+};
+const recents = async (a) => (await readPrefs(a)).recentSearches ?? [];
 
 // ---------- results ----------
 async function results(a) {

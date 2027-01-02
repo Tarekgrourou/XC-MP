@@ -51,7 +51,7 @@ if (process.env.XCMP_BEFORE) {
   await new Promise((r) => setTimeout(r, 1500));
 }
 
-const app = await start(resolve(root, "src-tauri/target/release/xcmp.exe"), "after");
+const app = await start(resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), "after");
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const size = (w) => app.cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
 const shot = (f) => app.screenshot(resolve(out, f));

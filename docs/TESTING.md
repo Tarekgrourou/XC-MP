@@ -1,6 +1,6 @@
 # XC-MP · Testing
 
-Updated 2026-12-27. What's tested, what's waiting, and what's broken. Results live in `docs/verification/<stage>/`. How to choose tests: CLAUDE.md › Testing policy (100k benchmark only for scalability changes).
+Updated 2027-01-02. What's tested, what's waiting, and what's broken. Results live in `docs/verification/<stage>/`. How to choose tests: CLAUDE.md › Testing policy (100k benchmark only for scalability changes).
 
 ## Release gates
 | Version / work | Automated (Claude Code) | Manual (Tek) | State |
@@ -12,9 +12,11 @@ Updated 2026-12-27. What's tested, what's waiting, and what's broken. Results li
 | 1.2.0-rc.1, 1.3.0-rc.1, rc.2 | `verification/1.2/`, `verification/1.3/`, `1.3-*`, `1.4-*` | Their checklists were never run | Replaced by the 1.3.0 checklist |
 | **1.3.0** (checked as rc.3) | `verification/1.3.0/numbers.md` | `verification/1.3.0/checklist.md`: 15 of 15 | Accepted 2026-12-26 |
 | **1.3.1** | `verification/1.3.1/numbers.md` | None: no change that needs the hardware checks again | Gates passed 2026-12-27; two bugs found and fixed, two one-time misses not explained |
+| **1.4.0** | `verification/1.4.0/numbers.md` (stages: `verification/1.4-*`) | `verification/1.4.0/checklist.md`: 12 lines | Gates passed 2027-01-02; waiting for the checklist |
 
 ## Waiting on Tek
-1. Clean-machine install, when a second PC is at hand: `verification/stage-6/numbers.md`.
+1. The 1.4.0 checklist on the real library: `verification/1.4.0/checklist.md`.
+2. Clean-machine install, when a second PC is at hand: `verification/stage-6/numbers.md`.
 
 ## Open bugs
 Add one line per bug: date · what · where · steps. Fixed bugs move to the CHANGELOG.
@@ -37,7 +39,7 @@ Full history: `docs/archive/RISKS-detail.md`.
 | R-01 | Scroll under 4× CPU throttle | Not seen again: measured in turn on 2026-12-26, 1.3-Q, the 1.3.0 list and the shared list have the same medians (`docs/verification/m16/numbers.md`). p95 there moves by a frame with the load of the computer, so compare only runs made in turn |
 | R-02 / R-02b | Moved files / retagged albums lose favorites | Moved source folders (A9) and single moved or renamed files (1.4-A) keep their track; album and artist hearts and pins follow a retag (1.4-B). Export / restore (1.4-A) as a safety net |
 | R-03 | Row fetch p95 11 ms while scrolling (prefetch hides it) | Open, not user-visible |
-| R-04 | First scan of the 100k test library on a hard disk: 637 s (target 45 s); nothing changed: 0.7 s, but 112 s the first time after a PC restart (1.3.1) | Open, target missed on a hard disk; Tek decides. Nearly all of it is the disk reading the files. The real library (5,423 tracks, two SSDs and a hard disk), nothing cached: about 46 s, 34 s of it the hard disk |
+| R-04 | First scan of the 100k test library on a hard disk: 637 s (target 45 s); nothing changed: 0.7 s, but 112 s the first time after a PC restart (1.3.1); 1.4.0: 426 s | Open, target missed on a hard disk; Tek decides. Nearly all of it is the disk reading the files. The real library (5,423 tracks, two SSDs and a hard disk), nothing cached: about 46 s, 34 s of it the hard disk |
 | R-05 | AAC gapless | Accepted |
 | R-06 | Opus not playable | Accepted; reopen if the library has `.opus` |
 | R-07 | Physical device loss | Closed 2026-12-26: the unplug check passed on 1.3.0-rc.3 |
