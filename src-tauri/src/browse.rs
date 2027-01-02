@@ -362,15 +362,15 @@ impl Library {
     /// Genres whose name matches, best match first, then the biggest. `rank` gets the folded name. Counts only the
     /// matching genres: `groups_of` would group the whole library on the first search after every scan.
     pub(crate) fn genre_hits(&self, idx: &Index, rank: impl Fn(&str) -> Option<u8>, n: usize) -> rusqlite::Result<Vec<GenreHit>> {
-        let mut hits: HashMap<u32, GenreHit> = {
+        let mut hits: Vec<GenreHit> = {
             let c = self.reader.lock().unwrap();
             let mut st = c.prepare_cached("SELECT id, name FROM genres")?;
             let mut r = st.query([])?;
-            let mut m = HashMap::new();
+            let mut m = Vec::new();
             while let Some(r) = r.next()? {
                 let (id, name): (i64, String) = (r.get(0)?, r.get(1)?);
                 if let Some(rank) = rank(&crate::identity::fold(&name)) {
-                    m.insert(id as u32, GenreHit { id, name, tracks: 0, albums: 0, rank });
+                    m.push(GenreHit { id, name, tracks: 0, albums: 0, rank });
                 }
             }
             m
@@ -378,23 +378,31 @@ impl Library {
         if hits.is_empty() {
             return Ok(vec![]);
         }
+        let size = idx.genre_list.iter().max().map_or(0, |g| *g as usize + 1);
+        let mut tracks = vec![0u32; size];
         for g in &idx.genre_list {
-            if let Some(h) = hits.get_mut(g) {
-                h.tracks += 1;
-            }
+            tracks[*g as usize] += 1;
         }
-        let mut hits: Vec<GenreHit> = hits.into_values().filter(|h| h.tracks > 0).collect();
+        hits.iter_mut().for_each(|h| h.tracks = tracks.get(h.id as usize).copied().unwrap_or(0));
+        hits.retain(|h| h.tracks > 0);
         hits.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.tracks.cmp(&a.tracks)).then(a.name.len().cmp(&b.name.len())).then(a.id.cmp(&b.id)));
         hits.truncate(n);
-        let mut albums = vec![std::collections::HashSet::new(); hits.len()];
+        // albums of the ones shown: genre id → its place in `hits`
+        let mut place = vec![usize::MAX; size];
+        hits.iter().enumerate().for_each(|(i, h)| place[h.id as usize] = i);
+        let mut albums: Vec<Vec<i64>> = vec![Vec::new(); hits.len()];
         for (i, album) in idx.album_of.iter().enumerate().filter(|(_, a)| **a != 0) {
             for g in &idx.genre_list[idx.genre_off[i] as usize..idx.genre_off[i + 1] as usize] {
-                if let Some(h) = hits.iter().position(|h| h.id == *g as i64) {
-                    albums[h].insert(*album);
+                if let Some(seen) = albums.get_mut(place[*g as usize])
+                    && seen.last() != Some(album)
+                {
+                    seen.push(*album);
                 }
             }
         }
-        for (h, a) in hits.iter_mut().zip(albums) {
+        for (h, mut a) in hits.iter_mut().zip(albums) {
+            a.sort_unstable();
+            a.dedup();
             h.albums = a.len() as u32;
         }
         Ok(hits)
