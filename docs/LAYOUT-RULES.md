@@ -33,7 +33,7 @@ Two rows on every list or tabbed page (Browse ×4, Albums, Artists, Playlists, F
 - Decades gets the Grouped / Table switch with the same table columns as Genres.
 
 ### R2 · Detail template (Album, Playlist, Artist, Genre, Decade, Favorites Overview)
-- **Header band**, full width: art slot `--art-lg` (160) · eyebrow · title (`t-display`, 2 lines max) · meta line · actions row (Play, Shuffle, Play next, Add to queue | ♥ pin ⋯). Bottom-aligned to the art. Art slot holds: album cover, playlist mosaic, artist monogram (circle), genre tag tile, decade tile, Favorites mosaic.
+- **Header band**, full width: art slot `--art-lg` (160) · eyebrow · title (`t-display`, 2 lines max) · meta line · actions row (Play, Shuffle, Play next, Add to queue | ♥ pin ⋯). Bottom-aligned to the art. Art slot holds: album cover, playlist mosaic, artist monogram or the picture the person set (circle; 1.5 CR-55, stage A), genre tag tile, decade tile, Favorites mosaic.
 - **Body**, full width, in this order: tracks (R3) → shelves (More by, Discography; R4) → **About row**.
 - **About row**: section title "About"; fact cards in `repeat(auto-fit, minmax(var(--panel-w-min), 1fr))`. Cards: Details, Your listening, In your library, In your playlists, Top artists, Quality mix (whichever the page has). Cards in one row stretch to equal height.
 - Delete the left info column (`.dt` grid) and the artist right column (`.ar-body` / `.ar-side`). No fixed column beside content of unknown length anywhere.
@@ -78,7 +78,7 @@ Every "box" works the same: album cards and tiles (Albums, Browse shelves, More 
 - **Art / number zone** (the cover, or the # slot on rows without art). Hover: art dims and a centred ▶ circle shows (36 px on cards, 30 px on tiles and artist circles; on rows the ▶ replaces the number, or sits on the 32 px art). **Click = play.** Track: play it in its list. Album or playlist: play from the first track. Artist: play their tracks in album order.
 - **Text zone** (title and sub-line). Hover: title underlines. **Click on an album, artist or playlist = open its page.** Click on a track = select it (the whole row tints with `--surface-selected`, number cell included; rc2). Ctrl / Shift-click adds to the selection.
 - **Double-click applies to track rows only** (anywhere on the row): play. On albums, artists and playlists a click on the text opens straight away, so there is no double-click step.
-- **Playing** = accent title + eq bars next to it, on top of any other state. **Selected** = tint on the whole row (track rows, number cell included; rc2) or on the text zone (cards and tiles).
+- **Playing** = accent title + eq bars next to it, on top of any other state. Bars on a picture: white on a dark veil (1.5 CR-60, stage P; see Exceptions from 1.5). **Selected** = tint on the whole row (track rows, number cell included; rc2) or on the text zone (cards and tiles).
 - Enter on a focused box does its primary action (track: play, others: open). Arrow keys move focus; the focus ring goes round the whole box. Space is global play/pause. Right-click menu has the same items on every box.
 - No box may both highlight and play on one click, and none may need two clicks to play. The art zone always plays in one click.
 - Build it once: a shared `BoxArt` and `BoxText` pair of hit zones, hover dim as a token (`--art-hover-dim`), and one interaction hook. Remove the per-page click and double-click handlers they replace.
@@ -93,9 +93,18 @@ From `docs/design/v1.4/README.md` › Rules this package changes. Each applies o
 | Existing rule | Change | Where |
 |---|---|---|
 | R4: "+N more" is the last column of a shelf | Not on the two Home shelves. Browse, Artist and Album shelves keep it | CR-33 (stage P) |
-| PB-06: one Listening modes menu in the player bar | Replaced by two buttons. Its setting moves to Settings | CR-36 (stage P) |
+| PB-06: one Listening modes menu in the player bar | Replaced by two buttons. Its setting moves to Settings. **Reversed by 1.5 CR-56 and CR-58, below** | CR-36 (stage P) |
 | 1.3 decision of 20 Dec: Most played is reached from Home only | It is also a tab in Favorites. The Home entry stays | CR-45 (stage L) |
 | R2: detail page actions wrap when narrow | On the album page with Resume showing, actions fold into ⋯ first | CR-43 (stage L) |
+
+### Exceptions from 1.5 (Tek, 2 Jan 2027)
+From `docs/design/v1.5/README.md` › Rules this package changes. Each applies once its stage is built; the details are in `docs/design/v1.5/CHANGE-REQUESTS.md`. The two rules that aren't about layout (artist pictures, file types) are in `docs/DECISIONS.md` B-09 and B-10.
+| Existing rule | Change | Where |
+|---|---|---|
+| CR-36 (1.4): two mode buttons, artwork switch in Settings | One Listening modes menu again, with Ambient. The switch moves back into it | CR-56 (stage P), CR-58 (stages P and M) |
+| CR-36 (1.4): Queue button with a word | Icon and count, no word at any width | CR-56 (stage P) |
+| v1.0: output name and quality in the player bar | In the picker and the tooltip. Words only when the output is lost ("No output") | CR-56, CR-57 (stage P) |
+| 1.3: round accent badge on a playing pin | White bars on a dark veil, the same on every picture. Rows without a picture keep the accent bars | CR-60 (stage P) |
 
 ---
 
