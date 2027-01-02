@@ -131,6 +131,10 @@ pub struct SearchResult {
     pub tracks: Vec<Row>,
     pub track_ranks: Vec<u8>,
     pub track_total: usize,
+    /// 1.4 CR-47: how many artists match, for "View all matching artists"
+    pub artist_total: usize,
+    /// 1.4 N16
+    pub genres: Vec<crate::browse::GenreHit>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1020,7 +1024,7 @@ impl Library {
     pub fn search(&self, query: &str, per_group: usize) -> rusqlite::Result<SearchResult> {
         let t0 = Instant::now();
         let q = fold(query.trim());
-        let empty = SearchResult { query: query.to_string(), ms: 0.0, top: None, artists: vec![], albums: vec![], tracks: vec![], track_ranks: vec![], track_total: 0 };
+        let empty = SearchResult { query: query.to_string(), ms: 0.0, top: None, artists: vec![], albums: vec![], tracks: vec![], track_ranks: vec![], track_total: 0, artist_total: 0, genres: vec![] };
         let Some(idx) = self.index.read().unwrap().clone() else { return Ok(empty) };
         if q.is_empty() {
             return Ok(empty);
@@ -1042,7 +1046,9 @@ impl Library {
             .filter_map(|(id, f, name, albums, tracks)| rank(f).map(|r| NamedHit { id: *id, name: name.clone(), sub: None, year: None, count: if *albums > 0 { *albums } else { *tracks }, tracks: (*albums > 0).then_some(*tracks), rank: r }))
             .collect();
         artists.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.count.cmp(&a.count)).then(a.name.len().cmp(&b.name.len())));
+        let artist_total = artists.len();
         artists.truncate(per_group);
+        let genres = self.genre_hits(&idx, rank, per_group)?;
         let mut albums: Vec<NamedHit> = idx
             .albums
             .iter()
@@ -1060,17 +1066,18 @@ impl Library {
         let ids: Vec<i64> = scored.iter().map(|(_, p)| idx.ids[*p as usize]).collect();
         let tracks = self.rows_by_ids(&ids)?;
         let track_ranks: Vec<u8> = scored.iter().map(|(r, _)| *r).collect();
-        // top result: best rank across groups; artist before album before track on a tie
+        // top result: best rank across groups; artist before album before track before genre on a tie
         let top = [
             artists.first().map(|a| (a.rank, 0, serde_json::json!({ "kind": "artist", "item": a }))),
             albums.first().map(|a| (a.rank, 1, serde_json::json!({ "kind": "album", "item": a }))),
             tracks.first().map(|t| (track_ranks[0], 2, serde_json::json!({ "kind": "track", "item": t }))),
+            genres.first().map(|g| (g.rank, 3, serde_json::json!({ "kind": "genre", "item": g }))),
         ]
         .into_iter()
         .flatten()
         .min_by_key(|(r, k, _)| (*r, *k))
         .map(|(_, _, v)| v);
-        Ok(SearchResult { query: query.to_string(), ms: t0.elapsed().as_secs_f64() * 1000.0, top, artists, albums, tracks, track_ranks, track_total })
+        Ok(SearchResult { query: query.to_string(), ms: t0.elapsed().as_secs_f64() * 1000.0, top, artists, albums, tracks, track_ranks, track_total, artist_total, genres })
     }
 
     /// Track ids of an album in disc → track order (play / Play next from the palette).
