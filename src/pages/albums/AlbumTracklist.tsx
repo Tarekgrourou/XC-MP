@@ -8,9 +8,9 @@ import { beginDrag } from "../../ui/drag";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { FavoriteButton } from "../../ui/Favorite";
 import { isFav, setFavorites } from "../../library/collections";
-import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
-import type { TLCol } from "../../ui/tracklist/TrackList";
+import type { TLCol, TrackListApi } from "../../ui/tracklist/TrackList";
 import { usePrefs, setPrefs } from "../../prefs/prefs";
 import { IconButton } from "../../ui/controls";
 import { DetailSection } from "../detail/DetailParts";
@@ -24,7 +24,7 @@ import { formatTime } from "../../i18n/format";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { PropertiesDialog } from "../PropertiesDialog";
-import { navigate } from "../../shell/nav";
+import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { lengthParts } from "./AlbumArt";
 import type { GenreRef } from "../../library/browse";
 import { genreEntries, trackGenres } from "../browse/genre-menu";
@@ -205,9 +205,21 @@ const byKey: Record<Exclude<AlbumSort, "track">, (a: AlbumTrack, b: AlbumTrack) 
 /** Album page "Tracks" section (1.3 D1, CR-23/24; P2 tracklist): the first section, so it carries Sort and Columns.
  *  Disc heads above each disc's first track in Track order; artist under the title only on compilations;
  *  the Format column only when the album mixes formats. Sorting is in the page: the album's rows are all loaded. */
-export function AlbumTracks({ album, scrollRef }: { album: AlbumDetail; scrollRef: RefObject<HTMLElement | null> }) {
+export function AlbumTracks({ album, scrollRef, entry }: { entry?: NavEntry; album: AlbumDetail; scrollRef: RefObject<HTMLElement | null> }) {
   const [sort, setSort] = useState<AlbumSort>("track");
   const hide = usePrefs().albumHide;
+  const api = useRef<TrackListApi | null>(null);
+  // 1.4 N18: opened at a song (search). A frame later the list knows where it starts on the page.
+  useEffect(() => {
+    const id = entry?.focusTrack;
+    if (!id) return;
+    const i = album.tracksList.findIndex((x) => x.id === id);
+    const frame = requestAnimationFrame(() => {
+      saveEntry(entry, { focusTrack: undefined });
+      if (i >= 0) api.current?.show(i);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entry, album]);
   const sortMenu = useMenu();
   const colMenu = useMenu();
   const list = useMemo(() => (sort === "track" ? album.tracksList : [...album.tracksList].sort((a, b) => byKey[sort](a, b) || (a.trackNo ?? 0) - (b.trackNo ?? 0))), [album, sort]);
@@ -273,6 +285,7 @@ export function AlbumTracks({ album, scrollRef }: { album: AlbumDetail; scrollRe
         heads={heads}
         titleExtra={(r) => (isComp(r as AlbumTrack) && r.artist ? <span className="t-meta tm-sub tm-text tk-by" dir="auto">{r.artist}</span> : null)}
         menu={{ noAlbum: true }}
+        apiRef={api}
         dragOut
       />
     </DetailSection>

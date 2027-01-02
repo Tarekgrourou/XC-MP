@@ -1,7 +1,7 @@
 // A TrackList over rows the page already holds (Album, Artist top tracks, Favorites Top rated): plays the list in its
 // order, the shared row menu (one row or the selection), Properties, and optionally drags the rows out as tracks
 // (to a playlist in the sidebar).
-import { useMemo, useState, type ReactNode, type RefObject } from "react";
+import { useMemo, useState, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import { actions } from "../../library/actions";
 import type { GenreRef } from "../../library/browse";
 import { BlockLoads } from "../../library/loads";
@@ -14,7 +14,7 @@ import { trackGenres } from "../../pages/browse/genre-menu";
 import { beginDrag } from "../drag";
 import { Menu, type MenuAnchor } from "../Menu";
 import { trackMenu, type TrackMenuOpts } from "./track-menu";
-import { TrackList, type TLCol, type TLPattern } from "./TrackList";
+import { TrackList, type TLCol, type TLPattern, type TrackListApi } from "./TrackList";
 import { useEffect, useRef } from "react";
 import { details } from "../../library/details";
 
@@ -83,6 +83,7 @@ export function SimpleTrackList(p: {
   /** P5 ranked rows (Most played): the bar and the plays in the period */
   barOf?: (row: TrackRow, i: number) => number;
   playsOf?: (row: TrackRow, i: number) => ReactNode;
+  apiRef?: MutableRefObject<TrackListApi | null>;
 }) {
   const [ctx, setCtx] = useState<{ at: MenuAnchor; rows: TrackState[]; head: TrackRow; opener: HTMLElement | null; genres: GenreRef[] } | null>(null);
   const [props, setProps] = useState<number | null>(null);
@@ -123,6 +124,7 @@ export function SimpleTrackList(p: {
         playsWord={p.playsWord}
         barOf={p.barOf}
         playsOf={p.playsOf}
+        apiRef={p.apiRef}
         onDragStart={
           p.dragOut
             ? (e, ids, i) => {
