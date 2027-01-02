@@ -7,18 +7,21 @@ import { library } from "../../library/client";
 import { details, type AlbumExtra } from "../../library/details";
 import { actions } from "../../library/actions";
 import { removeAlbumMenuEntries } from "../../library/remove";
-import { player } from "../../library/player";
+import { player, usePlayer, useQueue } from "../../library/player";
+import { usePlayRecorded } from "../../library/lists";
 import { playlistMenuEntry } from "../../library/playlist-menu";
 import { usePlaylistsVersion } from "../../library/collections";
-import { t } from "../../i18n";
-import { formatSize } from "../../i18n/format";
+import { t, tx } from "../../i18n";
+import { formatSize, formatTime } from "../../i18n/format";
 import { goBack, navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { Button, IconButton } from "../../ui/controls";
 import { FavoriteButton } from "../../ui/Favorite";
 import { Icon } from "../../ui/Icon";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
 import { PinButton } from "../../ui/PinButton";
-import { AboutTiles, CompactBar, DetailHeader, DetailSection } from "../detail/DetailParts";
+import { AboutTiles, CompactBar, DetailHeader, DetailSection, type MainAction } from "../detail/DetailParts";
+import { useFold } from "../detail/use-fold";
+import { albumPlay, shortTitle, type AlbumPlay } from "./album-play";
 import { relative } from "../../i18n/relative";
 import { AlbumArtLive } from "./AlbumArt";
 import { playAlbum } from "./AlbumActions";
@@ -33,16 +36,25 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
   const changed = useSyncExternalStore(client.subscribeChanged, client.getChanged);
   const playlistsVersion = usePlaylistsVersion();
   const [album, setAlbum] = useState<AlbumDetail | null | undefined>(undefined);
+  const [resume, setResume] = useState<ResumeAt>(null);
+  const plays = usePlayRecorded();
   const [extra, setExtra] = useState<AlbumExtra | null>(null);
   const restored = useRef(!entry.scrollTop);
   const bandRef = useRef<HTMLElement>(null);
   useEffect(() => {
     let live = true;
-    void client.ready.then(() => albums.detail(id)).then((a) => live && setAlbum(a));
+    // together: the main button is right from the first paint
+    void client.ready
+      .then(() => Promise.all([albums.detail(id), albums.resume(id).catch(() => null)]))
+      .then(([a, r]) => {
+        if (!live) return;
+        setAlbum(a);
+        setResume(r);
+      });
     return () => {
       live = false;
     };
-  }, [client, id, changed]);
+  }, [client, id, changed, plays]);
   useEffect(() => {
     let live = true;
     void client.ready
@@ -75,11 +87,10 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
       </div>
     );
   const more = extra?.more ?? [];
-  const off = album.offline || !player.available;
   return (
     <div className="page al-page dh-page">
-      <CompactBar band={bandRef} scrollRef={scrollRef} art={<AlbumArtLive id={album.id} px={256} title={album.title} />} title={album.title} playLabel={t("album.play")} disabled={off} onPlay={() => playAlbum(album, "play")} />
-      <AlbumHeader album={album} extra={extra} bandRef={bandRef} />
+      <AlbumBar album={album} resume={resume} bandRef={bandRef} scrollRef={scrollRef} />
+      <AlbumHeader album={album} resume={resume} extra={extra} bandRef={bandRef} />
       <AlbumTracks album={album} scrollRef={scrollRef} />
       {extra ? <AlbumVersions versions={extra.versions} /> : null}
       {extra ? <AlbumAbout album={album} extra={extra} /> : null}
@@ -104,6 +115,46 @@ export function AlbumPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: Re
   );
 }
 
+type ResumeAt = Awaited<ReturnType<typeof albums.resume>>;
+
+/** The main button of the header and the compact bar (1.4 CR-43). */
+function useMainAction(album: AlbumDetail, resume: ResumeAt): MainAction & { does: AlbumPlay; go: () => void } {
+  const p = usePlayer();
+  const from = useQueue()?.contextName;
+  const does = albumPlay(album, { state: p.state, albumId: p.track?.albumId, from }, resume);
+  if (does === "pause") return { does, icon: "pause", label: t("pb.pause"), go: () => void player.pause() };
+  if (does === "resume" && p.track) {
+    const title = p.track.title;
+    const short = shortTitle(title);
+    const at = t("album.resumeFrom", { time: formatTime(p.positionMs / 1000) });
+    return {
+      does,
+      label: tx("album.resume", { title: <bdi key="t">{short}</bdi> }),
+      name: t("album.resume", { title }),
+      tip: short === title ? at : `${title} · ${at}`,
+      go: () => void player.resume(),
+    };
+  }
+  if (does === "resumeAt" && resume)
+    return {
+      does,
+      label: t("album.resumeAt", { n: resume.at }),
+      tip: resume.nextTitle,
+      go: () =>
+        void player.playIds(
+          album.tracksList.map((x) => x.id),
+          Math.max(0, album.tracksList.findIndex((x) => x.id === resume.trackId)),
+          album.title,
+        ),
+    };
+  return { does: "play", label: t("album.play"), go: () => playAlbum(album, "play") };
+}
+
+function AlbumBar({ album, resume, bandRef, scrollRef }: { album: AlbumDetail; resume: ResumeAt; bandRef: RefObject<HTMLElement | null>; scrollRef: RefObject<HTMLElement | null> }) {
+  const main = useMainAction(album, resume);
+  return <CompactBar band={bandRef} scrollRef={scrollRef} art={<AlbumArtLive id={album.id} px={256} title={album.title} />} title={album.title} play={main} disabled={album.offline || !player.available} onPlay={main.go} />;
+}
+
 function releaseEyebrow(type?: string) {
   const words = (type ?? "").toLowerCase().split(/[^a-z0-9]+/);
   if (words.includes("ep")) return t("album.eyebrow.ep");
@@ -111,12 +162,19 @@ function releaseEyebrow(type?: string) {
   return t("album.page");
 }
 
-function AlbumHeader({ album, extra, bandRef }: { album: AlbumDetail; extra: AlbumExtra | null; bandRef: RefObject<HTMLElement | null> }) {
+function AlbumHeader({ album, resume, extra, bandRef }: { album: AlbumDetail; resume: ResumeAt; extra: AlbumExtra | null; bandRef: RefObject<HTMLElement | null> }) {
   const menu = useMenu();
   const off = album.offline || !player.available;
+  const main = useMainAction(album, resume);
+  // the row never wraps: Add to queue goes into ⋯ first, then Play next, then Shuffle
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const folded = useFold(actionsRef, 3, `${main.does}${main.name ?? ""}${document.documentElement.lang}`);
   const firstTrack = album.tracksList.find((x) => !x.missing);
   const reveal = () => firstTrack && void actions.reveal(firstTrack.id);
   const moreEntries: MenuEntry[] = [
+    ...(folded > 2 ? [{ id: "shuffle", label: t("album.shuffle"), icon: "shuffle", disabled: off, onSelect: () => playAlbum(album, "shuffle") } as MenuEntry] : []),
+    ...(folded > 1 ? [{ id: "next", label: t("album.playNext"), icon: "pnext", disabled: off, onSelect: () => playAlbum(album, "next") } as MenuEntry] : []),
+    ...(folded > 0 ? [{ id: "queue", label: t("album.addToQueue"), icon: "addq", disabled: off, onSelect: () => playAlbum(album, "queue") } as MenuEntry, { kind: "separator", id: "s0" } as MenuEntry] : []),
     playlistMenuEntry(album.tracks, () => actions.groupIds("album", album.id), album.offline),
     { kind: "separator", id: "s1" },
     { id: "folder", label: t("ctx.showInFolder"), icon: "explorer", disabled: !actions.available || !firstTrack, onSelect: reveal },
@@ -158,20 +216,33 @@ function AlbumHeader({ album, extra, bandRef }: { album: AlbumDetail; extra: Alb
         ) : null
       }
       actionsLabel={t("album.actions")}
+      actionsRef={actionsRef}
+      folded={folded}
       actions={
         <>
-          <Button variant="primary" icon="play" size="md" disabled={off} onClick={() => playAlbum(album, "play")}>
-            {t("album.play")}
+          <Button variant="primary" icon={main.icon ?? "play"} size="md" disabled={off} title={main.tip} aria-label={main.name} onClick={main.go}>
+            {main.label}
           </Button>
-          <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => playAlbum(album, "shuffle")}>
-            {t("album.shuffle")}
-          </Button>
-          <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "next")}>
-            {t("album.playNext")}
-          </Button>
-          <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "queue")}>
-            {t("album.addToQueue")}
-          </Button>
+          {main.does === "play" ? null : (
+            <Button variant="secondary" size="md" disabled={off} onClick={() => playAlbum(album, "play")}>
+              {t("album.fromStart")}
+            </Button>
+          )}
+          {folded > 2 ? null : (
+            <Button variant="secondary" icon="shuffle" size="md" disabled={off} onClick={() => playAlbum(album, "shuffle")}>
+              {t("album.shuffle")}
+            </Button>
+          )}
+          {folded > 1 ? null : (
+            <Button variant="secondary" size="md" disabled={off} title={t("album.playNext.hint")} onClick={() => playAlbum(album, "next")}>
+              {t("album.playNext")}
+            </Button>
+          )}
+          {folded > 0 ? null : (
+            <Button variant="secondary" size="md" disabled={off} title={t("album.addToQueue.hint")} onClick={() => playAlbum(album, "queue")}>
+              {t("album.addToQueue")}
+            </Button>
+          )}
         </>
       }
       icons={

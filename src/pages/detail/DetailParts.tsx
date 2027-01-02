@@ -6,6 +6,7 @@ import { t } from "../../i18n";
 
 import { useBreakpoint } from "../../shell/breakpoints";
 import { Button } from "../../ui/controls";
+import type { IconName } from "../../ui/icon-names";
 
 import "./detail.css";
 
@@ -26,6 +27,9 @@ export function DetailHeader(p: {
   below?: ReactNode;
   actionsLabel: string;
   actions: ReactNode;
+  /** the actions stay on one line: the row to measure (useFold), and how many are in ⋯ */
+  actionsRef?: Ref<HTMLDivElement>;
+  folded?: number;
   icons?: ReactNode;
   extra?: ReactNode;
 }) {
@@ -59,7 +63,7 @@ export function DetailHeader(p: {
           </p>
         ) : null}
         {p.below}
-        <div className="dh-actions" role="toolbar" aria-label={p.actionsLabel}>
+        <div ref={p.actionsRef} className="dh-actions" data-fold={p.folded} role="toolbar" aria-label={p.actionsLabel}>
           {p.actions}
           {p.icons ? (
             <>
@@ -108,9 +112,17 @@ export function AboutTiles({ id, tiles, title }: { id: string; tiles: [string, R
   );
 }
 
+/** What the main button says: `name` in full for screen readers when the label is cut. */
+export interface MainAction {
+  label: ReactNode;
+  icon?: IconName;
+  tip?: string;
+  name?: string;
+}
+
 /** 1.3 compact bar (CR-23, open decision 5 = build): pins to the top of the page scroll once the band has scrolled
  *  out above it. Cover 32 · title · Play, nothing else. Takes no room in the page; inert while hidden. */
-export function CompactBar({ band, scrollRef, art, title, playLabel, onPlay, disabled }: { band: RefObject<HTMLElement | null>; scrollRef: RefObject<HTMLElement | null>; art: ReactNode; title: string; playLabel: string; onPlay: () => void; disabled?: boolean }) {
+export function CompactBar({ band, scrollRef, art, title, play, onPlay, disabled }: { band: RefObject<HTMLElement | null>; scrollRef: RefObject<HTMLElement | null>; art: ReactNode; title: string; play: MainAction; onPlay: () => void; disabled?: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const el = band.current;
@@ -127,8 +139,8 @@ export function CompactBar({ band, scrollRef, art, title, playLabel, onPlay, dis
         <span className="t-body-strong dh-bar-title" dir="auto">
           {title}
         </span>
-        <Button variant="primary" icon="play" size="sm" disabled={disabled} onClick={onPlay}>
-          {playLabel}
+        <Button variant="primary" icon={play.icon ?? "play"} size="sm" disabled={disabled} title={play.tip} aria-label={play.name} onClick={onPlay}>
+          {play.label}
         </Button>
       </div>
     </div>

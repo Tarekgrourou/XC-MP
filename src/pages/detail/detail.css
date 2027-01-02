@@ -71,6 +71,22 @@
   gap: var(--space-150);
   margin-block-start: var(--space-200);
 }
+/* one line, folding into ⋯ (useFold); the main button shortens only when all the others are in there */
+.dh-actions[data-fold] {
+  flex-wrap: nowrap;
+  inline-size: 100%;
+}
+.dh-actions[data-fold] > * {
+  flex: none;
+}
+.dh-actions[data-fold="3"] > .xc-btn:first-child {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+.dh-actions[data-fold="3"] > .xc-btn:first-child > .xc-btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .dh-div {
   inline-size: var(--border-1);
   block-size: var(--control-sm);

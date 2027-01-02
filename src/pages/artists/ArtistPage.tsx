@@ -72,7 +72,7 @@ export function ArtistPage({ entry, scrollRef }: { entry: NavEntry; scrollRef: R
   const off = !player.available;
   return (
     <div ref={bodyRef} className="page ar-detail dh-page">
-      <CompactBar band={bandRef} scrollRef={scrollRef} art={<span data-round><ArtistAvatar name={artist.name} size="sm" /></span>} title={artist.name} playLabel={t("album.play")} disabled={off} onPlay={() => void actions.playGroup("artist", artist.id, artist.name, "play")} />
+      <CompactBar band={bandRef} scrollRef={scrollRef} art={<span data-round><ArtistAvatar name={artist.name} size="sm" /></span>} title={artist.name} play={{ label: t("album.play") }} disabled={off} onPlay={() => void actions.playGroup("artist", artist.id, artist.name, "play")} />
       <ArtistHeader artist={artist} extra={extra} bandRef={bandRef} />
       {extra?.top.length ? <TopTracks tracks={extra.top} name={artist.name} scrollRef={scrollRef} /> : null}
       {extra && extra.albums.length + extra.eps.length + extra.appears.length ? <Discography extra={extra} name={artist.name} entry={entry} /> : null}
