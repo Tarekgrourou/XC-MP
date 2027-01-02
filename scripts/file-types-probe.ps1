@@ -77,11 +77,11 @@ function Picker {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
   $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $g.Dispose()
   $button = $null; $new = $null
-  for ($y = 60; $y -lt 720; $y += 2) {
+  for ($y = 60; $y -lt 690; $y += 2) {
     if (-not $new) { $n = 0; for ($x = 357; $x -lt 386; $x++) { if (Blue $i.GetPixel($x, $y)) { $n++ } }; if ($n -ge 3 -and $n -lt 20) { $new = $y } }
     if ((Blue $i.GetPixel(530, $y)) -and (Blue $i.GetPixel(700, $y)) -and (Blue $i.GetPixel(560, $y))) { $button = $y + 14; break }
   }
-  $i.Dispose(); if ($button) { @{ Button = $button; New = $new } }
+  $i.Dispose(); if ($button -or $new) { @{ Button = $button; New = $new } }
 }
 function Click-At($x, $y) { [M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 1 }
 # as a person: Properties, Change, XC-MP, Set default
@@ -94,18 +94,22 @@ function Choose($ext, $tag) {
   Start-Sleep 1; Shot "$tag-$ext-1"
   if (-not $p) { Write-Host 'FAIL  no window' } else {
     Write-Host "ok    window: button at $($p.Button), New at $($p.New)"
-    if ($p.New -and $p.New -lt $p.Button - 40) { Click-At 420 ($p.New - 8) }; Shot "$tag-$ext-2"
-    Click-At 615 $p.Button
+    if ($p.New) { Click-At 420 ($p.New - 8) }; Shot "$tag-$ext-2"
+    $p = Picker; if ($p.Button) { Click-At 615 $p.Button } else { Write-Host 'FAIL  no button' }
   }
   Start-Sleep 2; Shot "$tag-$ext-3"
   $w = Windows-Now | Where-Object { $_.Current.Name -match 'Properties' } | Select-Object -First 1
   if ($w) { $ok = Find $w '^OK$'; if ($ok) { Click $ok } }
   Get-Process OpenWith -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
 }
-$e = $Part
+# what an update would write, straight into the registry: one notification at the end, as the installer does
+$e = 'flac'; $k = "$classes\.$e\OpenWithProgids"
 Setup $old
-Say '1.4.0' $e
 Choose $e 'old'; Say '1.4.0, chosen in the window' $e; Opens $e
-Setup $new
-Say 'updated' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e
-Choose $e 'new'; Say 'updated, chosen again' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e
+$exe = "$env:LOCALAPPDATA\XC-MP\xcmp.exe"
+New-Item "$classes\XCMP.$e\shell\open\command" -Force | Out-Null; New-Item "$classes\XCMP.$e\DefaultIcon" -Force | Out-Null
+Set-Item "$classes\XCMP.$e" 'FLAC audio'; Set-Item "$classes\XCMP.$e\shell\open\command" "`"$exe`" `"%1`""; Set-Item "$classes\XCMP.$e\DefaultIcon" "$env:windir\System32\shell32.dll,5"
+if ($Part -ne 'keep') { New-ItemProperty $k "XCMP.$e" -Value '' -Force | Out-Null }
+if ($Part -eq 'replace') { Remove-ItemProperty $k 'XCMP.Audio' }
+Say "after: $Part" $e; Opens $e; Opens $e
+Choose $e 'new'; Say "after: $Part, chosen again" $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e
