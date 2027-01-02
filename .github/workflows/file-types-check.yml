@@ -1,0 +1,72 @@
+# 1.5 N25: what the installer does to the file types, on a clean Windows machine. Installs 1.4.0, chooses XC-MP for .flac
+# the way 1.4 is registered, updates to this build, uninstalls. Started by hand. No secrets, nothing is published.
+name: File types check
+
+on:
+  workflow_dispatch:
+  # temporary, for the first runs before this file is on main
+  push:
+    branches: [1.5/logo]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: file-types-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Installer ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - name: old
+            ref: v1.4.0
+          - name: new
+            ref: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            src-tauri/target
+          key: installer-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: installer-${{ matrix.name }}-${{ runner.os }}-
+      - run: npm ci
+      # an installer from the cache must not pass for this one
+      - run: Remove-Item src-tauri/target/release/bundle -Recurse -Force -ErrorAction Ignore; exit 0
+      - run: npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    name: Install, update, uninstall
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+      - run: ./scripts/file-types-check.ps1 -Old (Get-Item installers/installer-old/*.exe) -New (Get-Item installers/installer-new/*.exe)
+        shell: pwsh
