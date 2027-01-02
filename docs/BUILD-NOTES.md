@@ -68,7 +68,7 @@ Stage G build notes (for H):
 - **Window** starts hidden (`visible: false`). Setup shows it unless Start minimized applies. Window-state does not save visibility.
 - **Single instance** is off when `XCMP_DB` is set, so bench and gate apps can run beside the installed app. Those apps also never touch the Run key.
 - **Temporary entries:** negative track ids live in the player's memory. They count no plays and take no rating or heart, and the UI hides those controls for `id < 0`.
-- **Installer:** `nsis/hooks.nsh` writes only OpenWithProgids and `Applications\xcmp.exe` (HKCU), and uninstall removes them. Its "Audio file" / "Playlist" names are English (H).
+- **Installer:** `nsis/hooks.nsh` writes only OpenWithProgids, its own classes and `Applications\xcmp.exe` (HKCU), and uninstall removes them. Its names are English (H). One class per type since 1.5-L.
 
 ## Layout 1.1.1 (branches `layout` → `remove` → `layout-l2`)
 Branch chain: `1.1` → `layout` (L1–L1.3) → `remove` (Stage R, drag-drop) → `layout-l2` (L2–L5); `layout-l2` holds all of it. In `main` up to L4 (PR #3, 2026-12-15); L5 and later go in with the next PR.
@@ -446,7 +446,9 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **`scanbench` paths:** pass the source folder as the database has it (`D:/XCMP-TestLib/Music`, forward slashes). Another spelling is a second library and reads every file. For `cold` followed by `verify` use `D:\XCMP-TestLib`: with forward slashes `verify` matches no path and compares no tags (`checked: 0`). `playtest` wants the folder above: `D:\XCMP-Fixtures`.
 - **Lines no stage gate covers:** `node scripts/rest-14r-gate.mjs` (about 20 s).
 
-## 1.5-L logo (2027-01-02)
+## 1.5-L logo and file icons (2027-01-02)
 - **Icons** are byte copies of `docs/design/v1.5/brand/`. About imports its two PNG files from `src/assets/brand/`; the 256 px one loads only above 200 %.
 - **Check:** `scripts/about-15l-gate.mjs` (real app, empty library).
-- **File types (CR-54, N25) are not in.** After an update from 1.4.0, an `.ogg` whose own class was `XCMP.Audio` got the Windows "Open with" prompt instead of XC-MP. Work and GitHub check: branch `1.5/file-types`; findings: `docs/verification/1.5-logo/numbers.md`.
+- **File icons** are bundle resources: `icons/file-types/*.ico` → `$INSTDIR\file-icons\`. Tauri's template copies them before `NSIS_HOOK_POSTINSTALL` and deletes them and the folder on uninstall.
+- **`XCMP.Audio` / `XCMP.Playlist`, never remove:** the class must stay registered, and stay on the type's "Open with" list where `UserChoice` names it. Without the list entry Windows drops the choice and asks again. `hooks.nsh` only reads `UserChoice`.
+- **Check after any change to `hooks.nsh`:** run "File types check" by hand in GitHub Actions. It installs for real and refuses to run anywhere else. Windows hides its "Select a default app" window from automation, so the script finds the button by its pixels (1024 × 768, 100 %); the screenshots are kept as `screens`.
