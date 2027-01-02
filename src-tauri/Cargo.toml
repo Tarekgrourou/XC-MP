@@ -14,6 +14,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 #   cargo build --release --features dev-tools --bin scanbench
 [features]
 dev-tools = []
+# The window opens as in a debug build (src/dev_window.rs). Only tauri.bench.conf.json turns it on, never the installer.
+dev-window = []
 
 [[bin]]
 name = "scanbench"

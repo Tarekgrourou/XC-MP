@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { KEEP_DRAWING } from "./webview-cdp.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = resolve(process.argv.includes("--exe") ? process.argv[process.argv.indexOf("--exe") + 1] : resolve(root, "src-tauri/target/release/xcmp.exe"));
@@ -29,7 +30,8 @@ const app = spawn(exe, [], {
   // its own WebView2 profile: with the installed XC-MP open, a shared profile ignores the debug port
   env: {
     ...process.env,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+    XCMP_BACKGROUND: "1", // never takes the focus
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} ${KEEP_DRAWING}`,
     WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? resolve(process.env.XCMP_DB ? dirname(process.env.XCMP_DB) : outDir, "wv2-bench"),
   },
   stdio: "ignore",

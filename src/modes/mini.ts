@@ -5,6 +5,7 @@
 // work area on the inline-end side (24 from the edges, as in the prototype).
 import { getPrefs } from "../prefs/prefs";
 import { openFullScreen, registerMiniOpener } from "./modes";
+import { background, raise } from "./raise";
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const cssPx = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -13,9 +14,7 @@ async function showMini() {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const open = await WebviewWindow.getByLabel("mini");
   if (open) {
-    await open.unminimize();
-    await open.show();
-    await open.setFocus();
+    await raise(open);
     return;
   }
   const { currentMonitor } = await import("@tauri-apps/api/window");
@@ -47,7 +46,7 @@ async function showMini() {
     decorations: false,
     shadow: true,
     alwaysOnTop: getPrefs().miniTop,
-    focus: true,
+    focus: !background,
   });
 }
 
@@ -59,10 +58,7 @@ export function installMiniBridge() {
   void import("@tauri-apps/api/event").then(({ listen }) =>
     listen("mini-full-screen", async () => {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      const main = getCurrentWindow();
-      await main.unminimize();
-      await main.show();
-      await main.setFocus();
+      await raise(getCurrentWindow());
       openFullScreen();
     }).then((u) => (off = u)),
   );
