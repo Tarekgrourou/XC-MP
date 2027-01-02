@@ -178,9 +178,15 @@ Test-That 'updated: .ogg has the OGG icon' ([Assoc]::Query('.ogg', 15) -eq (Join
 Install-Silently $New $newVersion
 Test-Opens 'installed once more' 'flac'
 
-# the known limit of CR-54: the app icon stays until XC-MP is chosen again, which takes another app in between
+# the known limit of CR-54: the app icon stays until XC-MP is chosen again
 Choose 'flac' '2-other'
 Test-That '.flac: another app chosen' ((Get-Choice 'flac') -like 'WMP*') (Get-Choice 'flac')
+# straight back, with both classes still listed: which one Windows takes is its own business, XC-MP must open either way
+Choose 'flac' '2-back'
+Write-Host "info  .flac: straight back to XC-MP stores $(Get-Choice 'flac'), icon $([Assoc]::Query('.flac', 15))"
+Test-Opens 'straight back to XC-MP' 'flac'
+Choose 'flac' '2-other-again'
+Test-That '.flac: another app chosen again' ((Get-Choice 'flac') -like 'WMP*') (Get-Choice 'flac')
 Install-Silently $New $newVersion
 Choose 'flac' '3-again'
 Test-That '.flac: XC-MP chosen again gives the FLAC icon' ((Get-Choice 'flac') -eq 'XCMP.flac' -and [Assoc]::Query('.flac', 15) -eq (Join-Path $dir 'file-icons\flac.ico')) "$(Get-Choice 'flac') $([Assoc]::Query('.flac', 15))"
