@@ -14,7 +14,7 @@ import { formatDate } from "../../i18n/format";
 import { navigate } from "../../shell/nav";
 import { Button, Segmented } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
-import { BoxArt, BoxText, EqBars, enterIsPrimary } from "../../ui/box";
+import { BoxArt, BoxText, enterIsPrimary } from "../../ui/box";
 import { Menu } from "../../ui/Menu";
 import { CommandBar } from "../../ui/CommandBar";
 import { SimpleTrackList } from "../../ui/tracklist/SimpleTrackList";
@@ -289,7 +289,7 @@ function TopAlbums({ albums }: { albums: (AlbumRow & { playsIn: number })[] }) {
                 setCtx({ x: e.clientX, y: e.clientY, album: a, opener: e.currentTarget as HTMLElement });
               }}
             >
-              <BoxArt shape="tile" className="fv-tile-art" active={hot === a.id} playable={!a.offline} play={() => void actions.playGroup("album", a.id, a.title, "play")} label={t("row.play", { title: a.title })}>
+              <BoxArt shape="tile" className="fv-tile-art" now={now} active={hot === a.id} playable={!a.offline} play={() => void actions.playGroup("album", a.id, a.title, "play")} label={t("row.play", { title: a.title })}>
                 <AlbumArtLive id={a.id} px={256} />
               </BoxArt>
               <BoxText onClick={(e) => (!e.ctrlKey && !e.metaKey && !e.shiftKey ? open() : undefined)}>
@@ -297,7 +297,6 @@ function TopAlbums({ albums }: { albums: (AlbumRow & { playsIn: number })[] }) {
                   <span className="t-label fv-ellipsis box-title" dir="auto">
                     {a.title}
                   </span>
-                  {now ? <EqBars /> : null}
                 </span>
                 <span className="t-meta ho-muted fv-ellipsis">{t("home.rotation.plays", { n: a.playsIn })}</span>
               </BoxText>

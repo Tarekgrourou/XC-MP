@@ -134,6 +134,7 @@ interface TrackListProps {
 }
 
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const wordPx = (name: string) => cssPx(name === "--col-plays-w" ? "--col-plays-word-w" : name);
 const CHUNK = 8;
 const OVERSCAN = 12;
 
@@ -183,9 +184,12 @@ export function TrackList(p: TrackListProps) {
   // columns follow the list's own width (W1); only a change of the shown set renders again
   const lead = useMemo<LeadCell[]>(() => [...(p.grip ? ["grip" as const] : art && !header && !ranked ? [] : ["num" as const]), ...(art ? ["art" as const] : [])], [p.grip, art, header, ranked]);
   const wanted = p.cols ?? NO_COLS;
+  /** "190 plays" instead of "190" needs the wider column (F-6) */
+  const playsWord = !!p.playsWord && !header;
+  const px = playsWord ? wordPx : cssPx;
   const colsKey = wanted.join();
   const keepKey = p.keep?.join() ?? "";
-  const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, wanted, 0, lead, cssPx, p.keep).join());
+  const [shownKey, setShownKey] = useState(() => pickCols(p.pattern, wanted, 0, lead, px, p.keep).join());
   const onWidth = useRef(p.columns?.onWidth);
   onWidth.current = p.columns?.onWidth;
   useLayoutEffect(() => {
@@ -193,11 +197,11 @@ export function TrackList(p: TrackListProps) {
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       if (onWidth.current) onWidth.current(e.contentRect.width);
-      else setShownKey(pickCols(p.pattern, wanted, e.contentRect.width, lead, cssPx, p.keep).join());
+      else setShownKey(pickCols(p.pattern, wanted, e.contentRect.width, lead, px, p.keep).join());
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [p.pattern, colsKey, keepKey, lead, prefs.density]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.pattern, colsKey, keepKey, lead, prefs.density, px]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols = useMemo(() => (shownKey ? (shownKey.split(",") as TLCol[]) : []), [shownKey]);
   /** artwork rows say "artist · album" under the title once the Album column is gone */
   const narrow = art && !cols.includes("album");
@@ -444,14 +448,14 @@ export function TrackList(p: TrackListProps) {
       barOf: p.barOf ? (r, i) => fns.current.barOf?.(r, i) ?? 0 : undefined,
       playsOf: p.playsOf ? (r, i) => fns.current.playsOf?.(r, i) : undefined,
       editable,
-      playsWord: !!p.playsWord && !header,
+      playsWord,
       title,
       rowLabel,
     }),
-    [p.id, p.pattern, header, drawn, ownCols, title, rowLabel, narrow, p.grip, p.dropList, given, editable, p.playsWord], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.id, p.pattern, header, drawn, ownCols, title, rowLabel, narrow, p.grip, p.dropList, given, editable, playsWord], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return (
-    <div ref={tableRef} className="tm-table tk" data-pattern={p.pattern} data-groups={p.groupHeads || undefined} data-short={p.short || undefined} style={{ "--tm-cols": template } as CSSProperties}>
+    <div ref={tableRef} className="tm-table tk" data-pattern={p.pattern} data-groups={p.groupHeads || undefined} data-short={p.short || undefined} data-plays-word={playsWord || undefined} style={{ "--tm-cols": template } as CSSProperties}>
       <div
         ref={gridRef}
         className="tm-grid"
@@ -584,7 +588,8 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
   const active = hot || focused;
   const art = shape.pattern === "artwork" || shape.pattern === "ranked";
   const ranked = shape.pattern === "ranked";
-  const bars = now ? <EqBars paused={now === "paused"} /> : null;
+  // a row with a cover has its bars on the cover (CR-60)
+  const bars = now && !art ? <EqBars paused={now === "paused"} /> : null;
   const numCell = (shape.title && !shape.numberOf ? null : bars) ?? <span className="t-tech tm-index">{shape.numberOf ? shape.numberOf(row, i) : num(i + 1)}</span>;
   const playLabel = active ? t("row.play", { title: row.title }) : "";
   const cell: CellContext = { row, i, active, now, fav, rating, shape, cb };
@@ -633,9 +638,8 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
       )}
       {art ? (
         <div role="gridcell" className="tk-art">
-          <BoxArt shape="cover" className="tk-cover" active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
+          <BoxArt shape="cover" className="tk-cover" now={!!now} active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
             {row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}
-            {bars && !active ? <span className="tk-now">{bars}</span> : null}
           </BoxArt>
         </div>
       ) : null}

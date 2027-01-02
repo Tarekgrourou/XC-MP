@@ -11,8 +11,6 @@ const BREAKPOINTS = {
   transportWide: 1280,
   /** shuffle and repeat write their state in the pill (CR-35) */
   modeWords: 1400,
-  /** the player bar writes "Queue" next to its count (CR-36) */
-  queueWord: 1600,
   /** minimum window (mirrored in src-tauri/tauri.conf.json, which cannot import this file) */
   minWidth: 960,
   minHeight: 600,
@@ -48,6 +46,5 @@ export function useBreakpoint() {
     transport: width >= BREAKPOINTS.transportWide ? ("wide" as const) : ("narrow" as const),
     seek: SEEK_STEPS.find(([from]) => width >= from)?.[1] ?? ("xs" as const),
     modeWords: width >= BREAKPOINTS.modeWords,
-    queueWord: width >= BREAKPOINTS.queueWord,
   };
 }

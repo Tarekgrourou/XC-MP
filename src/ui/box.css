@@ -69,6 +69,35 @@
   visibility: hidden;
 }
 
+/* CR-60: the playing marker on a picture; the ▶ takes its place */
+.art-now {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--art-veil) 58%, transparent);
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-std);
+}
+.art-now[data-spread] {
+  place-items: end start;
+  padding: calc(var(--space-150) * 1.5);
+  background: linear-gradient(to bottom, transparent 20%, color-mix(in srgb, var(--art-veil) 90%, transparent));
+}
+.art-now[data-spread] .eq-bars {
+  block-size: var(--icon-md);
+}
+.art-now .eq-bars span {
+  inline-size: calc(var(--space-050) * 1.5);
+  background: var(--on-art);
+}
+.box-art[data-playable]:hover .art-now,
+[data-box]:focus-visible .box-art[data-playable] .art-now,
+:focus-visible [data-box][data-focused] .box-art[data-playable] .art-now {
+  opacity: 0;
+}
+
 /* text zone: whole block is the hit area, at least 32 tall; title underlines on hover */
 .box-text {
   display: flex;
@@ -93,7 +122,7 @@
 [data-box][data-selected] .box-text {
   background: var(--surface-selected);
 }
-/* playing: accent title + eq bars next to it */
+/* playing: accent title; the bars are on the picture, or beside the title in rows without one */
 [data-box][data-playing] .box-title {
   color: var(--state-playing);
   font-weight: var(--weight-semibold);

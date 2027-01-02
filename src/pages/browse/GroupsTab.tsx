@@ -20,7 +20,7 @@ import { ToolButton } from "../TableControls";
 import { BarFilter, CommandBar } from "../../ui/CommandBar";
 import { tabSession, updateBrowse, useBrowse, type GroupSortSpec } from "./browse-state";
 import { ViewSegment } from "./SongsParts";
-import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
+import { BoxArt, BoxText, enterIsPrimary, useBox } from "../../ui/box";
 import { usePlayingAlbum } from "../../library/player";
 import { ShelfMore, ShelfRow, shelfGeometry } from "../../ui/Shelf";
 import { albums, type AlbumRow } from "../../library/albums";
@@ -452,13 +452,12 @@ function StripTile({ id }: { id: number }) {
       onPointerLeave={() => setHot(false)}
       onKeyDown={(e) => enterIsPrimary(e, open)}
     >
-      <BoxArt shape="tile" className="bz-tile-art" active={hot} play={() => void actions.playGroup("album", id, h?.title ?? "", "play")} label={t("album.playAlbum", { title: h?.title ?? "" })}>
+      <BoxArt shape="tile" className="bz-tile-art" now={playing} active={hot} play={() => void actions.playGroup("album", id, h?.title ?? "", "play")} label={t("album.playAlbum", { title: h?.title ?? "" })}>
         <AlbumArtLive id={id} px={256} title={h?.title} />
       </BoxArt>
       <BoxText onClick={box.text.onClick}>
         <span className="bz-tile-line">
           <span className="t-body bz-tile-title box-title" dir="auto">{h?.title ?? ""}</span>
-          {playing ? <EqBars /> : null}
         </span>
         <span className="t-meta bz-tile-year">{h?.year ?? ""}</span>
       </BoxText>

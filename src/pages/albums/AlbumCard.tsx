@@ -11,7 +11,7 @@ import { t } from "../../i18n";
 import { IconButton } from "../../ui/controls";
 import { AlbumArt } from "./AlbumArt";
 import { FavoriteChip } from "../../ui/Favorite";
-import { BoxArt, BoxText, EqBars, useBox } from "../../ui/box";
+import { BoxArt, BoxText, useBox } from "../../ui/box";
 
 export interface CardHandlers {
   /** opens / closes the inline preview under the card's row */
@@ -145,7 +145,7 @@ export const Card = memo(function Card({
         handlers.current.setCtx({ x: e.clientX, y: e.clientY, a, opener: e.currentTarget });
       }}
     >
-      <BoxArt shape="card" className="al-card-art" active={active} playable={!a.offline} play={() => handlers.current.play(a)} onArt={toggle} label={t("album.playAlbum", { title: a.title })}>
+      <BoxArt shape="card" className="al-card-art" now={mark === "playing"} active={active} playable={!a.offline} play={() => handlers.current.play(a)} onArt={toggle} label={t("album.playAlbum", { title: a.title })}>
         <AlbumArt id={a.id} px={px} version={artVersion} title={a.title} />
         <FavoriteChip kind="album" id={a.id} on={a.favorite} />
         {mark === "queued" ? <span className="al-card-mark t-badge">{t("albums.mark.inQueue")}</span> : null}
@@ -170,7 +170,6 @@ export const Card = memo(function Card({
           <span className="t-label al-card-title box-title" dir="auto" title={a.title}>
             {a.title}
           </span>
-          {mark === "playing" ? <EqBars /> : null}
         </span>
         {sub || a.ratingAvg ? (
           <span className="t-meta al-card-subrow">

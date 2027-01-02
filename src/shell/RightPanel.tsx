@@ -22,7 +22,7 @@ import { CopyPathButton } from "../ui/CopyPath";
 import { setPrefs, usePrefs, type PanelTab } from "../prefs/prefs";
 import { player, usePlayer, usePosition, useQueue, type QueueView } from "../library/player";
 import type { TrackRow } from "../library/types";
-import { BoxArt, BoxText, EqBars } from "../ui/box";
+import { BoxArt, BoxText, ArtBars } from "../ui/box";
 import { usePlayHistory } from "../library/lists";
 
 function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
@@ -34,11 +34,12 @@ function ArtPlaceholder({ size }: { size: "xs" | "sm" }) {
 }
 
 /** A6 / B2: the album's artwork from the user's files; the note glyph when the track has no album (missing cover B). */
-function Thumb({ artId, size }: { artId?: number; size: "xs" | "sm" }) {
-  if (!artId) return <ArtPlaceholder size={size} />;
+function Thumb({ artId, size, now }: { artId?: number; size: "xs" | "sm"; now?: boolean }) {
+  if (!artId && !now) return <ArtPlaceholder size={size} />;
   return (
-    <span className={`art-ph art-ph-${size} art-thumb`} aria-hidden>
-      <AlbumArtLive id={artId} px={256} />
+    <span className={`art-ph art-ph-${size} art-thumb`}>
+      {artId ? <AlbumArtLive id={artId} px={256} /> : <Icon name="note" size="md" />}
+      {now ? <ArtBars /> : null}
     </span>
   );
 }
@@ -58,13 +59,12 @@ function NowPlaying({ cardRef }: { cardRef?: RefObject<HTMLDivElement | null> })
   }
   return (
     <div ref={cardRef} tabIndex={cardRef ? -1 : undefined} className="np-card" data-live>
-      <Thumb artId={artIdOf(p.track)} size="sm" />
+      <Thumb artId={artIdOf(p.track)} size="sm" now />
       <div className="np-text">
         {/* a new track is announced; the running time below is not */}
         <span className="t-heading np-title meta" dir="auto" aria-live="polite">{p.track.title}</span>
         {p.track.artist ? <span className="t-meta np-artist meta" dir="auto" aria-live="polite">{[p.track.artist, p.track.album].filter(Boolean).join(" · ")}</span> : null}
         <span className="t-meta np-state">
-          <EqBars paused={p.state !== "playing"} />
           <span dir="ltr">{formatTime(pos / 1000)} / {formatTime(p.durationMs / 1000)}</span>
         </span>
       </div>

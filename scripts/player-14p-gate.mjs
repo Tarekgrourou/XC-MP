@@ -1,3 +1,4 @@
+// The 1.4 player bar. Since 1.5 its CR-36 lines (buttons, widths, Settings switch) fail: use player-15p-gate.mjs for the bar.
 // 1.4-P gate (CR-33 to CR-36, docs/design/v1.4/CHANGE-REQUESTS.md), in the real app on copies of a real library:
 //   XCMP_WORK=<folder with library.db (a copy)> [XCMP_OUT=<folder>] [XCMP_EXE=<xcmp.exe>] [XCMP_ONLY=widths|use] node scripts/player-14p-gate.mjs
 // The bench build by default, or a debug build with the Vite dev server (started after the last edit), passed as XCMP_EXE.

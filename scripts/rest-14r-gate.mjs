@@ -49,15 +49,21 @@ async function session(tag, n, real, body) {
 /** a new user: no library, nothing loaded */
 async function empty({ js, app }) {
   const s = await js(() => {
-    const b = (l) => document.querySelector(`.playbar button[aria-label="${l}"]`);
     const q = document.querySelector(".pb-queue");
     return {
       search: document.querySelector(".tb-search").disabled, drag: document.querySelector(".tb-drag").hasAttribute("data-tauri-drag-region"), dragW: document.querySelector(".tb-drag").offsetWidth,
-      mini: b("Mini player")?.disabled, full: b("Full screen")?.disabled, queue: q.disabled, tip: q.title, name: q.ariaLabel,
+      queue: q.disabled, tip: q.title, name: q.ariaLabel,
     };
   });
   record("CR-34", "no library: search is disabled; the free space drags the window", s.search && s.drag && s.dragW > 100, s);
-  record("CR-36", "nothing loaded: mini player and full screen are disabled", s.mini === true && s.full === true, s);
+  // 1.5 (CR-56, CR-58): one button with a menu
+  await js(() => document.querySelector('.playbar button[aria-label="Listening modes"]').click());
+  await app.sleep(300);
+  const modes = await js(() => [...document.querySelectorAll(".xc-menu [role^=menuitem]")].map((e) => [e.innerText.split("\n")[0], e.disabled || e.ariaDisabled === "true"]));
+  record("CR-58", "nothing loaded: the modes are disabled, the artwork switch is not", modes.length === 3 && modes[0][1] && modes[1][1] && !modes[2][1], modes);
+  record("CR-56", "nothing in the queue: no number", s.name === "Queue", s.name);
+  await js(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  await app.sleep(200);
   await js(() => document.querySelector(".pb-queue").click());
   await app.sleep(400);
   const open = await js(() => ({ tip: document.querySelector(".pb-queue").title, pressed: document.querySelector(".pb-queue").ariaPressed }));

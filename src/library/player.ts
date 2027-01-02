@@ -15,8 +15,16 @@ export type RepeatMode = "off" | "all" | "one";
 
 export interface OutputDevice {
   id: string;
+  /** as Windows writes it: "Speakers (PRO X 2 LIGHTSPEED)" */
   name: string;
   isDefault: boolean;
+  /** "PRO X 2 LIGHTSPEED" */
+  adapter?: string;
+  /** the name without the adapter: "Speakers" */
+  label: string;
+  kind: "speakers" | "headphones" | "hdmi" | "digital" | "other";
+  /** the chosen device, not connected now */
+  missing: boolean;
 }
 
 interface PlayerState {
@@ -202,7 +210,8 @@ export const player = {
   setVolume: (volume: number, muted: boolean) => invoke("player_set_volume", { volume, muted }),
   setShuffle: (on: boolean) => act(invoke("player_set_shuffle", { on })),
   setRepeat: (repeat: RepeatMode) => act(invoke("player_set_repeat", { repeat })),
-  outputs: () => invoke<OutputDevice[]>("player_outputs"),
+  /** the connected outputs; `chosen` comes first, marked missing, when it is not connected */
+  outputs: (chosen: string | null = null) => invoke<OutputDevice[]>("player_outputs", { chosen }),
   setOutput: (id: string | null) => act(invoke("player_set_output", { id })),
   add: (ids: number[], next: boolean) => act(invoke("queue_add", { ids, next })),
   /** Play the context track at `at` in the play order now; false when another track is there by now. */

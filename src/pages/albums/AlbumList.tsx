@@ -10,7 +10,7 @@ import { setPrefs, usePrefs, type Prefs } from "../../prefs/prefs";
 import { useBreakpoint } from "../../shell/breakpoints";
 import { saveEntry } from "../../shell/nav";
 import { Icon } from "../../ui/Icon";
-import { BoxArt, EqBars } from "../../ui/box";
+import { BoxArt } from "../../ui/box";
 import { playAlbum } from "./AlbumActions";
 import { IconButton } from "../../ui/controls";
 import { Menu, useMenu, type MenuEntry } from "../../ui/Menu";
@@ -341,13 +341,12 @@ const ListRow = memo(function ListRow({ a, index, top, cols, selected, focused, 
 function AlbumCell({ a, version, mark = "" }: { a: AlbumRow; version: number; mark?: string }) {
   return (
     <span className="tm-title al-list-album">
-      <BoxArt shape="cover" className="al-list-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
+      <BoxArt shape="cover" className="al-list-art" now={mark === "p"} active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
         <AlbumArt id={a.id} px={256} version={version} />
       </BoxArt>
       <span className="tm-text t-body box-title" dir="auto" title={a.title}>
         {a.title}
       </span>
-      {mark === "p" ? <EqBars /> : null}
       {mark === "q" ? <span className="t-caption al-list-q">{t("albums.mark.inQueue")}</span> : null}
     </span>
   );

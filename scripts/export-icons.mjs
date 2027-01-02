@@ -1,8 +1,9 @@
 // Exports the 1.1 icon sprite (docs/design/v1.1/icons/xcmp-icons-1.1.svg) into the app's icon system:
 //   src/assets/icons.svg   symbol sprite, injected once at startup
 //   src/ui/icon-names.ts   typed IconName union
+// 1.5 (CR-57): plus the four device icons, one file each, in docs/design/v1.5/brand/device-icons/.
 // 1.1: strokes stay as drawn (1.5 at the 24 grid). i-refresh was renamed i-rescan; the v1.0 alias is not exported.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +23,17 @@ for (const [, id, body] of symbols) {
   if (names.includes(name)) throw new Error(`export-icons: duplicate ${name}`);
   names.push(name);
   out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24">${body.trim()}</symbol>`);
+}
+
+// The device icons are drawn like the sprite: the file's root holds the stroke, the shapes go in one group.
+const DEVICES = resolve(root, "docs/design/v1.5/brand/device-icons");
+for (const file of readdirSync(DEVICES).filter((f) => f.endsWith(".svg")).sort()) {
+  const shapes = [...readFileSync(resolve(DEVICES, file), "utf8").replace(/<metadata[\s\S]*?<\/metadata>/g, "").matchAll(/<(?:path|rect|circle)\b[^>]*?(?:\/>|><\/\w+>)/g)].map((m) => m[0]);
+  if (!shapes.length) throw new Error(`export-icons: nothing drawn in ${file}`);
+  const name = file.replace(/^i-|\.svg$/g, "");
+  if (names.includes(name)) throw new Error(`export-icons: duplicate ${name}`);
+  names.push(name);
+  out.push(`<symbol id="xc-${name}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round">${shapes.join("")}</g></symbol>`);
 }
 
 // Addendum (5A, kept in 1.1): the density segment draws three line glyphs that are not in the sprite.

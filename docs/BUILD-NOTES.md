@@ -452,3 +452,12 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **File icons** are bundle resources: `icons/file-types/*.ico` → `$INSTDIR\file-icons\`. Tauri's template copies them before `NSIS_HOOK_POSTINSTALL` and deletes them and the folder on uninstall.
 - **`XCMP.Audio` / `XCMP.Playlist`, never remove:** the class must stay registered, and stay on the type's "Open with" list where `UserChoice` names it. Without the list entry Windows drops the choice and asks again. `hooks.nsh` only reads `UserChoice`.
 - **Check after any change to `hooks.nsh`:** run "File types check" by hand in GitHub Actions. It installs for real and refuses to run anywhere else. Windows hides its "Select a default app" window from automation, so the script finds the button by its pixels (1024 × 768, 100 %); the screenshots are kept as `screens`.
+
+## 1.5-P player bar and pins (2027-01-02)
+- **Bar widths:** `--seek-min` and `--vol-w` per width on `.shell[data-seek]` in `shell.css`. Now playing shrinks first (`flex-shrink: 1000`), then the volume. `--lost-room` is the width of "No output", set by `PlayBar.tsx`.
+- **The times** hold an invisible copy of the whole length (`.pb-time-room`), so the seek bar never changes while time passes.
+- **Output types:** cpal says "unknown" for HDMI and digital outputs, so `output.rs` reads the form factor from `HKLM\…\MMDevices\Audio\Render\{guid}\Properties` (read only). Ids look like `wasapi:{0.0.0.00000000}.{guid}`. `player_outputs(chosen)` puts a chosen device that isn't connected first, `missing: true`.
+- **The open picker asks Windows once a second.** What a row shows is in `src/library/devices.ts` (pure, tested).
+- **Playing marker:** `<BoxArt now>` or `<ArtBars>`. The parent must be `position: relative`, or the veil covers the page.
+- **Device icons** go into the sprite from `docs/design/v1.5/brand/device-icons/` (`npm run gen`).
+- **Gate:** `XCMP_WORK=<folder with library.db and library.art> node scripts/player-15p-gate.mjs` (debug build and dev server, about a minute; `XCMP_ONLY=picker-en,pins-5`). Its run folders go to the temp folder and are deleted. Don't copy `library.art` per run: thousands of small files. Scripts must load modules by the address the page used (`performance.getEntriesByType("resource")`): after an edit Vite serves a second copy.

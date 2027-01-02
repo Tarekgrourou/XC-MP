@@ -730,8 +730,8 @@ impl Player {
     pub fn set_output(&self, id: Option<String>) {
         self.s.engine().set_output(id);
     }
-    pub fn outputs(&self) -> Vec<DeviceInfo> {
-        output::list_devices()
+    pub fn outputs(&self, chosen: Option<&str>) -> Vec<DeviceInfo> {
+        output::list_with_chosen(chosen)
     }
     pub fn set_replaygain(&self, mode: ReplayGainMode) {
         *self.s.resolver.rg.lock().unwrap() = mode;
