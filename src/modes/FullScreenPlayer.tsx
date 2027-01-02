@@ -1,6 +1,7 @@
 // XC-MiniPlayer · full screen (PB-05): artwork, title, artist · album · year, quality → device, seek, transport and
 // favorite; L lyrics / Q queue open a side panel. Follows the theme (D-07), tokens only, no tinted background
 // (the app does not extract artwork colors). Controls fade after 3 s without input, unless a panel is open.
+// Without input for 3 minutes (Settings) while music plays and no panel is open, Ambient starts (1.5 CR-58).
 // A modal <dialog>: the library behind it is inert, focus stays inside and returns to the opener on exit.
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
@@ -15,7 +16,8 @@ import { formatTime } from "../i18n/format";
 import { player, usePlayer, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { useBreakpoint } from "../shell/breakpoints";
-import { closeFsPanel, exitFullScreen, openMini, toggleFsPanel, useFullScreen } from "./modes";
+import { usePrefs } from "../prefs/prefs";
+import { closeFsPanel, exitFullScreen, openAmbient, openMini, toggleFsPanel, useFullScreen } from "./modes";
 import "./fullscreen.css";
 import { cssMs } from "../ui/cssTime";
 
@@ -31,7 +33,8 @@ export function FullScreenPlayer() {
 }
 
 function FullScreen() {
-  const { panel } = useFullScreen();
+  const { panel, amb } = useFullScreen();
+  const { ambIdle } = usePrefs();
   const live = usePlayer();
   const ref = useRef<HTMLDialogElement>(null);
   const [idle, setIdle] = useState(false);
@@ -40,7 +43,7 @@ function FullScreen() {
 
   const { track, shuffle, repeat } = live;
   const durMs = live.durationMs || (track?.durationSec ?? 0) * 1000;
-  const seek = useSeek(durMs);
+  const seek = useSeek(durMs, !!amb);
   const { posMs } = seek;
   const playing = live.state === "playing";
   const device = live.outputLost ? t("pb.noOutput") : (live.output?.name ?? t("pb.systemDefault"));
@@ -58,13 +61,20 @@ function FullScreen() {
   useEffect(() => {
     if (!ref.current?.contains(document.activeElement)) ref.current?.querySelector<HTMLElement>(".fs-play")?.focus();
   }, [panel]);
-  // nothing left to show (queue ended and cleared): leave full screen
+  // nothing left to show (queue ended and cleared): leave full screen, but not while Ambient shows the last song
   useEffect(() => {
-    if (!live.track) exitFullScreen();
-  }, [live.track]);
+    if (!live.track && !amb) exitFullScreen();
+  }, [live.track, amb]);
 
   // idle: controls fade after 3 s without pointer or key input; never while a side panel is open
+  const ambient = useRef(0);
+  const ambientMs = playing && !panel && !amb && ambIdle !== "off" ? Number(ambIdle) * 60_000 : 0;
+  const restartAmbient = () => {
+    window.clearTimeout(ambient.current);
+    if (ambientMs) ambient.current = window.setTimeout(() => openAmbient(true), ambientMs);
+  };
   const wake = () => {
+    restartAmbient();
     setIdle(false);
     window.clearTimeout(timer.current);
     const ms = cssMs("--fs-idle-ms", 3000);
@@ -74,6 +84,19 @@ function FullScreen() {
     wake();
     return () => window.clearTimeout(timer.current);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // its own timer beside the 3-second one: the same input restarts both, and so do play, a closed panel and Settings
+  useEffect(() => {
+    restartAmbient();
+    return () => window.clearTimeout(ambient.current);
+  }, [ambientMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the browser also reports a "move" when the page changes under a pointer that stands still
+  const at = useRef("");
+  const onMove = (e: React.PointerEvent) => {
+    const p = `${e.screenX},${e.screenY}`;
+    if (p === at.current) return;
+    at.current = p;
+    wake();
+  };
 
   const onKey = (e: React.KeyboardEvent) => {
     wake();
@@ -100,8 +123,10 @@ function FullScreen() {
       data-side={panel ?? undefined}
       onCancel={(e) => e.preventDefault()}
       onKeyDown={onKey}
-      onPointerMove={wake}
+      data-under={amb ?? undefined}
+      onPointerMove={onMove}
       onPointerDown={wake}
+      onWheel={wake}
     >
       <div className="fs-top fs-chrome">
         <button type="button" className="fs-library t-body-strong" title={`${t("fs.libraryTip")} (Esc)`} /* strings-ok: shortcut */ onClick={exitFullScreen}>
@@ -112,6 +137,7 @@ function FullScreen() {
         <span className="t-meta fs-muted fs-keys">{t("fs.keys")}</span>
         <IconButton icon="lyrics" label={t("rp.tab.lyrics")} shortcut="L" size="md" pressed={panel === "lyrics"} onClick={() => toggleFsPanel("lyrics")} />
         <IconButton icon="queue" label={t("rp.tab.queue")} shortcut="Q" size="md" mirror pressed={panel === "queue"} onClick={() => toggleFsPanel("queue")} />
+        <IconButton icon="clock" label={t("lm.amb")} shortcut="Shift F11" size="md" onClick={() => openAmbient()} />
         <IconButton icon="miniwin" label={t("lm.mini")} shortcut="Ctrl M" size="md" onClick={openMini} />
         <IconButton icon="m-fsx" label={t("fs.exit")} shortcut="F11" size="md" onClick={exitFullScreen} />
       </div>

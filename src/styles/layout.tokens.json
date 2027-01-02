@@ -351,6 +351,46 @@
       "$value": "44px",
       "$source": "Desktop Music Player - XC-MP v5.0.dc.html (full screen queue art 44)"
     },
+    "amb-art": {
+      "$type": "dimension",
+      "$value": "min(58vh, 640px, 38vw)",
+      "$source": "v1.5 CR-58 (58 % of the height, at most 640); 38vw as fs-art, for narrow windows"
+    },
+    "amb-clock": {
+      "$type": "dimension",
+      "$value": "min(14.7vh, 12vw)",
+      "$source": "v1.5 CR-58 (14.7 % of the height: 132 at 900); 12vw for narrow windows"
+    },
+    "amb-clock-weight": {
+      "$type": "fontWeight",
+      "$value": 300,
+      "$source": "v1.5 CR-58 (IBM Plex Sans 300, the clock only)"
+    },
+    "amb-title": {
+      "$type": "dimension",
+      "$value": "32px",
+      "$source": "v1.5 CR-58 (title 32 semibold)"
+    },
+    "amb-col-w": {
+      "$type": "dimension",
+      "$value": "min(40vw, 580px)",
+      "$source": "v1.5 ref/ambient.png (text column, centred with the cover: 132 px at each side at 1440)"
+    },
+    "amb-line-w": {
+      "$type": "dimension",
+      "$value": "min(100%, 480px)",
+      "$source": "v1.5 ref/ambient.png (line and progress bar 480)"
+    },
+    "amb-bar-h": {
+      "$type": "dimension",
+      "$value": "4px",
+      "$source": "v1.5 CR-58 (progress bar 4)"
+    },
+    "amb-fade-ms": {
+      "$type": "duration",
+      "$value": "600ms",
+      "$source": "v1.5 CR-58 (new song: cover, ground and text cross-fade in 600 ms)"
+    },
     "fs-idle-ms": {
       "$type": "duration",
       "$value": "3000ms",

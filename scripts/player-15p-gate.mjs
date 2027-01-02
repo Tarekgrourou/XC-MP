@@ -257,12 +257,12 @@ const modes = (lang) => async (a) => {
   await open();
   const list = await items();
   await a.shot(`modes-${theme}-${lang}`);
-  record("CR-58", "Mini player, Full screen, the switch", list.length === 3 && list[0].text.includes("Ctrl M") && list[1].text.includes("F11") && list[2].on === "true", list);
+  record("CR-58", "Mini player, Full screen, Ambient, the switch", list.length === 4 && list[0].text.includes("Ctrl M") && list[1].text.includes("F11") && list[2].text.includes("Shift F11") && list[3].on === "true", list);
   await a.key("End");
   await a.key("Enter");
   record("CR-58", "the switch turns off and is saved; focus back", !(await js(() => window.__p15.get().lmArtLast)) && (await js((s) => document.activeElement === document.querySelector(s), button)));
   await open();
-  record("CR-58", "the switch shows it", (await items())[2].on === "false");
+  record("CR-58", "the switch shows it", (await items())[3].on === "false");
   await a.key("Home");
   await a.key("ArrowDown");
   await a.key("Enter");

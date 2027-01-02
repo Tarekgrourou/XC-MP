@@ -80,8 +80,11 @@ export interface Prefs {
   dateFormat: DateFormat;
   detectDir: boolean;
   /** Listening modes (PB-06): the last mode used, and whether clicking the play-bar artwork opens it. */
-  lmLast: "fs" | "mini";
+  lmLast: "fs" | "mini" | "amb";
   lmArtLast: boolean;
+  /** Settings › General › Full screen (1.5 CR-58): minutes without input before Ambient starts, and the screen stays on. */
+  ambIdle: "off" | "1" | "3" | "10";
+  ambAwake: boolean;
   /** Mini player window: always on top. */
   miniTop: boolean;
   /** Settings › General (CR-14): Close button, tray icon, taskbar thumbnail buttons, launch at sign-in (Start
@@ -139,6 +142,8 @@ const DEFAULTS: Prefs = { theme: "light", accent: "cobalt", density: "balanced",
   detectDir: true,
   lmLast: "fs",
   lmArtLast: true,
+  ambIdle: "3",
+  ambAwake: true,
   miniTop: true,
   closeButton: "tray",
   trayIcon: true,
@@ -211,8 +216,10 @@ function sanitize(p: Partial<Prefs>): Prefs {
     digits: pick(p.digits, ["western", "arabic"] as const, DEFAULTS.digits),
     dateFormat: pick(p.dateFormat, ["dmy", "mdy", "iso"] as const, DEFAULTS.dateFormat),
     detectDir: typeof p.detectDir === "boolean" ? p.detectDir : DEFAULTS.detectDir,
-    lmLast: pick(p.lmLast, ["fs", "mini"] as const, DEFAULTS.lmLast),
+    lmLast: pick(p.lmLast, ["fs", "mini", "amb"] as const, DEFAULTS.lmLast),
     lmArtLast: typeof p.lmArtLast === "boolean" ? p.lmArtLast : DEFAULTS.lmArtLast,
+    ambIdle: pick(p.ambIdle, ["off", "1", "3", "10"] as const, DEFAULTS.ambIdle),
+    ambAwake: typeof p.ambAwake === "boolean" ? p.ambAwake : DEFAULTS.ambAwake,
     miniTop: typeof p.miniTop === "boolean" ? p.miniTop : DEFAULTS.miniTop,
     closeButton: pick(p.closeButton, ["tray", "quit"] as const, DEFAULTS.closeButton),
     trayIcon: typeof p.trayIcon === "boolean" ? p.trayIcon : DEFAULTS.trayIcon,

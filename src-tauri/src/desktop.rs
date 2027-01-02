@@ -221,11 +221,12 @@ pub fn show_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         if crate::dev_window::background() {
             crate::dev_window::show_quiet(&w);
-            return;
+        } else {
+            let _ = w.show();
+            let _ = w.unminimize();
+            let _ = w.set_focus();
         }
-        let _ = w.show();
-        let _ = w.unminimize();
-        let _ = w.set_focus();
+        crate::ambient::refresh(app); // seen again (N23)
     }
 }
 
@@ -233,6 +234,7 @@ fn toggle_window(app: &AppHandle) {
     let Some(w) = app.get_webview_window("main") else { return };
     let shown = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
     if shown {
+        crate::ambient::set_awake(false); // hidden: the screen may turn off (N23)
         let _ = w.hide();
     } else {
         show_window(app);

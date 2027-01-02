@@ -175,14 +175,15 @@ export const useToasts = () => useSyncExternalStore(subscribe, () => toasts);
 /** Position that advances between engine updates while playing. 10 updates a second: under 1 px a step even on the
  *  widest seek bar (full screen, 2-minute track), where a per-frame re-render cost ~25 % of the main thread. */
 const POSITION_TICK_MS = 100;
-export function usePosition() {
+/** `every`: another step; 0: no updates of its own */
+export function usePosition(every = POSITION_TICK_MS) {
   const s = usePlayer();
   const [, tick] = useState(0);
   useEffect(() => {
-    if (s.state !== "playing") return;
-    const id = window.setInterval(() => tick((n) => n + 1), POSITION_TICK_MS);
+    if (s.state !== "playing" || !every) return;
+    const id = window.setInterval(() => tick((n) => n + 1), every);
     return () => window.clearInterval(id);
-  }, [s.state]);
+  }, [s.state, every]);
   const extra = s.state === "playing" ? performance.now() - stateAt : 0;
   return Math.min(s.durationMs || Infinity, s.positionMs + extra);
 }

@@ -59,5 +59,12 @@ export function formatDate(ms: number, order = locale().dateOrder): string {
   return order === "dmy" ? `${p.day} ${p.month} ${p.year}` : `${p.month} ${p.day}${t("sep.list").trimEnd()} ${p.year}`;
 }
 export const formatDateTime = (ms: number) => list([formatDate(ms), fmts().time.format(ms)]);
+/** The Ambient clock: "10:04", in Windows' 12 or 24 hours, without AM / PM, always Western digits. */
+export const formatWallClock = (d: Date, h24: boolean) => `${h24 ? String(d.getHours()).padStart(2, "0") : d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** "Saturday, January 2" */
+export function formatToday(d: Date): string {
+  const { lang, arabicDigits } = locale();
+  return new Intl.DateTimeFormat(lang === "ar" ? (arabicDigits ? "ar-u-nu-arab" : "ar-u-nu-latn") : "en-US", { weekday: "long", month: "long", day: "numeric" }).format(d);
+}
 /** Clock time (always Western digits), e.g. "1:12 PM". */
 export const formatClock = (ms: number) => fmts().time.format(ms);

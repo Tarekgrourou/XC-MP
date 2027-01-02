@@ -1,4 +1,5 @@
 pub mod albums;
+pub mod ambient;
 pub mod art;
 pub mod artists;
 pub mod collections;
@@ -1445,8 +1446,16 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|w, e| {
+            // minimized, restored, or shown by the page: keep the screen on only while Ambient is seen (N23)
+            if w.label() == "main" && matches!(e, tauri::WindowEvent::Focused(_) | tauri::WindowEvent::Resized(_)) {
+                ambient::refresh(w.app_handle());
+            }
             // keep the queue and position on exit (restored paused)
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                // the window goes, to the tray or for good: the screen may turn off (N23)
+                if w.label() == "main" {
+                    ambient::set_awake(false);
+                }
                 let to_tray = w.label() != "main" || desktop::config().close_to_tray();
                 // the app goes on (tray, or only the mini player closes): the player's own timer saves
                 if let Some(st) = w.try_state::<AppState>().filter(|_| !to_tray) {
@@ -1461,7 +1470,7 @@ pub fn run() {
             }
         })
         .invoke_handler(known_library(tauri::generate_handler![
-            prefs_file, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_theme,
+            prefs_file, ambient::ambient_awake, ambient::clock_24h, desktop::desktop_config, desktop::sleep_state, desktop::sleep_set, desktop::sleep_add, desktop::tray_menu_size, desktop::tray_menu_sub, desktop::tray_menu_hide, desktop::tray_menu_show_app, desktop::tray_menu_quit, taskbar::taskbar_icons, taskbar::taskbar_state, taskbar::taskbar_theme,
             player_state, player_play_view, player_play_ids, player_shuffle_ids, player_toggle, player_set_paused, player_seek, player_next, player_previous,
             player_set_volume, player_set_shuffle, player_set_repeat, player_set_queue_end, player_outputs, player_set_output, player_set_replaygain,
             queue_view, queue_jump, queue_add, queue_remove, queue_clear, queue_move, group_track_ids,

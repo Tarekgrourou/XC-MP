@@ -20,6 +20,10 @@
 .fs[data-idle] {
   cursor: none;
 }
+/* Ambient is over it */
+.fs[data-under] {
+  visibility: hidden;
+}
 .fs-chrome {
   transition: opacity var(--duration-slow) var(--ease-std);
 }

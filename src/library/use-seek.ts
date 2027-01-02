@@ -8,9 +8,10 @@ import { dragEnd, dragTo, wheelNotches, wheelTarget, type Drag } from "./seek";
 /** quiet time after the last wheel notch before the seek is sent */
 const WHEEL_SEND_MS = 180;
 
-export function useSeek(durMs: number) {
+/** `still`: nobody sees it now (Ambient is over it), so it does not follow the song */
+export function useSeek(durMs: number, still = false) {
   const { seq } = usePlayer();
-  const live = usePosition();
+  const live = usePosition(still ? 0 : undefined);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [wheel, setWheel] = useState<{ seq: number; ms: number } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);

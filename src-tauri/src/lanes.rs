@@ -25,6 +25,7 @@ pub enum Lane {
 const WINDOW: &[&str] = &[
     "prefs_file", "desktop_config", "sleep_state", "sleep_set", "sleep_add", "tray_menu_size", "tray_menu_sub", "tray_menu_hide", "tray_menu_show_app",
     "tray_menu_quit", "taskbar_icons", "taskbar_state", "taskbar_theme", "library_ready", "rescan", "source_rescan",
+    "ambient_awake", "clock_24h", // on and off in the order they were given
     // straight to the engine: a volume drag never waits behind a track that is being opened
     "player_set_volume",
 ];
