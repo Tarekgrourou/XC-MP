@@ -1,0 +1,31 @@
+# Temporary: finds out how Windows picks the app for a type. Uses the installers of an earlier run. Removed before the merge.
+name: File types probe
+on:
+  push:
+    branches: [1.5/file-types]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [registry, dialog]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          run-id: 53285648108
+          github-token: ${{ github.token }}
+      - shell: powershell
+        run: ./scripts/file-types-probe.ps1 -Part ${{ matrix.part }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.part }}
+          path: shots
+          if-no-files-found: ignore
