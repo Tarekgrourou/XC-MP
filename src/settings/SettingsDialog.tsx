@@ -101,7 +101,7 @@ const opts = <T extends string>(values: readonly T[], key: (v: T) => MessageKey)
 
 // ---------- groups ----------
 /** A switch row bound to one boolean pref. */
-function ToggleRow({ k, label, help, helpN, disabled, sub }: { k: "trayIcon" | "thumbButtons" | "trackInTitle" | "signIn" | "startMinimized" | "sleepFade"; label: MessageKey; help?: MessageKey; helpN?: number; disabled?: boolean; sub?: boolean }) {
+function ToggleRow({ k, label, help, helpN, disabled, sub }: { k: "ambAwake" | "trayIcon" | "thumbButtons" | "trackInTitle" | "signIn" | "startMinimized" | "sleepFade"; label: MessageKey; help?: MessageKey; helpN?: number; disabled?: boolean; sub?: boolean }) {
   const prefs = usePrefs();
   return (
     <Row label={t(label)} help={help ? t(help, { n: helpN ?? 0 }) : undefined} modified={prefs[k] !== PREF_DEFAULTS[k]} sub={sub}>
@@ -133,6 +133,10 @@ function General() {
   const prefs = usePrefs();
   return (
     <>
+      <Group title={t("set.grp.fs")}>
+        <SegRow k="ambIdle" label="set.ambIdle" help="set.ambIdle.help" options={(["off", "1", "3", "10"] as const).map((v) => ({ value: v, label: v === "off" ? t("set.ambIdle.off") : t("set.ambIdle.min", { n: v }) }))} />
+        <ToggleRow k="ambAwake" label="set.ambAwake" help="set.ambAwake.help" />
+      </Group>
       <Group title={t("set.grp.window")}>
         <SegRow k="closeButton" label="set.closeBtn" help="set.closeBtn.help" options={opts(["tray", "quit"] as const, (v) => `set.closeBtn.${v}`)} />
         <ToggleRow k="trayIcon" label="set.tray" help="set.tray.help" />
