@@ -19,6 +19,8 @@ import { LanguageGroup } from "./LanguageGroup";
 import { ArtworkCacheRow } from "./ArtworkCacheRow";
 import { ExcludedRow } from "./ExcludedRow";
 import { ExportRow, RestoreRow } from "./DataRows";
+import tile128 from "../assets/brand/app-light-128.png";
+import tile256 from "../assets/brand/app-light-256.png";
 import "./settings.css";
 
 type SettingsCat = "general" | "appearance" | "language" | "playback" | "audio" | "library" | "about";
@@ -302,9 +304,18 @@ function About() {
   }, []);
   return (
     <section className="set-about">
-      <Icon name="note" size="lg" />
-      <h3 className="t-title-2">XC-MP</h3> {/* strings-ok: product name */}
-      {version ? <span className="t-meta" dir="ltr">{t("set.about.version", { v: version })}</span> : null}
+      <div className="set-about-head">
+        {/* CR-51: the 256 px file only above 200 % scaling */}
+        <picture>
+          <source media="(min-resolution: 2.01dppx)" srcSet={tile256} />
+          <img className="set-about-tile" src={tile128} alt="" draggable={false} />
+        </picture>
+        <div className="set-about-name">
+          <h3 className="t-title-2">XC-MP</h3> {/* strings-ok: product name */}
+          {/* isolated: "1.5.0-beta.0" keeps its order inside Arabic */}
+          {version ? <span className="t-meta">{t("set.about.version", { v: `\u2066${version}\u2069` })}</span> : null}
+        </div>
+      </div>
       <p className="t-body set-row-help">{t("set.about.body")}</p>
       {dirs ? (
         <dl className="set-about-dirs">

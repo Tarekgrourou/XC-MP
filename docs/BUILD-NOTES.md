@@ -23,7 +23,7 @@ Stage A build notes (for B onwards):
 - **One-time tag re-read** (`retag.rs`): job `ScanJob::Retag` after the boot scan, flag `session.retag_v6` (resumable). Silent (no S-02 progress). Real library: 5,423 tracks in 59 s, mostly file reads (R-04 cold reads); at 100k expect minutes in the background.
 - **Rules in Rust** (`classify.rs`): `rail_label` / `rail_cmp` (A–Z folded, `#` after Z in Unicode order, `?` last), `quality` + `QUALITY_SQL` (Lossless / Hi-Res / Lossy / none). WavPack and APE get no class (CR-03 names only FLAC, ALAC, WAV, AIFF). Albums and Artists name sorts use `rail_ranks`; All Music sorts are unchanged (Browse › Songs decides in B).
 - **Icons:** 1.1 sprite exported as drawn (stroke 1.5); `refresh` → `rescan`. **Missing cover B** in `AlbumArt.tsx` (container query: letter ≥ 96 px, note glyph below); `DiscPlaceholder` is now `CoverPlaceholder`.
-- **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). `Square*Logo.png` and `icon.icns` are still the old placeholder (Store / macOS, unused).
+- **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). The unused placeholder files (`Square*Logo.png`, `icon.icns`) went in 1.5-L.
 
 Stage B build notes (for C onwards):
 - **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`).
@@ -163,7 +163,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 
 ## Left before v1 ships
 - Clean-machine install check (`verification/stage-6/numbers.md` checklist).
-- App icon: Tarek's 1024 × 1024 PNG → `src-tauri/icons/source.png`, then `npm run icons` (CR-01).
+- App icon: the files in `docs/design/v1.5/brand/`, copied as they are (1.5 CR-50; the `icons` script is gone).
 - **Unsigned installer:** Windows shows an "unknown publisher" (SmartScreen) warning. Revisit code signing if XC-MP is distributed.
 - Open risks above: R-01 idle-machine run, R-04 cold scan, R-07 unplug test.
 - Arabic strings: native review of all drafts (including `mini.*`, `fs.*`, `lm.*`).
@@ -445,3 +445,8 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Test windows open at full size since PR 53**, so the queue panel is docked and may be open already. A script that wants it open must look at `aria-pressed` first.
 - **`scanbench` paths:** pass the source folder as the database has it (`D:/XCMP-TestLib/Music`, forward slashes). Another spelling is a second library and reads every file. For `cold` followed by `verify` use `D:\XCMP-TestLib`: with forward slashes `verify` matches no path and compares no tags (`checked: 0`). `playtest` wants the folder above: `D:\XCMP-Fixtures`.
 - **Lines no stage gate covers:** `node scripts/rest-14r-gate.mjs` (about 20 s).
+
+## 1.5-L logo (2027-01-02)
+- **Icons** are byte copies of `docs/design/v1.5/brand/`. About imports its two PNG files from `src/assets/brand/`; the 256 px one loads only above 200 %.
+- **Check:** `scripts/about-15l-gate.mjs` (real app, empty library).
+- **File types (CR-54, N25) are not in.** After an update from 1.4.0, an `.ogg` whose own class was `XCMP.Audio` got the Windows "Open with" prompt instead of XC-MP. Work and GitHub check: branch `1.5/file-types`; findings: `docs/verification/1.5-logo/numbers.md`.

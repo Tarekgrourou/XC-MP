@@ -1,0 +1,993 @@
+[
+ {
+  "check": "en light 1920: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 634,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 698,
+    "bottom": 208,
+    "left": 634
+   },
+   "name": {
+    "x": 714,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 824.828125,
+    "bottom": 198,
+    "left": 714
+   },
+   "about": {
+    "x": 634,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1486,
+    "bottom": 372,
+    "left": 634
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en light 1440: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 394,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 458,
+    "bottom": 208,
+    "left": 394
+   },
+   "name": {
+    "x": 474,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 584.828125,
+    "bottom": 198,
+    "left": 474
+   },
+   "about": {
+    "x": 394,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1246,
+    "bottom": 372,
+    "left": 394
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en light 1280: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 314,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 378,
+    "bottom": 208,
+    "left": 314
+   },
+   "name": {
+    "x": 394,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 504.828125,
+    "bottom": 198,
+    "left": 394
+   },
+   "about": {
+    "x": 314,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1166,
+    "bottom": 372,
+    "left": 314
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en light 1100: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 244,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 308,
+    "bottom": 208,
+    "left": 244
+   },
+   "name": {
+    "x": 324,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 434.828125,
+    "bottom": 198,
+    "left": 324
+   },
+   "about": {
+    "x": 244,
+    "y": 144,
+    "width": 812,
+    "height": 228,
+    "top": 144,
+    "right": 1056,
+    "bottom": 372,
+    "left": 244
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en light 960: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 244,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 308,
+    "bottom": 208,
+    "left": 244
+   },
+   "name": {
+    "x": 324,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 434.828125,
+    "bottom": 198,
+    "left": 324
+   },
+   "about": {
+    "x": 244,
+    "y": 144,
+    "width": 672,
+    "height": 228,
+    "top": 144,
+    "right": 916,
+    "bottom": 372,
+    "left": 244
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en light 100 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "en light 150 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "en light 200 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "en dark 1920: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 634,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 698,
+    "bottom": 208,
+    "left": 634
+   },
+   "name": {
+    "x": 714,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 824.828125,
+    "bottom": 198,
+    "left": 714
+   },
+   "about": {
+    "x": 634,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1486,
+    "bottom": 372,
+    "left": 634
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en dark 1440: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 394,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 458,
+    "bottom": 208,
+    "left": 394
+   },
+   "name": {
+    "x": 474,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 584.828125,
+    "bottom": 198,
+    "left": 474
+   },
+   "about": {
+    "x": 394,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1246,
+    "bottom": 372,
+    "left": 394
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en dark 1280: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 314,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 378,
+    "bottom": 208,
+    "left": 314
+   },
+   "name": {
+    "x": 394,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 504.828125,
+    "bottom": 198,
+    "left": 394
+   },
+   "about": {
+    "x": 314,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1166,
+    "bottom": 372,
+    "left": 314
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en dark 1100: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 244,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 308,
+    "bottom": 208,
+    "left": 244
+   },
+   "name": {
+    "x": 324,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 434.828125,
+    "bottom": 198,
+    "left": 324
+   },
+   "about": {
+    "x": 244,
+    "y": 144,
+    "width": 812,
+    "height": 228,
+    "top": 144,
+    "right": 1056,
+    "bottom": 372,
+    "left": 244
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en dark 960: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 244,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 308,
+    "bottom": 208,
+    "left": 244
+   },
+   "name": {
+    "x": 324,
+    "y": 154,
+    "width": 110.828125,
+    "height": 44,
+    "top": 154,
+    "right": 434.828125,
+    "bottom": 198,
+    "left": 324
+   },
+   "about": {
+    "x": 244,
+    "y": 144,
+    "width": 672,
+    "height": 228,
+    "top": 144,
+    "right": 916,
+    "bottom": 372,
+    "left": 244
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "Version ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": false
+  }
+ },
+ {
+  "check": "en dark 100 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "en dark 150 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "en dark 200 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "ar light 1920: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 1222,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 1286,
+    "bottom": 208,
+    "left": 1222
+   },
+   "name": {
+    "x": 1104.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 1206,
+    "bottom": 198,
+    "left": 1104.078125
+   },
+   "about": {
+    "x": 434,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1286,
+    "bottom": 372,
+    "left": 434
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar light 1440: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 982,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 1046,
+    "bottom": 208,
+    "left": 982
+   },
+   "name": {
+    "x": 864.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 966,
+    "bottom": 198,
+    "left": 864.078125
+   },
+   "about": {
+    "x": 194,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1046,
+    "bottom": 372,
+    "left": 194
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar light 1280: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 902,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 966,
+    "bottom": 208,
+    "left": 902
+   },
+   "name": {
+    "x": 784.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 886,
+    "bottom": 198,
+    "left": 784.078125
+   },
+   "about": {
+    "x": 114,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 966,
+    "bottom": 372,
+    "left": 114
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar light 1100: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 792,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 856,
+    "bottom": 208,
+    "left": 792
+   },
+   "name": {
+    "x": 674.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 776,
+    "bottom": 198,
+    "left": 674.078125
+   },
+   "about": {
+    "x": 44,
+    "y": 144,
+    "width": 812,
+    "height": 228,
+    "top": 144,
+    "right": 856,
+    "bottom": 372,
+    "left": 44
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar light 960: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 652,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 716,
+    "bottom": 208,
+    "left": 652
+   },
+   "name": {
+    "x": 534.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 636,
+    "bottom": 198,
+    "left": 534.078125
+   },
+   "about": {
+    "x": 44,
+    "y": 144,
+    "width": 672,
+    "height": 228,
+    "top": 144,
+    "right": 716,
+    "bottom": 372,
+    "left": 44
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar light 100 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "ar light 150 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "ar light 200 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "ar dark 1920: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 1222,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 1286,
+    "bottom": 208,
+    "left": 1222
+   },
+   "name": {
+    "x": 1104.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 1206,
+    "bottom": 198,
+    "left": 1104.078125
+   },
+   "about": {
+    "x": 434,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1286,
+    "bottom": 372,
+    "left": 434
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar dark 1440: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 982,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 1046,
+    "bottom": 208,
+    "left": 982
+   },
+   "name": {
+    "x": 864.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 966,
+    "bottom": 198,
+    "left": 864.078125
+   },
+   "about": {
+    "x": 194,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 1046,
+    "bottom": 372,
+    "left": 194
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar dark 1280: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 902,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 966,
+    "bottom": 208,
+    "left": 902
+   },
+   "name": {
+    "x": 784.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 886,
+    "bottom": 198,
+    "left": 784.078125
+   },
+   "about": {
+    "x": 114,
+    "y": 144,
+    "width": 852,
+    "height": 228,
+    "top": 144,
+    "right": 966,
+    "bottom": 372,
+    "left": 114
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar dark 1100: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 792,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 856,
+    "bottom": 208,
+    "left": 792
+   },
+   "name": {
+    "x": 674.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 776,
+    "bottom": 198,
+    "left": 674.078125
+   },
+   "about": {
+    "x": 44,
+    "y": 144,
+    "width": 812,
+    "height": 228,
+    "top": 144,
+    "right": 856,
+    "bottom": 372,
+    "left": 44
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar dark 960: 64 × 64 at the start edge, name 16 px beside it, centred, nothing cut",
+  "ok": true,
+  "detail": {
+   "tile": {
+    "x": 652,
+    "y": 144,
+    "width": 64,
+    "height": 64,
+    "top": 144,
+    "right": 716,
+    "bottom": 208,
+    "left": 652
+   },
+   "name": {
+    "x": 534.078125,
+    "y": 154,
+    "width": 101.921875,
+    "height": 44,
+    "top": 154,
+    "right": 636,
+    "bottom": 198,
+    "left": 534.078125
+   },
+   "about": {
+    "x": 44,
+    "y": 144,
+    "width": 672,
+    "height": 228,
+    "top": 144,
+    "right": 716,
+    "bottom": 372,
+    "left": 44
+   },
+   "src": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png",
+   "loaded": 128,
+   "alt": "",
+   "version": "الإصدار ⁦1.5.0-beta.0⁩",
+   "overflow": false,
+   "rtl": true
+  }
+ },
+ {
+  "check": "ar dark 100 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "ar dark 150 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "ar dark 200 %: the 128 px file, enough pixels",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-128-CkauRdEz.png"
+ },
+ {
+  "check": "opened at 250 %: the 256 px file",
+  "ok": true,
+  "detail": "http://tauri.localhost/assets/app-light-256-CJadySiG.png"
+ },
+ {
+  "check": "Escape closes Settings",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "Tab reaches both Copy buttons and never the tile",
+  "ok": true,
+  "detail": [
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": true
+   },
+   {
+    "inside": true,
+    "tile": false,
+    "copy": true
+   },
+   {
+    "inside": false,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": false,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": false,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": false,
+    "tile": false,
+    "copy": false
+   },
+   {
+    "inside": false,
+    "tile": false,
+    "copy": false
+   }
+  ]
+ },
+ {
+  "check": "console clean",
+  "ok": true,
+  "detail": []
+ }
+]

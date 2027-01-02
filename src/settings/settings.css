@@ -139,6 +139,27 @@
   align-items: flex-start;
   gap: var(--space-200);
 }
+/* CR-51: the app tile, 64 px, and the name over the version */
+.set-about-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-400);
+  margin-block-end: var(--space-200);
+}
+.set-about-tile {
+  display: block;
+  inline-size: calc(var(--space-800) * 2);
+  block-size: calc(var(--space-800) * 2);
+}
+.set-about-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-050);
+}
+.set-about-name .t-meta {
+  color: var(--text-secondary);
+}
 .set-about h3 {
   margin: 0;
 }

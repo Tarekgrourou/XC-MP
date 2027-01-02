@@ -70,9 +70,9 @@ Rules:
 - No raw hex, no px values outside the token scales, no new shadows. Use `var()` only, without fallbacks.
 - Don't take measurements from screenshots. Use the registry and tokens. Where the prototype and tokens disagree, tokens win.
 - Bundle IBM Plex Sans and IBM Plex Sans Arabic. Never load fonts from the web.
-- Icons: export the 24×24 SVG sprite from `docs/design/v1.1/icons/xcmp-icons-1.1.svg` (`npm run gen`) into the app's icon system, stroke as drawn (1.5). `npm run icons` is something else: it makes the app icon files. `i-refresh` is renamed `i-rescan`; the alias is not exported. Don't add other icon families.
+- Icons: export the 24×24 SVG sprite from `docs/design/v1.1/icons/xcmp-icons-1.1.svg` (`npm run gen`) into the app's icon system, stroke as drawn (1.5). `i-refresh` is renamed `i-rescan`; the alias is not exported. Don't add other icon families.
 - Artwork comes only from the user's files. If an album has none, use missing cover **B** (`v1.1/graphics/GRAPHICS.md`): title letter at 96 px and up, note glyph below; never a disc (the disc is the logo's). Never generate art.
-- Brand assets: `docs/design/v1.5/brand/` (`icon/xcmp.ico` app + installer icon, NSIS header and sidebar, tray icons, file-type icons, artist artworks, device icons, setup picture). Copy them as they are; never scale, recolour or regenerate them, and don't run `npm run icons`. The app carries the 1.1 files until stage 1.5-L. `docs/design/v1.1/brand/` is history.
+- Brand assets: `docs/design/v1.5/brand/` (`icon/xcmp.ico` app + installer icon, NSIS header and sidebar, tray icons, file-type icons, artist artworks, device icons, setup picture). Copy them as they are; never scale, recolour or regenerate them (`tauri icon` would overwrite the hand-drawn small sizes). `docs/design/v1.1/brand/` is history.
 
 ### Known stale text in the design docs
 `DESIGN-SYSTEM.md` still says "release candidate", lists 11 type roles, and shows D-01 and D-07 as open. These are out of date. The decisions below are final:

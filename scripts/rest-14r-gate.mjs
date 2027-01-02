@@ -116,7 +116,7 @@ async function full({ app, js, until, go, db, dir }) {
 
   await js(() => void window.__xcmpOpenSettings("about"));
   await until(() => !!document.querySelector(".set-about .t-meta"), 4000);
-  const v = await js(() => document.querySelector(".set-about .t-meta")?.textContent);
+  const v = await js(() => document.querySelector(".set-about .t-meta")?.textContent.replace(/[\u2066\u2069]/g, ""));
   await app.screenshot(resolve(out, "about.png"));
   record("all", `Settings › About says ${version}`, v === `Version ${version}`, v);
   const errors = (await js(() => window.__xcmpErrors)).filter((e) => !/ResizeObserver loop/.test(e));
