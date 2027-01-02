@@ -71,8 +71,36 @@ function Opens($ext) {
   Shot "opens-$ext-$((Get-ChildItem shots).Count)"
   Get-Process xcmp, OpenWith, wmplayer, setup_wm -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
 }
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices; using System.Threading;
+public static class O {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct I { public string file; public string cls; public int flags; }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHOpenWithDialog(IntPtr h, ref I i);
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct X { public int cb; public int mask; public IntPtr h; public string verb; public string file; public string pars; public string dir; public int show; public IntPtr inst; public IntPtr idl; public string cls; public IntPtr key; public int hot; public IntPtr icon; public IntPtr proc; }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool ShellExecuteExW(ref X x);
+  public static int Result = -1;
+  public static void Dialog(string f) { var t = new Thread(() => { var i = new I { file = f, flags = 1 | 2 | 4 }; Result = SHOpenWithDialog(IntPtr.Zero, ref i); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
+  public static void Props(string f) { var t = new Thread(() => { var x = new X(); x.cb = Marshal.SizeOf(x); x.mask = 0xC; x.verb = "properties"; x.file = f; x.show = 1; ShellExecuteExW(ref x); System.Windows.Forms.Application.Run(); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
+}
+"@ -ReferencedAssemblies System.Windows.Forms
+function Report($tag) {
+  Shot $tag
+  Write-Host "ok    processes: $((Get-Process | Where-Object { $_.Name -match 'OpenWith|Settings|rundll|PickerHost|ShellExperience|ApplicationFrame|dllhost' } | ForEach-Object { $_.Name }) -join ', ')"
+  foreach ($w in Windows-Now) { Write-Host "WINDOW '$($w.Current.Name)' $($w.Current.ClassName) $((Get-Process -Id $w.Current.ProcessId).Name)"; Dump $w }
+}
 Setup $old
-foreach ($e in 'flac', 'ogg') { Choose $e 'old'; Say '1.4.0, chosen in the window' $e; Opens $e }
-Setup $new
-foreach ($e in 'flac', 'ogg') { Say 'updated' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e }
-foreach ($e in 'flac', 'ogg') { Choose $e 'new'; Say 'updated, chosen again' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e }
+$f = "$env:RUNNER_TEMP\song.flac"; Set-Content $f 'not music'
+Write-Host "ok    user $(whoami), elevated $(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')), LUA $((Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA)"
+switch ($Part) {
+  'api' { [O]::Dialog($f); Start-Sleep 8; Report 'api'; Write-Host "ok    result $([O]::Result)" }
+  'props' {
+    [O]::Props($f); Start-Sleep 4; Report 'props'
+    $w = Windows-Now | Select-Object -First 1
+    if ($w) { $c = Find $w '^Change'; if ($c) { Click $c; Start-Sleep 6; Report 'props-change' } }
+  }
+  'settings' { Start-Process 'ms-settings:defaultapps'; Start-Sleep 12; Report 'settings' }
+  'explorer' {
+    $u = "$env:RUNNER_TEMP\song.xcunknown"; Set-Content $u 'x'
+    Start-Process explorer.exe "`"$u`""; Start-Sleep 8; Report 'explorer-unknown'
+  }
+}
