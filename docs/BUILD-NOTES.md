@@ -445,3 +445,8 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Test windows open at full size since PR 53**, so the queue panel is docked and may be open already. A script that wants it open must look at `aria-pressed` first.
 - **`scanbench` paths:** pass the source folder as the database has it (`D:/XCMP-TestLib/Music`, forward slashes). Another spelling is a second library and reads every file. For `cold` followed by `verify` use `D:\XCMP-TestLib`: with forward slashes `verify` matches no path and compares no tags (`checked: 0`). `playtest` wants the folder above: `D:\XCMP-Fixtures`.
 - **Lines no stage gate covers:** `node scripts/rest-14r-gate.mjs` (about 20 s).
+
+## 1.5-L logo (2027-01-02)
+- **Icons** are byte copies of `docs/design/v1.5/brand/`. About imports its two PNG files from `src/assets/brand/`; the 256 px one loads only above 200 %.
+- **Check:** `scripts/about-15l-gate.mjs` (real app, empty library).
+- **File types (CR-54, N25) are not in.** After an update from 1.4.0, an `.ogg` whose own class was `XCMP.Audio` got the Windows "Open with" prompt instead of XC-MP. Work and GitHub check: branch `1.5/file-types`; findings: `docs/verification/1.5-logo/numbers.md`.

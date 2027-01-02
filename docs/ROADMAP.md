@@ -17,9 +17,9 @@ Updated 2027-01-02. Versions only. Unscheduled ideas live in the Claude Design b
 
 | Stage | What | Ids | State |
 |---|---|---|---|
-| **0 · Setup** | Package in the repo, docs updated | | On `1.5/setup` |
-| **L · Logo and file icons** | New icon everywhere, About, file-type icons | CR-50, 51, 52, 54, N25 | Next |
-| **P · Player bar and pins** | Longer seek bar, output picker, pins tile, playing marker, "190 plays" fix | CR-56, 57, 59, 60, F-6, N22 | |
+| **0 · Setup** | Package in the repo, docs updated | | Done |
+| **L · Logo and file icons** | New icon everywhere, About, file-type icons | CR-50, 51, 52, 54, N25 | Built on `1.5/logo`, without CR-54 / N25: the update check failed |
+| **P · Player bar and pins** | Longer seek bar, output picker, pins tile, playing marker, "190 plays" fix | CR-56, 57, 59, 60, F-6, N22 | Next |
 | **M · Listening modes** | The menu and Ambient | CR-58, N23 | |
 | **A · Artist pictures** | The picture window, pictures everywhere (database v12) | CR-55, N24 | |
 | **I1 · Setup engine** | A setup that installs, with no design | N19, N20, N21 | High risk: if it fails, 1.5 ships with the normal installer |

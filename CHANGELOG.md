@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 · in progress
+
+- **New logo:** app, taskbar, tray and installer icons, and the app tile in Settings › About.
+
 ## 1.4.0 · 2027-01-02
 
 A clearer player, queue and lists (design freeze 1.4, CR-33 to CR-49), and five fixes. The database is unchanged (v11).

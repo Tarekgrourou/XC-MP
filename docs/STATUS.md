@@ -5,18 +5,20 @@
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.4.0** (2027-01-02), merged to `main` and tagged `v1.4.0`. Database v11, as in 1.3.1. `main` is at 1.5.0-beta.0 once `1.5/setup` is merged. |
+| **Current version** | **1.4.0** (2027-01-02), merged to `main` and tagged `v1.4.0`. Database v11, as in 1.3.1. `main` is at 1.5.0-beta.0. |
 | **Last tag** | `v1.4.0`, on `0c18416`, the merge of the `release/1.4.0` PR. Before it: `v1.3.1`, `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | **1.5** (`docs/design/v1.5/`, CR-50 to CR-60). Stage 0 (setup) is on `1.5/setup`: package, docs and version only, no app code. |
-| **Building next** | **1.5, stage L**: logo and file icons (CR-50, 51, 52, 54, N25), prompt in `docs/design/v1.5/prompts/BUILD-PROMPTS-1.5.md`. Open from before: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **In progress** | **1.5** (`docs/design/v1.5/`, CR-50 to CR-60). Stage 0 is merged. Stage L (logo) is built on `1.5/logo`, without the file icons (CR-54, N25: the update check failed): `docs/verification/1.5-logo/numbers.md`. |
+| **Building next** | **1.5, stage P**: player bar and pins (CR-56, 57, 59, 60, F-6, N22), prompt in `docs/design/v1.5/prompts/BUILD-PROMPTS-1.5.md`. Open from before: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Merge `1.5/setup` | Claude Code opens the PR on Tek's word; Tek merges |
-| 2 | 1.5 stage L, in a new session | Claude Code |
-| 3 | The 1.4.0 checklist, if not run yet: no result is recorded in the repo (`docs/verification/1.4.0/checklist.md`) | Tek |
-| 4 | Native review of the 1.4 Arabic (`docs/i18n/ar-1.4-review.md`) | Tek |
+| 1 | Merge `1.5/logo`, then try the beta: the line at the end of `docs/verification/1.5-logo/numbers.md` | Claude Code opens the PR on Tek's word; Tek merges |
+| 2 | Decide on the file icons (CR-54): leave them out of 1.5, or look for a safe way first. Work so far: local branch `1.5/file-types` | Tek |
+| 3 | Decide for stage P: CR-60 names 11 places with playing bars on a picture, but only `TrackList` and the pins have them there. Move the others onto the cover, or leave them beside the title? | Tek |
+| 4 | 1.5 stage P, in a new session | Claude Code |
+| 5 | The 1.4.0 checklist, if not run yet: no result is recorded in the repo (`docs/verification/1.4.0/checklist.md`) | Tek |
+| 6 | Native review of the 1.4 Arabic (`docs/i18n/ar-1.4-review.md`) | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
