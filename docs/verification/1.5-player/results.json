@@ -1,0 +1,1871 @@
+{
+ "numbers": {
+  "bar en": {
+   "960": {
+    "7": {
+     "seek": 201.4,
+     "now": 200,
+     "vol": 56,
+     "gap": 4,
+     "play": 312
+    },
+    "7, an hour": {
+     "seek": 190,
+     "now": 175.6,
+     "vol": 56,
+     "gap": 4,
+     "play": 287.6
+    },
+    "5,037": {
+     "seek": 190,
+     "now": 186.5,
+     "vol": 56,
+     "gap": 4,
+     "play": 298.5
+    },
+    "5,037, an hour": {
+     "seek": 190,
+     "now": 150.7,
+     "vol": 56,
+     "gap": 4,
+     "play": 262.7
+    }
+   },
+   "1100": {
+    "7": {
+     "seek": 305.4,
+     "now": 220,
+     "vol": 72,
+     "gap": 4,
+     "play": 332
+    },
+    "7, an hour": {
+     "seek": 280,
+     "now": 209.6,
+     "vol": 72,
+     "gap": 4,
+     "play": 321.6
+    },
+    "5,037": {
+     "seek": 280.5,
+     "now": 220,
+     "vol": 72,
+     "gap": 4,
+     "play": 332
+    },
+    "5,037, an hour": {
+     "seek": 280,
+     "now": 184.7,
+     "vol": 72,
+     "gap": 4,
+     "play": 296.7
+    }
+   },
+   "1280": {
+    "7": {
+     "seek": 429.4,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 372
+    },
+    "7, an hour": {
+     "seek": 393.6,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 372
+    },
+    "5,037": {
+     "seek": 404.5,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 372
+    },
+    "5,037, an hour": {
+     "seek": 380,
+     "now": 248.7,
+     "vol": 88,
+     "gap": 4,
+     "play": 360.7
+    }
+   },
+   "1440": {
+    "7": {
+     "seek": 545.5,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    },
+    "7, an hour": {
+     "seek": 509.7,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    },
+    "5,037": {
+     "seek": 520.6,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    },
+    "5,037, an hour": {
+     "seek": 484.8,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    }
+   },
+   "1920": {
+    "7": {
+     "seek": 1025.5,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    },
+    "7, an hour": {
+     "seek": 989.7,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    },
+    "5,037": {
+     "seek": 1000.6,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    },
+    "5,037, an hour": {
+     "seek": 964.8,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 390.8
+    }
+   }
+  },
+  "bar ar": {
+   "960": {
+    "7": {
+     "seek": 201.4,
+     "now": 200,
+     "vol": 56,
+     "gap": 4,
+     "play": 313.2
+    },
+    "7, an hour": {
+     "seek": 190,
+     "now": 175.6,
+     "vol": 56,
+     "gap": 4,
+     "play": 313.2
+    },
+    "5,037": {
+     "seek": 190,
+     "now": 186.5,
+     "vol": 56,
+     "gap": 4,
+     "play": 338.1
+    },
+    "5,037, an hour": {
+     "seek": 190,
+     "now": 150.7,
+     "vol": 56,
+     "gap": 4,
+     "play": 338.1
+    }
+   },
+   "1100": {
+    "7": {
+     "seek": 305.4,
+     "now": 220,
+     "vol": 72,
+     "gap": 4,
+     "play": 329.2
+    },
+    "7, an hour": {
+     "seek": 280,
+     "now": 209.6,
+     "vol": 72,
+     "gap": 4,
+     "play": 329.2
+    },
+    "5,037": {
+     "seek": 280.5,
+     "now": 220,
+     "vol": 72,
+     "gap": 4,
+     "play": 354.1
+    },
+    "5,037, an hour": {
+     "seek": 280,
+     "now": 184.7,
+     "vol": 72,
+     "gap": 4,
+     "play": 354.1
+    }
+   },
+   "1280": {
+    "7": {
+     "seek": 429.4,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 345.2
+    },
+    "7, an hour": {
+     "seek": 393.6,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 345.2
+    },
+    "5,037": {
+     "seek": 404.5,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 370.1
+    },
+    "5,037, an hour": {
+     "seek": 380,
+     "now": 248.7,
+     "vol": 88,
+     "gap": 4,
+     "play": 370.1
+    }
+   },
+   "1440": {
+    "7": {
+     "seek": 530.7,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 373.3
+    },
+    "7, an hour": {
+     "seek": 494.9,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 373.3
+    },
+    "5,037": {
+     "seek": 505.9,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 398.2
+    },
+    "5,037, an hour": {
+     "seek": 480,
+     "now": 250,
+     "vol": 88,
+     "gap": 4,
+     "play": 398.2
+    }
+   },
+   "1920": {
+    "7": {
+     "seek": 1010.7,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 373.3
+    },
+    "7, an hour": {
+     "seek": 974.9,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 373.3
+    },
+    "5,037": {
+     "seek": 985.9,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 398.2
+    },
+    "5,037, an hour": {
+     "seek": 950,
+     "now": 260,
+     "vol": 88,
+     "gap": 4,
+     "play": 398.2
+    }
+   }
+  },
+  "picker en": [
+   "System default / Now: Cristor [follow-system]",
+   "G274F / NVIDIA High Definition Audio [monitor]",
+   "PRO X 2 LIGHTSPEED / Speakers [speaker]",
+   "Digital Output / 3- High Definition Audio Device [digital-out]",
+   "Cristor / NVIDIA High Definition Audio [monitor]"
+  ],
+  "picker ar": [
+   "الافتراضي في النظام / الآن: Cristor [follow-system]",
+   "G274F / NVIDIA High Definition Audio [monitor]",
+   "PRO X 2 LIGHTSPEED / Speakers [speaker]",
+   "Digital Output / 3- High Definition Audio Device [digital-out]",
+   "Cristor / NVIDIA High Definition Audio [monitor]"
+  ]
+ },
+ "table": [
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "960: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "960: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "this PC's outputs have the title that tells them apart",
+   "ok": true,
+   "detail": [
+    [
+     "System default",
+     "Now: Cristor"
+    ],
+    [
+     "G274F",
+     "NVIDIA High Definition Audio"
+    ],
+    [
+     "PRO X 2 LIGHTSPEED",
+     "Speakers"
+    ],
+    [
+     "Digital Output",
+     "3- High Definition Audio Device"
+    ],
+    [
+     "Cristor",
+     "NVIDIA High Definition Audio"
+    ]
+   ]
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "320 wide, above the button, at the end edge; focus on the chosen row",
+   "ok": true,
+   "detail": {
+    "w": 320,
+    "above": 7,
+    "start": 1104,
+    "end": 16
+   }
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "960: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "No output",
+    "icon": "#xc-warn",
+    "seek": 147.3,
+    "now": 200,
+    "vol": 56,
+    "gap": 4,
+    "play": 312
+   }
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "arrows, Home, End",
+   "ok": true,
+   "detail": [
+    1,
+    5,
+    0,
+    5,
+    0
+   ]
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "960: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    262.7,
+    262.7,
+    262.7,
+    262.7,
+    262.7,
+    262.7,
+    262.7,
+    262.7
+   ]
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "Esc closes, focus back on the button",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "960: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "لا مخرج",
+    "icon": "#xc-warn",
+    "seek": 214.6,
+    "now": 200,
+    "vol": 0,
+    "gap": 4,
+    "play": 300
+   }
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "960: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    338.1,
+    338.1,
+    338.1,
+    338.1,
+    338.1,
+    338.1,
+    338.1,
+    338.1
+   ]
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1100: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "Space on a device switches the sound, closes, and does not press play",
+   "ok": true,
+   "detail": {
+    "open": false,
+    "name": "Audio output: G274F (NVIDIA High Definition Audio), FLAC 16/44.1",
+    "play": "Play"
+   }
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1100: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1100: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "No output",
+    "icon": "#xc-warn",
+    "seek": 251.3,
+    "now": 220,
+    "vol": 72,
+    "gap": 4,
+    "play": 332
+   }
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1100: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    296.7,
+    296.7,
+    296.7,
+    296.7,
+    296.7,
+    296.7,
+    296.7,
+    296.7
+   ]
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1100: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "لا مخرج",
+    "icon": "#xc-warn",
+    "seek": 318.6,
+    "now": 220,
+    "vol": 0,
+    "gap": 4,
+    "play": 316
+   }
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1100: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    354.1,
+    354.1,
+    354.1,
+    354.1,
+    354.1,
+    354.1,
+    354.1,
+    354.1
+   ]
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "looking: the line in place of the list",
+   "ok": true,
+   "detail": {
+    "head": [
+     "Play on",
+     "Playing FLAC 16/44.1"
+    ],
+    "note": "Looking for devices…",
+    "rows": [
+     {
+      "text": [
+       "System default",
+       "Now: Cristor"
+      ],
+      "icon": "follow-system",
+      "on": true,
+      "focus": true,
+      "tip": "Cristor",
+      "cut": false
+     }
+    ],
+    "list": null,
+    "box": {
+     "w": 320,
+     "above": 7,
+     "start": 1104,
+     "end": 16
+    }
+   }
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1280: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1280: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1280: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "No output",
+    "icon": "#xc-warn",
+    "seek": 375.3,
+    "now": 260,
+    "vol": 88,
+    "gap": 4,
+    "play": 372
+   }
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1280: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    360.7,
+    360.7,
+    360.7,
+    360.7,
+    360.7,
+    360.7,
+    360.7,
+    360.7
+   ]
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1280: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "لا مخرج",
+    "icon": "#xc-warn",
+    "seek": 442.6,
+    "now": 260,
+    "vol": 42,
+    "gap": 4,
+    "play": 332
+   }
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "no device: only System default, No output in the head",
+   "ok": true,
+   "detail": {
+    "head": [
+     "Play on",
+     "No output"
+    ],
+    "rows": [
+     {
+      "text": [
+       "System default",
+       "Now: Cristor"
+      ],
+      "icon": "follow-system",
+      "on": true,
+      "focus": true,
+      "tip": "Cristor",
+      "cut": false
+     }
+    ],
+    "list": null,
+    "box": {
+     "w": 320,
+     "above": 7,
+     "start": 1104,
+     "end": 16
+    }
+   }
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1280: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    370.1,
+    370.1,
+    370.1,
+    370.1,
+    370.1,
+    370.1,
+    370.1,
+    370.1
+   ]
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1440: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1440: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1440: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "No output",
+    "icon": "#xc-warn",
+    "seek": 491.5,
+    "now": 260,
+    "vol": 88,
+    "gap": 4,
+    "play": 390.8
+   }
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "a device that comes or goes changes the open list; focus stays in it",
+   "ok": true,
+   "detail": {
+    "came": 3,
+    "went": [
+     {
+      "text": [
+       "System default",
+       "Now: Cristor"
+      ],
+      "icon": "follow-system",
+      "on": true,
+      "focus": true,
+      "tip": "Cristor",
+      "cut": false
+     },
+     {
+      "text": [
+       "PRO X 2 LIGHTSPEED",
+       "Speakers"
+      ],
+      "icon": "speaker",
+      "on": false,
+      "focus": false,
+      "tip": "Speakers (PRO X 2 LIGHTSPEED)",
+      "cut": false
+     }
+    ]
+   }
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1440: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8
+   ]
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1440: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "لا مخرج",
+    "icon": "#xc-warn",
+    "seek": 543.9,
+    "now": 260,
+    "vol": 42,
+    "gap": 4,
+    "play": 360.1
+   }
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1440: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2
+   ]
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "at most five rows, then it scrolls",
+   "ok": true,
+   "detail": [
+    240,
+    384
+   ]
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "unplugged: first, warning icon",
+   "ok": true,
+   "detail": {
+    "text": [
+     "Logi Z207",
+     "Disconnected"
+    ],
+    "icon": "warn",
+    "on": false,
+    "focus": false,
+    "tip": "Speakers (Logi Z207)",
+    "cut": false
+   }
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "same names: the full Windows name, one line",
+   "ok": true,
+   "detail": [
+    {
+     "text": [
+      "Speakers (USB Audio)"
+     ],
+     "icon": "speaker",
+     "on": false,
+     "focus": false,
+     "tip": "Speakers (USB Audio)",
+     "cut": false
+    },
+    {
+     "text": [
+      "2- Speakers (USB Audio)"
+     ],
+     "icon": "speaker",
+     "on": false,
+     "focus": false,
+     "tip": "2- Speakers (USB Audio)",
+     "cut": false
+    }
+   ]
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "no adapter: one line, cut with the full text on hover",
+   "ok": true,
+   "detail": {
+    "text": [
+     "Living room receiver with a very long name of its own"
+    ],
+    "icon": "speaker",
+    "on": false,
+    "focus": false,
+    "tip": "Living room receiver with a very long name of its own",
+    "cut": true
+   }
+  },
+  {
+   "part": "picker-en",
+   "cr": "N22",
+   "check": "icons follow Windows' type",
+   "ok": true,
+   "detail": [
+    "follow-system",
+    "warn",
+    "speaker",
+    "headphones",
+    "monitor",
+    "digital-out",
+    "speaker",
+    "speaker",
+    "speaker"
+   ]
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1920: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-en",
+   "cr": "CR-57",
+   "check": "Audio settings opens Settings › Audio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-en",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1920: measured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1920: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "No output",
+    "icon": "#xc-warn",
+    "seek": 971.5,
+    "now": 260,
+    "vol": 88,
+    "gap": 4,
+    "play": 390.8
+   }
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "1920: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8,
+    390.8
+   ]
+  },
+  {
+   "part": "bar-en",
+   "cr": "CR-56",
+   "check": "every button has a name and a tooltip",
+   "ok": true,
+   "detail": [
+    [
+     "Full screen player",
+     "Full screen player (F11)"
+    ],
+    [
+     "Favorite: Bird Song",
+     "Favorite: Bird Song"
+    ],
+    [
+     "Shuffle off",
+     "Shuffle off (S)"
+    ],
+    [
+     "Previous",
+     "Previous (Ctrl ←)"
+    ],
+    [
+     "Play",
+     "Play (Space)"
+    ],
+    [
+     "Next",
+     "Next (Ctrl →)"
+    ],
+    [
+     "Repeat one",
+     "Repeat one (R)"
+    ],
+    [
+     "Showing time remaining · click for track length",
+     "Showing time remaining · click for track length"
+    ],
+    [
+     "Audio output: Cristor (NVIDIA High Definition Audio), FLAC 16/44.1",
+     "Audio output: Cristor (NVIDIA High Definition Audio), FLAC 16/44.1"
+    ],
+    [
+     "Unmute",
+     "Unmute (M)"
+    ],
+    [
+     "Queue",
+     "Show the queue panel"
+    ],
+    [
+     "Listening modes",
+     "Listening modes"
+    ]
+   ]
+  },
+  {
+   "part": "bar-en",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1920: lost output shows the icon and the words, nothing overlaps",
+   "ok": true,
+   "detail": {
+    "text": "لا مخرج",
+    "icon": "#xc-warn",
+    "seek": 1023.9,
+    "now": 260,
+    "vol": 42,
+    "gap": 4,
+    "play": 360.1
+   }
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "1920: the play button stays (shuffle, repeat, output)",
+   "ok": true,
+   "detail": [
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2,
+    398.2
+   ]
+  },
+  {
+   "part": "bar-ar",
+   "cr": "CR-56",
+   "check": "every button has a name and a tooltip",
+   "ok": true,
+   "detail": [
+    [
+     "مشغّل ملء الشاشة",
+     "مشغّل ملء الشاشة (F11)"
+    ],
+    [
+     "المفضلة: Bird Song",
+     "المفضلة: Bird Song"
+    ],
+    [
+     "العشوائي متوقف",
+     "العشوائي متوقف (S)"
+    ],
+    [
+     "السابق",
+     "السابق (Ctrl ←)"
+    ],
+    [
+     "تشغيل",
+     "تشغيل (Space)"
+    ],
+    [
+     "التالي",
+     "التالي (Ctrl →)"
+    ],
+    [
+     "تكرار الأغنية",
+     "تكرار الأغنية (R)"
+    ],
+    [
+     "يُعرض الوقت المتبقي · انقر لعرض مدة الأغنية",
+     "يُعرض الوقت المتبقي · انقر لعرض مدة الأغنية"
+    ],
+    [
+     "مخرج الصوت: Cristor (NVIDIA High Definition Audio)، FLAC 16/44.1",
+     "مخرج الصوت: Cristor (NVIDIA High Definition Audio)، FLAC 16/44.1"
+    ],
+    [
+     "إلغاء الكتم",
+     "إلغاء الكتم (M)"
+    ],
+    [
+     "قائمة الانتظار",
+     "إظهار قائمة الانتظار"
+    ],
+    [
+     "أوضاع الاستماع",
+     "أوضاع الاستماع"
+    ]
+   ]
+  },
+  {
+   "part": "bar-ar",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "this PC's outputs have the title that tells them apart",
+   "ok": true,
+   "detail": [
+    [
+     "الافتراضي في النظام",
+     "الآن: Cristor"
+    ],
+    [
+     "G274F",
+     "NVIDIA High Definition Audio"
+    ],
+    [
+     "PRO X 2 LIGHTSPEED",
+     "Speakers"
+    ],
+    [
+     "Digital Output",
+     "3- High Definition Audio Device"
+    ],
+    [
+     "Cristor",
+     "NVIDIA High Definition Audio"
+    ]
+   ]
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "320 wide, above the button, at the end edge; focus on the chosen row",
+   "ok": true,
+   "detail": {
+    "w": 320,
+    "above": 7,
+    "start": 16,
+    "end": 1104
+   }
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "arrows, Home, End",
+   "ok": true,
+   "detail": [
+    1,
+    5,
+    0,
+    5,
+    0
+   ]
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "Esc closes, focus back on the button",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "Mini player, Full screen, the switch",
+   "ok": true,
+   "detail": [
+    {
+     "text": [
+      "Mini player",
+      "Artwork card, stays on top",
+      "Ctrl M"
+     ],
+     "on": null,
+     "off": null
+    },
+    {
+     "text": [
+      "Full screen",
+      "Artwork, lyrics and signal path",
+      "F11"
+     ],
+     "on": null,
+     "off": null
+    },
+    {
+     "text": [
+      "Artwork opens the last mode used"
+     ],
+     "on": "true",
+     "off": null
+    }
+   ]
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "the switch turns off and is saved; focus back",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "the switch shows it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "Space on a device switches the sound, closes, and does not press play",
+   "ok": true,
+   "detail": {
+    "open": false,
+    "name": "مخرج الصوت: G274F (NVIDIA High Definition Audio)، FLAC 16/44.1",
+    "play": "تشغيل"
+   }
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "Mini player, Full screen, the switch",
+   "ok": true,
+   "detail": [
+    {
+     "text": [
+      "المشغّل المصغّر",
+      "بطاقة الغلاف، تبقى في المقدمة",
+      "Ctrl M"
+     ],
+     "on": null,
+     "off": null
+    },
+    {
+     "text": [
+      "ملء الشاشة",
+      "الغلاف والكلمات ومسار الإشارة",
+      "F11"
+     ],
+     "on": null,
+     "off": null
+    },
+    {
+     "text": [
+      "النقر على الغلاف يفتح آخر وضع استُخدم"
+     ],
+     "on": "true",
+     "off": null
+    }
+   ]
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "the switch turns off and is saved; focus back",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "the switch shows it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "Full screen opens",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "F11 closes it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "Full screen opens",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "looking: the line in place of the list",
+   "ok": true,
+   "detail": {
+    "head": [
+     "التشغيل على",
+     "يُشغَّل FLAC 16/44.1"
+    ],
+    "note": "جارٍ البحث عن الأجهزة…",
+    "rows": [
+     {
+      "text": [
+       "الافتراضي في النظام",
+       "الآن: Cristor"
+      ],
+      "icon": "follow-system",
+      "on": true,
+      "focus": true,
+      "tip": "Cristor",
+      "cut": false
+     }
+    ],
+    "list": null,
+    "box": {
+     "w": 320,
+     "above": 7,
+     "start": 16,
+     "end": 1104
+    }
+   }
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "F11 closes it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "Mini player opens",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "no device: only System default, No output in the head",
+   "ok": true,
+   "detail": {
+    "head": [
+     "التشغيل على",
+     "لا مخرج"
+    ],
+    "rows": [
+     {
+      "text": [
+       "الافتراضي في النظام",
+       "الآن: Cristor"
+      ],
+      "icon": "follow-system",
+      "on": true,
+      "focus": true,
+      "tip": "Cristor",
+      "cut": false
+     }
+    ],
+    "list": null,
+    "box": {
+     "w": 320,
+     "above": 7,
+     "start": 16,
+     "end": 1104
+    }
+   }
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "Mini player opens",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "CR-58",
+   "check": "Ctrl M opens it too",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-en",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "modes-ar",
+   "cr": "CR-58",
+   "check": "Ctrl M opens it too",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "modes-ar",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "a device that comes or goes changes the open list; focus stays in it",
+   "ok": true,
+   "detail": {
+    "came": 3,
+    "went": [
+     {
+      "text": [
+       "الافتراضي في النظام",
+       "الآن: Cristor"
+      ],
+      "icon": "follow-system",
+      "on": true,
+      "focus": true,
+      "tip": "Cristor",
+      "cut": false
+     },
+     {
+      "text": [
+       "PRO X 2 LIGHTSPEED",
+       "Speakers"
+      ],
+      "icon": "speaker",
+      "on": false,
+      "focus": false,
+      "tip": "Speakers (PRO X 2 LIGHTSPEED)",
+      "cut": false
+     }
+    ]
+   }
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "at most five rows, then it scrolls",
+   "ok": true,
+   "detail": [
+    240,
+    384
+   ]
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "unplugged: first, warning icon",
+   "ok": true,
+   "detail": {
+    "text": [
+     "Logi Z207",
+     "غير متصل"
+    ],
+    "icon": "warn",
+    "on": false,
+    "focus": false,
+    "tip": "Speakers (Logi Z207)",
+    "cut": false
+   }
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "same names: the full Windows name, one line",
+   "ok": true,
+   "detail": [
+    {
+     "text": [
+      "Speakers (USB Audio)"
+     ],
+     "icon": "speaker",
+     "on": false,
+     "focus": false,
+     "tip": "Speakers (USB Audio)",
+     "cut": false
+    },
+    {
+     "text": [
+      "2- Speakers (USB Audio)"
+     ],
+     "icon": "speaker",
+     "on": false,
+     "focus": false,
+     "tip": "2- Speakers (USB Audio)",
+     "cut": false
+    }
+   ]
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "no adapter: one line, cut with the full text on hover",
+   "ok": true,
+   "detail": {
+    "text": [
+     "Living room receiver with a very long name of its own"
+    ],
+    "icon": "speaker",
+    "on": false,
+    "focus": false,
+    "tip": "Living room receiver with a very long name of its own",
+    "cut": true
+   }
+  },
+  {
+   "part": "picker-ar",
+   "cr": "N22",
+   "check": "icons follow Windows' type",
+   "ok": true,
+   "detail": [
+    "follow-system",
+    "warn",
+    "speaker",
+    "headphones",
+    "monitor",
+    "digital-out",
+    "speaker",
+    "speaker",
+    "speaker"
+   ]
+  },
+  {
+   "part": "picker-ar",
+   "cr": "CR-57",
+   "check": "Audio settings opens Settings › Audio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "picker-ar",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "covers-en",
+   "cr": "CR-60",
+   "check": "grid: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": true,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "covers-ar",
+   "cr": "CR-60",
+   "check": "grid: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": true,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "covers-en",
+   "cr": "CR-60",
+   "check": "list: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "pins-4",
+   "cr": "CR-59",
+   "check": "4 pins: all in the grid, no tile",
+   "ok": true,
+   "detail": {
+    "tiles": 4,
+    "peeks": 0,
+    "less": false
+   }
+  },
+  {
+   "part": "pins-4",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "covers-ar",
+   "cr": "CR-60",
+   "check": "list: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "covers-en",
+   "cr": "CR-60",
+   "check": "split: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "covers-ar",
+   "cr": "CR-60",
+   "check": "split: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "pins-5",
+   "cr": "CR-59",
+   "check": "5 pins: three, and a tile with the next ones",
+   "ok": true,
+   "detail": {
+    "tiles": 3,
+    "peeks": 2,
+    "more": "Show 2 more",
+    "less": false
+   }
+  },
+  {
+   "part": "covers-en",
+   "cr": "CR-60",
+   "check": "favorites: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": true,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "pins-5",
+   "cr": "CR-59",
+   "check": "5 pins: the tile opens them all, Show less under the grid",
+   "ok": true,
+   "detail": {
+    "tiles": 5,
+    "peeks": 0,
+    "less": true
+   }
+  },
+  {
+   "part": "covers-en",
+   "cr": "CR-60",
+   "check": "paused: the bars stand still",
+   "ok": true,
+   "detail": [
+    {
+     "spread": true,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "paused"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "paused"
+    }
+   ]
+  },
+  {
+   "part": "covers-en",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "pins-5",
+   "cr": "CR-59",
+   "check": "5 pins: Show less closes, focus on the tile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "pins-5",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "covers-ar",
+   "cr": "CR-60",
+   "check": "favorites: white bars over the whole cover",
+   "ok": true,
+   "detail": [
+    {
+     "spread": true,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "running"
+    }
+   ]
+  },
+  {
+   "part": "covers-ar",
+   "cr": "CR-60",
+   "check": "paused: the bars stand still",
+   "ok": true,
+   "detail": [
+    {
+     "spread": true,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "paused"
+    },
+    {
+     "spread": false,
+     "fits": true,
+     "bars": "rgb(255, 255, 255)",
+     "run": "paused"
+    }
+   ]
+  },
+  {
+   "part": "covers-ar",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "pins-20",
+   "cr": "CR-59",
+   "check": "20 pins: three, and a tile with the next ones",
+   "ok": true,
+   "detail": {
+    "tiles": 3,
+    "peeks": 3,
+    "more": "Show 17 more",
+    "less": false
+   }
+  },
+  {
+   "part": "plays",
+   "cr": "F-6",
+   "check": "en: \"99,999 plays\" fits on one line",
+   "ok": true,
+   "detail": {
+    "room": 88,
+    "needed": 88,
+    "lines": 1
+   }
+  },
+  {
+   "part": "pins-20",
+   "cr": "CR-59",
+   "check": "20 pins: the tile opens them all, Show less under the grid",
+   "ok": true,
+   "detail": {
+    "tiles": 20,
+    "peeks": 0,
+    "less": true
+   }
+  },
+  {
+   "part": "pins-20",
+   "cr": "CR-59",
+   "check": "20 pins: Show less closes, focus on the tile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "part": "pins-20",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "part": "plays",
+   "cr": "F-6",
+   "check": "ar: \"99,999 plays\" fits on one line",
+   "ok": true,
+   "detail": {
+    "room": 88,
+    "needed": 88,
+    "lines": 1
+   }
+  },
+  {
+   "part": "plays",
+   "cr": "all",
+   "check": "console clean",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}
