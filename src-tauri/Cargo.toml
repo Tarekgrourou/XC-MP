@@ -1,6 +1,6 @@
 [package]
 name = "xcmp"
-version = "1.4.0-beta.0"
+version = "1.4.0"
 description = "XC-MP desktop music player"
 default-run = "xcmp"
 edition = "2024"
