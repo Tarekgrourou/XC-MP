@@ -13,7 +13,7 @@ const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = process.env.XCMP_OUT ? resolve(process.env.XCMP_OUT) : resolve(root, "docs/verification/1.3-q");
 mkdirSync(out, { recursive: true });
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2q-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2q-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const inv = (cmd, args = {}) => js((cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args), cmd, args);
 const table = [];
@@ -110,7 +110,7 @@ try {
       fill: cs?.backgroundColor === want.backgroundColor,
       accent: !!title && getComputedStyle(title).color === want.color,
       bars: !!card?.querySelector(".eq-bars"),
-      from: document.querySelector(".q-from-name")?.textContent ?? "",
+      from: document.querySelector(".q-source")?.textContent ?? "",
       oldLine: !!document.querySelector(".q-context"),
       upNext: document.querySelectorAll('[aria-labelledby="q-next"] .queue-row').length,
     };
@@ -119,7 +119,7 @@ try {
     return res;
   });
   record("Queue", "Now playing: its own card, accent fill and title, live bars", q.card && q.fill && q.accent && q.bars, JSON.stringify(q));
-  record("Queue", "Then from <name> on one caption line", q.from === big?.title && !q.oldLine, q.from);
+  record("Queue", "Up next names the album it is from (1.4 CR-37)", q.from === `Rest of the album: ${big?.title}` && !q.oldLine, q.from);
   const idle = await js(() => {
     const r = document.querySelector('[aria-labelledby="q-next"] .queue-row');
     return { time: r && getComputedStyle(r.querySelector(".queue-time")).display !== "none", tools: r && getComputedStyle(r.querySelector(".queue-tools")).display === "none" };
@@ -296,10 +296,10 @@ try {
     artists: document.querySelectorAll('.sp-opt[data-kind="artist"]').length,
     scope: !!document.querySelector(".sp-scope"),
     artistSub: document.querySelector('.sp-opt[data-kind="artist"] .sp-sub')?.textContent ?? "",
-    selTrail: document.querySelector('.sp-opt[aria-selected="true"] .sp-trail-sel')?.textContent ?? "",
-    foot: document.querySelector(".sp-foot")?.textContent ?? "",
+    selActs: [...document.querySelectorAll('.sp-opt[aria-selected="true"] .sp-acts button')].map((b) => b.textContent).join(),
+    foot: [...document.querySelectorAll(".sp-key")].map((e) => e.textContent).join(),
   }));
-  record("Search", "artist: albums and tracks; selected row: kind + Enter; footer hints", /^Artist · \d+ albums? · \d+ tracks?$/.test(sr.artistSub) && /Enter$/.test(sr.selTrail) && sr.foot === "↑↓ move · Enter open · Ctrl Enter play", JSON.stringify({ a: sr.artistSub, s: sr.selTrail, f: sr.foot }));
+  record("Search", "artist: albums and tracks; selected row: Play and Open (1.4 CR-47); footer keys", /^Artist · \d+ albums? · \d+ tracks?$/.test(sr.artistSub) && sr.selActs === "Play,Open" && sr.foot === "↑ ↓Move,EnterOpen,Ctrl EnterPlay", JSON.stringify({ a: sr.artistSub, s: sr.selActs, f: sr.foot }));
   record("Search", "Songs group; song rows: artist · album, time at the end", sr.groups.some((g) => /^Songs/.test(g)) && sr.trackSub.every((s) => !s.startsWith("Track")) && sr.trackTrail.every((x) => /^\d+:\d\d$/.test(x)), JSON.stringify({ g: sr.groups, s: sr.trackSub.slice(0, 2), t: sr.trackTrail.slice(0, 2) }));
   record("Search", "album rows end with Album; artists show initials; scope line kept", sr.albumTrail.every((x) => x === "Album") && sr.initials === sr.artists && sr.scope, JSON.stringify(sr.albumTrail) + ` · ${sr.initials}/${sr.artists}`);
   await looks("search", searchSetup);

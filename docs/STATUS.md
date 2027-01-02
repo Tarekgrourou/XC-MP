@@ -1,20 +1,20 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2027-01-02 (1.4 stage L). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2027-01-02 (1.4 stage F). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
 | **Current version** | **1.3.1** (2026-12-27), a small release on 1.3.0. Database v11. 1.2 stays at 1.2.0-rc.1 (no 1.2.0 final built). |
 | **Last tag** | `v1.3.1`, on the merge of the `release/1.3.1` PR. Before it: `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | 1.4, at 1.4.0-beta.0: stages 0 (setup), X (the five fixes, `docs/verification/1.4-fix/numbers.md`), P (player bar and title bar, `docs/verification/1.4-player/numbers.md`) and Q (queue, info, lyrics, full screen, `docs/verification/1.4-queue/numbers.md`) done and merged. Stage L (lists and pages) is built and tested on `1.4/lists`, not merged yet (`docs/verification/1.4-lists/numbers.md`). 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
-| **Building next** | **1.4, stage F, find** (prompt in `docs/design/v1.4/prompts/BUILD-PROMPTS-1.4.md`). Then R. Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **In progress** | 1.4, at 1.4.0-beta.0: stages 0 (setup), X (the five fixes, `docs/verification/1.4-fix/numbers.md`), P (player bar and title bar, `docs/verification/1.4-player/numbers.md`), Q (queue, info, lyrics, full screen, `docs/verification/1.4-queue/numbers.md`) and L (lists and pages, `docs/verification/1.4-lists/numbers.md`) done and merged. Stage F (find) is built and tested on `1.4/find`, not merged yet (`docs/verification/1.4-find/numbers.md`). 1.3.1 holds M16, All Music on the shared list (PR #38), sorting Songs from a column head by keyboard (PR #40), quality counts with the Loved & rated Quality filter (PR #41), and two fixes found by its release tests: the browser's right-click menu, and Restore with playlists of the same name. |
+| **Building next** | **1.4, stage R, release** (prompt in `docs/design/v1.4/prompts/BUILD-PROMPTS-1.4.md`). Later: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Review and merge 1.4 stage L (`1.4/lists`) | Tek |
-| 2 | 1.4 stage F (find), plan first | Claude Code |
+| 1 | Review and merge 1.4 stage F (`1.4/find`) | Tek |
+| 2 | 1.4 stage R (release), plan first | Claude Code |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.

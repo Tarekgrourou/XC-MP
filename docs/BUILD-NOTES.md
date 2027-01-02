@@ -421,3 +421,12 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Grouped Songs:** the Album column is left out on screen only (`useSongColumns(cfg, grouped)`); `cfg.cols` keeps it. Moving a column steps over hidden ones. Disc count and heading format come from `albumHeads`, so numbers wait for the head.
 - **Most played** is one component (`MostPlayedLists`) in the page and the Favorites tab. Its period is `NavEntry.period`, no longer `tab`.
 - Gate: `node scripts/lists-14l-gate.mjs` (about a minute; `XCMP_ONLY=album|lists|light|dark`). `favorites-13f` and `home-13h` take `XCMP_EXE` too; with a debug build start Vite with `VITE_BENCH=1`, they need its hooks.
+
+## 1.4-F find (2027-01-02)
+- **Open an album at a song (N18):** `navigate("album", { albumId, focusTrack })`. The list shows it once (`TrackListApi.show`) and forgets it, so Back returns to where the page was left.
+- **Genres in the search (N16):** `genre_hits` counts only the matching genres. Don't use `groups_of` there: its cache goes with the index, so the first search after every scan would group the whole library.
+- **Words the trigram index can't answer** go to memory (`in_memory_only` in `library.rs`): CJK, Hebrew and Arabic. SQLite keeps Arabic vowel marks in the index, `fold` drops them.
+- **Text rules** of the palette are in `src/shell/search-text.ts` (pure): folding, ranking as Rust does it, recent searches (`recentSearches` in the preferences, not in Export).
+- **The pointer selects a row only when it moves.** Rows also pass under a still pointer while the arrows scroll the list.
+- **With the dev server, Back to an album starts at the top:** React StrictMode mounts twice and the list then resets the scroll. Builds restore it. Check scroll positions on a build.
+- Gate: `node scripts/find-14f-gate.mjs` (about a minute; `XCMP_ONLY=results|recent|light|dark`). `sweep-13q` and `smart-13s` take `XCMP_EXE` too (Vite with `VITE_BENCH=1`); side by side, give each its own `XCMP_PORT`.
