@@ -25,7 +25,7 @@ import { removeMenuEntries } from "../library/remove";
 import { t } from "../i18n";
 import { PropertiesDialog } from "./PropertiesDialog";
 import { updateCurrent, useAllMusicView } from "./all-music-view";
-import { SongsHead, songLabel, songTitle, useSongColumns } from "./songs-columns";
+import { GroupedNumber, SongsHead, songLabel, songTitle, useSongColumns } from "./songs-columns";
 import { ColumnsButton, SortButton, columnsEntries } from "./TableControls";
 import { BarFilter, CommandBar } from "../ui/CommandBar";
 import { isFav, toggleFavorites, useFavVersion } from "../library/collections";
@@ -92,7 +92,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   const filterRef = useRef<HTMLInputElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const focusList = () => pageRef.current?.querySelector<HTMLElement>(".tm-grid")?.focus({ preventScroll: true });
-  const { shown, dropped, cols, template, onWidth, onDrag } = useSongColumns(cfg);
+  const { shown, dropped, cols, template, onWidth, onDrag } = useSongColumns(cfg, grouped);
   const { density } = usePrefs();
   /** the first row drawn: its block comes back with a new view */
   const firstRow = useRef(0);
@@ -245,7 +245,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
   };
   const locateRef = useRef(locate);
   locateRef.current = locate;
-  const title = useMemo(() => songTitle((row) => void locateRef.current(row)), []);
+  const title = useMemo(() => songTitle((row) => void locateRef.current(row), !grouped), [grouped]);
 
   const contextEntries = (row: TrackRow, genres: GenreRef[], rows: TrackState[]): MenuEntry[] => {
     const ids = rows.map((r) => r.id);
@@ -311,7 +311,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
         sort={
           <>
             {grouped ? <GroupedSortButton sort={songs.groupSort} onChange={songs.onGroupSort} /> : <SortButton sort={sort} />}
-            <ColumnsButton cols={cfg.cols} dropped={dropped} />
+            <ColumnsButton cols={cfg.cols} dropped={dropped} grouped={grouped} />
           </>
         }
         replace={
@@ -376,6 +376,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
           onWidth,
         }}
         groups={groups}
+        numberOf={grouped ? (row) => <GroupedNumber row={row} /> : undefined}
         empty={
           view && count === 0 && songs?.chipEmpty && !filter.trim() ? (
             <div className="tm-empty" role="row">
@@ -427,7 +428,7 @@ export function AllMusic({ entry, scrollRef, songs }: Props) {
         />
       ) : null}
       {colMenu ? (
-        <Menu entries={columnsEntries(cfg.cols, dropped)} anchor={colMenu} label={t("columns.button")} onClose={() => setColMenu(null)} returnFocus={pageRef.current?.querySelector<HTMLElement>(".tm-grid") ?? null} />
+        <Menu entries={columnsEntries(cfg.cols, dropped, grouped)} anchor={colMenu} label={t("columns.button")} onClose={() => setColMenu(null)} returnFocus={pageRef.current?.querySelector<HTMLElement>(".tm-grid") ?? null} />
       ) : null}
       {propsId !== null ? <PropertiesDialog id={propsId} onClose={() => setPropsId(null)} /> : null}
       {notice ? (

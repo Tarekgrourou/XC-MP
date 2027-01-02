@@ -55,15 +55,16 @@ export function SortButton({ sort }: { sort: SortSpec }) {
   );
 }
 
-/** Columns menu (toolbar button and header right-click). `dropped`: configured but hidden at this width. */
-export function columnsEntries(cols: ColId[], dropped: ColId[]): MenuEntry[] {
+/** Columns menu (toolbar button and header right-click). `dropped`: configured but hidden at this width.
+ *  `grouped`: Album is off and unavailable, its name is in the heading (1.4 CR-42). */
+export function columnsEntries(cols: ColId[], dropped: ColId[], grouped: boolean): MenuEntry[] {
   const toggle = (id: ColId) => updateCurrent({ cols: cols.includes(id) ? cols.filter((c) => c !== id) : [...cols, id] });
   const locked = (id: string, label: MessageKey): MenuEntry => ({ id, label: t(label), checked: true, disabled: true });
   return [
     { kind: "heading", id: "h", label: t("columns.menu.heading") },
     locked("index", "col.index"),
     locked("title", "col.title"),
-    ...COLS.slice(0, 4).map((c): MenuEntry => ({ id: c.id, label: t(c.label), checked: cols.includes(c.id), hint: dropped.includes(c.id) ? t("columns.hiddenTip", { list: t(c.label) }) : undefined, onSelect: () => toggle(c.id) })),
+    ...COLS.slice(0, 4).map((c): MenuEntry => grouped && c.id === "album" ? { id: c.id, label: t(c.label), checked: false, disabled: true, sub: t("columns.inHeading") } : ({ id: c.id, label: t(c.label), checked: cols.includes(c.id), hint: dropped.includes(c.id) ? t("columns.hiddenTip", { list: t(c.label) }) : undefined, onSelect: () => toggle(c.id) })),
     locked("duration", "col.duration"),
     ...COLS.slice(4).map((c): MenuEntry => ({ id: c.id, label: t(c.label), checked: cols.includes(c.id), hint: dropped.includes(c.id) ? t("columns.hiddenTip", { list: t(c.label) }) : undefined, onSelect: () => toggle(c.id) })),
     { kind: "separator", id: "s" },
@@ -73,7 +74,7 @@ export function columnsEntries(cols: ColId[], dropped: ColId[]): MenuEntry[] {
   ];
 }
 
-export function ColumnsButton({ cols, dropped }: { cols: ColId[]; dropped: ColId[] }) {
+export function ColumnsButton({ cols, dropped, grouped }: { cols: ColId[]; dropped: ColId[]; grouped: boolean }) {
   const menu = useMenu();
   const labels = dropped.map((id) => t(COLS.find((c) => c.id === id)!.label));
   return (
@@ -89,7 +90,7 @@ export function ColumnsButton({ cols, dropped }: { cols: ColId[]; dropped: ColId
         <span className="tm-tbtn-val">{dropped.length ? t("columns.hidden", { n: dropped.length }) : t("columns.button")}</span>
       </ToolButton>
       {menu.state ? (
-        <Menu entries={columnsEntries(cols, dropped)} anchor={menu.state.anchor} label={t("columns.button")} onClose={menu.close} returnFocus={menu.state.opener} />
+        <Menu entries={columnsEntries(cols, dropped, grouped)} anchor={menu.state.anchor} label={t("columns.button")} onClose={menu.close} returnFocus={menu.state.opener} />
       ) : null}
     </>
   );

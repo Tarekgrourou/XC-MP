@@ -69,6 +69,7 @@ export const en = {
   "columns.tip": "Choose columns",
   "columns.hidden": { one: "Columns · {n} hidden", other: "Columns · {n} hidden" },
   "columns.hiddenTip": "Hidden at this width: {list}",
+  "columns.inHeading": "In the album heading",
   "columns.hint.mouse": "Headers: drag the edge to resize, double-click to fit",
   "columns.hint.keyboard": "Focused header: Shift ← → size, Ctrl Shift ← → move",
 

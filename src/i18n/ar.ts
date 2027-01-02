@@ -83,6 +83,7 @@ export const ar: Catalogue = {
   "columns.tip": "اختيار الأعمدة",
   "columns.hidden": { zero: "الأعمدة", one: "الأعمدة · عمود واحد مخفي", two: "الأعمدة · عمودان مخفيان", few: "الأعمدة · {n} أعمدة مخفية", many: "الأعمدة · {n} عمودًا مخفيًا", other: "الأعمدة · {n} عمود مخفي" },
   "columns.hiddenTip": "مخفية عند هذا العرض: {list}",
+  "columns.inHeading": "في عنوان الألبوم",
   "columns.hint.mouse": "العناوين: اسحب الحافة لتغيير العرض، وانقر مرتين للملاءمة",
   "columns.hint.keyboard": "العنوان المحدد: Shift ← → للحجم، Ctrl Shift ← → للنقل",
 

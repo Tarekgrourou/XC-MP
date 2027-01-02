@@ -1,8 +1,9 @@
 // The columns of Songs on the shared list (ui/tracklist): the cells, which columns fit, and the head that sorts,
 // resizes (drag an edge, double-click to fit, Shift ← →) and moves them (drag, Ctrl Shift ← →). The set, order, widths
 // and sort are saved by all-music-view.ts.
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { actions } from "../library/actions";
+import { albumHeads } from "../library/browse";
 import { setRating } from "../library/rating";
 import type { SortKey, SortSpec, TrackRow } from "../library/types";
 import { num, t } from "../i18n";
@@ -58,6 +59,43 @@ const tech = (id: ColId, of: (r: TrackRow) => string | undefined): Column => ({
     </div>
   ),
 });
+const FormatBadge = ({ row }: { row: TrackRow }) =>
+  row.unsupported ? (
+    <span className="tm-badge tm-badge-warn t-badge">{row.format ? t("row.cantPlayFormat", { format: row.format }) : t("row.cantPlay")}</span>
+  ) : row.format ? (
+    <span className="tm-badge t-badge" dir="ltr">{row.format}</span>
+  ) : null;
+
+// ---------- Grouped (1.4 CR-41, CR-42): the album heading above the rows says the album and its format ----------
+/** The heading's facts, on their way at first. */
+function useHead(row: TrackRow) {
+  const id = row.albumId ?? 0;
+  const head = useSyncExternalStore(albumHeads.subscribe, () => albumHeads.get(id));
+  useEffect(() => {
+    if (!head) albumHeads.want([id]);
+  }, [head, id]);
+  return head;
+}
+/** The track number from the tags, "2.1" on an album with more than one disc; none in the tags: nothing. */
+export function GroupedNumber({ row }: { row: TrackRow }) {
+  const head = useHead(row);
+  if (!row.trackNo || (row.albumId && !head)) return null;
+  return <span dir="ltr">{head && head.discs > 1 && row.disc ? `${row.disc}.${row.trackNo}` : row.trackNo}</span>;
+}
+/** Only a format that differs from the heading's. */
+function GroupedFormat({ row }: { row: TrackRow }) {
+  const head = useHead(row);
+  return row.unsupported || !row.albumId || (head && head.format !== row.format) ? <FormatBadge row={row} /> : null;
+}
+const GROUPED_FORMAT: Column = {
+  id: "format",
+  cell: ({ row }) => (
+    <div key="format" role="gridcell" data-col="format">
+      <GroupedFormat row={row} />
+    </div>
+  ),
+};
+
 const CELL: Record<ColId, Column> = {
   artist: text("artist", (r) => r.artist),
   album: text("album", (r) => r.album),
@@ -67,11 +105,7 @@ const CELL: Record<ColId, Column> = {
     id: "format",
     cell: ({ row }) => (
       <div key="format" role="gridcell" data-col="format">
-        {row.unsupported ? (
-          <span className="tm-badge tm-badge-warn t-badge">{row.format ? t("row.cantPlayFormat", { format: row.format }) : t("row.cantPlay")}</span>
-        ) : row.format ? (
-          <span className="tm-badge t-badge" dir="ltr">{row.format}</span>
-        ) : null}
+        <FormatBadge row={row} />
       </div>
     ),
   },
@@ -108,15 +142,15 @@ const TRAILING: Column[] = [
   { id: "time", cell: ({ row }) => <div key="time" role="gridcell" className="t-tech tm-sub tm-end" dir="ltr">{row.durationSec > 0 ? formatTime(row.durationSec) : ""}</div> },
 ];
 
-/** The title cell: state icons, title, the playing bars, and on a missing file its note with Locate… (S-06). */
-export const songTitle = (locate: (row: TrackRow) => void) =>
+/** The title cell: state icons, title, the playing bars (`bars`: Grouped has them in #), and on a missing file its note with Locate… (S-06). */
+export const songTitle = (locate: (row: TrackRow) => void, bars = true) =>
   function SongTitle({ row, now, active }: CellContext) {
     return (
       <>
         {row.missing ? <Icon name="warn" size="sm" className="tm-warn" label={t("missing.fileNotFound")} /> : null}
         {row.offline ? <Icon name="drive" size="sm" className="tm-drive" label={t("row.offline")} /> : null}
         <span className="t-body meta tm-text box-title" dir="auto">{row.title}</span>
-        {now ? <EqBars paused={now === "paused"} /> : null}
+        {now && bars ? <EqBars paused={now === "paused"} /> : null}
         {row.missing ? <span className="t-meta tm-state-note">{t("missing.fileNotFound")}</span> : null}
         {row.missing && active ? (
           <button
@@ -139,15 +173,17 @@ export const songLabel = (row: TrackRow): string | undefined =>
   row.missing ? t("row.aria.missing", { title: row.title }) : row.unsupported ? t("row.aria.unsupported", { title: row.title }) : row.offline ? t("row.aria.offline", { title: row.title }) : undefined;
 
 // ---------- which columns, how wide ----------
-export function useSongColumns(cfg: ViewConfig) {
+/** `grouped`: without Album, which the heading says; the saved columns keep it. */
+export function useSongColumns(cfg: ViewConfig, grouped: boolean) {
   const [width, setWidth] = useState(0);
   // live width while dragging a column edge (committed on release)
   const [drag, setDrag] = useState<{ id: ColId; w: number } | null>(null);
   const widths = useMemo(() => (drag ? { ...cfg.widths, [drag.id]: drag.w } : cfg.widths), [cfg.widths, drag]);
-  const key = useMemo(() => fitting(cfg.cols, widths, width).join(), [cfg.cols, widths, width]);
+  const wanted = useMemo(() => (grouped ? cfg.cols.filter((c) => c !== "album") : cfg.cols), [cfg.cols, grouped]);
+  const key = useMemo(() => fitting(wanted, widths, width).join(), [wanted, widths, width]);
   const shown = useMemo(() => (key ? (key.split(",") as ColId[]) : []), [key]);
-  const cols = useMemo<Column[]>(() => [...shown.map((id) => CELL[id]), ...TRAILING], [shown]);
-  const dropped = useMemo(() => cfg.cols.filter((id) => !shown.includes(id)), [cfg.cols, shown]);
+  const cols = useMemo<Column[]>(() => [...shown.map((id) => (grouped && id === "format" ? GROUPED_FORMAT : CELL[id])), ...TRAILING], [shown, grouped]);
+  const dropped = useMemo(() => wanted.filter((id) => !shown.includes(id)), [wanted, shown]);
   const template = ["var(--control-sm)", "minmax(var(--col-title-min), 2fr)", ...shown.map((id) => track(COL[id], widths[id])), "var(--control-xs)", "var(--col-time-w)", "var(--control-md)"].join(" ");
   return { shown, dropped, cols, template, onWidth: setWidth, onDrag: useCallback((id: ColId | null, w = 0) => setDrag(id ? { id, w } : null), []) };
 }
@@ -210,9 +246,12 @@ export function SongsHead({ cfg, shown, sort, onSort, onDrag }: HeadProps) {
     if (!e.ctrlKey && !e.metaKey) return saveWidth(cfg, id, e.currentTarget.parentElement!.getBoundingClientRect().width + by * cssPx("--space-400"));
     const head = e.currentTarget.closest(".tm-head");
     const list = [...cfg.cols];
-    const i = list.indexOf(id);
-    if (list[i + by]) {
-      [list[i], list[i + by]] = [list[i + by], list[i]];
+    // past the next column that is shown; hidden ones keep their place
+    const to = shown[shown.indexOf(id) + by];
+    if (to) {
+      const at = list.indexOf(to);
+      list.splice(list.indexOf(id), 1);
+      list.splice(at, 0, id);
       updateCurrent({ cols: list });
     }
     requestAnimationFrame(() => head?.querySelector<HTMLElement>(`[data-head="${id}"]`)?.focus());
