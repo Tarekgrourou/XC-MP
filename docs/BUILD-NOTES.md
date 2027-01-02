@@ -23,7 +23,7 @@ Stage A build notes (for B onwards):
 - **One-time tag re-read** (`retag.rs`): job `ScanJob::Retag` after the boot scan, flag `session.retag_v6` (resumable). Silent (no S-02 progress). Real library: 5,423 tracks in 59 s, mostly file reads (R-04 cold reads); at 100k expect minutes in the background.
 - **Rules in Rust** (`classify.rs`): `rail_label` / `rail_cmp` (A–Z folded, `#` after Z in Unicode order, `?` last), `quality` + `QUALITY_SQL` (Lossless / Hi-Res / Lossy / none). WavPack and APE get no class (CR-03 names only FLAC, ALAC, WAV, AIFF). Albums and Artists name sorts use `rail_ranks`; All Music sorts are unchanged (Browse › Songs decides in B).
 - **Icons:** 1.1 sprite exported as drawn (stroke 1.5); `refresh` → `rescan`. **Missing cover B** in `AlbumArt.tsx` (container query: letter ≥ 96 px, note glyph below); `DiscPlaceholder` is now `CoverPlaceholder`.
-- **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). `Square*Logo.png` and `icon.icns` are still the old placeholder (Store / macOS, unused).
+- **Brand:** `xcmp.ico` and PNG sizes in `src-tauri/icons/`, NSIS header / sidebar in `icons/nsis/`, tray icons in `icons/tray/` (not wired until G). The unused placeholder files (`Square*Logo.png`, `icon.icns`) went in 1.5-L.
 
 Stage B build notes (for C onwards):
 - **Routes:** `browse` is the top page (sidebar Home · Browse · Albums · Favorites). `navigate("all-music")` and `navigate("artists")` redirect to Browse › Songs / Artists (old prefs `openOn` / `lastPage` values map to `browse`).
@@ -163,7 +163,7 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 
 ## Left before v1 ships
 - Clean-machine install check (`verification/stage-6/numbers.md` checklist).
-- App icon: Tarek's 1024 × 1024 PNG → `src-tauri/icons/source.png`, then `npm run icons` (CR-01).
+- App icon: the files in `docs/design/v1.5/brand/`, copied as they are (1.5 CR-50; the `icons` script is gone).
 - **Unsigned installer:** Windows shows an "unknown publisher" (SmartScreen) warning. Revisit code signing if XC-MP is distributed.
 - Open risks above: R-01 idle-machine run, R-04 cold scan, R-07 unplug test.
 - Arabic strings: native review of all drafts (including `mini.*`, `fs.*`, `lm.*`).
