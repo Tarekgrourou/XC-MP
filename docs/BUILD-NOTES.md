@@ -413,3 +413,11 @@ Built 2026-12-25 on `cleanup/1-data`; gate `scripts/select-c1-gate.mjs`, numbers
 - **Info › Position** waits for the album head, so it does not change from "Track 1" to "Disc 2, track 1".
 - Gate: `node scripts/queue-14q-gate.mjs` (about a minute; `XCMP_ONLY=queue|lyrics|looks`).
 - `scanbench search` times `rows_bin` (rows and their binary form) since this stage; before, only the rows.
+
+## 1.4-L lists and pages (2027-01-02)
+- **Resume (N17):** `resume_at` in `home.rs` is the one rule for Home and the album page (`album_resume`). It gives the track's id; always play by id, the place in the album is only for the words.
+- **Main button:** `src/pages/albums/album-play.ts` (pure). "In the player" = the loaded track's album, in a list named like the album, because the queue keeps only a name. So a playlist named exactly like the album counts as the album, and after a retag of the title a playing album shows Play until it is started again.
+- **One-line rows:** `src/pages/detail/use-fold.ts` says how many buttons go into ⋯. Its `key` must change with everything that changes the buttons' text.
+- **Grouped Songs:** the Album column is left out on screen only (`useSongColumns(cfg, grouped)`); `cfg.cols` keeps it. Moving a column steps over hidden ones. Disc count and heading format come from `albumHeads`, so numbers wait for the head.
+- **Most played** is one component (`MostPlayedLists`) in the page and the Favorites tab. Its period is `NavEntry.period`, no longer `tab`.
+- Gate: `node scripts/lists-14l-gate.mjs` (about a minute; `XCMP_ONLY=album|lists|light|dark`). `favorites-13f` and `home-13h` take `XCMP_EXE` too; with a debug build start Vite with `VITE_BENCH=1`, they need its hooks.

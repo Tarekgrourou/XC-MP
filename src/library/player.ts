@@ -186,6 +186,7 @@ export const player = {
   playIds: (ids: number[], index: number, name: string) => act(invoke("player_play_ids", { ids, index, name })),
   shuffleIds: (ids: number[], name: string) => act(invoke("player_shuffle_ids", { ids, name })),
   toggle: () => act(invoke("player_toggle")),
+  pause: () => act(invoke("player_set_paused", { paused: true })),
   resume: () => act(invoke("player_set_paused", { paused: false })),
   seek: (ms: number) => {
     // optimistic: the bar jumps now and stays until the engine confirms (`settle`)

@@ -182,6 +182,7 @@ function SmartHeader({ info, onEdit }: { info: SmartInfo; onEdit: () => void }) 
       eyebrow={t("sm.eyebrow")}
       title={info.name}
       meta={[<span>{facts}</span>]}
+      below={<p className="t-meta dh-desc">{t("sm.rule.note")}</p>}
       actionsLabel={t("sm.actions")}
       actions={
         <>

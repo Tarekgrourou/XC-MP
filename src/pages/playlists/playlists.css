@@ -101,6 +101,18 @@
   flex: none;
   color: var(--text-muted);
 }
+/* a smart playlist says so in words (1.4 CR-46) */
+.pls-smart {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+  block-size: var(--space-500);
+  padding-inline: var(--space-150);
+  border: var(--border-1) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
 .pls-row .tm-more {
   opacity: 0;
 }
@@ -331,4 +343,7 @@
 .sm-ed-count {
   margin-inline-end: auto;
   color: var(--text-secondary);
+}
+.pls-page .al-empty .xc-btn {
+  margin-block-start: var(--space-300);
 }

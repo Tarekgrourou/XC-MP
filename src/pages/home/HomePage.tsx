@@ -36,7 +36,7 @@ async function resume(u: Unfinished) {
   if (!d) return;
   void player.playIds(
     d.tracksList.map((x) => x.id),
-    Math.max(0, Math.min(d.tracksList.length - 1, u.at - 1)),
+    Math.max(0, d.tracksList.findIndex((x) => x.id === u.trackId)),
     d.title,
   );
 }
@@ -332,7 +332,7 @@ function Rotation({ list, plays30, scrollRef }: { list: HomeRotation[]; plays30:
       id="rot"
       title={t("home.rotation")}
       note={t("home.rotation.note", { n: num(plays30), days: 30 })}
-      action={<SeeAll onClick={() => navigate("most-played", { tab: "days30" })} />}
+      action={<SeeAll onClick={() => navigate("most-played", { period: "days30" })} />}
     >
       <SimpleTrackList
         id="ho-rot"

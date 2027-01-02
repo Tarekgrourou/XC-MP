@@ -190,6 +190,11 @@ function GroupHeader({ kind, groupKey, name, info }: { kind: GroupPageKind; grou
       eyebrow={t(kind === "genre" ? "group.genre" : "group.decade")}
       title={name}
       meta={[meta ? <span dir="auto">{meta}</span> : null]}
+      below={
+        <p className="t-meta dh-desc">
+          {kind === "genre" ? t(unknown ? "genre.rule.none" : "genre.rule") : unknown ? t("decade.rule.none") : t("decade.rule", { a: String(groupKey), b: String(groupKey + 9) })}
+        </p>
+      }
       actionsLabel={t("group.actions", { name })}
       actions={
         <>

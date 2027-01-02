@@ -15,6 +15,14 @@
 - **Track info is in five groups:** Track, Album, Audio, File and Listening stats. It shows the disc and track number, and the file's name, folder and size, with Copy and Show in folder.
 - **Lyrics say what they are:** synced, plain text, instrumental, none, or could not be read (with Try again). Press a synced line to go there. Scrolling stops following the song until you press Back to current line.
 
+### Lists and pages
+- **An album's main button says what it will do:** Pause while the album plays, Resume with the song when it is paused, Resume at track N when you left it unfinished, and Play otherwise. Play from beginning stands next to the first three.
+- **The album's buttons stay on one line.** In a narrow window Add to queue, Play next and then Shuffle move into ⋯.
+- **Songs, Grouped, shows track numbers** from the tags ("2.1" on an album with more than one disc) instead of counting rows. It no longer repeats what the album heading says: the Album column is off, and a format shows only where it differs. Flat is unchanged, and so are your saved columns.
+- **Genre and decade pages say what puts a track there.**
+- **Most played is a tab in Favorites**, also when nothing is loved or rated. Habits is now Ctrl 4.
+- **Playlists has the tabs All, Made by hand and Smart.** Smart playlists carry a label, and their page says that they fill themselves.
+
 ### Home
 - **New in library and Rediscover end in an album** instead of a "+N more" tile. New in library says "View all" with the total.
 

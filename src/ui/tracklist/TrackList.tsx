@@ -574,7 +574,7 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
   const art = shape.pattern === "artwork" || shape.pattern === "ranked";
   const ranked = shape.pattern === "ranked";
   const bars = now ? <EqBars paused={now === "paused"} /> : null;
-  const numCell = (shape.title ? null : bars) ?? <span className="t-tech tm-index">{shape.numberOf ? shape.numberOf(row, i) : num(i + 1)}</span>;
+  const numCell = (shape.title && !shape.numberOf ? null : bars) ?? <span className="t-tech tm-index">{shape.numberOf ? shape.numberOf(row, i) : num(i + 1)}</span>;
   const playLabel = active ? t("row.play", { title: row.title }) : "";
   const cell: CellContext = { row, i, active, now, fav, rating, shape, cb };
   const sub = row.missing ? t("missing.fileNotFound") : shape.narrow ? [row.artist, row.album].filter(Boolean).join(" · ") : (row.artist ?? "");

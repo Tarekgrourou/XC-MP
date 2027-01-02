@@ -1,7 +1,7 @@
 // All playlists (CR-06; 1.3 E14 pls, P4 table): one row per playlist and smart playlist. Mosaic 32 (2 × 2 of the
 // first 4 different albums, else the first cover, else the playlist or smart glyph) · name (smart and pin marks) ·
 // Tracks · Length · Updated. Sort: Updated (default), Last played, Name, Date created; Name and Updated also sort
-// from their headers. Filter (Ctrl F), New smart playlist, New playlist. Rows are virtualized (lists over 80).
+// from their headers. Tabs All · Made by hand · Smart (1.4 CR-46), kept for Back. Filter (Ctrl F), New smart playlist, New playlist. Rows are virtualized (lists over 80).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { actions } from "../../library/actions";
 import type { PlaylistInfo } from "../../library/collections";
@@ -17,7 +17,7 @@ import { setPrefs, usePrefs, type Prefs } from "../../prefs/prefs";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { playlistMenu } from "../../shell/PlaylistsList";
 import { Icon } from "../../ui/Icon";
-import { Button, IconButton } from "../../ui/controls";
+import { Button, IconButton, Tabs } from "../../ui/controls";
 import { Menu, useMenu, type MenuAnchor, type MenuEntry } from "../../ui/Menu";
 import { createRangeStore, useQuietVirtualizer, useScrollMargin, useRemeasure } from "../../ui/quiet-virtual";
 import { ToolButton } from "../TableControls";
@@ -49,6 +49,10 @@ function sortPlaylists<T extends PlaylistInfo>(list: T[], key: SortKey) {
   return out;
 }
 
+/** 1.4 CR-46 */
+const KINDS = ["all", "plain", "smart"] as const;
+type Kind = (typeof KINDS)[number];
+
 /** a playlist tile, or a smart playlist's (1.3 CR-27: same facts, its own page, menu and pin kind) */
 type Entry = PlaylistInfo & { smart?: boolean; counted?: boolean };
 
@@ -66,7 +70,16 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
   const [filter, setFilter] = useState("");
   const filterRef = useRef<HTMLInputElement>(null);
   const q = filter.trim().toLocaleLowerCase();
-  const list = useMemo(() => sortPlaylists(q ? all.filter((p) => p.name.toLocaleLowerCase().includes(q)) : all, prefs.playlistsSort), [all, q, prefs.playlistsSort]);
+  const [kind, setKind] = useState<Kind>(KINDS.find((k) => k === entry.tab) ?? "all");
+  const ofKind = useMemo(() => (kind === "all" ? all : all.filter((p) => !!p.smart === (kind === "smart"))), [all, kind]);
+  const list = useMemo(() => sortPlaylists(q ? ofKind.filter((p) => p.name.toLocaleLowerCase().includes(q)) : ofKind, prefs.playlistsSort), [ofKind, q, prefs.playlistsSort]);
+  const choose = (k: Kind) => {
+    if (k === kind) return;
+    saveEntry(entry, { tab: k, scrollTop: 0 });
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    setFocus(0);
+    setKind(k);
+  };
   const totalTracks = useMemo(() => all.reduce((n, p) => n + p.tracks, 0), [all]);
   const now = Date.now();
 
@@ -184,8 +197,18 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
       <CommandBar
         label={t("playlists.title")}
         fitKey={document.documentElement.lang}
+        tabs={
+          <Tabs<Kind>
+            look="command"
+            idPrefix="pls"
+            label={t("pls.kind")}
+            value={kind}
+            onChange={choose}
+            tabs={KINDS.map((k) => ({ value: k, label: t(`pls.${k}`), count: k === "all" ? all.length : k === "smart" ? smarts.length : plain.length }))}
+          />
+        }
         filter={<BarFilter ref={filterRef} value={filter} onChange={setFilter} placeholder={t("playlists.filter")} />}
-        count={filter.trim() && all.length ? <span data-filtered aria-live="polite">{t("allMusic.count.filtered", { shown: list.length, total: all.length })}</span> : null}
+        count={filter.trim() && ofKind.length ? <span data-filtered aria-live="polite">{t("allMusic.count.filtered", { shown: list.length, total: ofKind.length })}</span> : null}
         sort={
           <ToolButton onOpen={(el) => sortMenu.openFromButton(el, "end")} expanded={!!sortMenu.state}>
             <span className="tm-tbtn-key">{t("sort.button")}</span>
@@ -194,10 +217,16 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
         }
       />
       {sortMenu.state ? <Menu entries={sortEntries} anchor={sortMenu.state.anchor} label={t("playlists.sort.heading")} onClose={sortMenu.close} returnFocus={sortMenu.state.opener} /> : null}
-      {!all.length ? (
+      <div id="pls-panel" role="tabpanel" aria-labelledby={`pls-tab-${kind}`}>
+      {!ofKind.length ? (
         <div className="al-empty">
-          <p className="t-heading">{t("playlists.none.title")}</p>
-          <p className="t-body tl-muted">{t("playlists.none.body")}</p>
+          <p className="t-heading">{t(kind === "smart" ? "pls.none.smart" : "playlists.none.title")}</p>
+          {kind === "smart" ? null : <p className="t-body tl-muted">{t("playlists.none.body")}</p>}
+          {kind === "all" ? null : (
+            <Button variant="secondary" icon={kind === "smart" ? "filter" : "plus"} disabled={!actions.available} onClick={() => (kind === "smart" ? setEditor(true) : void create())}>
+              {t(kind === "smart" ? "sm.ed.newTitle" : "playlists.new")}
+            </Button>
+          )}
         </div>
       ) : !list.length ? (
         <div className="al-empty">
@@ -234,6 +263,7 @@ export function PlaylistsPage({ entry, scrollRef }: { entry: NavEntry; scrollRef
           </div>
         </div>
       ) : null}
+      </div>
       {ctx ? <Menu entries={ctx.p.smart ? smartMenu(smarts.find((x) => x.id === ctx.p.id)!) : playlistMenu(ctx.p)} anchor={ctx.at} label={ctx.p.name} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {editor ? <SmartRuleEditor onClose={() => setEditor(false)} /> : null}
     </div>
@@ -299,7 +329,12 @@ function Row({ p, index, top, focused, pinned, now, artVersion, onFocus, onCtx }
             {p.name}
           </span>
         </BoxText>
-        {p.smart ? <Icon name="filter" size="sm" className="pls-mark" label={t("sm.eyebrow")} /> : null}
+        {p.smart ? (
+          <span className="pls-smart t-label">
+            <Icon name="filter" size="xs" />
+            {t("pls.smart")}
+          </span>
+        ) : null}
         {pinned ? <Icon name="pin" size="sm" className="pls-mark" label={t("playlists.pinned")} /> : null}
       </div>
       <div role="gridcell" className="pls-cell tm-end t-body tm-sub" aria-busy={pending || undefined}>

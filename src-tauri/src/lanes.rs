@@ -39,7 +39,7 @@ const WRITE: &[&str] = &[
     "pin_set", "pins_reorder",
 ];
 const POOL: &[&str] = &[
-    "player_outputs", "queue_view", "group_track_ids", "albums_query", "albums_rows", "albums_selection", "album_detail", "art_stats", "artists_query",
+    "player_outputs", "queue_view", "group_track_ids", "albums_query", "albums_rows", "albums_selection", "album_detail", "album_resume", "art_stats", "artists_query",
     "artist_detail", "artist_albums", "library_search", "library_properties", "library_reveal", "library_reveal_removed", "library_missing", "library_relink",
     "favorites_overview", "smart_names", "smart_detail", "smart_count",
     "smart_track_ids", "playlists_list", "playlist_detail", "playlist_rows", "playlist_rows_bin", "album_extra", "album_files", "artist_extra", "artist_tracks_sorted",
