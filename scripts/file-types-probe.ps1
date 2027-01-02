@@ -10,7 +10,7 @@ public static class A {
   public static string Q(string a, int s) { int n = 1024; var b = new StringBuilder(n); return AssocQueryStringW(0, s, a, null, b, ref n) == 0 ? b.ToString() : "(none)"; }
 }
 '@
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName WindowsBase, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 $old = (Get-Item installers/installer-old/*.exe).FullName; $new = (Get-Item installers/installer-new/*.exe).FullName
 $classes = 'HKCU:\Software\Classes'
 New-Item shots -ItemType Directory -Force | Out-Null
@@ -51,19 +51,6 @@ function Windows-Now { $auto::RootElement.FindAll('Children', $all) | Where-Obje
 function Dump($w) { foreach ($e in $w.FindAll('Descendants', $all)) { $d = $e.Current; Write-Host "   $($d.ControlType.ProgrammaticName) '$($d.Name)' id=$($d.AutomationId) enabled=$($d.IsEnabled) $($d.BoundingRectangle)" } }
 function Click($e) { $r = $e.Current.BoundingRectangle; [M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 300; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 1 }
 function Find($w, $name) { foreach ($e in $w.FindAll('Descendants', $all)) { if ($e.Current.Name -match $name -and -not $e.Current.BoundingRectangle.IsEmpty) { return $e } } }
-# as a person: Open with, XC-MP, Always
-function Choose($ext, $tag) {
-  $f = "$env:RUNNER_TEMP\song.$ext"; Set-Content $f 'not music'
-  Start-Process rundll32.exe "shell32.dll,OpenAs_RunDLL $f"
-  $w = $null; foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; $w = Windows-Now | Select-Object -First 1; if ($w) { break } }
-  Start-Sleep 2; Shot "$tag-$ext-1"
-  if (-not $w) { Write-Host "ok    (no window for .$ext)"; return }
-  Write-Host "WINDOW '$($w.Current.Name)' $($w.Current.ClassName) $((Get-Process -Id $w.Current.ProcessId).Name)"; Dump $w
-  $x = Find $w '^XC-MP'; if ($x) { Click $x }; Shot "$tag-$ext-2"
-  $b = Find $w '^(Always|Set default)'; if ($b) { Click $b } else { Write-Host 'FAIL  no Always button' }
-  Start-Sleep 2; Shot "$tag-$ext-3"
-  Get-Process xcmp, OpenWith -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
-}
 function Opens($ext) {
   $f = "$env:RUNNER_TEMP\song.$ext"; Start-Process explorer.exe "`"$f`""; $l = $null
   foreach ($i in 1..24) { $l = (Get-CimInstance Win32_Process -Filter "Name='xcmp.exe'").CommandLine; if ($l) { break }; Start-Sleep -Milliseconds 250 }
@@ -83,24 +70,36 @@ public static class O {
   public static void Props(string f) { var t = new Thread(() => { var x = new X(); x.cb = Marshal.SizeOf(x); x.mask = 0xC; x.verb = "properties"; x.file = f; x.show = 1; ShellExecuteExW(ref x); System.Windows.Forms.Application.Run(); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
 }
 "@ -ReferencedAssemblies System.Windows.Forms
-function Report($tag) {
-  Shot $tag
-  Write-Host "ok    processes: $((Get-Process | Where-Object { $_.Name -match 'OpenWith|Settings|rundll|PickerHost|ShellExperience|ApplicationFrame|dllhost' } | ForEach-Object { $_.Name }) -join ', ')"
-  foreach ($w in Windows-Now) { Write-Host "WINDOW '$($w.Current.Name)' $($w.Current.ClassName) $((Get-Process -Id $w.Current.ProcessId).Name)"; Dump $w }
+# Windows' window is not among the root's children: taken from the point where it is drawn
+function Picker {
+  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $e = $auto::FromPoint((New-Object Windows.Point ($b.Width / 2), ($b.Height / 2)))
+  $walk = [Windows.Automation.TreeWalker]::RawViewWalker
+  while ($e) { $up = $walk.GetParent($e); if (-not $up -or $up -eq $auto::RootElement) { break }; $e = $up }
+  if ($e -and (Get-Process -Id $e.Current.ProcessId).Name -eq 'OpenWith') { $e }
 }
+# as a person: Properties, Change, XC-MP, Set default
+function Choose($ext, $tag) {
+  $f = "$env:RUNNER_TEMP\song.$ext"; Set-Content $f 'not music'
+  [O]::Props($f); Start-Sleep 3
+  $w = Windows-Now | Where-Object { $_.Current.Name -match 'Properties' } | Select-Object -First 1
+  Click (Find $w '^Change')
+  $p = $null; foreach ($i in 1..16) { Start-Sleep -Milliseconds 500; $p = Picker; if ($p) { break } }
+  Start-Sleep 1; Shot "$tag-$ext-1"
+  if (-not $p) { Write-Host 'FAIL  no picker by point' } else {
+    Dump $p
+    $x = Find $p '^XC-MP'; if ($x) { Click $x } else { Write-Host 'FAIL  XC-MP not found' }; Shot "$tag-$ext-2"
+    $b = Find $p '^(Set default|Always|OK)'; if ($b) { Click $b } else { Write-Host 'FAIL  no button' }
+  }
+  Start-Sleep 2; Shot "$tag-$ext-3"
+  $w = Windows-Now | Where-Object { $_.Current.Name -match 'Properties' } | Select-Object -First 1
+  if ($w) { $ok = Find $w '^OK$'; if ($ok) { Click $ok } }
+  Get-Process OpenWith -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
+}
+$e = $Part
 Setup $old
-$f = "$env:RUNNER_TEMP\song.flac"; Set-Content $f 'not music'
-Write-Host "ok    user $(whoami), elevated $(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')), LUA $((Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA)"
-switch ($Part) {
-  'api' { [O]::Dialog($f); Start-Sleep 8; Report 'api'; Write-Host "ok    result $([O]::Result)" }
-  'props' {
-    [O]::Props($f); Start-Sleep 4; Report 'props'
-    $w = Windows-Now | Select-Object -First 1
-    if ($w) { $c = Find $w '^Change'; if ($c) { Click $c; Start-Sleep 6; Report 'props-change' } }
-  }
-  'settings' { Start-Process 'ms-settings:defaultapps'; Start-Sleep 12; Report 'settings' }
-  'explorer' {
-    $u = "$env:RUNNER_TEMP\song.xcunknown"; Set-Content $u 'x'
-    Start-Process explorer.exe "`"$u`""; Start-Sleep 8; Report 'explorer-unknown'
-  }
-}
+Say '1.4.0' $e
+Choose $e 'old'; Say '1.4.0, chosen in the window' $e; Opens $e
+Setup $new
+Say 'updated' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e
+Choose $e 'new'; Say 'updated, chosen again' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e

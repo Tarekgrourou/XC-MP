@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [api, props, settings, explorer]
+        part: [flac, ogg]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
