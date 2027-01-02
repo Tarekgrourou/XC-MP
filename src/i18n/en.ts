@@ -643,9 +643,12 @@ export const en = {
   "pb.unmute": "Unmute",
   "pb.volume": "Volume",
   // Listening modes (PB-06) · full-screen player · mini player (XC-MiniPlayer)
+  "lm.modes": "Listening modes",
   "lm.mini": "Mini player",
+  "lm.mini.sub": "Artwork card, stays on top",
   "lm.fs": "Full screen",
-  "lm.artLast": "Clicking the artwork opens the last mode used",
+  "lm.fs.sub": "Artwork, lyrics and signal path",
+  "lm.artLast": "Artwork opens the last mode used",
   "lm.artFs": "Full screen player",
   "fs.region": "Full screen player",
   "fs.library": "Library",

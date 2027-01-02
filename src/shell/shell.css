@@ -1040,10 +1040,11 @@
 }
 
 /* ---------- Playback bar (registry: surface.panel · border.subtle · h 76) ---------- */
-/* Now playing · transport and flexible seek · output, volume, queue and modes.
-   The seek bar has a least width per window width (--seek-min, CR-36). When it gets there the volume slider gives
-   way first (120 to 64), then Now playing. */
+/* Now playing · transport and flexible seek · output, volume, queue and modes (1.5 CR-56).
+   The seek bar has a least width per window width (--seek-min). When it gets there Now playing gives way first, then
+   the volume slider. */
 .playbar {
+  --lost-room: var(--space-0);
   position: relative;
   display: flex;
   align-items: center;
@@ -1065,7 +1066,7 @@
   cursor: default;
 }
 .pb-now {
-  flex: 0 1 calc(var(--space-1000) * 6.5);
+  flex: 0 1000 calc(var(--space-1000) * 6.5);
   display: flex;
   align-items: center;
   gap: var(--space-300);
@@ -1073,6 +1074,7 @@
   margin-inline-end: var(--space-300);
 }
 .pb-now-text {
+  flex: 1;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
@@ -1092,27 +1094,32 @@
 .shell[data-seek="xs"] .pb-now {
   flex-basis: calc(var(--space-1000) * 5);
 }
+.shell[data-seek] {
+  --vol-w: calc(var(--space-800) * 2.75);
+}
 .shell[data-seek="xs"] {
-  --seek-min: calc(var(--space-800) * 3);
+  --seek-min: calc(var(--space-1000) * 4.75);
+  --vol-w: calc(var(--space-800) * 1.75);
 }
 .shell[data-seek="sm"] {
-  --seek-min: calc(var(--space-1000) * 5.5);
+  --seek-min: calc(var(--space-1000) * 7);
+  --vol-w: calc(var(--space-800) * 2.25);
 }
 .shell[data-seek="md"] {
-  --seek-min: calc(var(--space-1000) * 5);
+  --seek-min: calc(var(--space-1000) * 9.5);
 }
 .shell[data-seek="lg"] {
-  --seek-min: calc(var(--space-1000) * 6.75);
+  --seek-min: calc(var(--space-1000) * 12);
 }
 .shell[data-seek="xl"] {
-  --seek-min: calc(var(--space-1000) * 17.5);
+  --seek-min: calc(var(--space-1000) * 22.5);
 }
 .pb-center {
   flex: 1 0 auto;
   margin-inline-end: var(--space-300);
   display: flex;
   align-items: center;
-  gap: var(--space-300);
+  gap: var(--space-200);
 }
 .pb-transport {
   display: flex;
@@ -1169,80 +1176,99 @@
 }
 .pb-seek-slider {
   flex: 1;
-  min-inline-size: var(--seek-min);
+  min-inline-size: calc(var(--seek-min) - var(--lost-room));
 }
 /* Build correction (docs/design/CHANGELOG.md): seek fill is accent at all times. Accent = playback state (D-01). */
 .pb-seek-slider .xc-slider-fill {
   background: var(--accent);
 }
 .pb-time {
+  display: grid;
+  justify-items: end;
   color: var(--text-secondary);
   white-space: nowrap;
 }
+.pb-time > span {
+  grid-area: 1 / 1;
+}
+.pb-time-room {
+  visibility: hidden;
+}
 .pb-time-end {
+  justify-items: start;
   border-radius: var(--radius-sm);
 }
-/* its controls sit in the bar's own row, so the volume can shrink before Now playing does */
+/* its controls sit in the bar's own row, so Now playing can give way before the volume does */
 .pb-right {
   display: contents;
 }
+/* an icon; text only while there is no output (S-10) */
 .pb-output {
+  flex: none;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-200);
-  min-inline-size: 0;
+  min-inline-size: var(--control-md);
   block-size: var(--control-md);
-  padding-inline: var(--space-200);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 .pb-output:hover {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
-/* A8: the device name ellipsizes inside 150 (prototype) instead of running over the queue and volume icons */
-.pb-output-text {
-  min-inline-size: 0;
-  max-inline-size: calc(var(--space-1000) * 3.75);
-  display: flex;
-  flex-direction: column;
-  text-align: start;
+.pb-output[data-lost] {
+  padding-inline: var(--space-200);
+  color: var(--status-warning);
 }
-.pb-output-text > span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pb-output-device {
+.playbar .pb-right > [aria-expanded="true"] {
+  background: var(--surface-pressed);
   color: var(--text-primary);
 }
-.pb-output-quality {
-  color: var(--text-muted);
-}
-.shell[data-transport="narrow"] .pb-output-text {
-  display: none;
+.playbar .pb-right > .pb-output[data-lost] {
+  color: var(--status-warning);
 }
 .pb-volume {
-  flex: 0 1000 auto;
+  flex: 0 1 auto;
   /* the mute button and the shortest slider */
-  min-inline-size: calc(var(--control-md) + var(--space-100) + var(--space-800) * 2);
+  min-inline-size: calc(var(--control-md) + var(--space-100) + var(--space-1000));
   display: flex;
   align-items: center;
   gap: var(--space-100);
 }
 .pb-vol-slider {
-  /* No width in the registry or dmp50-logic.js: 120 = 3 × space-1000 (noted in CHANGELOG.md). */
   flex: 0 1 auto;
-  inline-size: calc(var(--space-1000) * 3);
-  min-inline-size: calc(var(--space-800) * 2);
+  inline-size: var(--vol-w);
+  min-inline-size: var(--space-1000);
+}
+/* RTL: the output button is next to the transport, so "No output" takes its room from the volume, not the seek bar.
+   Under 1280 what is left is too short for a slider: mute and the wheel stay. */
+:root:dir(rtl) .pb-seek-slider {
+  min-inline-size: var(--seek-min);
+}
+:root:dir(rtl) .pb-output[data-lost] ~ .pb-volume {
+  flex-shrink: 0;
+  min-inline-size: 0;
+  inline-size: calc(var(--control-md) + var(--space-100) + var(--vol-w) - var(--lost-room));
+}
+:root:dir(rtl) .pb-output[data-lost] ~ .pb-volume .pb-vol-slider {
+  flex: 1;
+  min-inline-size: 0;
+}
+:root:dir(rtl) .shell:is([data-seek="xs"], [data-seek="sm"]) .pb-output[data-lost] ~ .pb-volume .pb-vol-slider {
+  display: none;
 }
 .pb-queue {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-200);
+  justify-content: center;
+  gap: var(--space-150);
+  min-inline-size: var(--control-md);
   block-size: var(--control-md);
-  padding-inline: var(--space-250);
+  padding-inline: var(--space-200);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   white-space: nowrap;
@@ -1259,19 +1285,6 @@
   color: var(--accent);
 }
 
-/* Output menu (minimal popover until XC-Menu in Stage 5) · S-10 warning state on the output button */
-.pb-output-wrap {
-  flex: none;
-}
-.pb-output {
-  max-inline-size: 100%;
-}
-.pb-output[data-lost] {
-  color: var(--status-warning);
-}
-.pb-output[data-lost] .pb-output-device {
-  color: var(--status-warning);
-}
 /* Output picker (1.5 CR-57): 320 wide, above the button, at the bar's end edge like the other menus there */
 .op {
   position: absolute;

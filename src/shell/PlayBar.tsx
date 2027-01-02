@@ -1,12 +1,13 @@
-// XC-PlayBar: now playing · transport + seek (center column 480 / 400) · output · volume · queue · mini player · full screen.
+// XC-PlayBar (1.5 CR-56): now playing · transport + seek · output · volume · queue · listening modes.
 // Driven by the Rust engine (src/library/player.ts). The browser preview has no engine: nothing plays there.
-// Listening modes (PB-06): the artwork opens the last mode used (Settings › Window); each mode has its own button.
+// Listening modes (PB-06, CR-58): one button opens their menu, which also holds the switch for what the artwork opens.
 import { num, t } from "../i18n";
 import { FavoriteButton } from "../ui/Favorite";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/icon-names";
 import { IconButton, Slider } from "../ui/controls";
+import { Menu, useMenu, type MenuEntry } from "../ui/Menu";
 import { formatTime } from "../i18n/format";
 import { player, usePlayer, useQueue, type RepeatMode } from "../library/player";
 import { useSeek } from "../library/use-seek";
@@ -47,17 +48,53 @@ function ModeButton({ icon, label, shortcut, word, words, onClick }: { icon: Ico
   );
 }
 
-/** CR-36: Queue and the number of tracks still to come (added by you, then the rest of the context). */
+/** Queue and the number of tracks still to come (added by you, then the rest of the context); nothing to come, no number. */
 function QueueButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const q = useQueue();
-  const { queueWord } = useBreakpoint();
-  const count = num((q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0));
+  const left = (q?.upNext.length ?? 0) + (q?.contextRemaining ?? 0);
   return (
-    <button type="button" className="pb-queue" aria-pressed={open} aria-label={`${t("pb.queue")} ${count}`} title={t(open ? "pb.queue.hide" : "pb.queue.show")} onClick={onToggle}>
+    <button type="button" className="pb-queue" aria-pressed={open} aria-label={left ? `${t("pb.queue")} ${num(left)}` : t("pb.queue")} title={t(open ? "pb.queue.hide" : "pb.queue.show")} onClick={onToggle}>
       <Icon name="queue" size="md" className="mirror" />
-      {queueWord ? <span className="t-body-strong">{t("pb.queue")}</span> : null}
-      <span className="t-tech">{count}</span>
+      {left ? <span className="t-tech">{num(left)}</span> : null}
     </button>
+  );
+}
+
+/** CR-58: Mini player, Full screen, and what a click on the artwork opens. */
+function ModesButton({ nothing }: { nothing: boolean }) {
+  const { lmArtLast } = usePrefs();
+  const menu = useMenu();
+  const entries: MenuEntry[] = [
+    { kind: "heading", id: "h", label: t("lm.modes") },
+    { id: "mini", icon: "miniwin", label: t("lm.mini"), sub: t("lm.mini.sub"), shortcut: "Ctrl M", disabled: nothing, onSelect: openMini },
+    { id: "fs", icon: "m-fs", label: t("lm.fs"), sub: t("lm.fs.sub"), shortcut: "F11", disabled: nothing, onSelect: openFullScreen },
+    { kind: "separator", id: "s" },
+    { id: "last", label: t("lm.artLast"), checked: lmArtLast, onSelect: () => setPrefs({ lmArtLast: !lmArtLast }) },
+  ];
+  return (
+    <>
+      <IconButton
+        icon="modes"
+        label={t("lm.modes")}
+        size="md"
+        aria-haspopup="menu"
+        aria-expanded={!!menu.state}
+        onClick={(e) => !menu.state && menu.openFromButton(e.currentTarget, "end")}
+      />
+      {menu.state ? <Menu entries={entries} anchor={menu.state.anchor} label={t("lm.modes")} onClose={menu.close} returnFocus={menu.state.opener} /> : null}
+    </>
+  );
+}
+
+/** One of the two times. It always has the room of the whole length, so passing time never moves the bar. */
+function Time({ text, room }: { text: string; room: string }) {
+  return (
+    <>
+      <span className="pb-time-room" aria-hidden>
+        {room}
+      </span>
+      <span>{text}</span>
+    </>
   );
 }
 
@@ -87,11 +124,20 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const { posMs } = seek;
   const playing = live.state === "playing";
   const nothing = !track;
-  const outputName = live.output?.name;
   const quality = track?.format;
+  const outputLabel = t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: live.outputLost ? t("pb.outputDisconnected") : (live.output?.name ?? t("pb.systemDefault")), quality: quality ?? "" });
+  const length = nothing ? "" : formatTime(durMs / 1000);
+
+  // "No output" takes its room from the seek bar, never from Now playing: the play button stays where it is
+  const barRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const b = outputRef.current;
+    const room = live.outputLost && b ? b.getBoundingClientRect().width - b.offsetHeight : 0;
+    barRef.current?.style.setProperty("--lost-room", `${room}px`);
+  }, [live.outputLost]);
 
   return (
-    <footer className="playbar" aria-label={t("pb.region")}>
+    <footer ref={barRef} className="playbar" aria-label={t("pb.region")}>
       <div className="pb-now">
         <button
           type="button"
@@ -149,7 +195,9 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           />
         </div>
         <div className="pb-seek" ref={seek.barRef}>
-          <span className="t-tech pb-time">{nothing ? "" : formatTime(posMs / 1000)}</span>
+          <span className="t-tech pb-time">
+            <Time text={nothing ? "" : formatTime(posMs / 1000)} room={length} />
+          </span>
           <Slider
             className="pb-seek-slider"
             label={t("pb.seek")}
@@ -160,34 +208,30 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
             type="button"
             className="t-tech pb-time pb-time-end"
             aria-label={t(showRemaining ? "pb.showingRemaining" : "pb.showingLength")}
+            title={t(showRemaining ? "pb.showingRemaining" : "pb.showingLength")}
             onClick={() => setShowRemaining(!showRemaining)}
           >
-            {nothing ? "" : showRemaining ? `−${formatTime((durMs - posMs) / 1000)}` : formatTime(durMs / 1000)}
+            <Time text={nothing ? "" : showRemaining ? `−${formatTime((durMs - posMs) / 1000)}` : length} room={length && `−${length}`} />
           </button>
         </div>
       </div>
 
       <div className="pb-right">
-        <div className="pb-output-wrap">
-          <button
-            ref={outputRef}
-            type="button"
-            className="pb-output"
-            data-lost={live.outputLost || undefined}
-            aria-haspopup="menu"
-            aria-expanded={pickerOpen}
-            aria-label={t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: live.outputLost ? t("pb.outputDisconnected") : (outputName ?? t("pb.systemDefault")), quality: quality ?? "" })}
-            onClick={() => player.available && setPickerOpen(!pickerOpen)}
-          >
-            <Icon name={live.outputLost ? "warn" : "speaker"} size="md" />
-            <span className="pb-output-text">
-              <span className="t-meta pb-output-device" dir="auto">{live.outputLost ? t("pb.noOutput") : (outputName ?? t("pb.systemDefault"))}</span>
-              {quality ? <span className="t-tech pb-output-quality" dir="ltr">{quality}</span> : null}
-            </span>
-            <Icon name="down" size="xs" />
-          </button>
-          {pickerOpen ? <OutputPicker opener={outputRef} onClose={closePicker} /> : null}
-        </div>
+        <button
+          ref={outputRef}
+          type="button"
+          className="pb-output"
+          data-lost={live.outputLost || undefined}
+          aria-haspopup="menu"
+          aria-expanded={pickerOpen}
+          aria-label={outputLabel}
+          title={outputLabel}
+          onClick={() => player.available && setPickerOpen(!pickerOpen)}
+        >
+          <Icon name={live.outputLost ? "warn" : "speaker"} size="md" />
+          {live.outputLost ? <span className="t-body-strong">{t("pb.noOutput")}</span> : null}
+        </button>
+        {pickerOpen ? <OutputPicker opener={outputRef} onClose={closePicker} /> : null}
         <div className="pb-volume" dir="ltr" ref={volumeRef}>
           <IconButton
             icon={prefs.muted || prefs.volume === 0 ? "mute" : "vol"}
@@ -206,8 +250,7 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           />
         </div>
         <QueueButton open={queueOpen} onToggle={onToggleQueue} />
-        <IconButton icon="miniwin" label={t("lm.mini")} shortcut="Ctrl M" size="md" disabled={nothing} onClick={openMini} />
-        <IconButton icon="m-fs" label={t("lm.fs")} shortcut="F11" size="md" disabled={nothing} onClick={openFullScreen} />
+        <ModesButton nothing={nothing} />
       </div>
     </footer>
   );
