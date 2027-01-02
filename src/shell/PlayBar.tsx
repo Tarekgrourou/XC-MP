@@ -17,7 +17,7 @@ import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { artIdOf } from "../library/albums";
 import { useBreakpoint } from "./breakpoints";
 import { OutputPicker } from "./OutputPicker";
-import { openFullScreen, openLastMode, openMini } from "../modes/modes";
+import { useFullScreen, openAmbient, openFullScreen, openLastMode, openMini } from "../modes/modes";
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: "all", all: "one", one: "off" };
 
@@ -60,7 +60,7 @@ function QueueButton({ open, onToggle }: { open: boolean; onToggle: () => void }
   );
 }
 
-/** CR-58: Mini player, Full screen, and what a click on the artwork opens. */
+/** CR-58: Mini player, Full screen, Ambient, and what a click on the artwork opens. */
 function ModesButton({ nothing }: { nothing: boolean }) {
   const { lmArtLast } = usePrefs();
   const menu = useMenu();
@@ -68,6 +68,7 @@ function ModesButton({ nothing }: { nothing: boolean }) {
     { kind: "heading", id: "h", label: t("lm.modes") },
     { id: "mini", icon: "miniwin", label: t("lm.mini"), sub: t("lm.mini.sub"), shortcut: "Ctrl M", disabled: nothing, onSelect: openMini },
     { id: "fs", icon: "m-fs", label: t("lm.fs"), sub: t("lm.fs.sub"), shortcut: "F11", disabled: nothing, onSelect: openFullScreen },
+    { id: "amb", icon: "clock", label: t("lm.amb"), sub: t("lm.amb.sub"), shortcut: "Shift F11", disabled: nothing, onSelect: () => openAmbient() },
     { kind: "separator", id: "s" },
     { id: "last", label: t("lm.artLast"), checked: lmArtLast, onSelect: () => setPrefs({ lmArtLast: !lmArtLast }) },
   ];
@@ -120,11 +121,13 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
   const { track, shuffle, repeat } = live;
   const artId = artIdOf(track);
   const durMs = live.durationMs || (track?.durationSec ?? 0) * 1000;
-  const seek = useSeek(durMs);
+  const seek = useSeek(durMs, !!useFullScreen().amb);
   const { posMs } = seek;
   const playing = live.state === "playing";
   const nothing = !track;
   const quality = track?.format;
+  const last = prefs.lmArtLast ? prefs.lmLast : "fs";
+  const artMode = last === "mini" ? { label: t("lm.mini"), keys: "Ctrl M" } : last === "amb" ? { label: t("lm.amb"), keys: "Shift F11" } : { label: t("lm.artFs"), keys: "F11" };
   const outputLabel = t(quality ? "pb.outputLabelQ" : "pb.outputLabel", { name: live.outputLost ? t("pb.outputDisconnected") : (live.output?.name ?? t("pb.systemDefault")), quality: quality ?? "" });
   const length = nothing ? "" : formatTime(durMs / 1000);
 
@@ -143,8 +146,8 @@ export function PlayBar({ queueOpen, onToggleQueue }: Props) {
           type="button"
           className="pb-art"
           disabled={nothing}
-          aria-label={prefs.lmArtLast && prefs.lmLast === "mini" ? t("lm.mini") : t("lm.artFs")}
-          title={prefs.lmArtLast && prefs.lmLast === "mini" ? `${t("lm.mini")} (Ctrl M)` : `${t("lm.artFs")} (F11)`}
+          aria-label={artMode.label}
+          title={`${artMode.label} (${artMode.keys})`}
           onClick={openLastMode}
         >
           {artId ? <AlbumArtLive id={artId} px={256} /> : <CoverPlaceholder />}

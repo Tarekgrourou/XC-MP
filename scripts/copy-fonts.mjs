@@ -2,7 +2,7 @@
 //   src/assets/fonts/*.woff2   the font files
 //   src/styles/fonts.css       @font-face rules (taken from fontsource's own CSS, woff2 only)
 // Fonts ship with the app; nothing loads from the web.
-// Weights: 400 / 500 / 600 (tokens.json primitive.fontWeight).
+// Weights: 400 / 500 / 600 (tokens.json primitive.fontWeight), and 300 for the Ambient clock (1.5 CR-58).
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,7 @@ const sets = [
 ];
 const faces = [];
 for (const { pkg, subsets } of sets) {
-  for (const w of [400, 500, 600]) {
+  for (const w of [300, 400, 500, 600]) {
     const css = readFileSync(resolve(root, "node_modules/@fontsource", pkg, `${w}.css`), "utf8");
     for (const subset of subsets) {
       const id = `${pkg}-${subset}-${w}-normal`;

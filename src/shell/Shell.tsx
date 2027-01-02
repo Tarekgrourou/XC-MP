@@ -23,6 +23,7 @@ import { installModeShortcuts } from "../modes/modes";
 import { installMiniBridge } from "../modes/mini";
 import { installWindowQuiet } from "./window-quiet";
 import { FullScreenPlayer } from "../modes/FullScreenPlayer";
+import { Ambient } from "../modes/Ambient";
 import "./shell.css";
 
 export function Shell() {
@@ -112,6 +113,7 @@ export function Shell() {
       <FileDrop />
       <SettingsHost />
       <FullScreenPlayer />
+      <Ambient />
       <ConfirmHost />
       <SkippedHost />
       <Toasts onChooseOutput={() => document.querySelector<HTMLButtonElement>(".pb-output")?.click()} />
