@@ -42,21 +42,37 @@ if ($Part -eq 'registry') {
   exit 0
 }
 
-$auto = [Windows.Automation.AutomationElement]
-function Dump($name) {
-  Shot $name
-  foreach ($w in $auto::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
-    $c = $w.Current; Write-Host "WINDOW '$($c.Name)' $($c.ClassName) pid $($c.ProcessId) $((Get-Process -Id $c.ProcessId -ErrorAction Ignore).Name)"
-    if ((Get-Process -Id $c.ProcessId -ErrorAction Ignore).Name -match 'OpenWith|PickerHost|ApplicationFrame') {
-      foreach ($e in $w.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) { $d = $e.Current; Write-Host "   $($d.ControlType.ProgrammaticName) '$($d.Name)' id=$($d.AutomationId) enabled=$($d.IsEnabled) $($d.BoundingRectangle)" }
-    }
-  }
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, IntPtr e); }
+"@
+$auto = [Windows.Automation.AutomationElement]; $all = [Windows.Automation.Condition]::TrueCondition
+function Windows-Now { $auto::RootElement.FindAll('Children', $all) | Where-Object { $_.Current.ClassName -notmatch 'Shell_TrayWnd|Progman|CASCADIA' -and $_.Current.Name -ne 'System Properties' } }
+function Dump($w) { foreach ($e in $w.FindAll('Descendants', $all)) { $d = $e.Current; Write-Host "   $($d.ControlType.ProgrammaticName) '$($d.Name)' id=$($d.AutomationId) enabled=$($d.IsEnabled) $($d.BoundingRectangle)" } }
+function Click($e) { $r = $e.Current.BoundingRectangle; [M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 300; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 1 }
+function Find($w, $name) { foreach ($e in $w.FindAll('Descendants', $all)) { if ($e.Current.Name -match $name -and -not $e.Current.BoundingRectangle.IsEmpty) { return $e } } }
+# as a person: Open with, XC-MP, Always
+function Choose($ext, $tag) {
+  $f = "$env:RUNNER_TEMP\song.$ext"; Set-Content $f 'not music'
+  Start-Process rundll32.exe "shell32.dll,OpenAs_RunDLL $f"
+  $w = $null; foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; $w = Windows-Now | Select-Object -First 1; if ($w) { break } }
+  Start-Sleep 2; Shot "$tag-$ext-1"
+  if (-not $w) { Write-Host "ok    (no window for .$ext)"; return }
+  Write-Host "WINDOW '$($w.Current.Name)' $($w.Current.ClassName) $((Get-Process -Id $w.Current.ProcessId).Name)"; Dump $w
+  $x = Find $w '^XC-MP'; if ($x) { Click $x }; Shot "$tag-$ext-2"
+  $b = Find $w '^(Always|Set default)'; if ($b) { Click $b } else { Write-Host 'FAIL  no Always button' }
+  Start-Sleep 2; Shot "$tag-$ext-3"
+  Get-Process xcmp, OpenWith -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
+}
+function Opens($ext) {
+  $f = "$env:RUNNER_TEMP\song.$ext"; Start-Process explorer.exe "`"$f`""; $l = $null
+  foreach ($i in 1..24) { $l = (Get-CimInstance Win32_Process -Filter "Name='xcmp.exe'").CommandLine; if ($l) { break }; Start-Sleep -Milliseconds 250 }
+  Write-Host "ok    double click .$ext : $(if ($l) { $l } else { 'NOT XC-MP: ' + ((Windows-Now | ForEach-Object { $_.Current.Name + ' / ' + (Get-Process -Id $_.Current.ProcessId).Name }) -join '; ') })"
+  Shot "opens-$ext-$((Get-ChildItem shots).Count)"
+  Get-Process xcmp, OpenWith, wmplayer, setup_wm -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
 }
 Setup $old
-foreach ($ext in 'ogg', 'flac') {
-  Say '1.4.0 installed' $ext
-  $f = "$env:RUNNER_TEMP\song.$ext"; Set-Content $f 'not music'
-  Start-Process "$env:windir\System32\OpenWith.exe" "`"$f`""; Start-Sleep 6
-  Dump "openwith-$ext"
-  Get-Process OpenWith -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
-}
+foreach ($e in 'flac', 'ogg') { Choose $e 'old'; Say '1.4.0, chosen in the window' $e; Opens $e }
+Setup $new
+foreach ($e in 'flac', 'ogg') { Say 'updated' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e }
+foreach ($e in 'flac', 'ogg') { Choose $e 'new'; Say 'updated, chosen again' $e; Write-Host "ok    icon .$e $([A]::Q(".$e", 15))"; Opens $e }
