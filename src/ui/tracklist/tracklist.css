@@ -39,6 +39,13 @@
   overflow: hidden;
 }
 /* the playing row's bars over its art (hidden while ▶ shows) */
+/* F-6: "190 plays" on one line, in the wider column */
+.tk[data-plays-word] {
+  --col-plays-w: var(--col-plays-word-w);
+}
+.tk-plays {
+  white-space: nowrap;
+}
 .tk-now {
   position: absolute;
   inset: 0;

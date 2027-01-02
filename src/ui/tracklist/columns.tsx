@@ -192,7 +192,7 @@ const COLUMNS: FixedColumn[] = [
     need: ["--col-plays-w"],
     head: () => headCell(t("detail.col.plays"), true),
     cell: ({ row, i, shape }) => (
-      <div key="plays" role="gridcell" className="t-tech tm-sub tm-end">
+      <div key="plays" role="gridcell" className="t-tech tm-sub tm-end tk-plays">
         {shape.playsOf ? shape.playsOf(row, i) : row.plays ? (shape.playsWord ? t("cell.plays", { n: row.plays }) : num(row.plays)) : ""}
       </div>
     ),
