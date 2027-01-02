@@ -1,6 +1,6 @@
 # XC-MP · Roadmap
 
-Updated 2027-01-01. Versions only. Unscheduled ideas live in the Claude Design board **XC-MP · Idea Bank**; an idea moves here when it's picked for a version. The old roadmap (rev 3, with the feature-gap tables and reasoning) is `docs/archive/ROADMAP-rev3.md`.
+Updated 2027-01-02. Versions only. Unscheduled ideas live in the Claude Design board **XC-MP · Idea Bank**; an idea moves here when it's picked for a version. The old roadmap (rev 3, with the feature-gap tables and reasoning) is `docs/archive/ROADMAP-rev3.md`.
 
 ## Shipped and built
 | Version | What | State |
@@ -10,16 +10,15 @@ Updated 2027-01-01. Versions only. Unscheduled ideas live in the Claude Design b
 | **1.2** | Design freeze 1.2 (CR-18–CR-21): Compact density, sidebar Pinned grid, tray Controls menu. The drawn taskbar card (CR-21) was dropped later (B-04) | 1.2.0-rc.1 (2026-12-16). No final build; part of 1.3.0 |
 | **1.3** | Design freeze 1.3 (CR-22–CR-32): one list system, detail pages, album versions and Files, Favorites redesign, playlist pages, Most played, Recently added, Smart playlists, Removed page. Plus 1.4-A (export and restore, daily backup, moved files), 1.4-B (hearts and pins follow a retag), 1.4-C (M3U, `.lrc`) and the five cleanup phases | **1.3.0** (2026-12-26). See `docs/STATUS.md` |
 | **1.3.1** | All Music on the shared list (M16, `docs/verification/m16/numbers.md`), quality counts and the Loved & rated Quality filter (`docs/verification/quality-counts/numbers.md`), fixes | **1.3.1** (2026-12-27) |
+| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue, lists and search (CR-33–CR-49) and five fixes (F-1–F-5) | **1.4.0** (2027-01-02), tag after Tek's checklist (`docs/verification/1.4.0/`) |
 
 ## In progress
-| Version | What | State |
-|---|---|---|
-| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue and lists (CR-33–CR-49) and five fixes (F-1–F-5). Stages: 0 Setup → X Fixes → P Player and shell → Q Queue → L Lists → F Find → R Release | Stages 0, X (F-1–F-5) and P (CR-33–CR-36) built, 2027-01-01; Q (CR-37–CR-40, CR-49) L (CR-41–CR-46) and F (CR-47, CR-48) built, 2027-01-02 |
+Nothing.
 
 ## Built, not released
 Nothing.
 
-## Next (after 1.4, not decided)
+## Next (not decided)
 Candidates already promised or left open. Tek picks; anything that changes UI goes through Claude Design first (◆).
 - ESLint for the frontend (new development dependency, proposed in cleanup phase 5)
 - ◆ Folder page (CR-31), Fix tags on Album › Files (CR-24), left out of 1.3
