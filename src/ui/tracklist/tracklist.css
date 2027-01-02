@@ -46,13 +46,6 @@
 .tk-plays {
   white-space: nowrap;
 }
-.tk-now {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: var(--scrim);
-}
 .tk-two {
   min-inline-size: 0;
   display: flex;

@@ -128,11 +128,7 @@ function Pinned() {
     (p.kind === "genre" && current.page === "genre" && (current.genre ?? 0) === p.id) ||
     (p.kind === "decade" && current.page === "decade" && (current.decade ?? -1) === p.id);
   const isPlaying = (p: PinInfo) =>
-    (p.kind === "album" && playing.album === p.id) || (p.kind === "artist" && playing.artist === p.id) || playing.ctx === `${p.kind}:${p.id}`
-      ? playing.paused
-        ? ("paused" as const)
-        : ("playing" as const)
-      : null;
+    (p.kind === "album" && playing.album === p.id) || (p.kind === "artist" && playing.artist === p.id) || playing.ctx === `${p.kind}:${p.id}`;
   const play = (p: PinInfo, mode: GroupMode = "play") => void playPin(p, name(p), mode).catch(() => undefined);
 
   // two rows: the last visible cell becomes "+N" when more pins than that exist

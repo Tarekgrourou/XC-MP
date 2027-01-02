@@ -588,7 +588,8 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
   const active = hot || focused;
   const art = shape.pattern === "artwork" || shape.pattern === "ranked";
   const ranked = shape.pattern === "ranked";
-  const bars = now ? <EqBars paused={now === "paused"} /> : null;
+  // a row with a cover has its bars on the cover (CR-60)
+  const bars = now && !art ? <EqBars paused={now === "paused"} /> : null;
   const numCell = (shape.title && !shape.numberOf ? null : bars) ?? <span className="t-tech tm-index">{shape.numberOf ? shape.numberOf(row, i) : num(i + 1)}</span>;
   const playLabel = active ? t("row.play", { title: row.title }) : "";
   const cell: CellContext = { row, i, active, now, fav, rating, shape, cb };
@@ -637,9 +638,8 @@ const Line = memo(function Line({ i, row, y, now, focused, selected, fav, rating
       )}
       {art ? (
         <div role="gridcell" className="tk-art">
-          <BoxArt shape="cover" className="tk-cover" active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
+          <BoxArt shape="cover" className="tk-cover" now={!!now} active={active} playable={playable} play={() => cb.play(i)} label={playLabel}>
             {row.albumId ? <AlbumArtLive id={row.albumId} px={256} /> : <CoverPlaceholder />}
-            {bars && !active ? <span className="tk-now">{bars}</span> : null}
           </BoxArt>
         </div>
       ) : null}

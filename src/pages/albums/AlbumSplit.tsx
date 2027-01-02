@@ -16,7 +16,7 @@ import { Button } from "../../ui/controls";
 import { navigate } from "../../shell/nav";
 import { player } from "../../library/player";
 import { isSelected, selectionKeys, type ViewProps } from "./AlbumsPage";
-import { BoxArt, EqBars } from "../../ui/box";
+import { BoxArt } from "../../ui/box";
 
 const CHUNK = 8;
 const cssPx = (name: string) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -278,7 +278,7 @@ const SplitRow = memo(function SplitRow({ a, index, top, current, selected, play
       onClick={(e) => handlers.click(index, e)}
       onContextMenu={(e) => handlers.ctx(index, a, e)}
     >
-      <BoxArt shape="cover" className="al-split-art" active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
+      <BoxArt shape="cover" className="al-split-art" now={playing} active playable={!a.offline} play={() => playAlbum(a, "play")} label={t("album.playAlbum", { title: a.title })}>
         <AlbumArt id={a.id} px={256} version={version} />
       </BoxArt>
       <span className="al-split-text">
@@ -286,7 +286,6 @@ const SplitRow = memo(function SplitRow({ a, index, top, current, selected, play
           <span className="t-body-strong al-split-title box-title" dir="auto" title={a.title}>
             {a.title}
           </span>
-          {playing ? <EqBars /> : null}
         </span>
         {meta && !narrow ? (
           <span className="t-meta al-split-meta" dir="auto">

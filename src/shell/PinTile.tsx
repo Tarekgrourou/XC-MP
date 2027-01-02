@@ -1,13 +1,13 @@
 // 1.2 CR-19 · P2 Pinned grid tile. No title under the tile: name + kind in the tooltip and the accessible name.
 // Album = cover, playlist = 2×2 mosaic of its first 4 albums, artist = round monogram (as 1.1), genre / decade =
 // their 1.1 marks on a raised square. Hover dims the art and shows ▶ (BoxArt, R7 exception 3): a click on the tile
-// opens it, only the ▶ circle plays. Playing: accent badge with eq bars inside the tile, at the inline end.
+// opens it, only the ▶ circle plays. Playing: the marker on the picture (CR-60).
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import type { PinInfo } from "../library/collections";
 import { AlbumArtLive, CoverPlaceholder } from "../pages/albums/AlbumArt";
 import { monogram } from "../pages/artists/ArtistAvatar";
 import { decadeMark } from "../pages/group/group-name";
-import { BoxArt, EqBars } from "../ui/box";
+import { BoxArt } from "../ui/box";
 import { Icon } from "../ui/Icon";
 import { t } from "../i18n";
 
@@ -19,7 +19,7 @@ interface PinTileProps {
   name: string;
   /** playlists: the first albums in playlist order (CR-06) */
   mosaic?: number[];
-  playing: "playing" | "paused" | null;
+  playing: boolean;
   current: boolean;
   focusable: boolean;
   hot: boolean;
@@ -99,6 +99,7 @@ export function PinTile(p: PinTileProps) {
       <BoxArt
         shape={p.pin.kind === "artist" ? "circle" : "tile"}
         className="pin-face"
+        now={p.playing}
         active={p.hot}
         play={p.onPlay}
         onArt={p.onOpen}
@@ -106,11 +107,6 @@ export function PinTile(p: PinTileProps) {
       >
         <PinFace pin={p.pin} mosaic={p.mosaic} />
       </BoxArt>
-      {p.playing ? (
-        <span className="pin-badge">
-          <EqBars paused={p.playing === "paused"} />
-        </span>
-      ) : null}
     </div>
   );
 }

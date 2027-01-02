@@ -5,10 +5,12 @@
 //   Text zone (BoxText, or the rest of a table row): hover underlines the title. Click on an album, artist or
 //     playlist = open it; on a track = select it (Ctrl / Shift add). The text zone carries the selected tint.
 //   Double-click plays track rows only. Enter = primary action (track: play, others: open), handled by each list's
-//   own keyboard code, which also owns focus. Playing = accent title + eq bars next to it.
+//   own keyboard code, which also owns focus. Playing = accent title + white bars on the picture (CR-60), or accent
+//   bars where there is no picture.
 // No box may both select and play on one click, and none needs two clicks to play.
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { t } from "../i18n";
+import { usePlaying } from "../library/player";
 import { Icon } from "./Icon";
 import "./box.css";
 
@@ -60,6 +62,7 @@ export function BoxArt({
   label,
   className,
   onArt,
+  now,
   children,
 }: {
   shape: "card" | "tile" | "circle" | "cover" | "row";
@@ -71,6 +74,8 @@ export function BoxArt({
   className?: string;
   /** R7 exception 3 (album cards): a click on the art calls this; only the centred ▶ circle plays */
   onArt?: () => void;
+  /** this picture's music is the player's: a veil with white bars, until the ▶ takes its place */
+  now?: boolean;
   children: ReactNode;
 }) {
   const can = playable && !!play;
@@ -98,6 +103,7 @@ export function BoxArt({
       onMouseDown={(e) => can && !onArt && e.preventDefault()}
     >
       {children}
+      {now ? <ArtBars spread={shape === "card" || shape === "tile"} /> : null}
       {can && active ? (
         <span className="box-play" aria-hidden title={onArt ? label : undefined}>
           <Icon name="play" size={shape === "card" ? "md" : shape === "row" || shape === "cover" ? "xs" : "sm"} />
@@ -124,7 +130,18 @@ export function BoxText({
   );
 }
 
-/** Eq bars next to a playing title (frozen while paused). */
+/** CR-60: the playing marker on a picture. Small and round pictures: bars in the middle of a full veil. `spread`
+    (cover tiles, pins): bars at the bottom start corner over a gradient. Still while paused. */
+export function ArtBars({ spread }: { spread?: boolean }) {
+  const paused = usePlaying().state !== "playing";
+  return (
+    <span className="art-now" data-spread={spread || undefined}>
+      <EqBars paused={paused} />
+    </span>
+  );
+}
+
+/** Accent bars in rows without a picture (frozen while paused). */
 export function EqBars({ paused }: { paused?: boolean }) {
   return (
     <span className="eq-bars box-eq" data-paused={paused || undefined} role="img" aria-label={t(paused ? "row.paused" : "row.playing")}>

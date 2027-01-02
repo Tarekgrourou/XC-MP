@@ -97,11 +97,11 @@ export function playPin(p: PinInfo, name: string, mode: GroupMode) {
 }
 
 /** "kind:id" of the playing pin's item for album / artist, plus the context pin; "" while stopped. */
-export function usePlayingPins(): { album: number; artist: number; ctx: string; paused: boolean } {
+export function usePlayingPins(): { album: number; artist: number; ctx: string } {
   const { id, state } = usePlaying();
   const q = useQueue();
   const track = getPlayerState().track;
-  if (!id || state === "stopped") return { album: -1, artist: -1, ctx: "", paused: false };
+  if (!id || state === "stopped") return { album: -1, artist: -1, ctx: "" };
   const ctx = fromPin && q?.contextName === fromPin.name ? `${fromPin.kind}:${fromPin.id}` : "";
-  return { album: track?.albumId ?? -1, artist: track?.artistId ?? -1, ctx, paused: state === "paused" };
+  return { album: track?.albumId ?? -1, artist: track?.artistId ?? -1, ctx };
 }

@@ -435,6 +435,16 @@
       "$type": "color",
       "$value": "color-mix(in srgb, var(--text-on-overlay) 40%, transparent)",
       "$source": "docs/LAYOUT-RULES.md R7 (art dims on hover, Tarek 2026-12-11); text.on-overlay is the same dark ink in both themes"
+    },
+    "art-veil": {
+      "$type": "color",
+      "$value": "rgb(18 20 24)",
+      "$source": "v1.5 CR-60: the dark veil under the playing bars on a picture, the same in both themes (58 % whole, up to 90 % as a gradient)"
+    },
+    "on-art": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$source": "v1.5 CR-60: the playing bars on a picture, the same in both themes"
     }
   }
 }

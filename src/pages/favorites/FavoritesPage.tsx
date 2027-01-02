@@ -8,7 +8,7 @@ import { favorites, useFavVersion, type FavSummary, type LovedChip, type LovedIt
 import { library } from "../../library/client";
 import { actions } from "../../library/actions";
 import { player, usePlaying, usePlayingAlbum } from "../../library/player";
-import { BoxArt, BoxText, EqBars, enterIsPrimary, useBox } from "../../ui/box";
+import { BoxArt, BoxText, enterIsPrimary, useBox } from "../../ui/box";
 import { num, t, type MessageKey } from "../../i18n";
 import { navigate, saveEntry, type NavEntry } from "../../shell/nav";
 import { setPrefs, usePrefs } from "../../prefs/prefs";
@@ -306,7 +306,7 @@ function RecentTiles({ items: all, loved, onMore }: { items: LovedItem[]; loved:
                 setCtx({ x: e.clientX, y: e.clientY, item: x, opener: e.currentTarget as HTMLElement });
               }}
             >
-              <BoxArt shape="tile" className="fv-tile-art" active={hot === key} play={() => (album ? void actions.playGroup("album", x.id, title, "play") : play(x.id))} label={t("row.play", { title })}>
+              <BoxArt shape="tile" className="fv-tile-art" now={now} active={hot === key} play={() => (album ? void actions.playGroup("album", x.id, title, "play") : play(x.id))} label={t("row.play", { title })}>
                 {art ? <AlbumArtLive id={art} px={256} /> : <CoverPlaceholder />}
               </BoxArt>
               <BoxText onClick={(e) => (album && !e.ctrlKey && !e.metaKey && !e.shiftKey ? open() : setSel(key))}>
@@ -314,7 +314,6 @@ function RecentTiles({ items: all, loved, onMore }: { items: LovedItem[]; loved:
                   <span className="t-label fv-ellipsis box-title" dir="auto">
                     {title}
                   </span>
-                  {now ? <EqBars /> : null}
                 </span>
                 {x.artist || album ? (
                   <span className="t-meta ho-muted fv-ellipsis" dir="auto">

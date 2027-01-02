@@ -350,27 +350,6 @@
   box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
   color: var(--text-secondary);
 }
-/* playing: accent badge with live bars inside the tile, inline end; a 2 px ring in the panel colour, none on the tile */
-.pin-badge {
-  position: absolute;
-  inset-block-end: var(--space-100);
-  inset-inline-end: var(--space-100);
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  inline-size: var(--icon-lg);
-  block-size: var(--icon-lg);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  box-shadow: 0 0 0 var(--border-2) var(--surface-panel);
-  pointer-events: none;
-}
-.pin-badge .eq-bars {
-  block-size: var(--space-250);
-}
-.pin-badge .eq-bars span {
-  background: var(--text-on-accent);
-}
 /* more pins than two rows: the last cell */
 .pin-more {
   place-items: center;
@@ -745,6 +724,7 @@
 }
 /* A6: artwork inside the queue thumbnails fills the slot */
 .art-thumb {
+  position: relative;
   overflow: hidden;
 }
 .art-thumb .xc-art {
