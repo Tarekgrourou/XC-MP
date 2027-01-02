@@ -359,25 +359,44 @@ impl Library {
         Ok(GroupsView { rows, tracks, ms: t0.elapsed().as_secs_f64() * 1000.0 })
     }
 
-    /// Genres whose name matches, best match first, then the biggest. `rank` gets the folded name.
+    /// Genres whose name matches, best match first, then the biggest. `rank` gets the folded name. Counts only the
+    /// matching genres: `groups_of` would group the whole library on the first search after every scan.
     pub(crate) fn genre_hits(&self, idx: &Index, rank: impl Fn(&str) -> Option<u8>, n: usize) -> rusqlite::Result<Vec<GenreHit>> {
-        let groups = groups_of(idx, GroupKind::Genres, 0);
-        let names: HashMap<i64, String> = {
+        let mut hits: HashMap<u32, GenreHit> = {
             let c = self.reader.lock().unwrap();
             let mut st = c.prepare_cached("SELECT id, name FROM genres")?;
-            let m = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+            let mut r = st.query([])?;
+            let mut m = HashMap::new();
+            while let Some(r) = r.next()? {
+                let (id, name): (i64, String) = (r.get(0)?, r.get(1)?);
+                if let Some(rank) = rank(&crate::identity::fold(&name)) {
+                    m.insert(id as u32, GenreHit { id, name, tracks: 0, albums: 0, rank });
+                }
+            }
             m
         };
-        let mut hits: Vec<GenreHit> = groups
-            .iter()
-            .filter_map(|g| {
-                let name = names.get(&g.key)?;
-                let rank = rank(&crate::identity::fold(name))?;
-                Some(GenreHit { id: g.key, name: name.clone(), tracks: g.tracks, albums: g.albums.len() as u32, rank })
-            })
-            .collect();
-        hits.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.tracks.cmp(&a.tracks)).then(a.name.len().cmp(&b.name.len())));
+        if hits.is_empty() {
+            return Ok(vec![]);
+        }
+        for g in &idx.genre_list {
+            if let Some(h) = hits.get_mut(g) {
+                h.tracks += 1;
+            }
+        }
+        let mut hits: Vec<GenreHit> = hits.into_values().filter(|h| h.tracks > 0).collect();
+        hits.sort_by(|a, b| a.rank.cmp(&b.rank).then(b.tracks.cmp(&a.tracks)).then(a.name.len().cmp(&b.name.len())).then(a.id.cmp(&b.id)));
         hits.truncate(n);
+        let mut albums = vec![std::collections::HashSet::new(); hits.len()];
+        for (i, album) in idx.album_of.iter().enumerate().filter(|(_, a)| **a != 0) {
+            for g in &idx.genre_list[idx.genre_off[i] as usize..idx.genre_off[i + 1] as usize] {
+                if let Some(h) = hits.iter().position(|h| h.id == *g as i64) {
+                    albums[h].insert(*album);
+                }
+            }
+        }
+        for (h, a) in hits.iter_mut().zip(albums) {
+            h.albums = a.len() as u32;
+        }
         Ok(hits)
     }
 
@@ -618,6 +637,8 @@ mod tests {
             c.execute("INSERT INTO track_artists(track_id, artist_id, pos) VALUES (?1, 1, 0)", params![id]).unwrap();
         }
         c.execute_batch("INSERT INTO track_genres(track_id, genre_id, pos) VALUES (1, 1, 0), (1, 2, 1), (1, 6, 2), (2, 2, 0), (2, 6, 1), (3, 2, 0), (3, 3, 1), (3, 4, 2);").unwrap();
+        // as a scan writes it: the full-text index keeps the vowel marks
+        c.execute_batch("UPDATE tracks SET title = 'ليلة طَرب' WHERE id = 3; INSERT INTO tracks_fts(rowid, title) VALUES (3, 'ليلة طَرب');").unwrap();
         drop(c);
         let lib = Library::open(&db).unwrap();
         lib.rebuild().unwrap();
@@ -628,6 +649,9 @@ mod tests {
         assert_eq!(hits("elec", 5), vec![("Électro".into(), 1, 1)]);
         assert_eq!(hits("طَرب", 5), vec![("طرب".into(), 1, 1)]);
         assert!(hits("zzz", 5).is_empty());
+        for q in ["طرب", "طَرب"] {
+            assert_eq!(lib.search(q, 5).unwrap().track_total, 1, "{q}");
+        }
         // top result: a genre only when nothing else matches as well
         let top = |q: &str| lib.search(q, 5).unwrap().top.unwrap()["kind"].as_str().unwrap().to_string();
         assert_eq!((top("jazz"), top("electro")), ("artist".into(), "genre".into()));

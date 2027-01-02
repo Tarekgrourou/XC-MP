@@ -283,8 +283,10 @@ pub(crate) fn rail_ranks(values: &[Option<Rc<str>>]) -> Vec<u32> {
     values.iter().map(|v| v.as_ref().map_or(MISSING, |s| rank[s])).collect()
 }
 
-fn is_cjk(s: &str) -> bool {
-    s.chars().any(|c| matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF))
+/// Words the trigram index can't answer: CJK (words under 3 characters), and Hebrew and Arabic, whose vowel marks
+/// SQLite keeps in the index while `fold` drops them ("طرب" would miss "طَرب").
+fn in_memory_only(s: &str) -> bool {
+    s.chars().any(|c| matches!(c as u32, 0x0590..=0x08FF | 0x3040..=0x30FF | 0x3400..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF))
 }
 
 impl Index {
@@ -755,9 +757,9 @@ impl Library {
         if tokens.is_empty() {
             return Ok((perm.clone(), "none"));
         }
-        // Tokens the trigram index can answer (3+ chars, not CJK) narrow the candidates through FTS5;
-        // the rest (1–2 chars, CJK) are checked in memory, on the candidates only.
-        let (long, short): (Vec<&String>, Vec<&String>) = tokens.iter().partition(|t| t.chars().count() >= 3 && !is_cjk(t));
+        // Tokens the trigram index can answer (3+ chars, see `in_memory_only`) narrow the candidates through FTS5;
+        // the rest are checked in memory, on the candidates only.
+        let (long, short): (Vec<&String>, Vec<&String>) = tokens.iter().partition(|t| t.chars().count() >= 3 && !in_memory_only(t));
         let candidates: Option<Vec<bool>> = if long.is_empty() {
             None
         } else {
