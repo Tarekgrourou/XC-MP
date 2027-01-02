@@ -63,7 +63,7 @@ const bin = () => {
 const takeOut = (e) => (rmSync(e.file, { force: true }), rmSync(e.info, { force: true }));
 for (const e of bin().values()) takeOut(e); // an earlier run
 
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2del-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2del-${Date.now()}`) } });
 const { evaluate, invoke, until, sleep } = app;
 let holder;
 try {

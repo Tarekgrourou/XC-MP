@@ -54,7 +54,7 @@ async function session(tag, backup, body) {
   const env = { XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2d-${tag}-${Date.now()}`) };
   if (backup) env.XCMP_BACKUP = "1";
   // a port per launch: the previous app can still be closing on the last one (its dying page would answer)
-  const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env, port: port++ });
+  const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env, port: port++ });
   const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
   const until = async (f, ms = 8000, ...args) => {
     for (let k = 0; k < ms / 100; k++) {

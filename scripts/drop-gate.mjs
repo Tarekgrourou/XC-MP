@@ -59,7 +59,7 @@ const sql = (q, ...a) => {
 const one = (q, ...a) => Object.values(sql(q, ...a)[0] ?? { x: undefined })[0];
 const count = () => one("SELECT COUNT(*) FROM tracks");
 const env = () => ({ XCMP_DB: dbPath, WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2drop-${Date.now()}`) });
-const exe = resolve(root, "src-tauri/target/release/xcmp.exe");
+const exe = resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe"));
 let app = await launch({ exe, env: env() });
 let { evaluate, invoke, until, sleep } = app;
 const bind = () => ({ evaluate, invoke, until, sleep } = app);
@@ -117,13 +117,13 @@ try {
   r = await drop([join(box, "notes.txt")]);
   check("no music: nothing changes", r.text === "No music files found" && (await playing())?.path === boxed[2], r.text);
 
-  // ---- the queue panel ----
-  await evaluate(`document.querySelector(".titlebar button[aria-label=Queue]").click()`);
+  // ---- the queue panel (1.4 CR-36: its button is in the player bar; in a wide window the panel is open already) ----
+  await evaluate(`document.querySelector(".pb-queue[aria-pressed=false]")?.click()`);
   await sleep(600);
   r = await drop([s[2]], '[data-drop="queue"]', "hover-queue.png");
   await sleep(500);
   check("on the queue: added to Up next, playback goes on", r.hint.startsWith("Add to library and queue") && (await playing())?.path === boxed[2] && (await invoke("queue_view")).upNext.some((t) => t.path === s[2]), `${r.hint} · ${r.text}`);
-  await evaluate(`document.querySelector(".titlebar button[aria-label=Queue]").click()`);
+  await evaluate(`document.querySelector(".pb-queue").click()`);
 
   // ---- a removed file, dropped again ----
   const old = one("SELECT id FROM tracks WHERE path = ?", libFile);

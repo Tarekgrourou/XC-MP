@@ -13,7 +13,7 @@ const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = process.env.XCMP_OUT ? resolve(process.env.XCMP_OUT) : resolve(root, "docs/verification/1.3-a");
 mkdirSync(out, { recursive: true });
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2a13-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2a13-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const inv = (cmd, args = {}) => js((cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args), cmd, args);
 const mouse = (type, p) => app.cdp("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: type === "mouseMoved" ? "none" : "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });

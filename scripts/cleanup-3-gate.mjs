@@ -10,7 +10,7 @@ const arg = (k, d) => (process.argv.includes(`--${k}`) ? process.argv[process.ar
 const db = resolve(process.argv[2]);
 const real = join(process.env.APPDATA, "com.xcmp.desktop");
 if (db.toLowerCase().startsWith(real.toLowerCase())) throw new Error("that is the real library: pass a copy");
-const exe = resolve(arg("exe", resolve(import.meta.dirname, "../src-tauri/target/release/xcmp.exe")));
+const exe = resolve(arg("exe", process.env.XCMP_EXE ?? resolve(import.meta.dirname, "../src-tauri/target/release/xcmp.exe")));
 const rows = Number(arg("rows", 2000)); // 60: a short list, all rows drawn
 const dir = mkdtempSync(join(tmpdir(), "xcmp-c3g-"));
 const places = join(real, ".window-state.json");

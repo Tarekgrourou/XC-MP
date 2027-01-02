@@ -17,7 +17,7 @@ const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = process.env.XCMP_OUT ? resolve(process.env.XCMP_OUT) : resolve(root, "docs/verification/1.3-l");
 mkdirSync(out, { recursive: true });
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2l13-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2l13-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const inv = (cmd, args = {}) => js((cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args), cmd, args);
 const mouse = (type, p, opts = {}) =>
@@ -221,11 +221,12 @@ try {
   }
   await app.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
-  // N11: fresh prefs show the new Browse defaults (# · Title · Artist · Album · Format · Plays · Time)
+  // N11: fresh prefs show the new Browse defaults (# · Title · Artist · Album · Format · Plays · Time);
+  // 1.4 CR-42: Grouped, the default, leaves Album out: it is in the heading
   await nav("all-music");
   await app.sleep(800);
   const heads = await js(() => [...document.querySelectorAll(".tm-head .tm-hcell")].map((h) => h.textContent.trim()).filter(Boolean));
-  record("All Music", "N11 default columns", ["Title", "Artist", "Album", "Format", "Plays", "Time"].every((x) => heads.includes(x)) && !heads.includes("Year"), JSON.stringify(heads));
+  record("All Music", "N11 default columns", ["Title", "Artist", "Format", "Plays", "Time"].every((x) => heads.includes(x)) && !heads.includes("Album") && !heads.includes("Year"), JSON.stringify(heads));
 
   // RTL
   await js(() => window.__xcmpSetPrefs({ lang: "ar" }));
@@ -382,6 +383,7 @@ try {
   writeFileSync(resolve(out, "gate.json"), JSON.stringify({ dens, w1, table, problems }, null, 2));
   console.log(JSON.stringify({ problems }, null, 2));
   console.log(`${table.filter((x) => x.ok).length}/${table.length} checks pass`);
+  if (table.some((x) => !x.ok)) process.exitCode = 1;
 } finally {
   await app.close();
 }

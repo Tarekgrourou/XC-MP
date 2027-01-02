@@ -13,7 +13,7 @@ const work = process.env.XCMP_WORK;
 if (!work) throw new Error("set XCMP_WORK to a folder holding a copy of library.db");
 const out = process.env.XCMP_OUT ? resolve(process.env.XCMP_OUT) : resolve(root, "docs/verification/1.3-d");
 mkdirSync(out, { recursive: true });
-const app = await launch({ exe: resolve(root, "src-tauri/target/release/xcmp.exe"), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2d13-${Date.now()}`) } });
+const app = await launch({ exe: resolve(process.env.XCMP_EXE ?? resolve(root, "src-tauri/target/release/xcmp.exe")), env: { XCMP_DB: resolve(work, "library.db"), WEBVIEW2_USER_DATA_FOLDER: resolve(work, `wv2d13-${Date.now()}`) } });
 const js = (f, ...args) => app.evaluate(`(${f})(...${JSON.stringify(args)})`);
 const inv = (cmd, args = {}) => js((cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args), cmd, args);
 const mouse = (type, p, opts = {}) =>
@@ -170,7 +170,8 @@ try {
   record("Album", "type label 11/600 caps", ab.eyebrow === "11px/600 uppercase", ab.eyebrow);
   record("Album", "title 28/600", ab.title === "28px/600", ab.title);
   record("Album", "byline (artist)", !!ab.byline, ab.byline);
-  record("Album", "action row as built (7)", ab.actions.length === 7, ab.actions.join(" | "));
+  // 1.4 CR-43: a second button, Play from beginning, on an album left unfinished
+  record("Album", "action row as built (7, or 8 with Play from beginning)", ab.actions.length === (ab.actions.includes("Play from beginning") ? 8 : 7), ab.actions.join(" | "));
   const as = await sections();
   record("Album", "section order Tracks → About → More by", as[0]?.title === "Tracks" && as.findIndex((s) => s.title === "About") > 0 && (as.findIndex((s) => s.title.startsWith("More by")) === -1 || as.findIndex((s) => s.title.startsWith("More by")) > as.findIndex((s) => s.title === "About")), as.map((s) => s.title).join(" → "));
   record("Album", "headings 15/600", as.every((s) => s.type === "15px/600"), as.map((s) => s.type).join(" "));
