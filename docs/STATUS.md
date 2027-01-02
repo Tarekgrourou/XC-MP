@@ -1,21 +1,22 @@
 # XC-MP · Status
 
-**The one page to open first.** Updated 2027-01-02 (1.4.0 built). Keep it to one screen: update it at the end of any task that changes what's below.
+**The one page to open first.** Updated 2027-01-02 (1.4.0 tagged, 1.5 set up). Keep it to one screen: update it at the end of any task that changes what's below.
 
 ## Now
 | | |
 |---|---|
-| **Current version** | **1.4.0** (2027-01-02), built and tested on `release/1.4.0`, **not tagged**: it waits for Tek's checklist (`docs/verification/1.4.0/checklist.md`). Database v11, as in 1.3.1. |
-| **Last tag** | `v1.3.1`, on the merge of the `release/1.3.1` PR. Before it: `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
-| **In progress** | Nothing. All stages of 1.4 (0, X, P, Q, L, F, R) are built; results in `docs/verification/1.4.0/numbers.md`. |
-| **Building next** | Not decided: `docs/ROADMAP.md` › Next. Open from before: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
+| **Current version** | **1.4.0** (2027-01-02), merged to `main` and tagged `v1.4.0`. Database v11, as in 1.3.1. `main` is at 1.5.0-beta.0 once `1.5/setup` is merged. |
+| **Last tag** | `v1.4.0`, on `0c18416`, the merge of the `release/1.4.0` PR. Before it: `v1.3.1`, `v1.3.0` (`b574e59`), `v1.3.0-rc.1` (`4200cab`) and `v1.1.0` (the 1.1.0-rc.2 commit `e691d8d`). 1.2 and 1.0 were never tagged. |
+| **In progress** | **1.5** (`docs/design/v1.5/`, CR-50 to CR-60). Stage 0 (setup) is on `1.5/setup`: package, docs and version only, no app code. |
+| **Building next** | **1.5, stage L**: logo and file icons (CR-50, 51, 52, 54, N25), prompt in `docs/design/v1.5/prompts/BUILD-PROMPTS-1.5.md`. Open from before: Folder page (CR-31); 1.3-F leftovers ("rate" hover word, Columns on Loved & rated). |
 
 ## Next actions, in order
 | # | What | Who |
 |---|---|---|
-| 1 | Install 1.4.0 and run `docs/verification/1.4.0/checklist.md` | Tek |
-| 2 | Push `release/1.4.0`, PR, merge, tag `v1.4.0` on the merge | Claude Code on Tek's word; Tek merges |
-| 3 | Native review of the new Arabic (`docs/i18n/ar-1.4-review.md`) | Tek |
+| 1 | Merge `1.5/setup` | Claude Code opens the PR on Tek's word; Tek merges |
+| 2 | 1.5 stage L, in a new session | Claude Code |
+| 3 | The 1.4.0 checklist, if not run yet: no result is recorded in the repo (`docs/verification/1.4.0/checklist.md`) | Tek |
+| 4 | Native review of the 1.4 Arabic (`docs/i18n/ar-1.4-review.md`) | Tek |
 
 ## Can wait
 - Old 1.0 field tests (unplug, cold scan, clean-machine install): `docs/TESTING.md` › Waiting on Tek.
@@ -41,7 +42,7 @@
 | `CHANGELOG.md` | What changed in each release |
 | `docs/BUILD-NOTES.md` | Engineering notes per stage, commands, test hooks (for Claude Code) |
 | `docs/DECISIONS.md`, `docs/LAYOUT-RULES.md` | Build decisions; layout rules R1–R7 |
-| `docs/design/` | Frozen design packages: v1.0 (root), `v1.1/`, `v1.2/`, `v1.3/`, `v1.4/` |
+| `docs/design/` | Frozen design packages: v1.0 (root), `v1.1/`, `v1.2/`, `v1.3/`, `v1.4/`, `v1.5/` |
 | `docs/verification/` | Gate results per stage (screenshots: see its README) |
 | `docs/research/` | R1–R6 reports |
 | `docs/archive/` | Finished plans, prompts, the 1.0 bug list, roadmap rev 3, risk detail. Read only for history. |

@@ -10,10 +10,21 @@ Updated 2027-01-02. Versions only. Unscheduled ideas live in the Claude Design b
 | **1.2** | Design freeze 1.2 (CR-18–CR-21): Compact density, sidebar Pinned grid, tray Controls menu. The drawn taskbar card (CR-21) was dropped later (B-04) | 1.2.0-rc.1 (2026-12-16). No final build; part of 1.3.0 |
 | **1.3** | Design freeze 1.3 (CR-22–CR-32): one list system, detail pages, album versions and Files, Favorites redesign, playlist pages, Most played, Recently added, Smart playlists, Removed page. Plus 1.4-A (export and restore, daily backup, moved files), 1.4-B (hearts and pins follow a retag), 1.4-C (M3U, `.lrc`) and the five cleanup phases | **1.3.0** (2026-12-26). See `docs/STATUS.md` |
 | **1.3.1** | All Music on the shared list (M16, `docs/verification/m16/numbers.md`), quality counts and the Loved & rated Quality filter (`docs/verification/quality-counts/numbers.md`), fixes | **1.3.1** (2026-12-27) |
-| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue, lists and search (CR-33–CR-49) and five fixes (F-1–F-5) | **1.4.0** (2027-01-02), tag after Tek's checklist (`docs/verification/1.4.0/`) |
+| **1.4** | Design freeze 1.4 (`docs/design/v1.4/`): clearer player, queue, lists and search (CR-33–CR-49) and five fixes (F-1–F-5) | **1.4.0** (2027-01-02), tag `v1.4.0` (`docs/verification/1.4.0/`) |
 
 ## In progress
-Nothing.
+**1.5** · Design freeze 1.5 (`docs/design/v1.5/`, 2027-01-02): new logo, longer seek bar, Ambient, artist pictures, own setup. One stage = one session, one branch, one PR; builds are 1.5.0-beta.N. Order, risks and where it can stop: `docs/design/v1.5/PLAN.md`.
+
+| Stage | What | Ids | State |
+|---|---|---|---|
+| **0 · Setup** | Package in the repo, docs updated | | On `1.5/setup` |
+| **L · Logo and file icons** | New icon everywhere, About, file-type icons | CR-50, 51, 52, 54, N25 | Next |
+| **P · Player bar and pins** | Longer seek bar, output picker, pins tile, playing marker, "190 plays" fix | CR-56, 57, 59, 60, F-6, N22 | |
+| **M · Listening modes** | The menu and Ambient | CR-58, N23 | |
+| **A · Artist pictures** | The picture window, pictures everywhere (database v12) | CR-55, N24 | |
+| **I1 · Setup engine** | A setup that installs, with no design | N19, N20, N21 | High risk: if it fails, 1.5 ships with the normal installer |
+| **I2 · Setup window** | The designed setup | CR-53 | |
+| **R · Release** | 1.5.0 | | |
 
 ## Built, not released
 Nothing.
@@ -47,7 +58,11 @@ Keep in mind, not scheduled; look at them when designing near them:
 - Equalizer (scope in `docs/archive/ROADMAP-rev3.md` §3)
 - Library Manager / tag editor (on hold; start with single-track and album tag fix)
 - Opus playback, AAC gapless, CUE, DSD, WASAPI exclusive, multichannel downmix
-- Scrobbling, auto-update (needs code signing), jump list, track-change toast, custom accent colour
+- Code signing (the real fix for the SmartScreen warning; yearly cost, worth it once other people download XC-MP), then auto-update (`docs/design/v1.5/PARKED.md`)
+- Ambient on a second screen or as a Windows screen saver, if Ambient gets used (`docs/design/v1.5/PARKED.md`)
+- CUE file icon: drawn, waits for CUE support (`docs/design/v1.5/PARKED.md`)
+- README banner and social card, once their tagline is approved (`docs/design/v1.5/PARKED.md`)
+- Scrobbling, jump list, track-change toast, custom accent colour
 - High-contrast theme; mobile app (separate project)
 
 ## Cut

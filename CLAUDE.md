@@ -20,11 +20,20 @@ When two goals conflict, the higher one wins.
 Read `docs/STATUS.md` first: current version, next actions, where everything lives. Then `docs/BUILD-NOTES.md` for engineering detail. Update STATUS at the end of any task that changes it.
 
 ## Design source of truth
-**Current version: 1.4.0** (`main`; one short-lived branch per task). Design packages stack as deltas: **1.4** (`docs/design/v1.4/`, Design freeze · 2027-01-01, CR-33–CR-49 and the fixes F-1–F-5) on **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
+**Current version: 1.4.0** (`main`, tag `v1.4.0`; one short-lived branch per task). **1.5 is being built**, one stage per branch `1.5/<stage>`: a 1.5 change counts once its stage is built, until then the 1.4 rule stands. Design packages stack as deltas: **1.5** (`docs/design/v1.5/`, Design freeze · 2027-01-02, CR-50–CR-60, the fix F-6 and N19–N25) on **1.4** (`docs/design/v1.4/`, Design freeze · 2027-01-01, CR-33–CR-49 and the fixes F-1–F-5) on **1.3** (`docs/design/v1.3/`, Design freeze 1.3 · 2026-12-17, CR-22–CR-32) on **1.2** (`docs/design/v1.2/`, CR-18–CR-21) on **1.1** (`docs/design/v1.1/`, Design freeze 1.1 · 2026-12-04) on the **v1.0** freeze in `docs/design/`. Everything a later package doesn't name stays as the earlier one specifies. Start with the newest package's README.
 
 Built differently from the packages, by decision (`docs/DECISIONS.md`, `docs/LAYOUT-RULES.md`):
 - The drawn taskbar card of CR-21 is dropped (B-04): Windows shows its own live preview. The buttons, badge and window title stay.
 - The command bar stays in view on Browse, Genre and Decade pages only (R1).
+
+1.5 order of authority:
+1. `docs/design/v1.5/CHANGE-REQUESTS.md` (CR-50 to CR-60 and F-6)
+2. `docs/design/v1.5/FEATURES.md` (N19 to N25: what needs Rust or Windows work)
+3. `docs/design/v1.5/STRINGS.md`
+4. `docs/design/v1.5/ref/`: pictures of the target, not code to copy. Where an image and the text differ, the text is right.
+5. The 1.4, 1.3, 1.2, 1.1 and v1.0 packages, for everything 1.5 doesn't touch. Tokens win over any colour or size in an image. New in 1.5, and nothing else: the tokens `art-veil` and `on-art` (CR-60), four device icons (CR-57), IBM Plex Sans weight 300 for the Ambient clock (CR-58). No new dependencies; one more `windows-sys` feature (N23).
+
+`docs/design/v1.5/PARKED.md` is not scope. The rules 1.5 changes: `docs/LAYOUT-RULES.md` › Exceptions from 1.5 and `docs/DECISIONS.md` B-07 to B-10.
 
 1.4 order of authority:
 1. `docs/design/v1.4/CHANGE-REQUESTS.md` (CR-33 to CR-49) and `BUGS.md` (F-1 to F-5)
@@ -63,7 +72,7 @@ Rules:
 - Bundle IBM Plex Sans and IBM Plex Sans Arabic. Never load fonts from the web.
 - Icons: export the 24×24 SVG sprite from `docs/design/v1.1/icons/xcmp-icons-1.1.svg` (`npm run gen`) into the app's icon system, stroke as drawn (1.5). `npm run icons` is something else: it makes the app icon files. `i-refresh` is renamed `i-rescan`; the alias is not exported. Don't add other icon families.
 - Artwork comes only from the user's files. If an album has none, use missing cover **B** (`v1.1/graphics/GRAPHICS.md`): title letter at 96 px and up, note glyph below; never a disc (the disc is the logo's). Never generate art.
-- Brand assets: `docs/design/v1.1/brand/` (`xcmp.ico` app + installer icon, NSIS header and sidebar, tray icons).
+- Brand assets: `docs/design/v1.5/brand/` (`icon/xcmp.ico` app + installer icon, NSIS header and sidebar, tray icons, file-type icons, artist artworks, device icons, setup picture). Copy them as they are; never scale, recolour or regenerate them, and don't run `npm run icons`. The app carries the 1.1 files until stage 1.5-L. `docs/design/v1.1/brand/` is history.
 
 ### Known stale text in the design docs
 `DESIGN-SYSTEM.md` still says "release candidate", lists 11 type roles, and shows D-01 and D-07 as open. These are out of date. The decisions below are final:
