@@ -312,7 +312,8 @@ function About() {
         </picture>
         <div className="set-about-name">
           <h3 className="t-title-2">XC-MP</h3> {/* strings-ok: product name */}
-          {version ? <span className="t-meta" dir="ltr">{t("set.about.version", { v: version })}</span> : null}
+          {/* isolated: "1.5.0-beta.0" keeps its order inside Arabic */}
+          {version ? <span className="t-meta">{t("set.about.version", { v: `\u2066${version}\u2069` })}</span> : null}
         </div>
       </div>
       <p className="t-body set-row-help">{t("set.about.body")}</p>

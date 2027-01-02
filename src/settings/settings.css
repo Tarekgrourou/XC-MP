@@ -157,6 +157,9 @@
   align-items: flex-start;
   gap: var(--space-050);
 }
+.set-about-name .t-meta {
+  color: var(--text-secondary);
+}
 .set-about h3 {
   margin: 0;
 }
