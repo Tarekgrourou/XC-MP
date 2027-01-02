@@ -75,15 +75,23 @@ function Test-Registered([string]$when) {
     Test-That "${when}: .$e lists $want only, and Windows shows XC-MP once in Open with" ($ours.Count -eq 1 -and $ours[0] -eq $want -and $shown.Count -eq 1) "listed: $ours; shown: $([Assoc]::Handlers(".$e"))"
   }
 }
-function Test-Opens([string]$when) {
-  $command = [Assoc]::Query('.flac', 1)
-  Test-That "${when}: Windows opens .flac with XC-MP" ($command -eq "`"$exe`" `"%1`"") $command
-  $file = Join-Path $env:RUNNER_TEMP 'a song.flac'
+function Set-Class([string]$ext, [string]$class) {
+  if (-not (Test-Path -LiteralPath "$classes\.$ext")) { New-Item "$classes\.$ext" | Out-Null }
+  Set-Item -LiteralPath "$classes\.$ext" -Value $class
+}
+function Clear-Class([string]$ext) {
+  $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\.$ext", $true)
+  if ($k) { $k.DeleteValue('', $false); $k.Close() }
+}
+function Test-Opens([string]$when, [string]$ext) {
+  $command = [Assoc]::Query(".$ext", 1)
+  Test-That "${when}: Windows opens .$ext with XC-MP" ($command -eq "`"$exe`" `"%1`"") $command
+  $file = Join-Path $env:RUNNER_TEMP "a song.$ext"
   Set-Content -LiteralPath $file 'not music: only who opens it counts'
   Start-Process $file
   $line = $null
   foreach ($i in 1..40) { $line = (Get-CimInstance Win32_Process -Filter "Name='xcmp.exe'").CommandLine; if ($line) { break }; Start-Sleep -Milliseconds 250 }
-  Test-That "${when}: opening a .flac file starts XC-MP with that file" ("$line" -like '*a song.flac*') $line
+  Test-That "${when}: opening a .$ext file starts XC-MP with that file" ("$line" -like "*a song.$ext*") $line
   Get-Process xcmp -ErrorAction Ignore | Stop-Process -Force
   Start-Sleep 2
 }
@@ -101,28 +109,44 @@ function Uninstall-Silently([string]$when) {
 
 $oldVersion = '1.4.0'
 $newVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+
+# GitHub's machine comes with Media Player chosen for .flac. Windows seals that choice (UserChoice) with a hash, so a script
+# can't put XC-MP there: it is removed, and the choice is made one level below, as the ending's own class. .ogg comes
+# without a choice, so there nothing has to be removed.
+foreach ($n in 'UserChoice', 'UserChoiceLatest') {
+  $k = "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.flac\$n"
+  if (Test-Path -LiteralPath "Registry::$($k -replace '^HKCU', 'HKEY_CURRENT_USER')") { reg delete $k /f | Out-Null }
+}
 $clean = Get-Choices
+Test-That 'no choice is stored for .flac and .ogg before the test' (-not ($clean | ConvertFrom-Json).'flac choice' -and -not ($clean | ConvertFrom-Json).'ogg choice') $clean
 
 Install-Silently $Old $oldVersion
 Test-That '1.4.0 lists XCMP.Audio for .flac' ((Get-Listed 'flac') -contains 'XCMP.Audio')
 Test-That '1.4.0 changed no default' ((Get-Choices) -eq $clean) (Get-Choices)
-# Windows seals UserChoice with a hash, so the choice is made one level below it: the ending's own class
-if (-not (Test-Path -LiteralPath "$classes\.flac")) { New-Item "$classes\.flac" | Out-Null }
-Set-Item -LiteralPath "$classes\.flac" -Value 'XCMP.Audio'
-Test-Opens '1.4.0, chosen for .flac'
+Set-Class 'flac' 'XCMP.Audio'
+Set-Class 'ogg' 'XCMP.Audio'
+Test-Opens '1.4.0, chosen' 'flac'
+Test-Opens '1.4.0, chosen' 'ogg'
 $chosen = Get-Choices
 
 Install-Silently $New $newVersion
-Test-Opens "updated to $newVersion"
+Test-Opens "updated to $newVersion" 'flac'
+Test-Opens "updated to $newVersion" 'ogg'
 Test-Registered 'updated'
 Test-That 'the update changed no default' ((Get-Choices) -eq $chosen) (Get-Choices)
 Uninstall-Silently 'after the update'
 
-# the choice made above was this script's
-Remove-ItemProperty -LiteralPath "$classes\.flac" -Name '(default)' -ErrorAction Ignore
+# the choices made above were this script's
+Clear-Class 'flac'
+Clear-Class 'ogg'
 Install-Silently $New $newVersion
 Test-Registered 'first install'
 Test-That 'a first install changed no default' ((Get-Choices) -eq $clean) (Get-Choices)
+$wav = [Assoc]::Query('.wav', 15)
+Set-Class 'flac' 'XCMP.flac'
+$icon = [Assoc]::Query('.flac', 15)
+Test-That 'chosen again for .flac: it gets the FLAC icon and opens XC-MP, .wav stays as it was' ($icon -eq (Join-Path $dir 'file-icons\flac.ico') -and [Assoc]::Query('.flac', 1) -eq "`"$exe`" `"%1`"" -and [Assoc]::Query('.wav', 15) -eq $wav) "$icon; $wav"
+Clear-Class 'flac'
 Uninstall-Silently 'after a first install'
 
 if ($script:failed) { Write-Host "`n$($script:failed) failed"; exit 1 }
