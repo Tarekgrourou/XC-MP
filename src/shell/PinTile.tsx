@@ -32,7 +32,8 @@ interface PinTileProps {
   onPointerDown: (e: PointerEvent<HTMLDivElement>) => void;
 }
 
-export function PinFace({ pin, mosaic }: { pin: PinInfo; mosaic?: number[] }) {
+/** `small`: in the tile that shows the hidden pins (CR-59): smaller letters and glyph. */
+export function PinFace({ pin, mosaic, small }: { pin: PinInfo; mosaic?: number[]; small?: boolean }) {
   switch (pin.kind) {
     case "album":
       return <AlbumArtLive id={pin.id} px={256} title={pin.name} />;
@@ -52,20 +53,20 @@ export function PinFace({ pin, mosaic }: { pin: PinInfo; mosaic?: number[] }) {
     }
     case "artist":
       return (
-        <span className="pin-mark t-title-2" aria-hidden>
+        <span className={`pin-mark ${small ? "t-badge" : "t-title-2"}`} aria-hidden>
           {monogram(pin.name)}
         </span>
       );
     case "decade":
       return (
-        <span className="pin-mark t-label" aria-hidden>
+        <span className={`pin-mark ${small ? "t-badge" : "t-label"}`} aria-hidden>
           {decadeMark(pin.id)}
         </span>
       );
     default:
       return (
         <span className="pin-mark" aria-hidden>
-          <Icon name="tag" size="xl" />
+          <Icon name="tag" size={small ? "sm" : "xl"} />
         </span>
       );
   }

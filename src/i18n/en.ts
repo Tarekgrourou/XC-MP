@@ -925,6 +925,7 @@ export const en = {
   "pin.showAll": "Show all",
   "pin.showTwoRows": "Show two rows",
   "pin.showMore": "Show {n} more",
+  "pin.showLess": "Show less",
   "pin.emptyHint": "Right-click an album, playlist or artist › Pin",
   "toast.undo": "Undo",
   "toast.dismiss": "Dismiss",

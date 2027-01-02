@@ -350,14 +350,54 @@
   box-shadow: inset 0 0 0 var(--border-1) var(--border-default);
   color: var(--text-secondary);
 }
-/* more pins than two rows: the last cell */
+/* more pins than two rows: the last cell shows the next ones, 2 × 2 with a chevron in the last place (1.5 CR-59) */
 .pin-more {
-  place-items: center;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: var(--space-100);
+  padding: var(--space-150);
   background: var(--surface-raised);
   color: var(--text-secondary);
 }
 .pin-more:hover {
+  background: var(--surface-pressed);
+}
+.pin-peek {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.pin-peek[data-kind="artist"] {
+  border-radius: var(--radius-full);
+}
+.pin-peek > .xc-art {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+}
+.pin-peek > .pin-mark {
+  background: var(--surface-panel);
+}
+.pin-peek-more {
+  grid-area: 2 / 2;
+  display: grid;
+  place-items: center;
+}
+.pin-less {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  block-size: var(--control-sm);
+  margin-block-start: var(--space-100);
+  padding-inline: var(--space-250);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+.pin-less:hover {
   background: var(--surface-hover);
+  color: var(--text-primary);
 }
 /* no pins: one dashed tile and the hint */
 .pin-empty {

@@ -55,8 +55,8 @@ function NavItem({ page, icon }: { page: PageId; icon: IconName }) {
 }
 
 /** Pinned grid (1.2 CR-19 · P2): one fluid grid of tiles, no titles (name + kind in the tooltip and aria-label).
-    Two rows unless Show all (header ⋯, remembered); more pins than fit make the last cell "+N", which expands in
-    place. Arrows move (by row ↑ ↓), Home / End, Enter opens, Space plays, Alt + arrow reorders, menu key or
+    Two rows unless Show all (header ⋯, remembered); more pins than fit: the last cell shows the next ones and expands in
+    place (Show less goes back). Arrows move (by row ↑ ↓), Home / End, Enter opens, Space plays, Alt + arrow reorders, menu key or
     right-click: Play · Play next · Add to queue · Move to top · Unpin. Drag reorders (2 px accent bar). */
 function Pinned() {
   const list = usePins();
@@ -131,13 +131,19 @@ function Pinned() {
     (p.kind === "album" && playing.album === p.id) || (p.kind === "artist" && playing.artist === p.id) || playing.ctx === `${p.kind}:${p.id}`;
   const play = (p: PinInfo, mode: GroupMode = "play") => void playPin(p, name(p), mode).catch(() => undefined);
 
-  // two rows: the last visible cell becomes "+N" when more pins than that exist
+  // two rows: the last cell shows the next pins when there are more than that (1.5 CR-59)
   const cap = cols * 2;
   const folded = !pinsAll && list.length > cap;
   const shown = folded ? list.slice(0, cap - 1) : list;
   const cells = shown.length + (folded ? 1 : 0);
   const fi = Math.min(focus, Math.max(0, cells - 1));
   const showAll = (on: boolean) => setPrefs({ pinsAll: on });
+  /** the tile that shows the rest: focus stays on its place, now the first pin it was hiding */
+  const expand = () => {
+    want.current = shown.length;
+    setFocus(shown.length);
+    showAll(true);
+  };
 
   const move = (i: number, dir: -1 | 1) => {
     want.current = i + dir;
@@ -189,7 +195,7 @@ function Pinned() {
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(cells - 1);
     else if (e.key === "Enter" || (isMore && e.key === " ")) {
-      if (isMore) showAll(true);
+      if (isMore) expand();
       else openPin(list[i]);
     } else if (e.key === " ") play(list[i]);
     else if (!isMore && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
@@ -275,7 +281,7 @@ function Pinned() {
           ))}
           {folded ? (
             <div
-              className="pin-tile pin-more t-body-strong"
+              className="pin-tile pin-more"
               role="button"
               data-pin={shown.length}
               tabIndex={fi === shown.length ? 0 : -1}
@@ -283,13 +289,34 @@ function Pinned() {
               title={t("pin.showMore", { n: list.length - shown.length })}
               onKeyDown={onKey}
               onFocus={() => setFocus(shown.length)}
-              onClick={() => showAll(true)}
+              onClick={expand}
             >
-              +{num(list.length - shown.length)}
+              {list.slice(shown.length, shown.length + 3).map((p) => (
+                <span key={`${p.kind}-${p.id}`} className="pin-peek" data-kind={p.kind} aria-hidden>
+                  <PinFace pin={p} mosaic={mosaicOf(p)} small />
+                </span>
+              ))}
+              <span className="pin-peek-more" aria-hidden>
+                <Icon name="down" size="sm" />
+              </span>
             </div>
           ) : null}
         </div>
       )}
+      {open && pinsAll && list.length > cap ? (
+        <button
+          type="button"
+          className="pin-less t-label"
+          onClick={() => {
+            want.current = cap - 1; // focus goes to the tile that shows the rest
+            setFocus(cap - 1);
+            showAll(false);
+          }}
+        >
+          {t("pin.showLess")}
+          <Icon name="up" size="xs" />
+        </button>
+      ) : null}
       {ctx && list[ctx.i] ? <Menu entries={entries(ctx.i)} anchor={ctx.at} label={name(list[ctx.i])} onClose={() => setCtx(null)} returnFocus={ctx.opener} /> : null}
       {more ? (
         <Menu

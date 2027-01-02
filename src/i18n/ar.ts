@@ -961,6 +961,7 @@ export const ar: Catalogue = {
   "pin.showAll": "عرض الكل",
   "pin.showTwoRows": "عرض صفّين",
   "pin.showMore": "عرض {n} أخرى",
+  "pin.showLess": "عرض أقل",
   "pin.emptyHint": "انقر بزر الماوس الأيمن على ألبوم أو قائمة تشغيل أو فنان › تثبيت",
   "toast.undo": "تراجع",
   "toast.dismiss": "إغلاق",
