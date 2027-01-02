@@ -13,6 +13,7 @@ import { player, usePlayer } from "../library/player";
 import { useSeek } from "../library/use-seek";
 import { setPrefs, usePrefs } from "../prefs/prefs";
 import { installPlaybackShortcuts } from "../shell/shortcuts";
+import { raise } from "./raise";
 import "./mini.css";
 
 const win = () => import("@tauri-apps/api/window").then((m) => m.getCurrentWindow());
@@ -20,10 +21,7 @@ const win = () => import("@tauri-apps/api/window").then((m) => m.getCurrentWindo
 async function showMain() {
   const { Window } = await import("@tauri-apps/api/window");
   const main = await Window.getByLabel("main");
-  if (!main) return;
-  await main.unminimize();
-  await main.show();
-  await main.setFocus();
+  if (main) await raise(main);
 }
 
 export function MiniPlayer() {

@@ -5,6 +5,9 @@
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
+/** A covered window counts as visible: no throttled timers, no paused animation frames. */
+export const KEEP_DRAWING = "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ERRORS = `if (!window.__xcmpErrors) {
@@ -17,7 +20,9 @@ const ERRORS = `if (!window.__xcmpErrors) {
 
 export async function launch({ exe, env = {}, port = Number(process.env.XCMP_PORT ?? 9334), args = [] }) {
   const proc = spawn(exe, args, {
-    env: { ...process.env, ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
+    // XCMP_BACKGROUND: its windows never take the focus and open behind the others (src-tauri/src/dev_window.rs), so
+    // the page must go on drawing while it is covered
+    env: { ...process.env, XCMP_BACKGROUND: "1", ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${KEEP_DRAWING}` },
     stdio: "ignore",
   });
   let wsUrl;

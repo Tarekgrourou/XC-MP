@@ -177,6 +177,12 @@ Each sub-stage gate needs screenshots (incl. one RTL and one dark) and numbers i
 ## Test hooks
 Bench builds (`vite --mode bench`, `tauri.bench.conf.json`) expose `__xcmpRunBench`, `__xcmpNavigate` and `__xcmpSetPrefs` for the gate scripts. **Checked 2026-12-02: none of them, and no bench chunk, is in the normal build** (`npm run build` → `dist/`, which `tauri build` embeds); the same search finds them in a bench-mode build. Re-check with: `npm run build` then search `dist/assets` for `__xcmp`.
 
+## The window while developing (`src-tauri/src/dev_window.rs`)
+Debug builds and bench builds only (`dev_window::ON`; the bench config turns on the `dev-window` feature). The installer build opens its window as always.
+- Opens on the second monitor, never takes the focus. Place and size are written 0.4 s after the window comes to rest, because `tauri dev` kills the app to restart it. Its own file, `.window-state-dev.json`, next to the installed app's `.window-state.json`.
+- `XCMP_BACKGROUND=1` (set by `webview-cdp.mjs` and `bench-webview.mjs`): no window of the app can be activated for the whole run, and the main window opens behind the others. Its place goes to `.window-state-test.json`. The scripts tell WebView2 to go on drawing while covered. New code that brings a window forward goes through `src/modes/raise.ts` or `desktop::show_window`: `SetForegroundWindow` is not stopped by the hook.
+- With the installed app open, a dev launch on the real library quits with a message instead of bringing that app forward. Quit it, or set `XCMP_DB` to a copy.
+
 ## Useful commands
 - Dev UI with mock data: `npm run dev` (port 1420; no backend, so actions are disabled).
 - Release app for benches and gates: `npx tauri build --no-bundle --config src-tauri/tauri.bench.conf.json`.

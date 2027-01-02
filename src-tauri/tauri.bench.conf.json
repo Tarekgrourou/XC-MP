@@ -1,3 +1,3 @@
 {
-  "build": { "beforeBuildCommand": "npm run build:bench" }
+  "build": { "beforeBuildCommand": "npm run build:bench", "features": ["dev-window"] }
 }

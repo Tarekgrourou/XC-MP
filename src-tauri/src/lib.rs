@@ -14,6 +14,7 @@ pub mod channels;
 pub mod classify;
 pub mod db;
 pub mod desktop;
+pub mod dev_window;
 pub mod media;
 pub mod taskbar;
 pub mod details;
@@ -1327,10 +1328,23 @@ fn prefs_file() -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     install_panic_hook();
+    let mut context = tauri::generate_context!();
+    if dev_window::ON {
+        dev_window::configure(context.config_mut());
+    }
+    // not its visibility: a window closed to the tray must open shown next time (Start minimized decides that)
+    let kept = tauri_plugin_window_state::StateFlags::all() & !tauri_plugin_window_state::StateFlags::VISIBLE;
     let mut builder = tauri::Builder::default();
+    if dev_window::background() {
+        builder = builder.plugin(dev_window::plugin());
+    }
     // Open with (CR-15): one running app. A second launch hands it its files and brings it forward. Not for
     // throwaway libraries (XCMP_DB): bench and gate apps run beside the installed app.
     if std::env::var_os("XCMP_DB").is_none() {
+        if dev_window::ON && dev_window::blocked(&context.config().identifier) {
+            eprintln!("XC-MP is already open. Quit it (also from the tray), or set XCMP_DB to a copy of a library to run beside it.");
+            std::process::exit(1);
+        }
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             desktop::show_window(app);
             open::open(app, argv);
@@ -1350,12 +1364,11 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         // window size, position and maximized state (approved 2026-12-03)
-        // not its visibility: a window closed to the tray must open shown next time (Start minimized decides that)
-        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(tauri_plugin_window_state::StateFlags::all() & !tauri_plugin_window_state::StateFlags::VISIBLE).build())
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(kept).with_filename(dev_window::state_file()).build())
         // Launch at sign-in (CR-14): the Run key, launched with --minimized
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .register_asynchronous_uri_scheme_protocol("xcart", |_ctx, req, responder| art_protocol(req, responder))
-        .setup(|app| {
+        .setup(move |app| {
             log::info!("XC-MP {} starting", app.package_info().version);
             // Stage 6 gate: prove a panic reaches the log and the app keeps running (a side thread dies, nothing else).
             // Debug builds only: a release build has no way to be made to panic
@@ -1418,7 +1431,9 @@ pub fn run() {
             if let Err(e) = desktop::setup(app.handle(), cfg) {
                 log::error!("tray: {e}");
             }
-            if !hidden {
+            if !hidden && dev_window::ON {
+                dev_window::open(app.handle(), kept);
+            } else if !hidden {
                 desktop::show_window(app.handle());
             }
             // media keys + overlay: not for throwaway libraries (XCMP_DB), so a bench or gate app never takes the user's keys
@@ -1460,7 +1475,7 @@ pub fn run() {
             library_status, library_query, library_rows_bin, library_ids, library_follow, track_states, browse_query, browse_summary, browse_groups, browse_group, album_heads, track_genres, source_add, source_remove, source_relocate, source_rescan, source_impact, rescan,
             library_remove_impact, library_remove, library_excluded, library_restore, library_removed_page, library_removed_tracks, library_restore_albums, library_reveal_removed,
             library_delete_impact, library_delete_files, library_drop]))
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 

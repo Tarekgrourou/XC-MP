@@ -219,6 +219,10 @@ fn tray(app: &AppHandle) -> Option<TrayIcon> {
 
 pub fn show_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        if crate::dev_window::background() {
+            crate::dev_window::show_quiet(&w);
+            return;
+        }
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
