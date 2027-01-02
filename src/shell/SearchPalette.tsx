@@ -185,6 +185,14 @@ function Palette({ initial }: { initial: string }) {
     listRef.current?.querySelector<HTMLElement>(`#sp-opt-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  // the pointer selects a row only when it moves: rows also pass under a still one while the arrows scroll the list
+  const pointer = useRef("");
+  const hover = (i: number) => (e: React.PointerEvent) => {
+    const at = `${e.clientX},${e.clientY}`;
+    if (pointer.current && pointer.current !== at) setActive(i);
+    pointer.current = at;
+  };
+
   const close = () => closeSearch();
   const clear = () => {
     setQuery("");
@@ -303,7 +311,7 @@ function Palette({ initial }: { initial: string }) {
                 </Button>
               </div>
               {recent.map((text, i) => (
-                <div key={text} id={`sp-opt-${i}`} role="option" aria-selected={i === active} className="sp-opt sp-recent" onPointerEnter={() => setActive(i)} onClick={() => run(text)}>
+                <div key={text} id={`sp-opt-${i}`} role="option" aria-selected={i === active} className="sp-opt sp-recent" onPointerMove={hover(i)} onClick={() => run(text)}>
                   <Icon name="clock" size="md" />
                   <span className="sp-text">
                     <span className="sp-label t-body" dir="auto">
@@ -336,7 +344,7 @@ function Palette({ initial }: { initial: string }) {
                     item={it}
                     query={q}
                     selected={i === active}
-                    onHover={() => setActive(i)}
+                    onHover={hover(i)}
                     onOpen={(play) => (play ? playItem(it) : openItem(it))}
                   />
                 );
@@ -362,7 +370,7 @@ function Palette({ initial }: { initial: string }) {
 const canPlay = (it: Item) =>
   player.available && it.kind !== "all" && !(it.kind === "list" && it.tracks === 0) && !(it.kind === "track" && (it.row.missing || it.row.unsupported || it.row.offline));
 
-function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item: Item; query: string; selected: boolean; onHover: () => void; onOpen: (play: boolean) => void }) {
+function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item: Item; query: string; selected: boolean; onHover: (e: React.PointerEvent) => void; onOpen: (play: boolean) => void }) {
   // E14 search (P3 songs, P4 entities): two lines, then the kind (or a song's time) at the trailing edge
   let icon: IconName;
   let label: string;
@@ -408,7 +416,7 @@ function Option({ i, item, query, selected, onHover, onOpen }: { i: number; item
       className="sp-opt"
       data-kind={item.kind}
       data-box={item.kind === "track" ? "track" : item.kind === "all" ? undefined : item.kind === "list" ? "playlist" : item.kind}
-      onPointerEnter={onHover}
+      onPointerMove={onHover}
       onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
     >
       <BoxArt shape={item.kind === "artist" ? "circle" : "cover"} className="sp-art" active={false} label={label}>
